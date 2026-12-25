@@ -26,12 +26,12 @@ test('pending: μετρά καταχωρίσεις που δεν ανέβηκα�
 });
 test('κλείσιμο συγκατάθεσης: «σβήστηκαν» μόνο με απάντηση server· αλλιώς μένει εκκρεμές, αντέχει επανεκκίνηση και φεύγει στον επόμενο συγχρονισμό', async () => {
   const { d } = await one(); let bad = true; const del = []; hook(d, /rest\/v1\/catch_obs/, (u, o) => { if (bad) throw new Error('Failed to fetch'); del.push(o.method + ' ' + u); return res(204); });
-  assert.equal(await d.cloud.wipeRows('catch_obs'), false); assert.equal(d.ls.get('alkyon-wipeq').catch_obs, 'u1'); bad = false; await d.sync(); await settle();
-  assert.equal(del.length, 1); assert.match(del[0], /^DELETE .*catch_obs\?user_id=eq\.u1$/); assert.equal(d.ls.get('alkyon-wipeq').catch_obs, undefined); await d.sync(); await settle(); assert.equal(del.length, 1);
+  assert.equal(await d.cloud.wipeRows('catch_obs'), false); assert.equal(d.ls.get('alkyon-wipeq')['catch_obs|u1'], 1); bad = false; await d.sync(); await settle();
+  assert.equal(del.length, 1); assert.match(del[0], /^DELETE .*catch_obs\?user_id=eq\.u1$/); assert.equal(d.ls.get('alkyon-wipeq')['catch_obs|u1'], undefined); await d.sync(); await settle(); assert.equal(del.length, 1);
 });
 test('εκκρεμές σβήσιμο: δεν τρέχει με άλλον λογαριασμό· ακυρώνεται αν το ξανανοίξεις', async () => {
-  const { d } = await one(); let n = 0; hook(d, /rest\/v1\/trip_snaps/, () => { n++; throw new Error('x'); }); await d.cloud.wipeRows('trip_snaps'); assert.equal(n, 1); await d.cloud.signOut({ wipe: true }); n = 0; login(d, 'u2'); await d.sync(); await settle(); assert.equal(n, 0); assert.equal(d.ls.get('alkyon-wipeq').trip_snaps, 'u1');
-  d.cloud.wipeKeep('trip_snaps'); assert.equal(d.ls.get('alkyon-wipeq').trip_snaps, undefined);
+  const { d } = await one(); let n = 0; hook(d, /rest\/v1\/trip_snaps/, () => { n++; throw new Error('x'); }); await d.cloud.wipeRows('trip_snaps'); assert.equal(n, 1); await d.cloud.signOut({ wipe: true }); n = 0; login(d, 'u2'); await d.sync(); await settle(); assert.equal(n, 0); assert.equal(d.ls.get('alkyon-wipeq')['trip_snaps|u1'], 1);
+  d.cloud.wipeKeep('trip_snaps'); assert.equal(d.ls.get('alkyon-wipeq')['trip_snaps|u1'], 1, 'ο άλλος λογαριασμός δεν ακυρώνει την εκκρεμότητα του πρώτου'); login(d); d.cloud.wipeKeep('trip_snaps'); assert.equal(d.ls.get('alkyon-wipeq')['trip_snaps|u1'], undefined);
 });
 test('μετά τη διαγραφή λογαριασμού το κινητό τον ξεχνά: νέος λογαριασμός δεν ρωτά «χωριστά», και όλα ανεβαίνουν σε αυτόν', async () => {
   const { srv, d } = await one(); d.ls.set('alkyon-pup', { x: 1 }); d.ls.set('alkyon-v4-plans', [{ id: 'p1' }]); await d.sync(); d.mem.delete('alkyon-sess'); d.cloud.forget(); assert.equal(d.cloud.owner(), null); assert.equal(d.ls.get('alkyon-pup', null), null); assert.equal(d.cloud.pending(), 1);
@@ -49,3 +49,18 @@ test('κείμενα: ούτε «ανώνυμα» ούτε αναπόδεικτ�
   const p = R('v4/profile-view.js'), c = R('v4/contrib.js'), priv = p.slice(p.indexOf('function privGroup('), p.indexOf('/* ---------- λογαριασμός ---------- */'));
   assert.doesNotMatch(priv, /ανώνυμ|anonym|χωρίς IP|no IP|90 μέρες|90 days/i); /* τα συγκεντρωτικά όλων («Ανώνυμα, από όσους συμμετέχουν») μένουν: εκεί δεν φαίνεται ποιος */ assert.doesNotMatch(c.slice(0,c.indexOf('B.contrib={')).replace(/\/\*[\s\S]*?\*\//g, ''), /ανώνυμ|anonymous/i); assert.doesNotMatch(p, /Κλειστό · δεν στέλνεται τίποτα/);
 });
+test('αποσυνδεδεμένος κλείνει τη συγκατάθεση → όχι «σβήστηκαν»· σβήνονται μόλις ξαναμπεί', async () => {
+  const { d } = await one(); let n = 0; hook(d, /rest\/v1\/catch_obs/, () => { n++; return res(204); }); await d.cloud.signOut({}); assert.equal(await d.cloud.wipeRows('catch_obs'), false); assert.equal(n, 0); login(d); await d.sync(); await settle(); assert.equal(n, 1);
+});
+test('κλείσιμο ενώ τρέχει αποστολή → το σβήσιμο περιμένει· ξανάνοιγμα ενώ τρέχει σβήσιμο → περιμένει να τελειώσει', async () => {
+  const { d } = await one(), log = []; let go, go2; const g = new Promise(r => { go = r; }), g2 = new Promise(r => { go2 = r; }); hook(d, /rest\/v1\/catch_obs/, async () => { log.push('DEL'); await g2; return res(204); });
+  const p = d.cloud.wipeRows('catch_obs', g); await settle(); assert.deepEqual(log, []); go(); await settle(); assert.deepEqual(log, ['DEL']); let open = false; d.cloud.wipeKeep('catch_obs').then(() => { open = true; }); await settle(); assert.equal(open, false); go2(); await p; await settle(); assert.equal(open, true);
+});
+test('μετά το σβήσιμο από το κινητό δεν μένουν σκάφος και εργαλεία που θα ξαναγίνονταν εγγραφές· επιστρέφουν με τη σύνδεση', async () => {
+  const { d } = await one(); d.ls.set('alkyon-boat', { name: 'Σ' }); d.ls.set('alkyon-gear', { items: [{ id: 'g1' }] }); d.ls.set('alkyon-units', { wind: 'kn' }); await d.sync(); assert.equal((await d.cloud.signOut({ wipe: true })).wiped, true);
+  assert.equal(d.ls.get('alkyon-boat', null), null); assert.equal(d.ls.get('alkyon-gear', null), null); assert.equal(d.ls.get('alkyon-units').wind, 'kn'); login(d); await d.sync(); assert.equal(d.ls.get('alkyon-boat').name, 'Σ'); assert.equal(d.ls.get('alkyon-gear').items[0].id, 'g1');
+});
+test('exists: 200 → υπάρχει, 401/403/404 → διαγράφηκε, δίκτυο ή 500 → δεν ξέρω', async () => {
+  for (const [f, w] of [[() => res(200), true], [() => res(403), false], [() => res(404), false], [() => res(500), null], [() => { throw new Error('x'); }, null]]) { const { d } = await one(); hook(d, /auth\/v1\/user/, f); assert.equal(await d.cloud.exists(), w); }
+});
+test('τεχνική αναφορά του Χάρτη: χωρίς θέση', () => { const m = R('v4/map-view.js'), i = m.indexOf("var info={v:window.ALKYON_VERSION,z:"); assert.ok(i > 0); assert.doesNotMatch(m.slice(i, i + 900), /getCenter|lat|lng/); });

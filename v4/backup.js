@@ -9,7 +9,7 @@ var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls, K='alkyon-v4-cbk', WEEK=7*86400
 function C(){ return B.cloud&&B.cloud.session&&B.cloud.session()?B.cloud:null; }
 function uid(){ var s=C()&&C().session(); return s&&s.uid; }
 function st(){ var o=ls.get(K,{})||{}; return o.uid&&o.uid===uid()?o:{}; }   /* m-profile-acc: το «τελευταίο» μόνο αν είναι του ΤΩΡΙΝΟΥ λογαριασμού (πριν, νέος λογαριασμός περίμενε ως μία εβδομάδα) */
-function setSt(o){ ls.set(K,Object.assign(st(),o,{uid:uid()})); B.emit&&B.emit('store',K); }
+function setSt(o,u){ u=u||uid(); if(!u||u!==uid()) return; ls.set(K,Object.assign(st(),o,{uid:u})); B.emit&&B.emit('store',K); }
 function day(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
 function list(){ var u=uid(); if(!u) return Promise.reject(new Error('no session'));
   return C().storage('POST','list/backups',JSON.stringify({prefix:u+'/',limit:100,sortBy:{column:'name',order:'desc'}}),'application/json').then(function(r){
@@ -25,8 +25,8 @@ function run(force){
   return B.backup.build(false).then(function(d){ delete d.photos; var body=JSON.stringify(d); size=body.length;
       return C().storage('POST','backups/'+u+'/'+name,new Blob([body],{type:'application/json'}),'application/json'); })
     .then(function(r){ if(!r.ok) return r.text().then(function(t){ var e=new Error(/bucket/i.test(t)||r.status===404?'nobucket':'upload '+r.status); throw e; });
-      setSt({at:Date.now(),name:name,size:size,err:null}); return list().then(prune).catch(function(){}).then(function(){ return {name:name,size:size}; }); })
-    .catch(function(e){ setSt({err:String(e&&e.message||e),errAt:Date.now()}); throw e; })
+      setSt({at:Date.now(),name:name,size:size,err:null},u); return list().then(prune).catch(function(){}).then(function(){ return {name:name,size:size}; }); })
+    .catch(function(e){ setSt({err:String(e&&e.message||e),errAt:Date.now()},u); throw e; })
     .then(function(x){ busy=false; return x; },function(e){ busy=false; throw e; }); }
 function restore(item){
   return C().storage('GET','backups/'+item.path).then(function(r){ if(!r.ok) throw new Error('get '+r.status); return r.json(); })
@@ -42,11 +42,11 @@ B.cloudBackupRow=function(){
         :s.err==='nobucket'?T('Το αυτόματο αντίγραφο δεν είναι διαθέσιμο ακόμα.','Automatic backup is not available yet.')
         :(s.at?T('Τελευταίο: ','Last: ')+when(s.at)+(s.size?' · '+kb(s.size):''):T('Γίνεται μόλις ανοίξεις την εφαρμογή με ίντερνετ.','It is made when you open the app online.'))+(s.err&&s.err!=='nobucket'&&s.errAt>(s.at||0)?T(' · Η τελευταία προσπάθεια απέτυχε.',' · The last attempt failed.'):'')}));
     if(!on) return;
-    var now=h('button',{class:'btn',type:'button',text:T('Αντίγραφο τώρα','Back up now'),onclick:function(){ now.disabled=true; run(true).then(function(x){ B.toast(x?T('Το αντίγραφο ανέβηκε στο cloud.','Backup uploaded to the cloud.'):T('Δεν έγινε.','Not done.')); },function(e){ B.toast(String(e.message)==='nobucket'?T('Το αντίγραφο στο cloud δεν είναι διαθέσιμο ακόμα.','Cloud backup is not available yet.'):T('Το αντίγραφο απέτυχε.','Backup failed.')); }).then(paint); }});
-    var rs=h('button',{class:'btn',type:'button',text:T('Επαναφορά από το cloud','Restore from the cloud'),onclick:restoreSheet});
+    var now=h('button',{class:'btn',type:'button',text:T('Ανέβασε αντίγραφο','Upload a backup'),onclick:function(){ now.disabled=true; run(true).then(function(x){ B.toast(x?T('Το αντίγραφο ανέβηκε στο cloud.','Backup uploaded to the cloud.'):T('Δεν έγινε.','Not done.')); },function(e){ B.toast(String(e.message)==='nobucket'?T('Το αντίγραφο στο cloud δεν είναι διαθέσιμο ακόμα.','Cloud backup is not available yet.'):T('Το αντίγραφο απέτυχε.','Backup failed.')); }).then(paint); }});
+    var rs=h('button',{class:'btn',type:'button',text:T('Επαναφορά από τον λογαριασμό','Restore from the account'),onclick:restoreSheet});
     box.append(h('div',{class:'acts'},now,rs)); }
   paint(); return box; };
-function restoreSheet(){ var body=h('div',{class:'bform'},h('p',{class:'sub',text:T('Φόρτωση…','Loading…')})), sh=B.sheet({title:T('Επαναφορά από το cloud','Restore from the cloud'),body:body});
+function restoreSheet(){ var body=h('div',{class:'bform'},h('p',{class:'sub',text:T('Φόρτωση…','Loading…')})), sh=B.sheet({title:T('Επαναφορά από τον λογαριασμό','Restore from the account'),body:body});
   list().then(function(a){ body.replaceChildren();
     if(!a.length){ body.append(h('p',{class:'sub',text:T('Δεν υπάρχει ακόμα αντίγραφο στο cloud.','No cloud backup yet.')})); return; }
     body.append(h('p',{class:'sub',text:T('Διάλεξε ημερομηνία. Τα ψάρια, οι έξοδοι και τα σημεία του αντιγράφου προστίθενται ή αντικαθιστούν τα ίδια· οι ρυθμίσεις αντικαθίστανται. Ό,τι έχεις προσθέσει μετά μένει.','Pick a date. The backup’s catches, trips and spots are added or replace the same ones; settings are replaced. Anything you added later stays.')}));

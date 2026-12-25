@@ -10,16 +10,18 @@ function C(){ return B.cloud; }
 function delWord(v){ v=String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase(); return v==='ΔΙΑΓΡΑΦΗ'||v==='DELETE'; }
 function delAccount(){
   if(B.trip&&B.trip.active&&B.trip.active()){ B.toast(T('Τέλειωσε πρώτα την έξοδο. Αλλιώς η επαφή ασφαλείας δεν θα ειδοποιηθεί.','Finish the trip first. Otherwise your safety contact will not be alerted.'),6000); return; }
-  var word=T('ΔΙΑΓΡΑΦΗ','DELETE'), cl=B.cloud, se=cl.session()||{}, msg=h('p',{class:'err',role:'alert'}), sh, ready=false, run=false;
+  var word=T('ΔΙΑΓΡΑΦΗ','DELETE'), cl=B.cloud, se=cl.session()||{}, msg=h('p',{class:'err',role:'alert'}), sh, ready=false, run=false, alive=true;
   var inp=h('input',{type:'text',id:'delw',autocomplete:'off',autocapitalize:'characters',spellcheck:'false','aria-describedby':'delh'});
-  var go=h('button',{class:'btn full delgo',type:'button',disabled:true,text:T('Γράψε ','Type ')+word,onclick:function(){ if(!delWord(inp.value)) return; go.disabled=true; run=true; openElse().then(function(y){ if(y) del(); else { run=false; paint(true); } }); }});
+  var go=h('button',{class:'btn full delgo',type:'button',disabled:true,text:T('Γράψε ','Type ')+word,onclick:function(){ if(!delWord(inp.value)) return; if(B.trip&&B.trip.active&&B.trip.active()){ msg.textContent=T('Τέλειωσε πρώτα την έξοδο.','Finish the trip first.'); return; } go.disabled=true; run=true; msg.textContent=T('Έλεγχος…','Checking…'); openElse().then(function(y){ if(!alive) return; /* «Άκυρο» ή ← όσο περίμενε: δεν διαγράφεται τίποτα */ if(y) del(); else { run=false; msg.textContent=''; paint(true); } },function(){ if(alive) fail0(); }); }}), no=h('button',{class:'btn full',type:'button',text:T('Άκυρο','Cancel'),onclick:function(){ sh.close(); }});
   function paint(f){ if(run) return; var ok=delWord(inp.value); if(ok===ready&&!f) return; ready=ok; clearTimeout(go._arm); go.textContent=ok?T('Οριστική διαγραφή','Delete permanently'):T('Γράψε ','Type ')+word; go.classList.toggle('on',ok); if(ok) B.arm(go); else go.disabled=true; }
   inp.addEventListener('input',function(){ msg.textContent=''; paint(); });
-  function fail(t){ run=false; msg.textContent=t; try{ cl.resetSyncMarks&&cl.resetSyncMarks(); }catch(e){} /* ο λογαριασμός έμεινε: εγγραφές και φωτογραφίες ξανανεβαίνουν */ paint(true); }
+  function fail0(){ run=false; paint(true); msg.textContent=T('Η διαγραφή δεν ξεκίνησε. Δεν διαγράφηκε τίποτα. Έλεγξε τη σύνδεση και δοκίμασε ξανά.','Deletion did not start. Nothing was deleted. Check your connection and try again.'); }
+  function fail(t){ run=false; no.disabled=false; msg.textContent=t; try{ cl.resetSyncMarks&&cl.resetSyncMarks(); }catch(e){} /* ο λογαριασμός έμεινε: εγγραφές και φωτογραφίες ξανανεβαίνουν */ paint(true); try{ inp.focus(); }catch(e){} }
   /* ανοιχτή έξοδος από άλλη συσκευή: το λέει, δεν το απαγορεύει (μπορεί να είναι παλιά και ξεχασμένη) */
   function openElse(){ return cl.rest('safety_trips?select=id&status=in.(active,alerted)&limit=1').then(function(r){ return r.json(); }).then(function(a){ if(!Array.isArray(a)||!a.length) return true;
-      return B.ask(T('Υπάρχει ανοιχτή έξοδος σε άλλη συσκευή. Αν συνεχίσεις, η επαφή ασφαλείας δεν θα ειδοποιηθεί αν εκείνη αργήσει.','There is an open trip on another device. If you continue, the safety contact will not be alerted if it is late.'),[T('Συνέχισε τη διαγραφή','Continue deleting'),T('Πίσω','Back')],true,true); },function(){ return true; }); }
-  function del(){ msg.textContent=T('Διαγραφή…','Deleting…'); var J={'Content-Type':'application/json'};
+      return B.ask(T('Υπάρχει ανοιχτή έξοδος σε άλλη συσκευή. Αν συνεχίσεις, η επαφή ασφαλείας δεν θα ειδοποιηθεί αν εκείνη αργήσει.','There is an open trip on another device. If you continue, the safety contact will not be alerted if it is late.'),[T('Συνέχισε τη διαγραφή','Continue deleting'),T('Πίσω','Back')],true,true); }); }
+  function gone(){ try{ cl.forget(); }catch(e){} ['alkyon-sess','alkyon-last','alkyon-pup','alkyon-sync-cur'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); sh.close(); B.toast(T('Ο λογαριασμός διαγράφηκε.','Your account was deleted.')); setTimeout(function(){ location.reload(); },1200); }
+  function del(){ no.disabled=true; msg.textContent=T('Διαγραφή…','Deleting…'); var J={'Content-Type':'application/json'};
     /* 1.14.83 (P0.10): κάθε βήμα ελέγχεται. Αν κάτι αποτύχει (δεδομένα ή αρχεία στο cloud), ο λογαριασμός ΔΕΝ διαγράφεται,
        ώστε να μη μείνουν «ορφανά» αρχεία που κανείς δεν μπορεί πια να σβήσει· ο χρήστης ξαναδοκιμάζει. Τα αρχεία σβήνονται σε σελίδες (όχι μόνο τα πρώτα 1000). */
     cl.rest('rpc/delete_my_account',{method:'POST',headers:J,body:JSON.stringify({dry:true})}).then(function(){
@@ -36,18 +38,16 @@ function delAccount(){
       ['records?id=not.is.null','safety_trips?id=not.is.null','safety_contacts?updated_at=not.is.null'].forEach(function(pth){ q=q.then(function(){ if(fails.length) return; return must(pth.split('?')[0],cl.rest(pth,{method:'DELETE'})); }); });
       return q.then(function(){
         if(fails.length){ fail(T('Δεν ολοκληρώθηκε το σβήσιμο όλων των δεδομένων στο cloud, οπότε ο λογαριασμός δεν διαγράφηκε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Not all cloud data could be removed, so the account was not deleted. Check your connection and try again.')+' ('+fails.slice(0,3).join('; ')+')'); return; }
-        return cl.rest('rpc/delete_my_account',{method:'POST',headers:J,body:JSON.stringify({dry:false})}).then(function(){
-        ['alkyon-sess','alkyon-last','alkyon-pup','alkyon-sync-cur'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); try{ cl.forget(); }catch(e){} sh.close(); B.toast(T('Ο λογαριασμός διαγράφηκε.','Your account was deleted.')); setTimeout(function(){ location.reload(); },1200); }); })
+        return cl.rest('rpc/delete_my_account',{method:'POST',headers:J,body:JSON.stringify({dry:false})}).then(gone,function(e){ return cl.exists().then(function(y){ if(y===false) return gone(); /* διαγράφηκε· χάθηκε μόνο η απάντηση */ throw e; }); }); })
         .catch(function(){ fail(T('Η διαγραφή απέτυχε. Δοκίμασε ξανά.','Deletion failed. Try again.')); }); },
-      function(){ run=false; paint(true); msg.textContent=T('Η διαγραφή δεν ξεκίνησε. Δεν διαγράφηκε τίποτα. Έλεγξε τη σύνδεση και δοκίμασε ξανά.','Deletion did not start. Nothing was deleted. Check your connection and try again.'); }); }
-  sh=pageOf(T('Διαγραφή λογαριασμού','Delete account'),h('div',{class:'bform delpg'},
+      function(){ no.disabled=false; fail0(); }); }
+  sh=B.sheet({page:true,title:T('Διαγραφή λογαριασμού','Delete account'),onclose:function(){ alive=false; },body:h('div',{class:'bform delpg'},
     se.email?h('p',{class:'delml',text:se.email}):null,
     h('p',{text:T('Σβήνονται από τον λογαριασμό: ψάρια, έξοδοι, σημεία, εξοπλισμός, φωτογραφίες, αντίγραφα.','Deleted from the account: catches, trips, spots, tackle, photos, backups.')}),
     h('p',{text:T('Επίσης: αναρτήσεις, σχόλια, μηνύματα, φίλοι, επαφή ασφαλείας, όσα έστειλες για την πρόγνωση.','Also: posts, comments, messages, friends, safety contact, what you sent for the forecast.')}),
     h('p',null,h('b',{text:T('Γίνεται αμέσως και δεν γυρίζει πίσω. ','It happens at once and cannot be undone. ')}),T('Στο κινητό αυτό δεν σβήνεται τίποτα.','Nothing is deleted from this phone.')),
-    h('button',{class:'btn full',type:'button',text:T('Κράτα πρώτα αντίγραφο','Keep a backup first'),onclick:function(){ backupPage(); }}),
-    h('label',{class:'fld'},h('span',{text:T('Γράψε ','Type ')+word+T(' για επιβεβαίωση',' to confirm')}),inp),h('p',{class:'sub',id:'delh',text:T('Και με μικρά γράμματα.','Lower case works too.')}),msg,go,
-    h('button',{class:'btn full',type:'button',text:T('Άκυρο','Cancel'),onclick:function(){ sh.close(); }}))); }
+    h('button',{class:'btn full',type:'button',text:T('Φτιάξε πρώτα αρχείο','Save a file first'),onclick:function(){ backupPage(true); }}),
+    h('label',{class:'fld'},h('span',{text:T('Γράψε ','Type ')+word+T(' για επιβεβαίωση',' to confirm')}),inp),h('p',{class:'sub',id:'delh',text:T('Γίνεται και με μικρά γράμματα.','Lower case works too.')}),msg,go,no)}); }
 /* εικονίδια γραμμής για τις λίστες του Προφίλ */
 var PI={rodkey:'<rect x="8" y="3" width="8" height="18" rx="3"/><circle cx="12" cy="8.5" r="2"/><path d="M10.5 14.5h3M10.5 17h3"/>',/* 1.14.43: δικό του εικονίδιο σε κάθε γραμμή (πριν πέντε γραμμές είχαν το ίδιο συννεφάκι) */
   fcv:'<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 7v3M4.5 11l1.6 1.2M19.5 11l-1.6 1.2"/>',
@@ -422,24 +422,24 @@ function leftText(r){ return r.n===1?T('1 καταχώριση δεν ανέβη
   :T('Δεν επιβεβαιώθηκε ότι ανέβηκαν όλα. Τα δεδομένα μένουν στο κινητό.','We could not confirm everything was uploaded. Your data stays on this phone.'); }
 function signOutSheet(all){ all=all===true; var sh, body=h('div',{class:'bform outsh'}), alive=true, X=function(){ return h('button',{class:'btn full',type:'button',text:T('Άκυρο','Cancel'),onclick:function(){ sh.close(); }}); };
   var foot=function(){ return h('p',{class:'foot',text:T('Η επαφή ασφαλείας φεύγει από το κινητό. Τη βρίσκεις ξανά όταν συνδεθείς.','The safety contact is removed from this phone. You will find it again when you sign in.')}); };
-  function check(){ body.replaceChildren(h('p',{role:'status',text:T('Ανεβαίνουν όσα λείπουν…','Uploading what is missing…')}),X());
+  function check(){ body.replaceChildren(h('p',{role:'status',text:T('Ανεβαίνουν όσα λείπουν…','Uploading the rest…')}),X());
     C().checkUp(!all).then(function(r){ if(!alive) return; paint(r); },function(){ if(alive) paint({ok:false,n:0,photos:0}); }); }
   function paint(r){ var bad=!r.ok, L=[];
-    if(all) L=[h('p',{text:T('Βγάζει τον λογαριασμό από όλα τα κινητά, και από αυτό. Τα άλλα βγαίνουν μέσα σε λίγη ώρα.','Signs the account out of every phone, this one too. The others are signed out within a short time.')}),h('p',{text:T('Όσα έχει μέσα το χαμένο κινητό μένουν εκεί. Το ρολόι δεν βγαίνει.','What is stored on the lost phone stays there. The watch is not signed out.')})];
+    if(all) L=[h('p',{text:T('Βγάζει τον λογαριασμό από όλα τα κινητά, και από αυτό. Τα άλλα βγαίνουν μέσα σε λίγη ώρα.','Signs the account out of every phone, this one too. The others are signed out soon after.')}),h('p',{text:T('Όσα έχει μέσα το χαμένο κινητό μένουν εκεί. Το ρολόι μένει συνδεδεμένο.','What is stored on the lost phone stays there. The watch stays connected.')})];
     if(bad) L.push(h('p',{class:'accwarn',role:'alert',text:leftText(r)}));
-    else if(!all) L.push(h('p',{role:'status',text:T('Ανέβηκαν όλα στον λογαριασμό σου.','Everything is in your account.')}));
+    else if(!all) L.push(h('p',{role:'status',text:T('Ανέβηκαν όλα στον λογαριασμό σου. Τι να γίνουν τα δεδομένα σε αυτό το κινητό μετά την αποσύνδεση;','Everything is in your account. What should happen to the data on this phone after you sign out?')}));
     if(bad) L.push(h('button',{class:'btn pri full',type:'button',text:T('Δοκίμασε ξανά','Try again'),onclick:check}));
-    if(all) L.push(h('button',{class:'btn full',type:'button',text:T('Αποσύνδεση από όλες','Sign out everywhere'),onclick:function(){ go({all:true}); }}));
+    if(all) L.push(h('button',{class:'btn full',type:'button',text:T('Αποσύνδεση από όλα','Sign out of all'),onclick:function(){ go({all:true}); }}));
     else if(bad) L.push(h('button',{class:'btn full',type:'button',text:T('Αποσύνδεση','Sign out'),onclick:function(){ go({}); }}));
     else L.push(h('button',{class:'btn full',type:'button',text:T('Κράτα τα δεδομένα εδώ','Keep the data here'),onclick:function(){ go({}); }}),
       h('button',{class:'btn full',type:'button',text:T('Σβήσε τα από αυτό το κινητό','Remove it from this phone'),onclick:function(){ go({wipe:true}); }}),h('p',{class:'foot',text:T('Φωτογραφίες και ρυθμίσεις μένουν στο κινητό.','Photos and settings stay on this phone.')}));
-    body.replaceChildren.apply(body,L.concat([X(),foot()])); }
+    var at=L.findIndex(function(x){ return x.tagName==='BUTTON'; }); L.splice(at,0,foot()); body.replaceChildren.apply(body,L.concat([X()])); }
   function go(o){ var bs=body.querySelectorAll('button'), lock=function(v){ [].forEach.call(bs,function(b){ b.disabled=v; }); }, run=function(){ return C().signOut(o); }, msg=body.querySelector('.outmsg')||body.insertBefore(h('p',{class:'outmsg',role:'status'}),body.firstChild); lock(true); msg.textContent=T('Αποσύνδεση…','Signing out…');
-    (B.tripSignOut?B.tripSignOut(run):run()).then(function(r){ r=r||{}; if(r.cancel){ lock(false); msg.textContent=''; return; } sh.close();
+    (B.tripSignOut?B.tripSignOut(run):run()).then(function(r){ r=r||{}; if(r.cancel){ lock(false); msg.textContent=''; return; } if(r.synced===undefined){ no(); return; } /* το trip.js καταπίνει την αποτυχία όταν τελειώνει πρώτα έξοδος: χωρίς απόδειξη δεν λέμε «έγινε» */ sh.close();
       B.toast(o.wipe&&r.wiped?T('Αποσυνδέθηκες. Ψάρια, έξοδοι, σημεία και εξοπλισμός σβήστηκαν από αυτό το κινητό. Είναι στον λογαριασμό σου.','Signed out. Catches, trips, spots and tackle were removed from this phone. They are in your account.')
-        :o.wipe?T('Αποσυνδέθηκες. ','Signed out. ')+leftText({n:0,photos:r.photos||0}):o.all?T('Αποσυνδέθηκες από όλες τις συσκευές.','Signed out of all devices.'):T('Αποσυνδέθηκες. Τα δεδομένα έμειναν σε αυτό το κινητό.','Signed out. Your data stayed on this phone.'),7000); draw(); },
-      function(){ lock(false); msg.textContent=T('Δεν έγινε. Θέλει ίντερνετ. Δοκίμασε ξανά.','It did not work. It needs internet. Try again.'); }); }
-  sh=B.sheet({title:all?T('Αποσύνδεση από όλες τις συσκευές','Sign out of all devices'):T('Αποσύνδεση','Sign out'),body:body,onclose:function(){ alive=false; }}); check(); }
+        :o.wipe?T('Αποσυνδέθηκες. ','Signed out. ')+leftText({n:0,photos:r.photos||0}):o.all?T('Αποσυνδέθηκες από όλα τα κινητά.','Signed out of all phones.'):T('Αποσυνδέθηκες. Τα δεδομένα έμειναν σε αυτό το κινητό.','Signed out. Your data stayed on this phone.'),7000); draw(); },
+      no); function no(){ lock(false); msg.textContent=T('Δεν έγινε. Είσαι ακόμα συνδεδεμένος. Θέλει ίντερνετ. Δοκίμασε ξανά.','It did not work. You are still signed in. It needs internet. Try again.'); } }
+  sh=B.sheet({title:all?T('Αποσύνδεση από όλα τα κινητά','Sign out of all phones'):T('Αποσύνδεση','Sign out'),body:body,onclose:function(){ alive=false; }}); check(); }
 function unitsSheet(){ var body=h('div',{class:'bform'}), L={wind:T('Άνεμος','Wind'),wave:T('Κύμα','Waves'),depth:T('Βάθος','Depth'),temp:T('Θερμοκρασία','Temperature'),press:T('Πίεση','Pressure'),dist:T('Απόσταση','Distance'),coord:T('Συντεταγμένες','Coordinates')};
   Object.keys(L).forEach(function(k){ if(!U.options[k]) return; body.append(h('h3',{class:'h3',text:L[k]}),B.seg(U.options[k].map(function(o){ return [o[0],o[1]]; }),U.cfg[k],function(v){ U.set(k,v); B.emit('store','alkyon-units'); draw(); },L[k])); });
   sheetOf(T('Μονάδες','Units'),body); }
@@ -466,33 +466,33 @@ function accountTab(page,s){
 /* 1.14.32: «Προφίλ και απόρρητο»: φωτογραφία προφίλ, Βοήθησε την πρόγνωση, αποκλεισμένοι (ήταν σκόρπια σε άλλες καρτέλες) */
 function privGroup(page,s){ var nbl=(ls.get('alkyon-comm-block',[])||[]).length;
   page.append(group(T('Απόρρητο και κοινοποίηση','Privacy and sharing'),[
-    B.contrib?swRow('contrib',T('Βοήθησε την πρόγνωση','Help the forecast'),function(on){ return on?T('Συμμετέχεις · ευχαριστούμε','Taking part · thank you'):T('Χωρίς το σημείο σου, όνομα ή φωτογραφίες','Without your spot, name or photos'); },B.contrib.on(),function(v){ if(v&&!C().session()) B.toast(T('Για να μετρήσουν τα ψάρια σου χρειάζεται δωρεάν λογαριασμός (Προφίλ).','A free account is needed for your catches to count (Profile).')); return B.contrib.set(v); },T('Να κλείσει; Σβήνονται μόνο όσα έστειλες για την πρόγνωση. Τα ψάρια και οι έξοδοί σου μένουν. Θέλει ίντερνετ.','Turn it off? Only what you sent for the forecast is deleted. Your catches and trips stay. It needs internet.')):null,
-    (s&&B.snapConsent)?swRow('snap',T('Ακρίβεια της πρόγνωσης','Forecast accuracy'),function(){ return T('Κρατά τι προέβλεψε σε κάθε έξοδό σου','Keeps what it predicted for each trip'); },B.snapConsent.on(),B.snapConsent.set,T('Να κλείσει; Σβήνεται μόνο τι είχε προβλέψει σε κάθε έξοδο. Τα ψάρια και οι έξοδοί σου μένουν. Θέλει ίντερνετ.','Turn it off? Only what it predicted for each trip is deleted. Your catches and trips stay. It needs internet.')):null,
+    B.contrib?swRow('contrib',T('Βοήθησε την πρόγνωση','Help the forecast'),function(on){ return on?T('Συμμετέχεις · ευχαριστούμε','Taking part · thank you'):T('Χωρίς το σημείο σου, όνομα ή φωτογραφίες','Without your spot, name or photos'); },B.contrib.on(),function(v){ if(v&&!C().session()) B.toast(T('Για να μετρήσουν τα ψάρια σου χρειάζεται δωρεάν λογαριασμός (Προφίλ).','A free account is needed for your catches to count (Profile).')); return B.contrib.set(v); },T('Να συμμετέχεις; Στέλνονται ψάρια και έξοδοι με τη γενική περιοχή, περίπου 10 km. Συνδέονται με τον λογαριασμό σου. Ποτέ το σημείο, το όνομά σου ή φωτογραφίες.','Take part? Catches and trips are sent with the general area, about 10 km. They are linked to your account. Never the spot, your name or photos.'),T('Να κλείσει; Σβήνονται μόνο όσα έστειλες για την πρόγνωση. Τα ψάρια και οι έξοδοί σου μένουν. Θέλει ίντερνετ.','Turn it off? Only what you sent for the forecast is deleted. Your catches and trips stay. It needs internet.')):null,
+    (s&&B.snapConsent)?swRow('snap',T('Ακρίβεια της πρόγνωσης','Forecast accuracy'),function(){ return T('Κρατά τι προέβλεψε σε κάθε έξοδό σου','Keeps what it predicted for each trip'); },B.snapConsent.on(),B.snapConsent.set,T('Να κρατιέται; Τι έδειχνε ο Δείκτης στην αρχή κάθε εξόδου, στον λογαριασμό σου. Χωρίς θέση και όνομα.','Keep it? What the Index showed at the start of each trip, in your account. No position and no name.'),T('Να κλείσει; Σβήνεται μόνο τι είχε προβλέψει σε κάθε έξοδο. Τα ψάρια και οι έξοδοί σου μένουν. Θέλει ίντερνετ.','Turn it off? Only what it predicted for each trip is deleted. Your catches and trips stay. It needs internet.')):null,
     (window.AKN&&window.AKN.crash)?crashRow():null,
     trow(T('Τι στέλνεται','What is sent'),T('Αναλυτικά, και πώς σταματά','In detail, and how to stop it'),whatPage),
     trow(T('Πολιτική απορρήτου και όροι','Privacy policy and terms'),'',function(){ sheetOf(T('Πολιτική απορρήτου και όροι','Privacy policy and terms'),h('div',{class:'list'},trow(T('Πολιτική απορρήτου','Privacy policy'),'',function(){ openExt('privacy'); }),trow(T('Όροι χρήσης','Terms of use'),'',function(){ openExt('terms'); }))); }),
     nbl?row('block',T('Αποκλεισμένοι χρήστες','Blocked users'),String(nbl),null,blockedSheet):null])); }
 function trow(t,sub,fn){ return h('button',{class:'li accrow',type:'button',onclick:fn},h('span',{class:'tx'},h('b',{text:t}),sub?h('small',{text:sub}):null),B.icon('chev')); }
 /* γραμμή-διακόπτης: πατιέται όλη. Το κλείσιμο ρωτά πρώτα (σβήνει από τον server) και λέει αν σβήστηκαν πραγματικά */
-function swRow(k,t,sub,on,set,offAsk){ var cb=h('input',{type:'checkbox',role:'switch',checked:!!on}), sm=h('small',{text:sub(!!on)});
+function swRow(k,t,sub,on,set,onAsk,offAsk){ var cb=h('input',{type:'checkbox',role:'switch',checked:!!on}), sm=h('small',{text:sub(!!on)});
   cb.addEventListener('change',function(){ var v=cb.checked, fin=function(){ sm.textContent=sub(cb.checked); };
-    if(v){ Promise.resolve(set(true)).then(fin); fin(); return; }
+    if(v){ cb.checked=false; B.ask(onAsk,[T('Ναι','Yes'),T('Άκυρο','Cancel')],false).then(function(y){ if(!y) return; cb.checked=true; fin(); set(true); }); return; }   /* συγκατάθεση: λέει τι στέλνεται πριν ανοίξει */
     cb.checked=true; B.ask(offAsk,[T('Κλείσε το','Turn it off'),T('Άκυρο','Cancel')],false).then(function(y){ if(!y) return; cb.checked=false; fin(); Promise.resolve(set(false)).then(function(ok){ B.toast(B.optOutText(ok)+' '+T('Ισχύει για αυτό το κινητό. Κλείσ’ το και στο άλλο.','This is for this phone only. Turn it off on your other phone too.'),7000); }); }); });
   return h('label',{class:'li tg swrow',data:{k:k}},h('span',{class:'tx'},h('b',{text:t}),sm),cb); }
 /* m-crash (Dinos 15/12/2026 21:54): αναφορές καταρρεύσεων (Sentry ΕΕ), ανοιχτές από προεπιλογή· μόνο στην εφαρμογή Android/iPhone.
    m-profile-acc: το κλειστό σταματά ΜΟΝΟ αυτές· τα σφάλματα μέσα στην εφαρμογή (errlog.js) στέλνονται ακόμα, και το λέει */
 function crashRow(){ var A=window.AKN.crash, cb=h('input',{type:'checkbox',role:'switch',checked:true});
   try{ A.get().then(function(r){ cb.checked=!r||r.on!==false; },function(){}); }catch(e){}
-  cb.addEventListener('change',function(){ var v=cb.checked; try{ A.set({on:v}).catch(function(){}); }catch(e){} B.toast(v?T('Ανοιχτό από την επόμενη εκκίνηση','On from the next start'):T('Κλειστό. Τα λάθη μέσα στην εφαρμογή στέλνονται ακόμα.','Off. Errors inside the app are still sent.'),5000); });
-  return h('label',{class:'li tg swrow crashrow',data:{k:'crash'}},h('span',{class:'tx'},h('b',{text:T('Αναφορές όταν η εφαρμογή κλείνει μόνη της','Reports when the app closes by itself')}),h('small',{text:T('Τύπος κινητού, έκδοση και σημείο του λάθους','Phone model, version and where it failed')})),cb); }
+  cb.addEventListener('change',function(){ var v=cb.checked; Promise.resolve().then(function(){ return A.set({on:v}); }).then(function(){ B.toast(v?T('Ανοιχτό από την επόμενη εκκίνηση','On from the next start'):T('Κλειστό. Τα λάθη μέσα στην εφαρμογή στέλνονται ακόμα.','Off. Errors inside the app are still sent.'),5000); },function(){ cb.checked=!v; B.toast(T('Δεν άλλαξε. Δοκίμασε ξανά.','It did not change. Try again.')); }); });
+  return h('label',{class:'li tg swrow crashrow',data:{k:'crash'}},h('span',{class:'tx'},h('b',{text:T('Αναφορές όταν η εφαρμογή κλείνει μόνη της','Reports when the app closes by itself')}),h('small',{text:T('Τύπος κινητού, έκδοση, μνήμη, μπαταρία και σημείο του λάθους','Phone model, version, memory, battery and where it failed')})),cb); }
 /* «Τι στέλνεται»: μόνο ό,τι φαίνεται στον κώδικα (contrib.js rowOf, trip-extra.js, AlkCrashPlugin / AppDelegate, errlog.js) */
 function whatPage(){ var S=function(t,a){ return h('section',{class:'card whatc'},h('h2',{text:t}),h('ul',null,a.map(function(x){ return h('li',{text:x}); }))); };
   pageOf(T('Τι στέλνεται','What is sent'),h('div',{class:'whatpg'},
     S(T('Βοήθησε την πρόγνωση','Help the forecast'),[
-      T('Για κάθε ψάρι: είδος, ώρα, πόσα, μήκος, βάθος, τεχνική, δόλωμα ή τεχνητό, καιρός και πίεση.','For each catch: species, time, how many, length, depth, technique, bait or lure, weather and pressure.'),
+      T('Για κάθε ψάρι, και για όσα έχασες: είδος, ώρα, πόσα, μήκος, βάθος, τεχνική, δόλωμα ή τεχνητό, καιρός και πίεση.','For each catch, and each fish you lost: species, time, how many, length, depth, technique, bait or lure, weather and pressure.'),
       T('Για κάθε έξοδο: αρχή και τέλος, στόχοι, πόσα ψάρια, πώς ήταν το ψάρεμα.','For each trip: start and end, targets, how many fish, how the fishing was.'),
       T('Μόνο η γενική περιοχή, περίπου 10 km. Ποτέ το σημείο, το όνομά σου, σημειώσεις ή φωτογραφίες.','Only the general area, about 10 km. Never the spot, your name, notes or photos.'),
-      T('Συνδέονται με τον λογαριασμό σου. Δεν τα βλέπουν άλλοι χρήστες.','They are linked to your account. Other users do not see them.'),
+      T('Συνδέονται με τον λογαριασμό σου. Οι άλλοι βλέπουν μόνο τα σύνολα όλων μαζί. Ψάρι που έβαλες «Ιδιωτικό» δεν στέλνεται.','They are linked to your account. Others only see totals for everyone together. A catch marked “Private” is not sent.'),
       T('Ξεκινά κλειστό. Όταν το κλείσεις, σβήνονται όσα έστειλες.','It starts off. When you turn it off, what you sent is deleted.')]),
     S(T('Ακρίβεια της πρόγνωσης','Forecast accuracy'),[
       T('Τι έδειχνε ο Δείκτης στην αρχή κάθε εξόδου, για να μετράμε αν έπεσε μέσα.','What the Index showed at the start of each trip, to measure whether it was right.'),
@@ -503,8 +503,10 @@ function whatPage(){ var S=function(t,a){ return h('section',{class:'card whatc'
       T('Χωρίς λογαριασμό και θέση. Πηγαίνουν στο Sentry, με αποθήκευση στην ΕΕ (Φρανκφούρτη).','No account and no position. They go to Sentry, stored in the EU (Frankfurt).'),
       T('Ξεκινά ανοιχτό. Το κλείνεις από τον διακόπτη.','It starts on. You turn it off with the switch.')]):null,
     S(T('Στέλνεται πάντα','Always sent'),[
-      T('Όταν κάτι χαλάσει μέσα στην εφαρμογή: το μήνυμα του λάθους, η σελίδα, ο τύπος του κινητού και η έκδοση. Αν είσαι συνδεδεμένος, μαζί με τον λογαριασμό σου.','When something breaks inside the app: the error message, the page, the phone model and the version. If you are signed in, together with your account.'),
-      T('Με λογαριασμό: ψάρια, έξοδοι, σημεία, εξοπλισμός, φωτογραφίες και ρυθμίσεις ανεβαίνουν στον λογαριασμό σου.','With an account: catches, trips, spots, tackle, photos and settings are uploaded to your account.')]),
+      T('Όταν κάτι χαλάσει ή κολλήσει μέσα στην εφαρμογή: το μήνυμα και τα τεχνικά στοιχεία του λάθους, η σελίδα, ο τύπος του κινητού και η έκδοση. Αν είσαι συνδεδεμένος, μαζί με τον λογαριασμό σου.','When something breaks or freezes inside the app: the error message and its technical details, the page, the phone model and the version. If you are signed in, together with your account.'),
+      T('Με λογαριασμό: ψάρια, έξοδοι, σημεία, εξοπλισμός, φωτογραφίες και ρυθμίσεις ανεβαίνουν στον λογαριασμό σου. Κάθε έξοδος κρατά και τον Δείκτη για τις ώρες της.','With an account: catches, trips, spots, tackle, photos and settings are uploaded to your account. Each trip also keeps the Index for its hours.'),
+      T('Για πρόγνωση και χάρτη: η θέση που κοιτάς πάει στις υπηρεσίες καιρού και χάρτη.','For the forecast and the map: the position you look at goes to the weather and map services.'),
+      T('Σε έξοδο με ειδοποίηση επαφής: ώρα επιστροφής, θέση και μπαταρία, για να ειδοποιηθεί η επαφή σου αν αργήσεις.','On a trip with a contact alert: return time, position and battery, so your contact is alerted if you are late.')]),
     h('div',{class:'list'},trow(T('Πολιτική απορρήτου','Privacy policy'),T('Όλα αναλυτικά','Everything in detail'),function(){ openExt('privacy'); })))); }
 /* ---------- λογαριασμός ---------- */
 function accountCard(s){
@@ -548,20 +550,20 @@ function bkSub(x){ if(x.empty&&!x.file&&!x.auto) return T('Δεν έχει γί�
   if(x.warn) return x.file?T('Παλιό αρχείο, ','Old file, ')+x.days+T(' μέρες',' days'):T('Δεν έχεις κάνει ακόμα αρχείο','You have not made a file yet');
   return [C().session()?T('Αυτόματο ','Automatic ')+(x.auto?bkDay(x.auto):'–'):null,T('Αρχείο ','File ')+(x.file?bkDay(x.file):'–')].filter(Boolean).join(' · '); }
 function bkRow(){ var x=bkState(), r=drow('bk',T('Αντίγραφο ασφαλείας','Backup'),bkSub(x),backupPage); r.classList.add('bkrow'); if(x.warn){ r.classList.add('warn'); r.insertBefore(h('span',{class:'bkbang',role:'img','aria-label':T('Προσοχή','Attention'),text:'!'}),r.lastChild); } return r; }
-function backupPage(){ var box=h('div',{class:'bkpg'}); function paint(){ box.replaceChildren(backupCard(paint)); } paint(); pageOf(T('Αντίγραφο ασφαλείας','Backup'),box); }
-function backupCard(again){ var x=bkState();
+function backupPage(only){ only=only===true; var box=h('div',{class:'bkpg'}); function paint(){ box.replaceChildren(backupCard(paint,only)); }   /* only: από τη διαγραφή λογαριασμού, μόνο το αρχείο (το αυτόματο σβήνεται μαζί με τον λογαριασμό) */ paint(); pageOf(T('Αντίγραφο ασφαλείας','Backup'),box); }
+function backupCard(again,only){ var x=bkState();
   var c=h('section',{class:'card'},h('h2',{text:T('Αρχείο που κρατάς εσύ','A file you keep')}),
     h('p',{class:'sub',text:T('Με φωτογραφίες. Ανοίγει σε άλλο κινητό, και χωρίς λογαριασμό.','With photos. Opens on another phone, even without an account.')}),
     h('p',{class:x.warn?'accwarn':'sub',text:x.file?T('Τελευταίο: ','Last: ')+new Date(x.file).toLocaleDateString(EN?'en-GB':'el-GR')+(x.warn?T(' · δεν έχει τις νεότερες καταχωρίσεις σου',' · it does not have your newer entries'):''):T('Δεν έχεις κάνει ακόμα αρχείο.','You have not made a file yet.')}));
   var file=h('input',{type:'file',accept:'application/json,.json',class:'vh'});
   /* native-files (1.14.134): στην εφαρμογή το αρχείο δεν «κατεβαίνει»· ανοίγει το μενού του κινητού για να διαλέξεις πού θα μπει */
-  var ex=h('button',{class:'btn pri',type:'button',text:T('Αρχείο τώρα','Make a file now'),onclick:function(){ ex.disabled=true; ex.textContent=T('Ετοιμάζω το αντίγραφο…','Preparing the backup…');
-    var done=function(){ ex.disabled=false; ex.textContent=T('Αρχείο τώρα','Make a file now'); };
+  var ex=h('button',{class:'btn pri',type:'button',text:T('Φτιάξε αρχείο','Save a file'),onclick:function(){ ex.disabled=true; ex.textContent=T('Ετοιμάζω το αντίγραφο…','Preparing the backup…');
+    var done=function(){ ex.disabled=false; ex.textContent=T('Φτιάξε αρχείο','Save a file'); };
     B.backup.exportAll().then(function(how){ done(); B.toast(how==='cancel'?T('Το αντίγραφο δεν αποθηκεύτηκε: έκλεισες το μενού.','The backup was not saved: you closed the menu.'):how==='shared'?T('Το αντίγραφο αποθηκεύτηκε εκεί που διάλεξες.','The backup was saved where you chose.'):T('Το αντίγραφο κατέβηκε.','Backup downloaded.')); if(again&&how!=='cancel') again(); draw(); }).catch(function(){ done(); B.toast(T('Το αντίγραφο απέτυχε.','Backup failed.')); }); }});
   var exHint=window.AKN?h('small',{class:'muted',style:{display:'block',margin:'6px 0 0'},text:T('Θα ανοίξει το μενού του κινητού: διάλεξε «Αποθήκευση στη συσκευή», Drive, Αρχεία ή email.','Your phone’s menu will open: choose “Save to device”, Drive, Files or email.')}):null;
   var im=h('button',{class:'btn',type:'button',text:T('Επαναφορά από αρχείο','Restore from file'),onclick:function(){ file.click(); }});
   file.addEventListener('change',function(){ var f=file.files&&file.files[0]; file.value=''; if(!f) return; B.backup.importFile(f).then(function(n){ B.toast(T('Επαναφέρθηκαν ','Restored ')+n+T(' εγγραφές.',' records.')); }).catch(function(){ B.toast(T('Το αρχείο δεν διαβάστηκε.','The file could not be read.')); }); });
-  c.append(h('div',{class:'acts'},ex,im)); if(exHint) c.append(exHint); c.append(file);
+  c.append(h('div',{class:'acts'},ex,im)); if(exHint) c.append(exHint); c.append(file); if(only) return h('div',null,c);
   var rc=h('input',{type:'checkbox',role:'switch',checked:x.rem}); rc.addEventListener('change',function(){ ls.set(BKREM,rc.checked); if(again) again(); draw(); });
   var c2=B.cloudBackupRow?h('section',{class:'card'},B.cloudBackupRow()):null; /* v31z550 */
   return h('div',null,c,h('div',{class:'list'},h('label',{class:'li tg swrow',data:{k:'bkrem'}},h('span',{class:'tx'},h('b',{text:T('Υπενθύμιση για αντίγραφο','Backup reminder')}),h('small',{text:T('Δείχνει «!» όταν το αρχείο περάσει τις 30 μέρες και έχεις νέες καταχωρίσεις','Shows “!” when the file is over 30 days old and you have new entries')})),rc)),c2,

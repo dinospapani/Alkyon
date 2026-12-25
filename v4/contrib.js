@@ -39,6 +39,7 @@ function rowOf(kind,x){
   return {ref:'b:'+x.id,kind:x.miss?'miss':'catch',sp:sp,day:x.date,ms:msOf(x.date,x.time,x.tz),ms2:null,lat:la2,lon:lo2,cnt:x.miss?0:Math.min(999,x.cnt>1?x.cnt:1),tech:tech,prof:x.prof||null,cond:Object.keys(c).length?c:null}; }
 function sig(r){ return JSON.stringify(r); }
 var busy=false;
+var syncP=null;   /* αποστολή που τρέχει: το κλείσιμο την περιμένει πριν σβήσει */
 function sync(){ if(busy||!on()) return Promise.resolve(); var s=sess(); if(!s) return Promise.resolve(); busy=true;
   var sent=ls.get(SENT,{})||{}, ups=[], dels=[], seen={};
   B.store.raw('bites').forEach(function(b){ if(!b||!b.id) return; var r=b.deleted?null:rowOf('b',b), k='b:'+b.id; if(r){ seen[k]=1; var g=sig(r); if(sent[k]!==g){ r._g=g; ups.push(r); } } });
@@ -47,17 +48,17 @@ function sync(){ if(busy||!on()) return Promise.resolve(); var s=sess(); if(!s) 
   ups=ups.slice(0,300);
   var body=ups.map(function(r){ var o=Object.assign({},r); delete o._g; o.user_id=s.uid; o.updated_at=new Date().toISOString(); return o; });
   var p=body.length?C().rest('catch_obs?on_conflict=user_id,ref',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)}).then(function(r){ if(!r.ok) throw new Error('catch_obs '+r.status); ups.forEach(function(x){ sent[x.ref]=x._g; }); }):Promise.resolve();
-  return p.then(function(){ if(!dels.length) return; var q=dels.slice(0,100).map(function(k){ return '"'+k.replace(/"/g,'')+'"'; }).join(',');
+  return syncP=p.then(function(){ if(!dels.length) return; var q=dels.slice(0,100).map(function(k){ return '"'+k.replace(/"/g,'')+'"'; }).join(',');
       return C().rest('catch_obs?ref=in.('+encodeURIComponent(q)+')',{method:'DELETE',headers:{Prefer:'return=minimal'}}).then(function(r){ if(r.ok) dels.slice(0,100).forEach(function(k){ delete sent[k]; }); }); })
-    .then(function(){ ls.set(SENT,sent); }).catch(function(){}).then(function(){ busy=false; }); }
-function wipe(){ ls.set(SENT,{}); return sess()?C().wipeRows('catch_obs'):Promise.resolve(true); }   /* → true αν ο server απάντησε ότι σβήστηκαν· αλλιώς ξαναδοκιμάζει (store.js) */
-function set(v){ ls.set(K,!!v); ls.set(ASKED,1); if(v){ C().wipeKeep('catch_obs'); sync(); return Promise.resolve(true); } return wipe(); }
+    .then(function(){ ls.set(SENT,sent); }).catch(function(){}).then(function(){ busy=false; syncP=null; }); }
+function wipe(){ ls.set(SENT,{}); return C().wipeRows('catch_obs',syncP).then(function(y){ if(!on()) ls.set(SENT,{}); return y; }); }   /* → true αν ο server απάντησε ότι σβήστηκαν· αλλιώς ξαναδοκιμάζει (store.js) */
+function set(v){ ls.set(K,!!v); ls.set(ASKED,1); if(v){ C().wipeKeep('catch_obs').then(sync); return Promise.resolve(true); } return wipe(); }
 function explain(){ return h('div',null,
   h('p',{text:T('Τα ψάρια σου (και οι έξοδοι χωρίς ψάρι) βοηθούν να μάθει η εφαρμογή πότε τσιμπάνε πραγματικά, ανά είδος και περιοχή. Όσο περισσότεροι συμμετέχουν, τόσο πιο σωστή γίνεται η πρόγνωση για όλους.','Your catches (and trips with no fish) help the app learn when fish really bite, by species and area. The more people take part, the better the forecast gets for everyone.')}),
   h('ul',{class:'sub',style:'margin:6px 0 0;padding-left:18px'},
-    h('li',{text:T('Στέλνεται: είδος, ώρα, καιρός εκείνη την ώρα, τεχνική, πόσα ψάρια, και περιοχή στρογγυλεμένη στα ~10 km.','Sent: species, time, the weather at that time, technique, how many fish, and an area rounded to ~10 km.')}),
+    h('li',{text:T('Στέλνονται ψάρια και έξοδοι: είδος, ώρα, καιρός, τεχνική, δόλωμα, μήκος, βάθος, πόσα, και η γενική περιοχή (~10 km). Συνδέονται με τον λογαριασμό σου.','Catches and trips are sent: species, time, weather, technique, bait, length, depth, how many, and the general area (~10 km). They are linked to your account.')}),
     h('li',{text:T('Ποτέ: όνομα, ακριβές σημείο, σημειώσεις, φωτογραφίες. Κανείς άλλος δεν βλέπει τα δικά σου.','Never: your name, exact spot, notes or photos. Nobody else sees yours.')}),
-    h('li',{text:T('Το κλείνεις όποτε θέλεις από Προφίλ › Λογαριασμός· τότε σβήνονται όλα από τον server.','Turn it off any time in Profile › Account; everything is then deleted from the server.')}))); }
+    h('li',{text:T('Το κλείνεις όποτε θέλεις από Προφίλ › Λογαριασμός· τότε σβήνονται μόνο όσα έστειλες.','Turn it off any time in Profile › Account; only what you sent is then deleted.')}))); }
 /* 1.14.29: αν είπες «Όχι τώρα», ξαναρωτά ΜΙΑ φορά, όταν έχεις ≥ 5 ψάρια και έχει περάσει μήνας */
 function again(){ var a=ls.get(ASKED,0); if(ls.get(K,null)!==false||ls.get(ASKED+'2',0)||!(a>1)||Date.now()-a<30*864e5) return false; var n=0; try{ n=B.store.raw('bites').filter(function(b){ return !b.deleted; }).length; }catch(e){} return n>=5; }
 function ask(){ var re=again(); if(!re&&(ls.get(ASKED,0)||ls.get(K,null)!==null||!sess())) return; if(re&&!sess()) return; if(document.querySelector('.sheet.on,.sppage,.camov')||document.hidden){ setTimeout(ask,60000); return; } /* όχι πάνω σε άλλο φύλλο */ var n=0; try{ n=B.store.raw('bites').filter(function(b){ return !b.deleted; }).length; }catch(e){} if(n<1) return;

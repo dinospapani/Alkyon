@@ -1996,7 +1996,7 @@ button.li.altrip{width:100%;margin:12px 0 0;background:var(--surface);border:0;b
 .alclosed details>summary{padding:12px 0;line-height:20px;cursor:pointer;text-decoration:underline}
 .alclosed details>p{margin:0 0 4px}
 /* m-profile-acc: Προφίλ › Λογαριασμός (κάρτα με γραμμές, διακόπτες, αντίγραφο, αποσύνδεση, διαγραφή) */
-.acc .acclist{margin:0 -14px 14px;border-bottom:1px solid var(--line)}
+.acc .acclist{margin:0 -16px 14px;border-bottom:1px solid var(--line)}
 .card.accout .linkbtn.outall{color:var(--ink);font-weight:550;text-decoration:underline;text-underline-offset:3px}
 .bkpg .cbk{border-top:0;margin-top:0;padding-top:0}
 .accrow{padding-top:11px;padding-bottom:11px}
@@ -2011,9 +2011,12 @@ button.li.altrip{width:100%;margin:12px 0 0;background:var(--surface);border:0;b
 .accwarn,.phead.pend .tx small{color:var(--fair-ink);font-weight:600}
 .accwarn{margin:0}
 .list .li.bkrow.warn .tx small{color:var(--fair-ink);font-weight:600}
-.bkbang{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--fair);color:#201600;font-weight:900;font-size:15px}
+.bkbang{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#F0B93A;color:#201600;font-weight:900;font-size:15px}
 .delpg p{margin:0}.delpg .delml{font-weight:650;overflow-wrap:anywhere}
-.delgo.on{background:var(--poor);border-color:var(--poor);color:#fff}
+.btn.delgo:disabled{opacity:.55;border-style:dashed}
+.btn.delgo.on,.btn.delgo.on:disabled{background:#B3261E;border-color:#B3261E;border-style:solid;color:#fff}
 .whatpg,.bkpg>div{display:flex;flex-direction:column;gap:12px}
 .whatc ul{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.45}
-.bkinc summary{min-height:48px;display:flex;align-items:center;font-weight:650;cursor:pointer}.bkinc p{margin:0 0 8px;line-height:1.45}
+.bkpg .acts{margin-top:14px}.bkpg .acts .btn.btn{white-space:normal}
+.bkinc summary::after{content:"";width:9px;height:9px;margin:0 4px 4px auto;border:solid var(--ink-3);border-width:0 2px 2px 0;transform:rotate(45deg)}.bkinc[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.bkinc summary{min-height:48px;display:flex;align-items:center;list-style:none;font-weight:650;cursor:pointer}.bkinc p{margin:0 0 8px;line-height:1.45}
