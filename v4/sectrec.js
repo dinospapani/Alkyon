@@ -82,11 +82,22 @@ function onPos(p){ if(!st||st.done||!p||!p.coords) return; var c=p.coords, t=now
       st.rem=remindStep(st.rem,{motor:st.motor,fast:st.hiT!=null&&p.timestamp-st.hiT>=L.REM_HOLD*1000,slow:st.kn!=null&&st.kn<L.REM_LO}); } } else if(r==='full') st.err=T('Γέμισε η καταγραφή: πάτα Τέλος.','Recording is full: press End.'); }
 function onErr(e){ if(!st||st.done) return; st.err=e&&e.code===1?T('Χωρίς άδεια θέσης.','No location permission.'):T('Χωρίς στίγμα GPS.','No GPS fix.'); refresh(); }
 
+/* ΜΙΑ παρακολούθηση θέσης για όλη την Τομή (m-sect-drift-b1a): η καταγραφή και όποιος γραφτεί με onFix(fn) παίρνουν τα ίδια στίγματα.
+   Ανοίγει με τον πρώτο που τη χρειάζεται (καταγραφή ή συνδρομητής) και κλείνει όταν δεν μένει κανείς. Ο συνδρομητής παίρνει fn(θέση, null) ή fn(null, σφάλμα),
+   και όταν η καταγραφή είναι γεμάτη ή δεν τρέχει. Σφάλμα συνδρομητή δεν σταματά την καταγραφή. */
+var gw={wid:null,subs:[]};
+function geoPos(p){ onPos(p); gw.subs.slice().forEach(function(fn){ try{ fn(p,null); }catch(e){} }); }
+function geoErr(e){ onErr(e); gw.subs.slice().forEach(function(fn){ try{ fn(null,e||{}); }catch(e2){} }); }
+function geoOn(){ if(gw.wid!=null) return true; try{ gw.wid=navigator.geolocation.watchPosition(geoPos,geoErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000}); }catch(e){ gw.wid=null; return false; } return gw.wid!=null; }
+function geoOff(){ if(gw.wid==null||gw.subs.length||(st&&!st.done)) return; try{ navigator.geolocation.clearWatch(gw.wid); }catch(e){} gw.wid=null; }
+function onFix(fn){ if(typeof fn!=='function') return function(){}; gw.subs.push(fn); var ok=geoOn(); if(!ok){ try{ fn(null,{code:0}); }catch(e){} }
+  return function(){ var i=gw.subs.indexOf(fn); if(i>=0) gw.subs.splice(i,1); geoOff(); }; }
+
 function start(){ css(); st={uid:uid(),rec:TR.recorder(),wid:null,wl:null,lastRt:null,acc:null,err:'',gaps:0,last:null,prev:null,dropRt:null,motor:false,undoAt:0,t0:now(),done:false,pb:[],kn:null,hiT:null,rem:{armed:false,on:false,by:''},nD:0,dRt:null};
-  try{ st.wid=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000}); }catch(e){ st.err=T('Χωρίς GPS σε αυτή τη συσκευή.','No GPS on this device.'); }
+  if(geoOn()) st.wid=gw.wid; else st.err=T('Χωρίς GPS σε αυτή τη συσκευή.','No GPS on this device.');
   wake(true); document.addEventListener('visibilitychange',onVis);
   st.tick=setInterval(refresh,1000); st.sv=setInterval(save,L.SAVE_MS); small=false; draw(); }
-function stop(){ if(!st||st.done) return; st.done=true; st.ui=null; try{ if(st.wid!=null) navigator.geolocation.clearWatch(st.wid); }catch(e){} clearInterval(st.tick); clearInterval(st.sv); wake(false); document.removeEventListener('visibilitychange',onVis); st.unsaved=st.rec.count()>0; draw();
+function stop(){ if(!st||st.done) return; st.done=true; st.ui=null; geoOff(); clearInterval(st.tick); clearInterval(st.sv); wake(false); document.removeEventListener('visibilitychange',onVis); st.unsaved=st.rec.count()>0; draw();
   var s0=st; save().then(function(ok){ s0.unsaved=!ok; if(!ok&&s0.rec.count()) say(T('Το αντίγραφο δεν αποθηκεύτηκε στο κινητό: κάνε «Εξαγωγή αρχείου» πριν κλείσεις.','The copy was not saved on this phone: use “Export file” before closing.')); }); }
 
 function mark(kind,btn){ if(!st||st.done) return false; if(st.lastRt==null){ say(T('Περίμενε το πρώτο στίγμα GPS.','Wait for the first GPS fix.')); return false; }
@@ -174,5 +185,5 @@ function exportFile(d){ var name=fileName(d.fixes.length), txt=JSON.stringify(d)
 function open(){ css(); if(!el){ el=h('section',{class:'srec','aria-label':T('Καταγραφή στιγμάτων Τομής','Section fix recorder')}); document.body.appendChild(el); } draw(); }
 function close(){ if(st&&!st.done) return; if(st&&st.unsaved&&!st.exported&&!st.warned){ st.warned=true; say(T('Η καταγραφή δεν έχει αποθηκευτεί ούτε εξαχθεί. Αν κλείσεις ξανά, χάνεται.','This recording is neither saved nor exported. Closing again loses it.')); return; }
   if(el){ el.remove(); el=null; } st=null; }
-B.sectRec={open:open,close:close,on:function(){ return !!(st&&!st.done); },_t:{L:L,state:function(){ return st; },start:start,stop:stop,mark:mark,pos:onPos,save:save,saved:saved,wipe:wipe,draw:draw}};
+B.sectRec={open:open,close:close,onFix:onFix,on:function(){ return !!(st&&!st.done); },_t:{L:L,state:function(){ return st; },start:start,stop:stop,mark:mark,pos:onPos,save:save,saved:saved,wipe:wipe,draw:draw}};
 })(this);

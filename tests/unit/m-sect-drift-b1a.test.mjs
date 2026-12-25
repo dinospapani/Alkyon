@@ -108,5 +108,12 @@ test('sectdb · άνοιγμα που δεν απαντά ποτέ ή μένει
 test('φρουροί: το sectdb δεν έχει καθολική IndexedDB, δίκτυο, ρολόι ή DOM, και δεν φορτώνεται ακόμη από την εφαρμογή', () => {
   const s = fs.readFileSync(path.join(ROOT, 'v4', 'sectdb.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const re of [/\bindexedDB\b/, /\bfetch\s*\(/, /XMLHttpRequest/, /Date\.now/, /new Date/, /document\./, /localStorage/, /navigator\./, /console\./, /window\./]) assert.ok(!re.test(s), 'sectdb περιέχει ' + re);
-  for (const f of ['v4/sw.js', 'v4/lazy.js', 'v4/index.html', 'v4/section.js', 'v4/store.js', 'v4/sectrec.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectdb/.test(fs.readFileSync(p, 'utf8')), f); }
+  for (const f of ['v4/sw.js', 'v4/lazy.js', 'v4/index.html', 'v4/section.js', 'v4/store.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectdb/.test(fs.readFileSync(p, 'utf8')), f); }
+});
+test('κοινή πηγή στιγμάτων (ανάγνωση κώδικα, ΟΧΙ εκτέλεση: η εκτέλεση θέλει browser): ένα μόνο watchPosition σε όλο το sectrec, κλείνει μόνο όταν δεν μένει ούτε καταγραφή ούτε συνδρομητής', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'v4', 'sectrec.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.equal((s.match(/watchPosition\(/g) || []).length, 1, 'ένα σημείο ανοίγει GPS'); assert.equal((s.match(/clearWatch\(/g) || []).length, 1, 'ένα σημείο το κλείνει');
+  assert.match(s, /function geoOff\(\)\{ if\(gw\.wid==null\|\|gw\.subs\.length\|\|\(st&&!st\.done\)\) return;/, 'δεν κλείνει όσο υπάρχει συνδρομητής ή τρέχει η καταγραφή');
+  assert.match(s, /function geoPos\(p\)\{ onPos\(p\); gw\.subs\.slice\(\)\.forEach\(function\(fn\)\{ try\{ fn\(p,null\); \}catch\(e\)\{\} \}\); \}/, 'οι συνδρομητές παίρνουν κάθε στίγμα, ό,τι κι αν κάνει η καταγραφή· σφάλμα τους δεν τη σταματά');
+  assert.match(s, /B\.sectRec=\{open:open,close:close,onFix:onFix,/); assert.ok(!/sectcalc|sectsnd|sectdb|sectev/.test(s), 'η μπάρα δεν ξέρει τα υπόλοιπα αρχεία');
 });
