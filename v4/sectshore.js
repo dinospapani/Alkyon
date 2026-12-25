@@ -91,11 +91,11 @@ function along(a,d){ return G.dest(a.q.lat,a.q.lon,d>=0?(a.brg+180)%360:a.brg,Ma
 /* επόμενη τιμή του «Ως το νερό»: ανά 1 m ως τα 10, μετά ανά 5 */
 function stepD(d,k){ var r=Math.round(d), s=Math.abs(r)<10||Math.abs(r)===10&&r*k<0?1:5; r=s===5?(k>0?Math.floor(r/5)*5+5:Math.ceil(r/5)*5-5):r+k; return Math.max(-CFG.seaIn,Math.min(CFG.seaIn,r)); }
 /* hand(): ζει ως 3 ώρες και όσο το GPS μένει εκεί που ήταν. ΠΟΤΕ σύγκριση με τη θέση που έβαλε ο ψαράς: μόνο GPS με GPS. g = μέσος όρος στάσης τη στιγμή της διόρθωσης */
-function hand(o){ var t0=null, t1=null; return {lat:o.lat,lon:o.lon,g:o.g,at:o.now,pier:!!o.pier,acc:o.pier?Math.max(CFG.handAcc,G.num(o.acc)?Math.min(CFG.poorAcc,o.acc):0):CFG.handAcc,ask:false,
+function hand(o){ var t0=null, t1=null; return {lat:o.lat,lon:o.lon,g:o.g,at:o.now,pier:!!o.pier,acc:o.pier?Math.max(CFG.handAcc,G.num(o.acc)?Math.min(CFG.poorAcc,o.acc):0):CFG.handAcc,ask:false,askAt:null,
   /* → ok | ask («ακόμη εδώ;», η θέση μένει) | moved | old. Προσομοίωση μηχανικού (3 ώρες ακίνητος, αργός θόρυβος): με max(25, 2 × ακρίβεια) έσβηνε ψεύτικα ως το 67 %, με max(40, 3 ×) ως το 5 % */
   check:function(x){ if(x.now-o.now>CFG.handMs) return 'old'; if(!x.g||!(x.n>=CFG.handN)){ t0=t1=null; return this.ask?'ask':'ok'; } var a=Math.min(CFG.accCap,G.num(x.acc)?x.acc:0), d=G.dist(o.g.lat,o.g.lon,x.g.lat,x.g.lon);
     if(d<=Math.max(CFG.handM,CFG.handK*a)) t0=null; else { if(t0==null) t0=x.now; if(x.now-t0>=CFG.handHoldMs) return 'moved'; }
-    if(d<=Math.max(CFG.askM,CFG.askK*a)){ t1=null; this.ask=false; } else { if(t1==null) t1=x.now; if(x.now-t1>=CFG.handHoldMs) this.ask=true; } return this.ask?'ask':'ok'; }}; }
+    if(d<=Math.max(CFG.askM,CFG.askK*a)){ t1=null; this.ask=false; this.askAt=null; } else { if(t1==null) t1=x.now; if(x.now-t1>=CFG.handHoldMs&&!this.ask){ this.ask=true; this.askAt=x.now; } } return this.ask?'ask':'ok'; }}; }
 /* όσο πιο κοντά γίνεται στο p χωρίς να ξεπερνά το handMax από το GPS → {lat, lon, cut} */
 function limit(g,p){ var d=G.dist(g.lat,g.lon,p.lat,p.lon); if(d<=CFG.handMax) return {lat:p.lat,lon:p.lon,cut:false}; var e=G.dest(g.lat,g.lon,G.bearing(g.lat,g.lon,p.lat,p.lon),CFG.handMax); return {lat:e.lat,lon:e.lon,cut:true}; }
 function coastSide(C,w,b){ var v=G.vecOf(b,60); return coastDist(C,{x:w.p.x+v.x,y:w.p.y+v.y}); }
