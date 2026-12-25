@@ -85,13 +85,16 @@ function onErr(e){ if(!st||st.done) return; st.err=e&&e.code===1?T('Χωρίς �
 /* ΜΙΑ παρακολούθηση θέσης για όλη την Τομή (m-sect-drift-b1a): η καταγραφή και όποιος γραφτεί με onFix(fn) παίρνουν τα ίδια στίγματα.
    Ανοίγει με τον πρώτο που τη χρειάζεται (καταγραφή ή συνδρομητής) και κλείνει όταν δεν μένει κανείς. Ο συνδρομητής παίρνει fn(θέση, null) ή fn(null, σφάλμα),
    και όταν η καταγραφή είναι γεμάτη ή δεν τρέχει. Σφάλμα συνδρομητή δεν σταματά την καταγραφή. */
-var gw={wid:null,subs:[]};
+var gw={wid:null,subs:[],gen:0};   /* gen: «γενιά» της παρακολούθησης· στίγμα ή σφάλμα που φτάνει αργά από παλιά, κλεισμένη παρακολούθηση αγνοείται */
 function geoPos(p){ onPos(p); gw.subs.slice().forEach(function(fn){ try{ fn(p,null); }catch(e){} }); }
-function geoErr(e){ onErr(e); gw.subs.slice().forEach(function(fn){ try{ fn(null,e||{}); }catch(e2){} }); }
-function geoOn(){ if(gw.wid!=null) return true; try{ gw.wid=navigator.geolocation.watchPosition(geoPos,geoErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000}); }catch(e){ gw.wid=null; return false; } return gw.wid!=null; }
-function geoOff(){ if(gw.wid==null||gw.subs.length||(st&&!st.done)) return; try{ navigator.geolocation.clearWatch(gw.wid); }catch(e){} gw.wid=null; }
-function onFix(fn){ if(typeof fn!=='function') return function(){}; gw.subs.push(fn); var ok=geoOn(); if(!ok){ try{ fn(null,{code:0}); }catch(e){} }
-  return function(){ var i=gw.subs.indexOf(fn); if(i>=0) gw.subs.splice(i,1); geoOff(); }; }
+function geoErr(e){ onErr(e); gw.subs.slice().forEach(function(fn){ try{ fn(null,e||{}); }catch(e2){} });
+  if(e&&e.code===1) geoKill(); }   /* χωρίς άδεια ο browser καταργεί την παρακολούθηση: την κλείνουμε κι εμείς, ώστε η επόμενη «Έναρξη» ή ο επόμενος συνδρομητής να ανοίξει νέα */
+function geoKill(){ if(gw.wid==null) return; gw.gen++; try{ navigator.geolocation.clearWatch(gw.wid); }catch(e){} gw.wid=null; }
+function geoOn(){ if(gw.wid!=null) return true; var g=++gw.gen;
+  try{ gw.wid=navigator.geolocation.watchPosition(function(p){ if(g===gw.gen) geoPos(p); },function(e){ if(g===gw.gen) geoErr(e); },{enableHighAccuracy:true,maximumAge:0,timeout:30000}); }catch(e){ gw.wid=null; return false; } return gw.wid!=null; }
+function geoOff(){ if(gw.wid==null||gw.subs.length||(st&&!st.done)) return; geoKill(); }
+function onFix(fn){ if(typeof fn!=='function') return function(){}; var w=function(p,e){ fn(p,e); }, gone=false; gw.subs.push(w); var ok=geoOn(); if(!ok){ try{ fn(null,{code:0}); }catch(e){} }   /* w: κάθε εγγραφή δική της, ακόμη και με την ίδια fn */
+  return function(){ if(gone) return; gone=true; var i=gw.subs.indexOf(w); if(i>=0) gw.subs.splice(i,1); geoOff(); }; }
 
 function start(){ css(); st={uid:uid(),rec:TR.recorder(),wid:null,wl:null,lastRt:null,acc:null,err:'',gaps:0,last:null,prev:null,dropRt:null,motor:false,undoAt:0,t0:now(),done:false,pb:[],kn:null,hiT:null,rem:{armed:false,on:false,by:''},nD:0,dRt:null};
   if(geoOn()) st.wid=gw.wid; else st.err=T('Χωρίς GPS σε αυτή τη συσκευή.','No GPS on this device.');

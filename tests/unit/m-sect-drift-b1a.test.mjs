@@ -113,7 +113,9 @@ test('φρουροί: το sectdb δεν έχει καθολική IndexedDB, δ
 test('κοινή πηγή στιγμάτων (ανάγνωση κώδικα, ΟΧΙ εκτέλεση: η εκτέλεση θέλει browser): ένα μόνο watchPosition σε όλο το sectrec, κλείνει μόνο όταν δεν μένει ούτε καταγραφή ούτε συνδρομητής', () => {
   const s = fs.readFileSync(path.join(ROOT, 'v4', 'sectrec.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.equal((s.match(/watchPosition\(/g) || []).length, 1, 'ένα σημείο ανοίγει GPS'); assert.equal((s.match(/clearWatch\(/g) || []).length, 1, 'ένα σημείο το κλείνει');
-  assert.match(s, /function geoOff\(\)\{ if\(gw\.wid==null\|\|gw\.subs\.length\|\|\(st&&!st\.done\)\) return;/, 'δεν κλείνει όσο υπάρχει συνδρομητής ή τρέχει η καταγραφή');
+  assert.match(s, /function geoOff\(\)\{ if\(gw\.wid==null\|\|gw\.subs\.length\|\|\(st&&!st\.done\)\) return; geoKill\(\); \}/, 'δεν κλείνει όσο υπάρχει συνδρομητής ή τρέχει η καταγραφή');
+  assert.match(s, /if\(e&&e\.code===1\) geoKill\(\);/, 'χωρίς άδεια: η παρακολούθηση κλείνει, για να μπορεί να ξανανοίξει'); assert.match(s, /if\(gone\) return; gone=true;/, 'διπλή αποσύνδεση δεν βγάζει άλλον συνδρομητή');
   assert.match(s, /function geoPos\(p\)\{ onPos\(p\); gw\.subs\.slice\(\)\.forEach\(function\(fn\)\{ try\{ fn\(p,null\); \}catch\(e\)\{\} \}\); \}/, 'οι συνδρομητές παίρνουν κάθε στίγμα, ό,τι κι αν κάνει η καταγραφή· σφάλμα τους δεν τη σταματά');
+  assert.match(s, /var g=\+\+gw\.gen;/); assert.match(s, /function\(p\)\{ if\(g===gw\.gen\) geoPos\(p\); \}/); assert.match(s, /function geoKill\(\)\{ if\(gw\.wid==null\) return; gw\.gen\+\+;/, 'αργοπορημένο στίγμα παλιάς παρακολούθησης αγνοείται');
   assert.match(s, /B\.sectRec=\{open:open,close:close,onFix:onFix,/); assert.ok(!/sectcalc|sectsnd|sectdb|sectev/.test(s), 'η μπάρα δεν ξέρει τα υπόλοιπα αρχεία');
 });
