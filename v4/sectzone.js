@@ -19,7 +19,7 @@
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), X=factory();
   if(node) module.exports=X; else { root.AKSectZone=X; if(root.AK) root.AK.sectZone=X; } })(this,function(){
 'use strict';
-var KN=0.514444, CFG={readySec:30,reelSec:90,readyHold:45,reelHold:110,minKn:0.15,cueKn:0.3,leaveK:1.4,inSlackM:2.5,holdK:2,zMin:1,zMax:1500,minSpan:2};
+var KN=0.514444, CFG={readySec:30,reelSec:90,readyHold:45,reelHold:110,minKn:0.15,cueKn:0.3,leaveK:1.4,leaveHold:1.5,inSlackM:2.5,holdK:2,zMin:1,zMax:1500,minSpan:2};
 function num(x){ return typeof x==='number'&&isFinite(x); }
 function clean(z){ if(!z||!num(z.lo)||!num(z.hi)) return null; var lo=Math.round(Math.min(z.lo,z.hi)), hi=Math.round(Math.max(z.lo,z.hi));
   lo=Math.max(CFG.zMin,Math.min(CFG.zMax-CFG.minSpan,lo)); hi=Math.max(lo+CFG.minSpan,Math.min(CFG.zMax,hi)); return {lo:lo,hi:hi}; }
@@ -28,16 +28,16 @@ function inside(z,zn){ return num(z)&&z>=zn.lo&&z<=zn.hi; }
 function cross(a,b,lim){ if(!a||!num(a.z)||a.z===b.z) return b.d; var t=(lim-a.z)/(b.z-a.z); return t>=0&&t<=1?a.d+t*(b.d-a.d):b.d; }
 function plan(o){ o=o||{}; var zn=clean(o.zone), r={cue:'',inM:null,outM:null,tIn:null,tOut:null,sinkSec:null,more:false,unk:false,zone:zn}; if(!zn) return r;
   var P=Array.isArray(o.P)&&!o.blocked?o.P.filter(function(p){ return p&&num(p.d); }).sort(function(a,b){ return a.d-b.d; }):null, v=num(o.kn)&&o.kn>=CFG.minKn?o.kn*KN:0, fw=P?P.filter(function(p){ return p.d>1e-6; }):[], i, pv,
-      at0=P?P.filter(function(p){ return Math.abs(p.d)<=1e-6; })[0]:null, sl=CFG.inSlackM*(o.hold?CFG.holdK:1), held=(o.prev==='in'||o.prev==='leave')&&num(o.under)&&o.under>=zn.lo-sl&&o.under<=zn.hi+sl;   /* hold: τα πρώτα δευτερόλεπτα μετά το «ρίξε» (ο καλών το ορίζει) το περιθώριο είναι φαρδύτερο */
-  if(inside(o.under,zn)||held){ r.cue='in'; if(fw.length&&v&&!o.mismatch){ pv=at0&&inside(at0.z,zn)?at0:null;
+      at0=P?P.filter(function(p){ return Math.abs(p.d)<=1e-6; })[0]:null, real=inside(o.under,zn), sl=Math.min(CFG.inSlackM,(zn.hi-zn.lo)/4)*(o.hold?CFG.holdK:1), held=(o.prev==='in'||o.prev==='leave')&&num(o.under)&&o.under>=zn.lo-sl&&o.under<=zn.hi+sl;   /* hold: τα πρώτα δευτερόλεπτα μετά το «ρίξε» (ο καλών το ορίζει) το περιθώριο είναι φαρδύτερο */
+  if(real||held){ r.cue='in'; if(real&&fw.length&&v&&!o.mismatch&&!o.coarse&&o.kn>=CFG.cueKn){   /* έξοδος και «βγαίνεις» μόνο όταν είσαι ΠΡΑΓΜΑΤΙΚΑ μέσα (όχι στο περιθώριο της υστέρησης), σε λεπτό χάρτη και με αρκετό ντριφτ */ pv=at0&&inside(at0.z,zn)?at0:null;
       for(i=0;i<fw.length;i++){ if(!num(fw[i].z)){ r.unk=true; break; } if(!inside(fw[i].z,zn)){ r.outM=cross(pv,fw[i],fw[i].z>zn.hi?zn.hi:zn.lo); break; } pv=fw[i]; }
       if(i===fw.length){ r.more=true; r.outM=fw[fw.length-1].d; } if(r.outM!=null) r.tOut=r.outM/v;
-      var s=null; if(typeof o.sink==='function'){ try{ s=o.sink(o.under); }catch(e){ s=null; } } if(num(s)&&s>0){ r.sinkSec=s; if(r.tOut!=null&&!r.more&&(o.prev==='leave'||r.tOut<s*CFG.leaveK)) r.cue='leave';   /* μόλις πει «βγαίνεις» δεν το παίρνει πίσω όσο η έξοδος φαίνεται μπροστά: η βάρκα μόνο πλησιάζει */ } }
+      var s=null; if(typeof o.sink==='function'){ try{ s=o.sink(o.under); }catch(e){ s=null; } } if(num(s)&&s>0){ r.sinkSec=s; if(r.tOut!=null&&!r.more&&r.tOut<s*CFG.leaveK*(o.prev==='leave'?CFG.leaveHold:1)) r.cue='leave';   /* μόλις πει «βγαίνεις» δεν το παίρνει πίσω όσο η έξοδος φαίνεται μπροστά: η βάρκα μόνο πλησιάζει */ } }
     return r; }
   if(o.mismatch){ r.cue='mismatch'; return r; }
   if(!fw.length||!v){ r.cue='wait'; return r; }
   pv=at0&&num(at0.z)?at0:null;
-  for(i=0;i<fw.length;i++){ if(!num(fw[i].z)){ r.cue='unknown'; return r; } if(inside(fw[i].z,zn)){ r.inM=pv?cross(pv,fw[i],pv.z<zn.lo?zn.lo:zn.hi):fw[i].d; break; } pv=fw[i]; }
+  for(i=0;i<fw.length;i++){ if(!num(fw[i].z)){ r.cue='unknown'; return r; } if(inside(fw[i].z,zn)||(pv&&((pv.z<zn.lo&&fw[i].z>zn.hi)||(pv.z>zn.hi&&fw[i].z<zn.lo)))){ r.inM=pv?cross(pv,fw[i],pv.z<zn.lo?zn.lo:zn.hi):fw[i].d; break; } pv=fw[i]; }   /* και στενή ζώνη που πέφτει ανάμεσα σε δύο δείγματα */
   if(r.inM==null){ r.cue='far'; return r; }
   r.tIn=r.inM/v; if(o.coarse||o.kn<CFG.cueKn){ r.cue='dist'; return r; }
   r.cue=r.tIn>CFG.reelSec?'drop':r.tIn>CFG.readySec?'reel':'ready';

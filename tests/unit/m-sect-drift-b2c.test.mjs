@@ -56,6 +56,7 @@ test('sectzone: το «μέσα στη ζώνη» κρίνεται από το �
   assert.equal(Z.plan({ zone, under: 60, P: prof(slope(0.2)), kn: KN1 }).cue, 'in');
   assert.notEqual(Z.plan({ zone, under: 40, P: prof(() => 60), kn: KN1 }).cue, 'in');
   assert.equal(Z.plan({ zone, under: 65.8, P: null, kn: 0, prev: 'in' }).cue, 'in');
+  assert.notEqual(Z.plan({ zone: { lo: 60, hi: 62 }, under: 63, P: null, kn: 0, prev: 'in' }).cue, 'in');   /* στενή ζώνη 2 m: περιθώριο μόνο 0,5 m */
   assert.notEqual(Z.plan({ zone, under: 65.8, P: null, kn: 0 }).cue, 'in');
   assert.notEqual(Z.plan({ zone, under: 68, P: null, kn: 0, prev: 'in' }).cue, 'in');
   assert.equal(Z.plan({ zone, under: 68, P: null, kn: 0, prev: 'in', hold: true }).cue, 'in');   /* αμέσως μετά το «ρίξε»: ως 5 m */
@@ -68,7 +69,11 @@ test('sectzone: «μη ρίξεις, βγαίνεις» όταν η έξοδος
   assert.equal(Z.plan({ zone, under: 60, P, kn: KN1, sink: () => 30 }).cue, 'in');      /* 42 < 50 */
   assert.equal(Z.plan({ zone, under: 60, P, kn: KN1, sink: () => null }).cue, 'in');
   assert.equal(Z.plan({ zone, under: 60, P: prof(() => 60), kn: KN1, sink: () => 500 }).cue, 'in');
-  assert.equal(Z.plan({ zone, under: 60, P, kn: KN1, sink: () => 30, prev: 'leave' }).cue, 'leave');   /* μόλις το πει δεν το παίρνει πίσω */
+  assert.equal(Z.plan({ zone, under: 60, P, kn: KN1, sink: () => 30, prev: 'leave' }).cue, 'leave');   /* υστέρηση ×1,5: 63 > 50 */
+  assert.equal(Z.plan({ zone, under: 60, P, kn: KN1, sink: () => 20, prev: 'leave' }).cue, 'in');      /* 42 < 50: το παίρνει πίσω */
+  assert.equal(Z.plan({ zone, under: 60, P, kn: KN1, sink: () => 40, coarse: true }).cue, 'in');     /* αδρός χάρτης: ποτέ «βγαίνεις», ούτε χρόνος εξόδου */
+  assert.equal(Z.plan({ zone, under: 60, P, kn: KN1, sink: () => 40, coarse: true }).tOut, null);
+  assert.equal(Z.plan({ zone, under: 66.5, P, kn: KN1, sink: () => 400, prev: 'in' }).cue, 'in');     /* στο περιθώριο της υστέρησης: ούτε έξοδος ούτε «βγαίνεις» */
   assert.equal(Z.plan({ zone, under: 60, P: prof(() => 60), kn: KN1, sink: () => 30, prev: 'leave' }).cue, 'in');   /* εκτός αν η ζώνη συνεχίζει πέρα από την τομή */
   let asked = null; Z.plan({ zone, under: 61, P, kn: KN1, sink: z => { asked = z; return 10; } }); assert.equal(asked, 61);   /* βύθιση ως το βάθος κάτω σου */
 });
@@ -105,4 +110,7 @@ test('sectev: το συμβάν κρατά τη ζώνη στόχου, την έ
   const ev = E.make({ store: st, uid: () => 'u1', sess: 's1', app: '1.0' }); await ev.open();
   const a = await ev.add({ kind: 'drop', t: 1e12, zone: { lo: 80, hi: 90 }, cue: 'in', cueAgo: 4 }); const ra = await ev.get(a.id); assert.deepEqual([ra.zone, ra.cue, ra.cueAgo], [{ lo: 80, hi: 90 }, 'in', 4]);
   const b = await ev.add({ kind: 'bite', t: 1e12 + 5000, zone: { lo: 90, hi: 80 }, cue: { x: 1 }, cueAgo: -3 }); const rb = await ev.get(b.id); assert.deepEqual([rb.zone, rb.cue, rb.cueAgo], [undefined, undefined, undefined]);
+});
+test('sectzone: στενή ζώνη που πέφτει ανάμεσα σε δύο δείγματα των 5 m βρίσκεται', () => {
+  const r = Z.plan({ zone: { lo: 60, hi: 62 }, under: 40, P: prof(d => 40 + d * 0.5), kn: KN1 }); near(r.inM, 40, 0.05); assert.notEqual(r.cue, 'far');
 });
