@@ -1,0 +1,95 @@
+{
+ "archive_latlon": [
+  37.0103,
+  25.1281
+ ],
+ "bytes": 17031,
+ "days_without_obs": [],
+ "edges_ok": true,
+ "endpoint": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py",
+ "file": "metar/LGPA/2026-04.csv.gz",
+ "first_valid": "2026-04-02 00:20",
+ "icao": "LGPA",
+ "kind": "metar",
+ "km_apart": 1.75,
+ "last_valid": "2026-04-30 23:50",
+ "month": "2026-04",
+ "our_latlon": [
+  37.0206,
+  25.1132
+ ],
+ "params": [
+  [
+   "station",
+   "LGPA"
+  ],
+  [
+   "data",
+   "sknt"
+  ],
+  [
+   "data",
+   "drct"
+  ],
+  [
+   "data",
+   "gust"
+  ],
+  [
+   "data",
+   "metar"
+  ],
+  [
+   "sts",
+   "2026-04-02T00:00:00Z"
+  ],
+  [
+   "ets",
+   "2026-05-01T00:00:00Z"
+  ],
+  [
+   "tz",
+   "UTC"
+  ],
+  [
+   "format",
+   "onlycomma"
+  ],
+  [
+   "latlon",
+   "yes"
+  ],
+  [
+   "elev",
+   "yes"
+  ],
+  [
+   "missing",
+   "M"
+  ],
+  [
+   "trace",
+   "T"
+  ],
+  [
+   "direct",
+   "no"
+  ],
+  [
+   "report_type",
+   "3"
+  ],
+  [
+   "report_type",
+   "4"
+  ]
+ ],
+ "rows": 1379,
+ "schema": 1,
+ "sha256": "ca1142ffd74c9a33c5b244d605ba7523fcea780616094f2872e382b580d77a53",
+ "source": "METAR archive: Iowa Environmental Mesonet, Iowa State University (https://mesonet.agron.iastate.edu/). Terms: https://mesonet.agron.iastate.edu/disclaimer.php (public domain, attribution appreciated; checked 2026-12-25). Original reports: national meteorological services / airports.",
+ "stem": "2026-04",
+ "stored": true,
+ "tool_commit": "80dc4ec7ad36",
+ "written_utc": "2026-12-25T08:46:27Z"
+}
