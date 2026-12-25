@@ -121,12 +121,14 @@ function lossDo(items,o){ o=o||{}; var S=st(), K=B.tkStock, live=!o.trip&&B.trip
   else { var used={}; (tr.tkLoss||[]).forEach(function(z){ used[z.t]=1; }); var t0=+tr.endMs||now, k=0; while(used[t0+k]) k++; e.t=t0+k; e.after=1; } /* Λ1: μοναδική ώρα, ώστε και οι παλιές εκδόσεις να σβήνουν μία */
   items.forEach(function(z){ lostD[z.id]=z.len?1:z.n; var y=tkRec(z.id); base[z.id]=+(y&&y.lost)||0; });
   if(!lpSet({lid:lid,trip:o.trip||null,ev:{},lost:lostD,base:base})) return {err:'fail'}; /* χωρίς εκκρεμή δεν αφαιρείται τίποτα (ChatGPT P1) */
+  /* αναίρεση μισής απώλειας: και ό,τι γεγονός έχει αυτό το lid στο καθολικό (ChatGPT P1: μερική αφαίρεση του ίδιου κομματιού που δεν γύρισε)· η εκκρεμής σβήνεται μόνο αν γύρισαν όλα */
+  var back=function(ld){ var ev2=Object.assign({},e.ev); try{ ev2._x=K?K.byLid(lid):[]; }catch(z){} if(lossRoll(ev2,ld,ld?base:null)) lpSet(null); };
   for(i=0;i<items.length;i++){ x=items[i]; it=tkRec(x.id); var amt=x.len?x.m:x.n, ids=[];
-    if(K&&amt>0&&x.have!=null&&x.have>0){ ids=K.adj(it,-amt,{why:'lost',all:true,lid:lid}); if(!ids){ if(lossRoll(e.ev,null)) lpSet(null); return {err:'fail'}; } }
-    e.ev[x.id]=ids; var P=lpGet()||{lid:lid,trip:o.trip||null,ev:{},lost:lostD,base:base}; P.ev[x.id]=ids; if(!lpSet(P)){ if(lossRoll(e.ev,null)) lpSet(null); return {err:'fail'}; } }
-  for(i=0;i<items.length;i++){ if(!lostBump(items[i].id,lostD[items[i].id])){ if(lossRoll(e.ev,lostD,base)) lpSet(null); return {err:'fail'}; } }
+    if(K&&amt>0&&x.have!=null&&x.have>0){ ids=K.adj(it,-amt,{why:'lost',all:true,lid:lid}); if(!ids){ back(null); return {err:'fail'}; } }
+    e.ev[x.id]=ids; var P=lpGet()||{lid:lid,trip:o.trip||null,ev:{},lost:lostD,base:base}; P.ev[x.id]=ids; if(!lpSet(P)){ back(null); return {err:'fail'}; } }
+  for(i=0;i<items.length;i++){ if(!lostBump(items[i].id,lostD[items[i].id])){ back(lostD); return {err:'fail'}; } }
   var ok=false; try{ if(live) ok=!!B.trip.loss.add(e); else { var tr2=S.get('trips',o.trip); if(tr2&&!(tr2.tkLoss||[]).some(function(z){ return z.lid===lid; })) ok=!!S.save('trips',Object.assign({},tr2,{tkLoss:(tr2.tkLoss||[]).concat([e])}),{quiet:true}); } }catch(z){ ok=false; }
-  if(!ok){ if(lossRoll(e.ev,lostD,base)) lpSet(null); return {err:'fail'}; }
+  if(!ok){ back(lostD); return {err:'fail'}; }
   lpSet(null); var left={}; items.forEach(function(z){ var y=tkRec(z.id); left[z.id]=y&&y.qty!=null?(K?K.qty(y):+y.qty):null; }); return {ok:true,e:e,left:left,live:live}; }
 /* ✕ / Αναίρεση: με lid ή με την ίδια την παλιά εγγραφή (tripId + αντικείμενο)· γυρίζει {ok} / {err:'sync'} (γεγονός που δεν έφτασε ακόμη από το άλλο κινητό: τίποτα δεν αλλάζει) / {err:'gone'} */
 function lossUndo(ref,tripId){ var S=st(), K=B.tkStock, f=null, old=null;

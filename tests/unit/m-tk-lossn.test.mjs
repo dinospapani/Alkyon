@@ -18,7 +18,8 @@ test('απώλεια: σειρά εκκρεμής → γεγονότα → «Χ�
   const f = BF.slice(BF.indexOf('function lossDo('), BF.indexOf('function lossUndo('));
   const i = s => { const k = f.indexOf(s); assert.ok(k >= 0, s); return k; };
   assert.ok(i("if(!lpSet({lid:lid,trip:o.trip||null,ev:{},lost:lostD,base:base})) return {err:'fail'};") < i("K.adj(it,-amt,{why:'lost',all:true,lid:lid})"));
-  assert.ok(i("K.adj(it,-amt,{why:'lost',all:true,lid:lid})") < i('if(!lostBump(items[i].id,lostD[items[i].id])){ if(lossRoll(e.ev,lostD,base)) lpSet(null); return {err:\'fail\'}; }'));
+  assert.ok(i("K.adj(it,-amt,{why:'lost',all:true,lid:lid})") < i('if(!lostBump(items[i].id,lostD[items[i].id])){ back(lostD); return {err:\'fail\'}; }'));
+  assert.match(f, /ev2\._x=K\?K\.byLid\(lid\):\[\];/, 'η αναίρεση πιάνει και ό,τι γεγονός έχει το lid'); assert.match(f, /if\(lossRoll\(ev2,ld,ld\?base:null\)\) lpSet\(null\);/);
   assert.ok(i('if(!lostBump(items[i].id,lostD[items[i].id])){') < i('ok=!!B.trip.loss.add(e);'));
   assert.ok(i('ok=!!B.trip.loss.add(e);') < f.lastIndexOf('lpSet(null);'));
   assert.match(f, /if\(have!=null&&have>0&&x\.n>have\) return \{err:'changed',id:x\.id,want:x\.n,have:have\};/, 'όχι σιωπηλό κόψιμο');
