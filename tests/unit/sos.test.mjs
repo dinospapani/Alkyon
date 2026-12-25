@@ -44,7 +44,7 @@ test('official numbers: 112 first in all 27 EU countries (europa.eu); Greece 100
   assert.equal(E.c.it.sea[0].tel, '1530'); assert.equal(E.c.fr.sea[0].tel, '196'); assert.equal(E.c.hr.sea[0].tel, '195');
   assert.equal(E.c.us.call[0], '911'); assert.equal(E.c.au.call[0], '000'); assert.equal(E.c.nz.call[0], '111'); assert.equal(E.c.gb.call[0], '999');
   /* μόνο από ανεπίσημες πηγές → v:false («έλεγξε τοπικά») */
-  assert.equal(E.c.tr.sea[0].v, false); assert.equal(E.c.es.sea[0].v, false); assert.equal(E.c.us.v, false);
+  assert.equal(E.c.tr.sea[0].v, false); assert.equal(E.c.us.v, false);   /* m-emg-b1 (25/12/2026): το 900 202 202 της Ισπανίας έχει πλέον επίσημη πηγή → βλ. m-emg-b1.test.mjs */
   assert.equal(E.c.cy.subs['CY-N'].police, '155');
 });
 
