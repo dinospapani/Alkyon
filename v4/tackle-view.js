@@ -1415,8 +1415,11 @@ function form(it,opt){
   function mcHex(c){ var t=String(c||'').trim().toLowerCase(), P=(B.lure&&B.lure.PAL)||[]; for(var i=0;i<P.length;i++) if(String(P[i][1]).toLowerCase()===t||P[i][0]===t) return P[i][2]; var k=B.lure&&B.lure.colorKeys?B.lure.colorKeys(t):null; if(k&&k[0]) for(var j=0;j<P.length;j++) if(P[j][0]===k[0]) return P[j][2]; return 'transparent'; } /* και «μπλε», «κόκκινο» μέσω colorKeys */
   var lureEls=[lcard,bxRow,szRow,spRow,tcF,tspF,qtyRow]; /* τα πάνελ (Μέγεθος, Χαρακτηριστικά) ανοίγουν μόνο με «Αλλαγή ›» */
   /* τα κοινά πεδία μπαίνουν στο «Χαρακτηριστικά» μόνο όσο το είδος είναι «Τεχνητό» και γυρίζουν στη θέση τους για τα άλλα είδη */
-  var homes=[];
-  function lvis(){ var on=isLure(), lc=lcOn(), r=on?findLibRow():null; mvBack(); if(ty.value==='rod'){ rwM.sync(); rpM.sync(); } /* η Βιβλιοθήκη γράφει στο rw/rp */ var mk=on?null:MORE[ty.value];
+  var homes=[], mvKey=null;
+  /* m-tk-acccol (Μ7.38): κάθε πλήκτρο στα «Χαρακτηριστικά» / βάρος / «Άλλο…» καλεί το lvis· πριν, αυτό έβγαζε και ξανάβαζε το πεδίο που γράφεις (mvBack → homes → mvIn) και το πληκτρολόγιο έκλεινε.
+     Τώρα: ίδιο είδος και τα πεδία ήδη στη θέση τους = καμία μετακίνηση. Η ορατότητα ενημερώνεται πάντα. Αν το DOM δεν είναι όπως το άφησε (κάποιο πεδίο εκτός mvBox), γίνεται ο πλήρης κύκλος. */
+  function mvSame(lk,mk){ return lk===mvKey&&(!mk||mk.every(function(x){ return !x||!x.parentNode||x.parentNode===mvBox; })); }
+  function lvis(){ var on=isLure(), lc=lcOn(), r=on?findLibRow():null, mk0=on?null:MORE[ty.value], lk=(on?'L|':'N|')+ty.value, keep=mvSame(lk,mk0), fa=document.activeElement, fs=null, fe=null; if(fa&&f&&f.contains&&f.contains(fa)&&/^(INPUT|TEXTAREA)$/.test(fa.tagName)){ try{ fs=fa.selectionStart; fe=fa.selectionEnd; }catch(z){ fs=fe=null; } } else fa=null; if(!keep) mvBack(); if(ty.value==='rod'){ rwM.sync(); rpM.sync(); } /* η Βιβλιοθήκη γράφει στο rw/rp */ var mk=on?null:MORE[ty.value];
     lureEls.forEach(function(x){ x.hidden=!on; }); mcB.hidden=!on||!!e||!nm.value.trim(); /* agent P2: μόνο με μοντέλο */ if(lwF) lwPaint(); /* m-tk-lurewt */ if(!on){ szPanel.hidden=spPanel.hidden=true; }
     var fold=on&&!moreOpen; [tcF,tspF,L.nt,phRow,lowF].forEach(function(x){ x.classList.toggle('tkfold',fold); }); spRow.classList.toggle('tkfold',fold&&lc); /* Βιβλιοθήκη: τα χαρακτηριστικά στα «Περισσότερα» */
     if(tyF) tyF.classList.toggle('tkfold',on&&lc&&!e); L.kd.classList.toggle('tkfold',on&&lc&&!!kd.value); /* μία κάρτα: μάρκα · είδος (ChatGPT P1) */ moreB.hidden=!(on||mk); moreB.setAttribute('aria-expanded',String(moreOpen));
@@ -1424,8 +1427,10 @@ function form(it,opt){
     lowF.hidden=!countable({type:ty.value});
     lcard.hidden=!lc; if(topRow){ topRow.hidden=lc||fromLib||isPG(ty.value); /* m-tk-gear: τα εργαλεία δεν έχουν Βιβλιοθήκη */ var b2=brwRow.querySelector('.tkbrw2'); if(topRow.hidden&&lbl.parentNode!==b2) b2.append(lbl); } /* agent P3: η «Ετικέτα» μένει διαθέσιμη */ /* m-tk-polish Α: μετά την επιλογή από τη Βιβλιοθήκη η φόρμα ξεκινά από την κάρτα */ L.nm.hidden=lc&&!manual; brwRow.hidden=(lc&&!manual)||LIBK.indexOf(ty.value)<0; if(on) L.br.hidden=lc||!brOld;
     if(!homes.length) [L.sp,lx?lx.el:null,L.wt,wchF].forEach(function(x){ if(x&&x.parentNode){ var c=document.createComment('lf'); x.parentNode.insertBefore(c,x); homes.push([c,x]); } else if(x) homes.push([null,x]); });
-    homes.forEach(function(hm){ if(on){ if(hm[1].parentNode!==spPanel) spPanel.append(hm[1]); } else if(hm[0]&&hm[0].parentNode){ hm[0].parentNode.insertBefore(hm[1],hm[0].nextSibling); } });
-    if(mk) mvIn(mk); mvBox.classList.toggle('tkfold',!!mk&&!moreOpen);
+    homes.forEach(function(hm){ if(on){ if(hm[1].parentNode!==spPanel) spPanel.append(hm[1]); } else if(hm[0]&&hm[0].parentNode){ if(keep&&hm[1].parentNode===mvBox) return; if(hm[0].nextSibling!==hm[1]) hm[0].parentNode.insertBefore(hm[1],hm[0].nextSibling); } });
+    if(mk&&!keep) mvIn(mk); mvKey=lk; mvBox.classList.toggle('tkfold',!!mk&&!moreOpen);
+    /* δίχτυ ασφαλείας: μόνο αν το πεδίο είχε την εστίαση, την έχασε μέσα στο lvis και δεν την πήρε κανένα άλλο· όχι κατά τη σύνθεση γράμματος με τόνο */
+    if(fa&&!lvComp&&document.activeElement!==fa&&(!document.activeElement||document.activeElement===document.body)&&document.body.contains(fa)&&!fa.hidden&&fa.offsetParent!==null){ try{ fa.focus({preventScroll:true}); if(fs!=null&&fa.type!=='number') fa.setSelectionRange(fs,fe); }catch(z){} }
     if(on){ spPanel.append(hkF); try{ hkPaint(); }catch(x){} } spHint.textContent=r?T('Το κείμενο είναι της Βιβλιοθήκης, όπως ήρθε από το εργοστάσιο. Τα πεδία αλλάζουν ανά είδος τεχνητού.','The text is from the Library, as shipped. Fields depend on the lure kind.'):T('Τα πεδία αλλάζουν ανά είδος τεχνητού.','Fields depend on the lure kind.'); /* ChatGPT Φ3 P1: το «Treble #6» του κειμένου είναι το εργοστασιακό */ /* Φ3: τα αγκίστρια στο τέλος των χαρακτηριστικών */
     wchF.hidden=!on; if(on){ L.wa.hidden=true; L.qt.hidden=true; L.wt.hidden=!!(r&&modelW().length)||lwOn(); /* m-tk-lurewt: ένα σημείο για το βάρος */ wchPaint(); qSet(qt.value===''?null:+qt.value); }
     if(!on) return;
@@ -1439,8 +1444,9 @@ function form(it,opt){
     spRow._v.textContent=B.tkDec([stx,hkL,wtx].filter(Boolean).join(' · '));
     var ch=r&&(libChanged()||hkChanged()); badge(spRow,r?(ch?T('Το άλλαξες','You changed it'):T('Βιβλιοθήκη','Library')):(mig?T('Έλεγξε','Check'):''),r?(ch?'chg':'lib'):'chg'); spReset.hidden=!(r&&libChanged());
     tcPaint(); }
-  ty.addEventListener('change',function(){ coOther=false; lvis(); }); kd.addEventListener('change',function(){ lvis(); }); co.addEventListener('input',function(){ lvis(); }); sp.addEventListener('input',function(){ lvis(); }); wt.addEventListener('input',function(){ lvis(); });
+  var lvComp=false; ty.addEventListener('change',function(){ coOther=false; lvis(); }); kd.addEventListener('change',function(){ lvis(); }); co.addEventListener('input',function(){ lvis(); }); sp.addEventListener('input',function(){ lvis(); }); wt.addEventListener('input',function(){ lvis(); });
   nm.addEventListener('change',function(){ lwR0=undefined; setTimeout(lvis,0); });
+  [sp,co,wt].forEach(function(x){ x.addEventListener('compositionstart',function(){ lvComp=true; }); x.addEventListener('compositionend',function(){ lvComp=false; }); });
   /* σε επεξεργασία τεχνητού της Βιβλιοθήκης: τα πλακίδια χρωμάτων του μοντέλου, με το δικό σου επιλεγμένο (πριν φαινόταν μόνο το πεδίο κειμένου) */
   /* Φ2 (κριτική #13): παλιό τεχνητό με δικό σου κείμενο χαρακτηριστικών → μόνο καθαρές τιμές στα πεδία (επίπλευση, μήκος), με σήμα «Έλεγξε»· αποθηκεύονται μόνο με «Αποθήκευση» */
   var mig=false;

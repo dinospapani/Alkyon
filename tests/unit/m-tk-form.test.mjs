@@ -80,8 +80,9 @@ test('Β: rod form = Model, Length, Casting weight, PE, Technique; specs, water,
 
 test('Β: other kinds show 2–4 fields; the rest move into «More» and come back when the kind changes', () => {
   assert.match(V, /reel:\[L\.ha,L\.dr,L\.cp,L\.sv,L\.mi,L\.wa,L\.nt,phRow\],line:\[L\.sn,L\.mi,L\.wa,L\.nt,phRow\],leader:\[L\.sn,L\.mi,L\.wa,L\.nt,phRow\],hook:\[L\.sp,L\.hc,lowF,L\.wa,L\.nt,phRow\],acc:\[L\.sp,lowF,L\.wa,L\.nt,phRow\]\};/);
-  assert.match(V, /function lvis\(\)\{ var on=isLure\(\), lc=lcOn\(\), r=on\?findLibRow\(\):null; mvBack\(\); if\(ty\.value==='rod'\)\{ rwM\.sync\(\); rpM\.sync\(\); \}[^\n]*var mk=on\?null:MORE\[ty\.value\];/ /* polish: sync min–max, declared */, 'everything goes home first, before the lure fields move');
-  assert.match(V, /if\(mk\) mvIn\(mk\); mvBox\.classList\.toggle\('tkfold',!!mk&&!moreOpen\);/);
+  /* m-tk-acccol (δηλωμένη αλλαγή, Μ7.38): τα πεδία γυρίζουν «σπίτι» και ξαναμπαίνουν μόνο όταν αλλάζει το είδος· με ίδιο είδος καμία μετακίνηση (αλλιώς το πεδίο που γράφεις χάνει την εστίαση) */
+  assert.match(V, /function lvis\(\)\{ var on=isLure\(\), lc=lcOn\(\), r=on\?findLibRow\(\):null, mk0=on\?null:MORE\[ty\.value\], lk=\(on\?'L\|':'N\|'\)\+ty\.value, keep=mvSame\(lk,mk0\)[^\n]*if\(!keep\) mvBack\(\); if\(ty\.value==='rod'\)\{ rwM\.sync\(\); rpM\.sync\(\); \}[^\n]*var mk=on\?null:MORE\[ty\.value\];/ /* polish: sync min–max, declared */, 'everything goes home first when the kind changes, before the lure fields move');
+  assert.match(V, /if\(mk&&!keep\) mvIn\(mk\); mvKey=lk; mvBox\.classList\.toggle\('tkfold',!!mk&&!moreOpen\);/);
   assert.match(V, /moreB\.hidden=!\(on\|\|mk\);/, 'sets and spearfishing keep today’s form');
   assert.match(V, /L\.mi,L\.hs,L\.kd,L\.ak,L\.qt,/, 'hook size and accessory kind before quantity');
   assert.ok(!/MORE=\{[^}]*\bset:/.test(V), 'set: as today');

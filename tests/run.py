@@ -11455,6 +11455,41 @@ with sync_playwright() as p:
         check('m-tk-sheets (%s %d): αποτυχημένη αποθήκευση → η φόρμα μένει ανοιχτή με το όνομα'%(_shlg,_shvw), r['fail'].get('top') and r['fail'].get('dom')==1 and r['fail'].get('nm')=='Χωρίς χώρο', r['fail'])
         check('m-tk-sheets (%s %d): μετά από κάθε ροή δεν μένει κανένα φύλλο στη σελίδα'%(_shlg,_shvw), r.get('t1end')==0 and r.get('t2end')==0 and r.get('end')==0, [r.get('t1end'),r.get('t2end'),r.get('end')])
         c.close()
+    print('# m-tk-acccol')
+    # m-tk-acccol (Εξοπλισμός, Μ7.38 · Dinos 25/12/2026 06:23 «Ναι σε όλα» στο brief v3): το πληκτρολόγιο δεν κλείνει στα «Χαρακτηριστικά» (όλα τα είδη εκτός τεχνητού).
+    # Η πληκτρολόγηση γίνεται με πραγματικά πλήκτρα (pg.keyboard)· μετριέται κάθε blur του πεδίου και αν ο κόμβος βγήκε έστω μία φορά από τη σελίδα.
+    _acTK=json.dumps([{'id':'ACR','type':'rod','name':'Καλάμι Α','spec':'2,7 m','_u':1},{'id':'ACH','type':'hook','name':'Owner A','sz':['2/0'],'qty':5,'spec':'offset','_u':1},{'id':'ACF','type':'acc','kind':'float','name':'Φελλός Α · 3 g','w':[3],'qty':2,'spec':'συρόμενος','_u':1},{'id':'ACN','type':'net','name':'Δίχτυ Α','spec':'μονό','_u':1}])
+    _acJS="""async(a)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      for(let i=0;i<5&&top();i++){ history.back(); await W(400); } await W(500);
+      if(a.id) AK.tackleEdit(a.id); else AK.tackleNew(a.kind?{type:a.type,kind:a.kind}:{type:a.type}); await W(900); const t=top(); if(!t||!t.classList.contains('tkform')) return {err:'no form'};
+      const mb=t.querySelector('.tkmoreb'); if(mb&&!mb.hidden&&mb.getAttribute('aria-expanded')==='false'){ mb.click(); await W(250); }
+      const lab=[...t.querySelectorAll('label.fld')].find(l=>a.re.test((l.querySelector(':scope > span')||{}).textContent||'')&&l.offsetParent!==null); if(!lab) return {err:'no field'};
+      const el=lab.querySelector('input,textarea'); window.__acEl=el; window.__acBlur=0; window.__acOut=0; el.addEventListener('blur',()=>{ window.__acBlur++; });
+      new MutationObserver(()=>{ if(!document.body.contains(el)) window.__acOut++; }).observe(t,{childList:true,subtree:true});
+      el.scrollIntoView({block:'center'}); el.focus(); el.value=a.v0||''; if(a.v0) el.dispatchEvent(new Event('input',{bubbles:true})); await W(100); try{ el.setSelectionRange(a.pos==null?el.value.length:a.pos,a.pos==null?el.value.length:a.pos); }catch(z){} window.__acBlur=0; window.__acOut=0; return {ok:1,act:document.activeElement===el}; }"""
+    _acEND="()=>({v:window.__acEl.value,blur:window.__acBlur,out:window.__acOut,act:document.activeElement===window.__acEl,tag:(document.activeElement||{}).tagName})"
+    for _aclg,_acvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_aclg); c.add_init_script("if(!sessionStorage.__ac){sessionStorage.__ac=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_acTK)); pg=page(c)
+        pg.set_viewport_size({'width':_acvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        _acSP=r'^(Χαρακτηριστικά|Specs)'
+        _acR=[]
+        for _acn,_aca in (('νέο καλάμι',{'type':'rod'}),('νέος μουλινές: σημειώσεις',{'type':'reel','re':r'^(Σημειώσεις|Notes)'}),('νέο αγκίστρι',{'type':'hook'}),('νέος φελλός',{'type':'acc','kind':'float'}),('νέο βαρίδι',{'type':'acc','kind':'sinker'}),('νέο δίχτυ',{'type':'net'}),('νέο παραγάδι',{'type':'ll'}),('νέο κλουβί',{'type':'trap'}),
+                          ('επεξεργασία καλαμιού',{'id':'ACR'}),('επεξεργασία αγκιστριού',{'id':'ACH'}),('επεξεργασία φελλού',{'id':'ACF'}),('επεξεργασία διχτυού',{'id':'ACN'}),('στη μέση του κειμένου (φελλός)',{'id':'ACF','v0':'abcdef','pos':3})):
+            _aca=dict(_aca); _acre=_aca.pop('re',_acSP); _acst=pg.evaluate("(a)=>{ a.re=new RegExp(a.re); return (%s)(a); }"%_acJS, dict(_aca,re=_acre))
+            if not _acst.get('ok'): _acR.append((_acn,_acst,None)); continue
+            pg.keyboard.type('medium fast', delay=25); pg.wait_for_timeout(250); _acR.append((_acn,_acst,pg.evaluate(_acEND)))
+        _acbad=[x for x in _acR if not (x[2] and x[2]['blur']==0 and x[2]['out']==0 and x[2]['act'] and x[2]['v']==(('abc'+'medium fast'+'def') if 'μέση' in x[0] else 'medium fast'))]
+        check('m-tk-acccol (%s %d): 11 πλήκτρα στα «Χαρακτηριστικά» / «Σημειώσεις» σε 8 νέα είδη, 4 επεξεργασίες και στη μέση κειμένου: κανένα blur, το πεδίο δεν βγαίνει ποτέ από τη σελίδα, μένει εστιασμένο, το κείμενο ολόκληρο και στη σωστή θέση'%(_aclg,_acvw), len(_acR)==13 and not _acbad, _acbad[:4])
+        # «Μοντέλο» → «Χαρακτηριστικά»: το change του μοντέλου τρέχει lvis σε επόμενο tick· το πεδίο που μόλις πάτησες κρατά την εστίαση
+        _acm=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); for(let i=0;i<5&&top();i++){ history.back(); await W(400); } await W(500);
+          AK.tackleNew({type:'hook'}); await W(900); const t=top(), mb=t.querySelector('.tkmoreb'); if(mb&&mb.getAttribute('aria-expanded')==='false'){ mb.click(); await W(250); }
+          const nm=t.querySelector('.tksw input'), lab=[...t.querySelectorAll('label.fld')].find(l=>/^(Χαρακτηριστικά|Specs)/.test((l.querySelector(':scope > span')||{}).textContent||'')&&l.offsetParent!==null), el=lab.querySelector('input,textarea');
+          nm.focus(); nm.value='Δοκιμή'; nm.dispatchEvent(new Event('input',{bubbles:true})); window.__acEl=el; window.__acBlur=0; window.__acOut=0; el.addEventListener('blur',()=>{ window.__acBlur++; });
+          el.scrollIntoView({block:'center'}); el.focus(); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(300); return {act:document.activeElement===el,blur:window.__acBlur}; }""")
+        pg.keyboard.type('abc', delay=25); pg.wait_for_timeout(200); _acm2=pg.evaluate(_acEND)
+        check('m-tk-acccol (%s %d): από «Μοντέλο» στα «Χαρακτηριστικά»: το πεδίο κρατά την εστίαση και γράφει'%(_aclg,_acvw), _acm.get('act') and _acm.get('blur')==0 and _acm2['v']=='abc' and _acm2['blur']==0 and _acm2['act'], [_acm,_acm2])
+        check('m-tk-acccol (%s %d): κανένα σφάλμα σελίδας'%(_aclg,_acvw), not pg._errs, pg._errs[:3])
+        c.close()
     print('# m-notif-closed: σημείωση «στόχος κλειστός / απαγορεύεται» στη γραμμή «Η καλή μου μέρα» (Μ4.23 · Dinos 24/12/2026 20:02 «Ναι»)')
     for _lg,_vw in (('el',360),('en',390)):
         c=ctx(b,lang=_lg); c.add_init_script("try{ if(!sessionStorage.__ncl){ sessionStorage.__ncl=1; localStorage.setItem('alkyon-advsp',JSON.stringify('Ξιφίας')); localStorage.setItem('alkyon-places',JSON.stringify([{id:'t1',name:'Λεμεσός',lat:34.66,lon:33.04}])); } }catch(e){}")
