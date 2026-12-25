@@ -6,7 +6,7 @@
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), A=root&&root.AK||{}, geo=node?require('./sectgeo.js'):(root.AKSectGeo||A.sectGeo), cast=node?require('./sectcast.js'):(root.AKSectCast||A.sectCast);
   if(!geo||!cast) throw new Error('sectshore: λείπει sectgeo.js ή sectcast.js'); var X=factory(geo,cast); if(node) module.exports=X; else { root.AKSectShore=X; if(root.AK) root.AK.sectShore=X; } })(typeof globalThis!=='undefined'?globalThis:this,function(G,K){
 'use strict';
-var CFG={L:200,near:600,cell:46,backM:30,pierM:50,poorAcc:50,moveM:200,fanDeg:11,fanStep:1,aimN:24,edgeMin:120,edgeMax:480,step:4,min:10,max:200};
+var CFG={L:200,near:600,cell:46,backM:30,pierM:50,poorAcc:50,moveM:200,fanDeg:11,fanStep:1,aimN:24,edgeMin:120,edgeMax:375,step:4,min:10,max:200};
 function clean(m){ m=Math.round(m/5)*5; return G.num(m)&&m>=CFG.min&&m<=CFG.max?m:null; }
 
 /* ---------- ακτογραμμή ----------
@@ -74,7 +74,7 @@ function face0(o){ var C=o.C; if(!C) return null; var w=o.w||where(C,o); if(NO[w
   return null; }
 /* ---------- έλεγχος πυξίδας από την ακτή ----------
    edges(o) → {m, edges, near} ίδιο σχήμα με το sectpoint.coast. Άκρη = κατεύθυνση όπου, μετά το νερό μπροστά σου, η στεριά ΑΠΕΝΑΝΤΙ αρχίζει απότομα: η διπλανή μοίρα δεν τη βρίσκει ως 600 m ή τη βρίσκει 1,6 × πιο μακριά.
-   Μόνο 120–480 m και πάνω από 6 × το σφάλμα του GPS (αλλιώς η θέση μόνη της δίνει ~10° λάθος). Ίσια παραλία: καμία άκρη. */
+   Μόνο 120–375 m (600 / 1,6: πιο πέρα το όριο της ακτογραμμής έφτιαχνε ψεύτικες άκρες) και πάνω από 6 × το σφάλμα του GPS (αλλιώς η θέση μόνη της δίνει ~10° λάθος). Ίσια παραλία: καμία άκρη. */
 function edges(o){ var C=o.C, w=o.w||where(C,o), L=[], E=[], best=null, N=360, i, k, lo=Math.max(CFG.edgeMin,6*(G.num(o.acc)&&o.acc>0?o.acc:10)); if(!w.p||NO[w.st]) return {m:null,edges:E,near:false};
   for(i=0;i<N;i++){ var q=ray(C,w,i,CFG.near); L.push(q.d0==null||q.d0>backMax(o)?-1:q.dl==null?Infinity:q.dl); }
   for(i=0;i<N;i++) for(k=-1;k<2;k+=2){ var a=L[i], b=L[(i+k+N)%N], c=L[(i-k+N)%N]; if(!(a>=lo&&a<=CFG.edgeMax)||b<0||b<a*1.6||!(c>0&&c<a*1.6)) continue; E.push(G.norm360(i+k*0.5)); if(best==null||a<best) best=a; }
