@@ -214,7 +214,9 @@ def parse_fc(body, model, run):
             a = h.get(k)
             if not isinstance(a, list) or len(a) != n0:
                 raise Retry('λείπει μεταβλητή ή έχει άλλο μήκος')
-            if u.get(k) != unit:
+            # Έκδοση που υπάρχει αλλά είναι άδεια: ο πάροχος γράφει μονάδα «undefined» και ΟΛΕΣ τις τιμές null (ζωντανό παράδειγμα 25/12/2026:
+            # icon_global 13/12 00Z και 14/12 12Z). Περνά ως «χωρίς τιμές» (empty). «undefined» με έστω μία τιμή μένει σφάλμα.
+            if u.get(k) != unit and not (u.get(k) == 'undefined' and all(x is None for x in a)):
                 raise Retry('άλλη μονάδα από την αναμενόμενη')
             if any(not (x is None or (isinstance(x, (int, float)) and not isinstance(x, bool))) for x in a):
                 raise Retry('τιμή που δεν είναι αριθμός ή null')
