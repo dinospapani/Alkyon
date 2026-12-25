@@ -63,8 +63,9 @@ function stormDays(pairs,now){ var o={}; (pairs||[]).forEach(function(q){ var u=
    Κανόνας: λείπει κάτι → ποτέ «✓» (το πολύ «!»)· μετά τις 96 ώρες χωρίς ριπές ή χωρίς κωδικό καιρού → κανένα συμπέρασμα. */
 function miss(w,g,h,sea,code){ return (w==null?'w':'')+(g==null?'g':'')+(sea&&h==null?'h':'')+(arguments.length>4&&code==null?'t':''); } /* 't' = χωρίς κωδικό καιρού (καταιγίδα άγνωστη) */
 function lvFix(lv,mi,code,u){ if(lv<0||lv===2) return lv; /* ένα «✕» από άνεμο / κύμα δεν κρύβεται ποτέ επειδή λείπει κάτι άλλο */ if(u.stormDay&&(mi.indexOf('g')>=0||code==null)) return -1; return lv===0&&mi?1:lv; }
+function landPt(c){ var ld=-1; try{ ld=B.landAt?B.landAt(c.lat,c.lng):-1; }catch(e){} return !(pfc&&pfc.lake)&&(ld===true||ld===1); }
 function seaPt(c){ var ld=-1; try{ ld=B.landAt?B.landAt(c.lat,c.lng):-1; }catch(e){} return !(pfc&&pfc.lake)&&ld!==true&&ld!==1; }
-function missTxt(mi){ if(mi==='m') return T('λείπει μοντέλο κύματος','a wave model is missing'); var a=[]; if(mi.indexOf('w')>=0) a.push(T('ανέμου','wind')); if(mi.indexOf('g')>=0) a.push(T('ριπών','gust')); if(mi.indexOf('h')>=0) a.push(T('κύματος','wave')); if(!a.length&&mi.indexOf('t')>=0) a.push(T('καταιγίδας','thunderstorm')); if(!a.length) return '';
+function missTxt(mi){ if(mi==='m') return T('λείπει μοντέλο κύματος','a wave model is missing'); if(mi==='o') return T('παλιά πρόγνωση κύματος','old wave forecast'); if(mi==='d') return T('ένα μοντέλο δίνει κύμα πάνω από το όριό σου','one model gives waves over your limit'); var a=[]; if(mi.indexOf('w')>=0) a.push(T('ανέμου','wind')); if(mi.indexOf('g')>=0) a.push(T('ριπών','gust')); if(mi.indexOf('h')>=0) a.push(T('κύματος','wave')); if(!a.length&&mi.indexOf('t')>=0) a.push(T('καταιγίδας','thunderstorm')); if(!a.length) return '';
   var l=a.pop(); return T('χωρίς δεδομένα ','no ')+(a.length?a.join(', ')+T(' και ',' or '):'')+l+T('',' data'); }
 /* m-wx-7days-3: η πρόγνωση σημείου ισχύει ΜΟΝΟ για το κελί του σταυρού (και όσο σέρνεις τον χάρτη, πριν τρέξει το pfLoad) */
 var pfLL=null; /* κέντρο του κελιού της πρόγνωσης σημείου που κρατάμε */
@@ -82,7 +83,7 @@ function series(){ var w=W(); if(!w||!w.hours) return null; var hs=w.hours()||[]
   var sea0=seaPt(c), wq={st:'',key:'0'}; try{ if(SS()&&SS().stateAt) wq=SS().stateAt(c.lat,c.lng); }catch(e){} if(!sea0) wq.st=''; /* m-map-wxcard-d: φορτώνει / λείπει μοντέλο κύματος */
   var NW=n0(), key=NW+'|'+c.lat.toFixed(3)+','+c.lng.toFixed(3)+'|'+hs[0]+'|'+hs.length+'|'+(pfOk(c)?pfKey+pfAt:0)+'|'+(seaPt(c)?1:0)+'|'+wq.key;
   if(ser&&serKey===key) return ser;
-  var o={t:hs,ms:hs.map(msOf),w:[],d:[],g:[],h:[],tp:[],hd:[],code:[],lv:[],night:[],miss:[],cap:[],lat:c.lat,lon:c.lng,wst:wq.st}, sea=sea0;
+  var o={t:hs,ms:hs.map(msOf),w:[],d:[],g:[],h:[],tp:[],hd:[],code:[],lv:[],night:[],miss:[],cap:[],lat:c.lat,lon:c.lng,wst:wq.st,land:landPt(c)}, sea=sea0;
   for(var i=0;i<hs.length;i++){ var v=null; try{ v=w.sampleAt(c.lat,c.lng,i); }catch(e){} o.w.push(v?v.sp:null); o.d.push(v?v.dir:null); o.night.push(sunAlt(o.ms[i]+1800000,c.lat,c.lng)<-0.833); }
   var sw=null; try{ sw=SS()&&SS().seriesAt?SS().seriesAt(c.lat,c.lng):null; }catch(e){}
   var wi={}; if(sw) sw.t.forEach(function(t,k){ wi[String(t).slice(0,13)]=k; });
@@ -92,7 +93,7 @@ function series(){ var w=W(); if(!w||!w.hours) return null; var hs=w.hours()||[]
     o.h.push(k!=null?sw.h[k]:null); o.tp.push(k!=null?sw.tp[k]:null); o.hd.push(k!=null?sw.dir[k]:null);
     o.g.push(q&&q.gust!=null?q.gust:null); o.code.push(q&&q.code!=null?q.code:null);
     var Lh=o.night[j]&&NS?NS:L, uj=unc(o.ms[j],NW), lvv=uj.past?-1:level(Lh,o.w[j],o.g[j],o.h[j],o.tp[j],codeAt(o.code[j],o.ms[j],NW)); if(lvv===0&&o.night[j]) lvv=1;
-    var mi=lvv<0?'':miss(o.w[j],o.g[j],o.h[j],sea,o.code[j]); if(lvv>=0&&lvv<2&&wq.st==='part'&&!mi) mi='m'; lvv=lvFix(lvv,mi,o.code[j],uj); if(wq.st==='load'&&lvv<2) lvv=-1; /* όσο φορτώνει το κύμα: ούτε «✓» ούτε «!»· το «✕» φαίνεται αμέσως */ o.miss.push(lvv<0?'':mi); o.lv.push(lvv); } /* m-fc-fish: τη νύχτα ποτέ σκέτο ✓ («!» νύχτα)· προαιρετικά αυστηρότερα όρια */
+    var mi=lvv<0?'':miss(o.w[j],o.g[j],o.h[j],sea,o.code[j]); if(lvv>=0&&lvv<2&&!mi&&sea&&k!=null) mi=wq.st==='old'?'o':wq.st==='part'||(sw.part&&sw.part[k])?'m':sw.hx&&sw.hx[k]!=null&&sw.hx[k]>Lh.wave?'d':''; lvv=lvFix(lvv,mi,o.code[j],uj); if(wq.st==='load'&&lvv<2) lvv=-1; /* όσο φορτώνει το κύμα: ούτε «✓» ούτε «!»· το «✕» φαίνεται αμέσως */ o.miss.push(lvv<0?'':mi); o.lv.push(lvv); } /* m-fc-fish: τη νύχτα ποτέ σκέτο ✓ («!» νύχτα)· προαιρετικά αυστηρότερα όρια */
   /* m-wx-7days-3 Β1: μέρα με πιθανή καταιγίδα (μέρες 5–7) → καμία ώρα της «✓», το πολύ «!» (το «ποτέ ✕ σε ώρα» μένει) */
   var SDp=stormDays(o.ms.map(function(m,i2){ return [m,o.code[i2]]; }),NW); for(j=0;j<hs.length;j++){ var cp=o.lv[j]>=0&&SDp[dayKey(o.ms[j])]?1:0; o.cap.push(cp); if(cp&&o.lv[j]===0) o.lv[j]=1; }
   ser=o; serKey=key; return o; }

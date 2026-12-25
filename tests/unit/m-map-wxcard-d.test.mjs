@@ -4,7 +4,7 @@ const rd=f=>fs.readFileSync(new URL('../../'+f,import.meta.url),'utf8');
 const S=rd('seastate.js'), i0=S.indexOf('function regFull(R)'), i1=S.indexOf('window.AlkyonSeaState.stateAt=');
 const latS=S.slice(S.indexOf('function latSample('),S.indexOf('/* προετοιμασία για τη χρονική στιγμή'));
 const j0=S.indexOf('window.AlkyonSeaState.seriesAt='), j1=S.indexOf('window.AlkyonSeaState.ready=');
-const ctx={window:{AlkyonSeaState:{},__ndSeaRegs:[]},REG:null,Math,Date,Object,isFinite}; vm.createContext(ctx);
+const ctx={window:{AlkyonSeaState:{},__ndSeaRegs:[]},REG:null,Math,Date,Object,isFinite}; Object.assign(ctx,{setInterval(){},navigator:{},document:{}}); vm.createContext(ctx);
 vm.runInContext('var REG=null;'+latS+S.slice(i0,i1)+S.slice(i1,S.indexOf('\n',i1))+'\n'+S.slice(j0,j1),ctx);
 const L={la0:34,la1:36,lo0:32,lo1:34,nla:3,nlo:3}, T0=['2026-12-27T11:00'], b={s:34,n:36,w:32,e:34};
 const wm=(name,h)=>({name,L,t:T0,h:Array(9).fill([h]),tp:Array(9).fill([5]),wd:Array(9).fill([0])});
@@ -21,8 +21,14 @@ test('αποτυχία λήψης = λείπει· μοντέλο που δεν 
   ctx.window.__ndSeaRegs=[reg({waves:[wm('A',0.8)]})]; assert.equal(at()[1],'');
   ctx.window.__ndSeaRegs=[reg({waves:[wm('A',0.8),wm('C',0.6)],fail:{B:1}})]; assert.equal(at()[1],'','το εφεδρικό καλύπτει την αποτυχία');
   ctx.window.__ndSeaRegs=[]; assert.equal(ctx.window.AlkyonSeaState.seriesAt(35,33),null); });
+test('διαφωνία, μοντέλο που τελειώνει νωρίτερα, παλιό κύμα: δεν περνούν ως πλήρη',()=>{
+  const sr=()=>ctx.window.AlkyonSeaState.seriesAt(35,33); ctx.window.__ndSeaRegs=[reg({waves:[wm('A',0.4),wm('B',1.4)]})]; assert.ok(Math.abs(sr().h[0]-0.9)<1e-9&&Math.abs(sr().hx[0]-1.4)<1e-9&&!sr().part[0]);
+  const T2=[T0[0],'2026-12-27T12:00'], w2=(n,a)=>({name:n,L,t:T2,h:Array(9).fill(a),tp:Array(9).fill([5,5]),wd:Array(9).fill([0,0])}); ctx.window.__ndSeaRegs=[reg({waves:[w2('A',[0.5,0.6]),w2('B',[0.7,null])]})]; assert.deepEqual([...sr().part],[false,true]);
+  const nocov=w2('B',[null,null]); ctx.window.__ndSeaRegs=[reg({waves:[w2('A',[0.5,0.6]),nocov]})]; assert.deepEqual([...sr().part],[false,false]);
+  ctx.window.__ndSeaRegs=[reg({t0:Date.now()-9*3600e3,waves:[wm('A',0.4),wm('B',0.5)]})]; assert.equal(ctx.window.AlkyonSeaState.stateAt(35,33).st,'old'); });
+test('μισοφορτωμένο μοντέλο: ζητιέται το εφεδρικό, και νέα προσπάθεια σε 5′ χωρίς ανοιχτό Κύμα',()=>{ assert.match(S,/i>=2&&R\.waves\.filter\(function\(x\)\{ return !R\.fail\[x\.name\]; \}\)\.length>=2/); assert.match(S,/if\(!regFull\(R\)\) R\.at=Date\.now\(\)-3300000/); assert.match(S,/setInterval\(function\(\)\{ try\{ if\(!REG\|\|!REG\.done/); });
 test('wxtop: όσο φορτώνει ούτε «✓» ούτε «!», το «✕» μένει· με μοντέλο που λείπει ποτέ «✓»',()=>{ const W=rd('v4/wxtop.js');
-  assert.match(W,/if\(wq\.st==='load'&&lvv<2\) lvv=-1;/); assert.match(W,/lvv<2&&wq\.st==='part'&&!mi\) mi='m'; lvv=lvFix\(/); assert.match(W,/'\|'\+wq\.key;/); });
+  assert.match(W,/if\(wq\.st==='load'&&lvv<2\) lvv=-1;/); assert.match(W,/mi=wq\.st==='old'\?'o':wq\.st==='part'\|\|\(sw\.part&&sw\.part\[k\]\)\?'m':[^;]*>Lh\.wave\?'d':''; lvv=lvFix\(/); assert.match(W,/'\|'\+wq\.key;/); });
 test('άνεμος: ο καμβάς ακολουθεί το resize του ΧΑΡΤΗ και ξαναμετρά όταν φαίνεται ξανά',()=>{ const W=rd('windmap.js');
   assert.match(W,/map\.on\('resize',refit\)/); assert.match(W,/if\(shown\) refit\(\)/); assert.match(rd('v4/bgmem.js'),/AlkyonWindMap\.refit\(\)/); });
 test('μία μετατροπή γωνίας για σταυρό, καιρό, βάθος και αποθήκευση· καμία επιστροφή στο κέντρο του χάρτη',()=>{ const M=rd('v4/map-view.js'), X=rd('v4/wxfx.js');

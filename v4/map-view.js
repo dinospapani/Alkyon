@@ -857,7 +857,7 @@ var wcLL=null, wcEl=null, wcHr=null, wcDep={};
 function wcHour(){ var W=window.AlkyonWindMap, t=wcHr||(W&&W.hour&&W.hour()); if(!t) return T('τώρα','now'); try{ return new Date(Date.parse(t+(t.length<=16?':00Z':'Z'))).toLocaleString(EN?'en-GB':'el-GR',{weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}); }catch(e){ return ''; } }
 var wcMk=null;
 function wcClose(){ if(wcMk&&map){ map.removeLayer(wcMk); wcMk=null; } wcLL=null; if(wcEl){ wcEl.remove(); wcEl=null; } var W=window.AlkyonWindMap, S2=window.AlkyonSeaState; try{ W&&W.clearTap&&W.clearTap(); }catch(e){} try{ S2&&S2.clearTap&&S2.clearTap(); }catch(e){} var D=document.getElementById('ndMapDock'); if(D&&D._sync) D._sync(); }
-function wcSea(){ var S2=window.AlkyonSeaState; if(!wcLL||!seaOn()||!S2||!S2.pointInfo) return null; var r=null; try{ r=S2.pointInfo(wcLL.lat,wcLL.lng); }catch(e){ r=null; }
+var wcAny=false; function wcSea(){ var S2=window.AlkyonSeaState; if(!wcLL||(!seaOn()&&!wcAny)||!S2||!S2.pointInfo) return null; var r=null; try{ r=S2.pointInfo(wcLL.lat,wcLL.lng); }catch(e){ r=null; }
   /* m-topcard-fix #6 (επιλογή Α): κύριος αριθμός = ίδια πηγή και ώρα με την πάνω κάρτα (μοντέλο, seriesAt στην ώρα του χάρτη)· η εκτίμηση ακτής μένει ως δεύτερη γραμμή */
   try{ var sw=S2.seriesAt?S2.seriesAt(wcLL.lat,wcLL.lng):null, W=window.AlkyonWindMap, hr=W&&W.hour?W.hour():null, k=-1;
     if(sw&&sw.t){ var key=hr?String(hr).slice(0,13):''; for(var i=0;i<sw.t.length;i++){ if(String(sw.t[i]).slice(0,13)===key){ k=i; break; } } }
@@ -931,9 +931,11 @@ function wcSheet(){
     h('p',{class:'note',text:T('Εκτίμηση από μοντέλα (Open-Meteo) και βάθη EMODnet, έως 10 km από την ακτή. Ενδεικτικό, δεν είναι ναυτικό όργανο.','Estimate from models (Open-Meteo) and EMODnet depths, up to 10 km offshore. Indicative, not a navigation instrument.')}));
 }
 /* m-map-wxcard-d (Dinos 25/12 17:52 «όταν πατάς σε σημείο η κάρτα κρύβει τον καιρό»· Ε5.7): με τη νέα κάτω κάρτα το πάτημα φέρνει το σημείο κάτω από τον σταυρό, ίδια ώρα και ζουμ, και η ΙΔΙΑ κάρτα δείχνει τον καιρό του. «Πίσω» για 8″ */
-var tcT=0; function tapCross(ll){ if(!map||Date.now()-tcT<500) return; tcT=Date.now(); /* το ίδιο πάτημα έρχεται και από τον άνεμο και από το κύμα */ var z=map.getZoom(), was=map.getCenter(); wcClose(); setFollow(false); map.panTo(underCross(ll,z),{animate:true,duration:.25});
+var tcT=0; function tapCross(ll){ if(!map||Date.now()-tcT<500) return; tcT=Date.now(); mcFrozen=null; /* το ίδιο πάτημα έρχεται και από τον άνεμο και από το κύμα */ var z=map.getZoom(), was=map.getCenter(); wcClose(); setFollow(false); map.panTo(underCross(ll,z),{animate:true,duration:.25});
   B.toast(T('Ο καιρός στο σημείο που πάτησες.','Weather at the point you tapped.'),8000,{label:T('Πίσω','Back'),fn:function(){ try{ map.panTo(was,{animate:true,duration:.25}); }catch(e){} }}); }
-B.pointHere=function(){ if(map) pointMenu(crossNow()); }; /* κουμπί «Σημείο» της κάρτας */
+var pinBack=null; /* το «Σημείο» ανεβάζει τον χάρτη για να φανεί το σημάδι πάνω από το φύλλο· στο κλείσιμο ο χάρτης γυρίζει, αλλιώς η κάρτα θα έδειχνε σιωπηλά άλλο σημείο */
+B.pointHere=function(){ if(!map) return; var c=crossNow(); mcFrozen=null; pinBack=map.getCenter(); map.once('dragstart zoomstart',function(){ pinBack=null; }); pointMenu(c); };
+function pinReturn(){ var c=pinBack; pinBack=null; if(c&&map) try{ map.stop&&map.stop(); map.setView(c,map.getZoom(),{animate:false}); crossSync(); }catch(e){} } /* κουμπί «Σημείο» της κάρτας */
 window.addEventListener('alkyon-wxtap',function(e){ var d=e.detail||{}; if(d.clear){ setTimeout(wcDraw,60); return; } if(d.lat==null) return; if(document.body.classList.contains('wxcardon')){ setTimeout(function(){ tapCross({lat:d.lat,lng:d.lng}); },0); return; } var same=wcLL&&Math.abs(wcLL.lat-d.lat)<1e-9&&Math.abs(wcLL.lng-d.lng)<1e-9; wcLL={lat:d.lat,lng:d.lng}; if(wcMk&&map){ map.removeLayer(wcMk); wcMk=null; } if(!windOn()&&!seaOn()&&map) wcMk=L.marker([d.lat,d.lng],{icon:icon('tapdot','<i></i>'),interactive:false,keyboard:false,zIndexOffset:1500}).addTo(map); clearTimeout(wcDraw._t); wcDraw._t=setTimeout(wcDraw,same?120:30); });
 window.addEventListener('alkyon-windhour',function(e){ wcHr=e.detail&&e.detail.t||null; if(wcLL){ clearTimeout(wcDraw._t); wcDraw._t=setTimeout(wcDraw,150); } });
 window.addEventListener('alkyon-windstop',function(){ setTimeout(wcDraw,80); });
@@ -960,10 +962,10 @@ function pointMenu(ll){
   else tapMk.setLatLng([lat,lon]);
   document.body.classList.add('haspin');
   /* το σημάδι πάνω από το φύλλο: στο πάνω ~30% της οθόνης */
-  try{ var H=map.getSize().y, pt=map.latLngToContainerPoint([lat,lon]), want=Math.round(H*0.3); if(Math.abs(pt.y-want)>30) map.panBy([0,pt.y-want],{animate:true,duration:.3}); }catch(e){}
+  try{ var H=map.getSize().y, pt=map.latLngToContainerPoint([lat,lon]), want=Math.round(H*0.3), O=window.AlkyonOrient; if(O&&O.on&&O.on()){ var bx=map.getContainer().parentNode.getBoundingClientRect(), q=O.local(bx.left+bx.width/2,bx.top+bx.height*0.3); if(pt.distanceTo([q.x,q.y])>30) map.panBy([pt.x-q.x,pt.y-q.y],{animate:true,duration:.3}); } else if(Math.abs(pt.y-want)>30) map.panBy([0,pt.y-want],{animate:true,duration:.3}); /* m-map-wxcard-d: και με γυρισμένο χάρτη */ }catch(e){}
   if(pinSh&&pinLyr&&document.body.contains(pinLyr)){ pinRender({lat:lat,lng:lon},true); return; }
   pinLyr=h('div',{class:'lyr'}); pinKeep=true;
-  pinSh=B.sheet({title:T('Σε αυτό το σημείο','At this point'),body:pinLyr,cls:'pmsheet',onclose:function(){ if(pinKeep) pinGone(); else { pinSh=null; pinLyr=null; if(tapMk&&map){ map.removeLayer(tapMk); tapMk=null; } document.body.classList.remove('haspin'); } }});
+  pinSh=B.sheet({title:T('Σε αυτό το σημείο','At this point'),body:pinLyr,cls:'pmsheet',onclose:function(){ pinReturn(); if(pinKeep) pinGone(); else { pinSh=null; pinLyr=null; if(tapMk&&map){ map.removeLayer(tapMk); tapMk=null; } document.body.classList.remove('haspin'); } }});
   pinRender({lat:lat,lng:lon},true);
 }
 function pinRender(ll,quiet){ if(!pinLyr) return; var lat=+ll.lat.toFixed(5), lon=+ll.lng.toFixed(5), PC=window.AlkyonCoord, sh=pinSh;
@@ -991,7 +993,7 @@ function pinRender(ll,quiet){ if(!pinLyr) return; var lat=+ll.lat.toFixed(5), lo
     a('<svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z"/></svg>',T('Πήγαινε εκεί','Go there'),function(){ B.goTo(lat,lon,PC?PC.fmt(lat,lon):''); }),
     a('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',T('Πρόγνωση εδώ','Forecast here'),function(){ fcHere('Σημείο πρόγνωσης',lat,lon); }),
     window.AlkyonRuler?a('<svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>',T('Μέτρηση από εδώ','Measure from here'),function(){ map.setView([lat,lon],map.getZoom(),{animate:false}); if(!pressed('bRuler')) cbtn('bRuler').click(); setTimeout(function(){ var b=document.getElementById('ndRulAdd'); if(b) b.click(); },150); }):null,
-    document.body.classList.contains('wxcardon')?a('<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/></svg>',T('Καιρός αναλυτικά','Weather in detail'),function(){ wcLL={lat:lat,lng:lon}; try{ wcSheet(); }catch(e){} wcLL=null; }):null, /* m-map-wxcard-d: ό,τι έδειχνε η παλιά κάρτα σημείου (νερό, απόσταση ακτής, κλίση) */
+    document.body.classList.contains('wxcardon')?a('<svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/></svg>',T('Καιρός αναλυτικά','Weather in detail'),function(){ wcLL={lat:lat,lng:lon}; wcAny=true; try{ wcSheet(); }catch(e){} wcAny=false; wcLL=null; }):null, /* m-map-wxcard-d: ό,τι έδειχνε η παλιά κάρτα σημείου (νερό, απόσταση ακτής, κλίση) */
     B.section?a(LIC.sect,T('Τομή βυθού','Seabed section'),function(){ B.section.open(lat,lon); }):null, /* wreck-warn 1.14.218 (Dinos 9/12 10:41): και στο «Σε αυτό το σημείο» */
     a('<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',T('Αντιγραφή θέσης','Copy position'),function(){ var t=(PC?PC.fmt(lat,lon):lat+', '+lon); try{ navigator.clipboard.writeText(t).then(function(){ B.toast(T('Αντιγράφηκε: ','Copied: ')+t); }); }catch(e){ B.toast(t); } }),
     B.gearPanel?a('<svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18M7 4v16M12 4v16M17 4v16"/></svg>',T('Εργαλείο','Gear'),function(){ B.gearPanel(); }):null);

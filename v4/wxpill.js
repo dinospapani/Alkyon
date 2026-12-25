@@ -64,6 +64,7 @@ function paint(){ raf=0; if(!enabled()||!eligible()){ hide(); return; } ensure()
     var land=isLand(c), cz=Wt.cause(s,i), lvv=s.lv[i]>=0?Math.max(s.lv[i],cz.lv):s.lv[i]; /* η πάνω κάρτα ανεβάζει 0→1 και από το πλέγμα της Βροχής (lvMap)· ποτέ «✓ ⚡» */
     try{ if(lvv===0&&B.wxCard&&B.wxCard.stormDay&&B.wxCard.stormDay(ms)){ lvv=1; cz={k:'cap',lv:1}; } }catch(e){} /* m-map-wxcard γ: μέρα με καταιγίδα → καμία ώρα της σκέτο «✓», ίδια με την κάτω κάρτα */
     try{ if((lvv===0||cz.k==='night')&&Wt.stale&&Wt.stale()){ lvv=-1; cz={k:'',lv:-1}; } }catch(e){} /* m-map-wxcard-c: με παλιά δεδομένα κανένα «✓» ούτε στον σταυρό */
+    if(s.land){ lvv=-1; cz={k:'',lv:-1}; } /* m-map-wxcard-d */
     var ind=false; try{ ind=!!(B.wxUnc&&B.wxUnc.at&&B.wxUnc.at(ms).ind); }catch(e){}
     var mini=!!(B.wxCard&&B.wxCard.open&&B.wxCard.open()), r=build({mini:!!(B.wxCard&&B.wxCard.open&&B.wxCard.open()),ic:1,ind:ind,land:land,w:s.w[i],d:s.d[i],g:s.g[i],h:s.h[i],hd:s.hd[i],cur:cur,lv:lvv,cz:cz,dh:dh,ms:ms});
     var ref=r.html!==lastHtml||r.cls!==lastCls||pill.hidden||lastW!==window.innerWidth; if(r.html!==lastHtml){ pill.innerHTML=r.html; lastHtml=r.html; pill.setAttribute('aria-label',r.say); } if(r.cls!==lastCls){ pill.className='wxpill '+r.cls; lastCls=r.cls; } pill.hidden=false; if(ref){ lastW=window.innerWidth; fit(); }

@@ -2151,6 +2151,6 @@ body.mapon:not(.navslid) .mcdrw .mcdim{bottom:calc(var(--nav-h,64px) + var(--saf
 /* ανοιχτή κάρτα: «Σημείο» και βάθος στην πάνω γραμμή */
 .wxcard .wcpt{position:relative;flex:0 1 auto;min-width:48px;height:28px;margin-right:auto;padding:0 9px;border:0;border-radius:10px;background:rgba(var(--wt-rgb),.12);font:700 13px/1 var(--font);display:flex;align-items:center;white-space:nowrap;text-align:left}
 .wxcard .wcpt::after{content:"";position:absolute;left:-4px;right:-2px;top:-13px;bottom:-7px}  /* αφή 48 px */
-.wxcard .wcpt b{font-weight:800}.wxcard .wcpt span{margin-left:7px;color:rgba(var(--wt-rgb),.9)}.wxcard .wcpt i{font-style:normal}
+.wxcard .wcpt b{font-weight:800}.wxcard .wcpt span{margin-left:7px;color:rgba(var(--wt-rgb),.9)}.wxcard .wcpt i,.wxcard .wcpt em{font-style:normal}.wxcard .wcpt em{margin-left:6px;font-size:17px;line-height:.8}
 .wxcard .wcpt.sh i{display:none}
 .wxcard .wcn:nth-child(3){flex:1.22}  /* χωρά το «Κύμα ανοιχτά» */
