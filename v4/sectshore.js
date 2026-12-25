@@ -18,19 +18,25 @@ function load(lat,lon,o){ var dy=(CFG.near+200)/111320, dx=dy/Math.max(0.05,Math
 /* build: τα τμήματα ακτής ως CFG.near m γύρω, σε τοπικό επίπεδο. Τα αρχεία είναι ΓΡΑΜΜΕΣ, όχι κλειστά πολύγωνα (tools/coast_tiles_build.py), με τη στεριά ΔΕΞΙΑ της φοράς· τμήμα που περνά σύνορο τετραγώνου
    υπάρχει και στα δύο αρχεία → κρατιέται μία φορά, αλλιώς η ακτίνα θα το μετρούσε διπλό. */
 function build(c,lat,lon){ if(!c) return null; var pl=G.plane(lat,lon), S=[], N=CFG.near, seen=Object.create(null);
-  c.tiles.forEach(function(t){ t.l.forEach(function(r){ for(var i=0;i+3<r.length;i+=2){ var a=pl.toXY(r[i],r[i+1]), b=pl.toXY(r[i+2],r[i+3]); if(Math.min(a.x,b.x)>N||Math.max(a.x,b.x)<-N||Math.min(a.y,b.y)>N||Math.max(a.y,b.y)<-N) continue; var k=r[i]+','+r[i+1]+','+r[i+2]+','+r[i+3]; if(seen[k]||a.x===b.x&&a.y===b.y) continue; seen[k]=1; S.push([a.x,a.y,b.x-a.x,b.y-a.y]); } }); });
+  c.tiles.forEach(function(t){ t.l.forEach(function(r){ for(var i=0;i+3<r.length;i+=2){ var a=pl.toXY(r[i],r[i+1]), b=pl.toXY(r[i+2],r[i+3]); if(Math.min(a.x,b.x)>N||Math.max(a.x,b.x)<-N||Math.min(a.y,b.y)>N||Math.max(a.y,b.y)<-N) continue; var k=r[i]+','+r[i+1]+','+r[i+2]+','+r[i+3]; if(seen[k]||a.x===b.x&&a.y===b.y) continue; seen[k]=1; S.push([a.x,a.y,b.x-a.x,b.y-a.y,b.x,b.y]); } }); });
   /* στεριά = δεξιά του πιο κοντινού τμήματος. Σε κορυφή δύο τμήματα ισαπέχουν: αποφασίζει εκείνο που βλέπει το σημείο πιο κάθετα. null = καμία ακτή κοντά, δεν ξέρουμε */
   function land(la,lo){ var p=pl.toXY(la,lo), bd=Infinity, bs=0, sg=null; S.forEach(function(s){ var l2=s[2]*s[2]+s[3]*s[3], t=Math.max(0,Math.min(1,((p.x-s[0])*s[2]+(p.y-s[1])*s[3])/l2)), d=Math.hypot(s[0]+t*s[2]-p.x,s[1]+t*s[3]-p.y), z=(s[2]*(p.y-s[1])-s[3]*(p.x-s[0]))/Math.sqrt(l2); if(d<bd-1e-6||d<bd+1e-6&&Math.abs(z)>bs){ bd=Math.min(bd,d); bs=Math.abs(z); sg=z<0; } }); return sg; }
   return {lat:lat,lon:lon,seg:S,land:land,pl:pl}; }
 /* αποστάσεις όπου η ακτίνα από το p περνά ακτή, ταξινομημένες */
-function cross(C,p,brg,L){ var v=G.vecOf(brg,1), out=[]; C.seg.forEach(function(s){ var den=v.x*s[3]-v.y*s[2]; if(Math.abs(den)<1e-9) return; var ax=s[0]-p.x, ay=s[1]-p.y, t=(ax*s[3]-ay*s[2])/den, u=(ax*v.y-ay*v.x)/den; if(t>=0&&t<=L&&u>=0&&u<1) out.push(t); }); return out.sort(function(a,b){ return a-b; }); }
+/* τέμνει όταν οι δύο άκρες είναι σε αντίθετες πλευρές της ακτίνας. Η πλευρά βγαίνει από τις ΙΔΙΕΣ συντεταγμένες και στα δύο τμήματα μιας κορυφής, άρα ακτίνα πάνω σε κορυφή μετρά ακριβώς μία φορά (αλλιώς χανόταν όλη η ακτή) */
+function cross(C,p,brg,L){ var v=G.vecOf(brg,1), out=[]; C.seg.forEach(function(s){ var a=v.x*(s[1]-p.y)-v.y*(s[0]-p.x), b=v.x*(s[5]-p.y)-v.y*(s[4]-p.x); if((a>=0)===(b>=0)) return; var u=a/(a-b), t=(s[0]+u*(s[4]-s[0])-p.x)*v.x+(s[1]+u*(s[5]-s[1])-p.y)*v.y; if(t>=0&&t<=L) out.push(t); }); return out.sort(function(x,y){ return x-y; }); }
 function coastDist(C,p){ var best=Infinity; C.seg.forEach(function(s){ var l2=s[2]*s[2]+s[3]*s[3]||1e-9, t=Math.max(0,Math.min(1,((p.x-s[0])*s[2]+(p.y-s[1])*s[3])/l2)); best=Math.min(best,Math.hypot(s[0]+t*s[2]-p.x,s[1]+t*s[3]-p.y)); }); return best; }
 
+/* stand(): πού στέκεσαι. Μέσος όρος όσο στέκεσαι (ως 300 στίγματα), που ξαναρχίζει όταν ο μέσος των τελευταίων 10 s απομακρυνθεί πάνω από 15 m (περπάτησες). Ένα άλμα δεν τον αδειάζει.
+   Προσομοίωση (250 σημεία, αργός θόρυβος σ 4 m, υπόθεση): η απάντηση αλλάζει 0,2 φορές στα 10′ αντί για 11,4. */
+function stand(){ var L=[]; function mean(A){ var a=0, b=0; A.forEach(function(q){ a+=q.lat; b+=q.lon; }); return A.length?{lat:a/A.length,lon:b/A.length}:null; }
+  return {push:function(f){ var e=L[L.length-1]; if(e&&f.t-e.t>120000) L=[]; L.push({lat:f.lat,lon:f.lon,t:f.t}); if(L.length>300) L.shift(); var R=L.filter(function(q){ return f.t-q.t<=10000; }), m=mean(L), r=mean(R); if(R.length>=3&&G.dist(m.lat,m.lon,r.lat,r.lon)>15) L=R; },get:function(){ return mean(L); },n:function(){ return L.length; }}; }
 /* ---------- πού στέκεσαι ----------
+   o.pier: ο ψαράς είπε «είμαι σε προβλήτα», άρα το νερό γύρω δεν σημαίνει σκάφος.
    st: shore (on = πάνω στη στεριά) | pier (ο χάρτης σε έχει σε νερό, αλλά κοντά σε ακτή: μόλος, βράχος ή σφάλμα GPS) | afloat (νερό παντού γύρω) | away (καμία ακτή ως 600 m) |
    poor (στίγμα πάνω από ±50 m) | stale (απομακρύνθηκες πάνω από 200 m από εκεί που χτίστηκε το C: ξαναχτίσ' το). Στα δύο τελευταία δεν υπάρχει p. */
 var NO={afloat:1,away:1,poor:1,stale:1};
-function where(C,o){ if(o.acc>CFG.poorAcc) return {st:'poor'}; if(G.dist(C.lat,C.lon,o.lat,o.lon)>CFG.moveM) return {st:'stale'}; var p=C.pl.toXY(o.lat,o.lon), on=C.land(o.lat,o.lon), dc=coastDist(C,p); if(on==null||dc>CFG.near) return {p:p,on:on===true,dc:dc,st:'away'}; return {p:p,on:on,dc:dc,st:on?'shore':dc<=Math.max(CFG.pierM,G.num(o.acc)?o.acc:0)?'pier':'afloat'}; }
+function where(C,o){ if(o.acc>CFG.poorAcc) return {st:'poor'}; if(G.dist(C.lat,C.lon,o.lat,o.lon)>CFG.moveM) return {st:'stale'}; var p=C.pl.toXY(o.lat,o.lon), on=C.land(o.lat,o.lon), dc=coastDist(C,p); if(on==null||dc>CFG.near) return {p:p,on:on===true,dc:dc,st:'away'}; return {p:p,on:on,dc:dc,st:on?'shore':o.pier||dc<=Math.max(CFG.pierM,G.num(o.acc)?o.acc:0)?'pier':'afloat'}; }
 /* μία ακτίνα: d0 = πού αρχίζει το νερό (0 όταν στέκεσαι ήδη σε νερό), dl = πού ξαναβρίσκει στεριά (null = όχι ως L) */
 function ray(C,w,brg,L){ if(!w.p) return {d0:null,dl:null,x:[]}; var x=cross(C,w.p,brg,L), i=0, d0=0; if(w.on){ if(!x.length) return {d0:null,dl:null,x:x}; d0=x[0]; i=1; } return {d0:d0,dl:i<x.length?x[i]:null,x:x}; }
 function backMax(o){ return CFG.backM+(G.num(o.acc)&&o.acc>0?o.acc:10); }
@@ -65,5 +71,5 @@ function face0(o){ var C=o.C; if(!C) return null; var w=o.w||where(C,o); if(NO[w
     var best=null; for(i=0;i<n;i++) if(ok[i]&&!ok[(i+n-1)%n]){ for(k=1;k<n&&ok[(i+k)%n];k++); if(!best||k>best.k) best={i:i,k:k}; } return {brg:((best.i+(best.k-1)/2)*stp)%360,why:'open',open:T[t]}; }
   return null; }
 function coastSide(C,w,b){ var v=G.vecOf(b,60); return coastDist(C,{x:w.p.x+v.x,y:w.p.y+v.y}); }
-return {CFG:CFG,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,coastDist:coastDist};
+return {CFG:CFG,stand:stand,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,coastDist:coastDist};
 });

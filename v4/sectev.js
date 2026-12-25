@@ -32,7 +32,7 @@ function sanPass(x){ if(!x||typeof x!=='object') return null; var d=numIn(x.d,0,
 var FANS={line:1,turn:1,fell:1,more:1,back:1,ok:1,skip:1,stay:1,nogo:1,side:1,fix:1};
 function sanFa(x){ if(!x||typeof x!=='object') return null; var n=numIn(x.n,1,99,0), m=numIn(x.m,0,500,0), v, o; if(n==null||m==null) return null; o={n:n,m:m}; if((v=numIn(x.b,0,360,0))!=null) o.b=v%360; if((v=numIn(x.l,0,360,0))!=null) o.l=v%360; if((v=numIn(x.k,0,2,0))!=null) o.k=v; if((v=numIn(x.w,0,360,0))!=null) o.w=v%360; if((v=numIn(x.v,0,30,0))!=null) o.v=v; if(IN(FANS,x.a)) o.a=x.a; return o; }
 function sanThr(x){ if(!x||typeof x!=='object') return null; var m=numIn(x.m,5,200,0), b=numIn(x.brg,0,360,0), o; if(m==null) return null; o={m:m}; if(b!=null) o.brg=b%360; if(b!=null&&x.src==='phone'){ o.src='phone'; if(x.chk===1||x.chk===0) o.chk=x.chk; } return o; }
-var PHASE={fall:1,bottom:1,up:1}, MODE={free:1,drogue:1,motor:1,gear:1,anchor:1}, ZSRC={chart:1,mine:1,sounder:1}, DST={none:1,settling:1,estimating:1,stable:1,lost:1}, TRUST={confirmed:1,single:1};
+var PHASE={fall:1,bottom:1,up:1}, MODE={free:1,drogue:1,motor:1,gear:1,anchor:1,shore:1}, ZSRC={chart:1,mine:1,sounder:1}, DST={none:1,settling:1,estimating:1,stable:1,lost:1}, TRUST={confirmed:1,single:1};
 var SESS=/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/, IDRE=/^[a-z0-9]{1,12}-[a-z0-9]{6}$/, WORD=/^[a-z0-9][a-z0-9_-]{0,23}$/;   /* κωδικοί από κλειστές λίστες της οθόνης (είδος ψαριού, τύπος / χρώμα τεχνητού): ποτέ ελεύθερο κείμενο */
 function IN(set,x){ return typeof x==='string'&&HAS.call(set,x); }   /* λέξη από κλειστή λίστα: ποτέ πίνακας ή αντικείμενο που «μοιάζει» με λέξη */
 var TMAX=4e12, APPRE=/^[A-Za-z0-9._-]{0,24}$/;   /* t: ms GPS ως το έτος ~2096· app: μόνο αριθμός έκδοσης, ποτέ ελεύθερο κείμενο */
