@@ -174,13 +174,15 @@ function srcSheet(){ var L=function(t,u){ return h('a',{href:u,target:'_blank',r
 var updBusy=false;
 /* m-update-check (Μ13.07): το αποτέλεσμα γράφεται ΚΑΙ πάνω στη γραμμή (μένει), όχι μόνο σε περαστικό μήνυμα· όσο τρέχει ο έλεγχος η γραμμή είναι aria-busy */
 function updNow(ev){ if(updBusy||!B.updCheck) return; updBusy=true; var li=ev&&ev.currentTarget, sm=li&&li.querySelector?li.querySelector('small'):null, V=window.ALKYON_VERSION||'';
-  var say=function(t,toast){ if(sm) sm.textContent=t; if(li&&li.removeAttribute) li.removeAttribute('aria-busy'); if(toast!==false) B.toast(t,6000); };
+  var say=function(t,toast){ if(sm) sm.textContent=t; if(li&&li.removeAttribute) li.removeAttribute('aria-busy'); if(toast!==false) B.toast(typeof toast==='string'?toast:t,6000); };
   if(sm) sm.textContent=T('Γίνεται έλεγχος…','Checking…'); if(li&&li.setAttribute) li.setAttribute('aria-busy','true');
-  var play=!!(window.AKN&&window.AKN.platform==='android'&&window.AKN.upd), hm=function(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); };
+  var nat=!!(window.AKN&&window.AKN.site), hm=function(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); };
   B.updCheck().then(function(r){ updBusy=false;
-    if(r==='bar'){ say(T('Υπάρχει νέα έκδοση','A new version is available'),false); B.closeSheet(); B.toast(T('Υπάρχει νέα έκδοση: πάτα το κουμπί της μπάρας «Νέα έκδοση».','A new version is available: tap the button on the “New version” bar.'),7000); try{ var ub=document.querySelector('.updbar .btn'); if(ub) ub.focus(); }catch(e){} }
+    if(r==='bar'){ say(T('Υπάρχει νέα έκδοση','A new version is available'),false); if(li&&li.isConnected) B.closeSheet(); /* μόνο αν είναι ακόμα ανοιχτό το «Σχετικά»: δεν κλείνουμε άλλο φύλλο που άνοιξε στο μεταξύ */ B.toast(nat?T('Υπάρχει νέα έκδοση. Πάτα «Ενημέρωση» κάτω.','A new version is available. Tap “Update” below.'):T('Υπάρχει νέα έκδοση. Πάτα «Ανανέωση» κάτω.','A new version is available. Tap “Update” below.'),7000); try{ var ub=document.querySelector('.updbar .btn'); if(ub) ub.focus(); }catch(e){} }
     else if(r==='updating') say(T('Η ενημέρωση κατεβαίνει ήδη από το Google Play.','The update is already downloading from Google Play.'));
-    else if(r==='latest') say((play?T('Το Google Play δεν έχει νεότερη έκδοση για σένα · έχεις την ','Google Play has no newer version for you · you have '):T('Έχεις την τελευταία έκδοση · ','You have the latest version · '))+V+T(' · έλεγχος ',' · checked ')+hm());
+    else if(r==='latest'){ var play=!!(B.updCheck.viaPlay&&B.updCheck.viaPlay()), at=hm(); /* «Google Play» μόνο όταν απάντησε το ίδιο το Play· στη γραμμή το σύντομο, στο μήνυμα το πλήρες */
+      if(play) say(T('Καμία νεότερη στο Google Play · ','Nothing newer on Google Play · ')+V+' · '+at,T('Το Google Play δεν έχει νεότερη έκδοση για σένα · έχεις την ','Google Play has no newer version for you · you have ')+V+T(' · έλεγχος ',' · checked ')+at);
+      else say(T('Έχεις την τελευταία έκδοση · ','You have the latest version · ')+V+T(' · έλεγχος ',' · checked ')+at); }
     else if(r==='offline') say(T('Χωρίς σύνδεση: ο έλεγχος δεν έγινε.','No connection: couldn’t check.'));
     else if(r==='trip') say(T('Σε έξοδο δεν γίνεται έλεγχος για ενημέρωση. Δοκίμασε όταν τελειώσει η έξοδος.','No update check during a trip. Try when the trip ends.'));
     else say(T('Ο έλεγχος δεν ολοκληρώθηκε. Δοκίμασε ξανά σε λίγο.','The check did not finish. Try again shortly.')); },function(){ updBusy=false; say(T('Ο έλεγχος δεν ολοκληρώθηκε. Δοκίμασε ξανά σε λίγο.','The check did not finish. Try again shortly.')); }); }

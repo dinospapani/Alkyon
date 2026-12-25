@@ -2,14 +2,14 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 const R=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 function load(o){ o=o||{}; const src=R('v4/shell.js'), a=src.indexOf('/* «Νέα έκδοση διαθέσιμη»'), b=src.indexOf('B._updNum=num;',a), code=src.slice(a,src.indexOf('})();',b)+5);
-  const st={}, bars=[], cls=new Set(o.trip?['ontrip']:[]), el=(tag,at,...k)=>({tag,at:at||{},kids:k,remove(){ const i=bars.indexOf(this); if(i>=0) bars.splice(i,1); }});
+  const st={}, bars=[], tm=[], iv=[], cls=new Set(o.trip?['ontrip']:[]), el=(tag,at,...k)=>({tag,at:at||{},kids:k,remove(){ const i=bars.indexOf(this); if(i>=0) bars.splice(i,1); }});
   const AK={T:(a)=>a,h:el,ls:{get:(k,d)=>k in st?st[k]:d,set:(k,v)=>{ st[k]=v; }},on(){},toast(){}};
   const window={AK,ALKYON_VERSION:o.cur||'1.14.378',LANG:'el',AKN:o.native?{site:'https://x/',platform:o.native,openExternal(){},upd:o.upd||null}:undefined};
   const document={body:{classList:{contains:c=>cls.has(c)},append(b){ bars.push(b); }},addEventListener(){},visibilityState:'visible'};
   const navigator={onLine:o.online!==false,serviceWorker:{getRegistration:async()=>null}};
-  const fetch=async u=>{ o.calls&&o.calls.push(u); if(o.fail) throw new Error('net'); if(o.status) return {ok:false}; return {ok:true,headers:{get:k=>k==='date'?(o.date===undefined?new Date().toUTCString():o.date):null},text:async()=>o.body!=null?o.body:"window.ALKYON_VERSION='"+(o.srv||'1.14.378')+"';",json:async()=>o.json===undefined?{}:o.json}; };
-  new Function('window','document','navigator','fetch','location','setTimeout','setInterval',code)(window,document,navigator,fetch,{reload(){},href:''},()=>0,()=>0);
-  return {AK,st,bars}; }
+  const fetch=async u=>{ o.calls&&o.calls.push(u); if(o.hang) return new Promise(z=>{ o.release=()=>z({ok:true,headers:{get:()=>new Date().toUTCString()},text:async()=>"window.ALKYON_VERSION='"+(o.srv||'1.14.378')+"';",json:async()=>o.json||{}}); }); if(o.fail) throw new Error('net'); if(o.status) return {ok:false}; return {ok:true,headers:{get:k=>k==='date'?(o.date===undefined?new Date().toUTCString():o.date):null},text:async()=>o.body!=null?o.body:"window.ALKYON_VERSION='"+(o.srv||'1.14.378')+"';",json:async()=>o.json===undefined?{}:o.json}; };
+  new Function('window','document','navigator','fetch','location','setTimeout','setInterval',code)(window,document,navigator,fetch,{reload(){},href:''},(f,ms)=>{ tm.push([f,ms]); return 0; },(f)=>{ iv.push(f); return 0; });
+  return {AK,st,bars,cls,tm,iv}; }
 
 test('Γ web: ίδια έκδοση → «latest»· νεότερη → «bar» (βγαίνει η μπάρα)· σφάλμα δικτύου, 404 ή άκυρη απάντηση → «fail», ΠΟΤΕ «latest»', async()=>{
   let L=load({srv:'1.14.378'}); assert.equal(await L.AK.updCheck(),'latest'); assert.equal(L.bars.length,0);
@@ -32,7 +32,7 @@ test('Β: παλιά πρόγνωση και νύχτα στο χρώμα της
 
 test('Γ: έξοδος που ξεκινά όσο περιμένει η απάντηση → καμία μπάρα· δύο έλεγχοι μαζί δεν μπερδεύουν το αποτέλεσμα· χωρίς απάντηση σε 15″ → «fail»', async()=>{ const src=R('v4/shell.js');
   assert.match(src,/function showStore\(v,url,notes,forced,play\)\{ if\(bar\|\|document\.body\.classList\.contains\('ontrip'\)\) return;/); assert.match(src,/function show\(v\)\{ if\(bar\|\|\(dis===v&&!manual\)\|\|document\.body\.classList\.contains\('ontrip'\)\) return;/);
-  assert.match(src,/function check\(\)\{ if\(inflight\) return inflight;/); assert.match(src,/setTimeout\(function\(\)\{ res\('fail'\); \},15000\)/); assert.match(src,/if\(!forced&&!manual\)\{ try\{/); assert.ok(!/B\.ls\.set\(NK,null\)/.test(src));
+  assert.match(src,/function check\(\)\{ if\(inflight\) return inflight;/); assert.match(src,/if\(g===gen&&inflight===q\)\{ gen\+\+; err=true; \} res\(\); \},15000\)/); assert.match(src,/if\(!forced&&!manual\)\{ try\{/); assert.ok(!/B\.ls\.set\(NK,null\)/.test(src));
   const L=load({srv:'1.14.379'}); const [a,b]=await Promise.all([L.AK.updCheck(),L.AK.updCheck()]); assert.equal(a,'bar'); assert.equal(b,'bar'); assert.equal(L.bars.length,1); });
 
 test('Γ web: ο service worker δίνει το αποθηκευμένο version.js όταν δεν υπάρχει δίκτυο (200, παλιά κεφαλίδα Date ή καμία) → «fail», όχι «latest»', async()=>{
@@ -41,3 +41,25 @@ test('Γ web: ο service worker δίνει το αποθηκευμένο version
 test('Γ εφαρμογή: λείπει το κλειδί της πλατφόρμας ή το app-version.json δεν ήρθε → «fail» (και στο Android όταν το Play λέει «τίποτα»)', async()=>{
   assert.equal(await load({native:'ios',json:{android:{v:'1.14.378',url:'u'}}}).AK.updCheck(),'fail'); assert.equal(await load({native:'ios',json:{ios:{url:'u'}}}).AK.updCheck(),'fail');
   const U={info:async()=>({available:false}),start:async()=>{}}; assert.equal(await load({native:'android',upd:U,fail:true}).AK.updCheck(),'fail'); assert.equal(await load({native:'android',upd:U,json:{}}).AK.updCheck(),'latest'); });
+
+/* γύρος 2 (ελεγκτές 25/12): κενά που βρήκαν οι μεταλλάξεις */
+const tick=()=>new Promise(z=>setImmediate(z));
+test('Γ: δεύτερος έλεγχος στην ίδια σελίδα δίνει ΝΕΟ αποτέλεσμα (το inflight, το err και το prog καθαρίζουν)', async()=>{
+  const o={fail:true}, L=load(o); assert.equal(await L.AK.updCheck(),'fail'); o.fail=false; o.srv='1.14.378'; assert.equal(await L.AK.updCheck(),'latest'); o.srv='1.14.379'; assert.equal(await L.AK.updCheck(),'bar'); assert.equal(L.bars.length,1); });
+test('Γ: μετά τον χειροκίνητο έλεγχο ο ΑΥΤΟΜΑΤΟΣ σέβεται ξανά το «Αργότερα» (το manual ξαναγίνεται false)', async()=>{
+  const o={native:'ios',json:{ios:{v:'1.14.378',url:'u'}}}, L=load(o); assert.equal(await L.AK.updCheck(),'latest');
+  o.json={ios:{v:'1.14.379',url:'u'}}; L.st['alkyon-store-upd']={v:'1.14.379',t:Date.now()}; assert.equal(L.iv.length,1); await L.iv[0](); await tick(); assert.equal(L.bars.length,0);
+  assert.equal(await L.AK.updCheck(),'bar'); assert.equal(L.bars.length,1); });
+test('Γ: αίτημα που δεν απαντά → στα 15″ «fail»· ο επόμενος έλεγχος τρέχει κανονικά· η απάντηση που ήρθε αργά δεν βγάζει μπάρα', async()=>{
+  const o={hang:true,srv:'1.14.379'}, L=load(o); const p=L.AK.updCheck(); await tick(); const t=L.tm.find(x=>x[1]===15000); assert.ok(t); t[0](); assert.equal(await p,'fail');
+  const late=o.release; o.hang=false; o.srv='1.14.378'; assert.equal(await L.AK.updCheck(),'latest'); late(); await tick(); await tick(); assert.equal(L.bars.length,0); assert.equal(await L.AK.updCheck(),'latest'); });
+test('Γ: έξοδος που ξεκινά ΜΕΣΑ στον έλεγχο → «trip», ποτέ «latest»· το Play απορρίπτει και το json δεν έχει κλειδί android → «fail»· iPhone με νεότερη χωρίς σύνδεσμο → «fail»', async()=>{
+  const o={hang:true,srv:'1.14.379'}, L=load(o); const p=L.AK.updCheck(); await tick(); L.cls.add('ontrip'); o.release(); assert.equal(await p,'trip'); assert.equal(L.bars.length,0);
+  const U={info:async()=>{ throw new Error('play'); },start:async()=>{}}; assert.equal(await load({native:'android',upd:U,json:{}}).AK.updCheck(),'fail');
+  assert.equal(await load({native:'ios',json:{ios:{v:'1.14.379'}}}).AK.updCheck(),'fail'); });
+test('Γ: «Google Play» στο κείμενο μόνο όταν απάντησε το ίδιο το Play', async()=>{
+  let L=load({native:'android',upd:{info:async()=>({available:false}),start:async()=>{}},json:{android:{v:'1.14.378',url:'u'}}}); assert.equal(await L.AK.updCheck(),'latest'); assert.equal(L.AK.updCheck.viaPlay(),true);
+  L=load({native:'android',upd:{info:async()=>{ throw new Error('x'); },start:async()=>{}},json:{android:{v:'1.14.378',url:'u'}}}); assert.equal(await L.AK.updCheck(),'latest'); assert.equal(L.AK.updCheck.viaPlay(),false);
+  const p=R('v4/profile-view.js'); assert.match(p,/if\(li&&li\.isConnected\) B\.closeSheet\(\);/); assert.match(p,/Καμία νεότερη στο Google Play · /); assert.match(p,/Πάτα «Ενημέρωση» κάτω\./); });
+test('Γ: ο χειροκίνητος έλεγχος περιμένει τον αυτόματο που ήδη τρέχει και μετά κάνει δικό του αίτημα', async()=>{
+  const calls=[], o={hang:true,calls,srv:'1.14.378'}, L=load(o); L.iv[0](); await tick(); assert.equal(calls.length,1); const p=L.AK.updCheck(); await tick(); assert.equal(calls.length,1); o.hang=false; o.release(); assert.equal(await p,'latest'); assert.equal(calls.length,2); });

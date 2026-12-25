@@ -185,7 +185,7 @@ function autoUpdate(){ var SW=navigator.serviceWorker, had=!!SW.controller, done
 B.start=start;
 })();
 /* «Νέα έκδοση διαθέσιμη» (όπως η κλασική): ελέγχει το ../version.js και ανανεώνει όταν το πατήσεις, ποτέ μέσα σε έξοδο */
-(function(){ var B=window.AK, T=B.T, bar=null, dis='', err=false, prog=false, manual=false, inflight=null; /* m-update-check: err = ο έλεγχος δεν πήρε απάντηση · prog = το Play συνεχίζει ενημέρωση που είχε ξεκινήσει · manual = ο χρήστης πάτησε «Έλεγχος για ενημέρωση» (παρακάμπτει το «Αργότερα» χωρίς να το σβήνει) · inflight = ένας έλεγχος τη φορά */
+(function(){ var B=window.AK, T=B.T, bar=null, dis='', err=false, prog=false, manual=false, inflight=null, gen=0, via=false; /* gen = αριθμός ελέγχου: απάντηση που έρχεται μετά το όριο των 15″ αγνοείται · via = απάντησε το ίδιο το Google Play */ /* m-update-check: err = ο έλεγχος δεν πήρε απάντηση · prog = το Play συνεχίζει ενημέρωση που είχε ξεκινήσει · manual = ο χρήστης πάτησε «Έλεγχος για ενημέρωση» (παρακάμπτει το «Αργότερα» χωρίς να το σβήνει) · inflight = ένας έλεγχος τη φορά */
   /* 1.14.102: major·1.000.000 + minor·1.000 + patch (όπως το versionCode του Android). Πριν: minor·100 + patch, οπότε το 1.14.101 μετρούσε
      μεγαλύτερο από το 1.15.0 και η μπάρα δεν θα έβγαινε ποτέ για την 1.15.x. */
   function num(v){ var s=/^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(v||''); if(s) return 1e7+(+s[1])*1e6+(+s[2])*1e3+(+(s[3]||0)); var m=/v(\d+)z(\d+)/.exec(v||''); return m?+m[1]*1000+(+m[2]):0; }
@@ -212,21 +212,21 @@ B.start=start;
         openUrl(url||PLAY); }}),
       forced?null:B.h('button',{type:'button',class:'x','aria-label':T('Αργότερα','Later'),text:'✕',onclick:function(){ B.ls.set(NK,{v:v,t:Date.now()}); bar.remove(); bar=null; }}));
     document.body.append(bar); }
-  function fromJson(p){ if(!p||!p.v||!p.url) return; var forced=!!(p.min&&num(p.min)>cur());
+  function fromJson(p){ if(!p||!p.v) return; if(!p.url){ if(num(p.v)>cur()) err=true; return; } /* νεότερη χωρίς σύνδεσμο: δεν λέμε «έχεις την τελευταία» */ var forced=!!(p.min&&num(p.min)>cur());
     if(num(p.v)>cur()) showStore(p.v,p.url,(window.LANG==='en'?p.en:p.el)||'',forced,false); }
-  function checkNative(){ var plat=window.AKN.platform, U=window.AKN.upd;
-    return fetch(nat()+'app-version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(j){
+  function checkNative(g){ var plat=window.AKN.platform, U=window.AKN.upd;
+    return fetch(nat()+'app-version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(j){ if(g!==gen) return;
       var p=j&&j[plat]||null; if(!j) err=true; /* χωρίς το app-version.json δεν λέμε ποτέ «έχεις την τελευταία» (το Play μπορεί να απαντά από μνήμη) */
       var noP=function(){ if(!p||!p.v) err=true; }; /* λείπει το κλειδί της πλατφόρμας: δεν ξέρουμε */
       if(plat!=='android'||!U||typeof U.info!=='function') noP();
       if(plat!=='android'||!U||typeof U.info!=='function'){ fromJson(p); return; }
-      return U.info().then(function(i){ i=i||{};
+      return U.info().then(function(i){ if(g!==gen) return; via=true; i=i||{};
         if(i.inProgress){ prog=true; if(!document.body.classList.contains('ontrip')) U.start().catch(function(){}); return; } /* όχι μέσα σε έξοδο που ξεκίνησε όσο περίμενε η απάντηση */          /* ενημέρωση που είχε ξεκινήσει και διακόπηκε: τη συνεχίζει το Play */
         if(!i.available||!i.code) return;                                   /* το Play λέει «τίποτα νεότερο για σένα»: καμία μπάρα */
         var v=vname(i.code); if(num(v)<=cur()) return;
         showStore(v,(p&&p.url)||PLAY,(p&&(window.LANG==='en'?p.en:p.el))||T('από το Google Play','from Google Play'),!!(p&&p.min&&num(p.min)>cur()),true);
-      },function(){ noP(); fromJson(p); });
-    }).catch(function(){ err=true; }); }
+      },function(){ if(g!==gen) return; noP(); fromJson(p); });
+    }).catch(function(){ if(g===gen) err=true; }); }
   function show(v){ if(bar||(dis===v&&!manual)||document.body.classList.contains('ontrip')) return; bar=B.h('div',{class:'updbar',role:'status'},B.h('span',{text:T('Νέα έκδοση διαθέσιμη','A new version is available')}),
       B.h('button',{type:'button',class:'btn sm pri',text:T('Ανανέωση','Update'),onclick:function(){ var go=function(){ location.reload(); };
         try{ navigator.serviceWorker.getRegistration().then(function(r){ return r?r.update():0; }).catch(function(){}).then(go); }catch(e){ go(); } }}),
@@ -234,19 +234,23 @@ B.start=start;
     document.body.append(bar); }
   function check(){ if(inflight) return inflight; /* αυτόματος και χειροκίνητος έλεγχος δεν τρέχουν ποτέ μαζί: ο δεύτερος περιμένει τον πρώτο */
     if(navigator.onLine===false||!window.ALKYON_VERSION||document.body.classList.contains('ontrip')) return Promise.resolve();
-    err=false; prog=false; var p=nat()?checkNative():checkWeb(); var done=function(){ if(inflight===q) inflight=null; }; var q=Promise.resolve(p).then(done,done); inflight=q; return q; }
-  function checkWeb(){
-    return fetch('../version.js?_='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) err=true; /* ο service worker, όταν το δίκτυο αποτύχει, δίνει το ΑΠΟΘΗΚΕΥΜΕΝΟ version.js με 200: η κεφαλίδα Date του είναι παλιά → δεν είναι απάντηση του server */
-      try{ var dh=r.headers&&r.headers.get?r.headers.get('date'):null, dt=dh?Date.parse(dh):NaN; if(manual&&(!isFinite(dt)||Math.abs(Date.now()-dt)>10*60000)) err=true; }catch(e){ if(manual) err=true; } return r.ok?r.text():''; }).then(function(t){ var m=/ALKYON_VERSION\s*=\s*'([^']+)'/.exec(t||''); if(!m) err=true; if(m&&num(m[1])>num(window.ALKYON_VERSION)) show(m[1]); }).catch(function(){ err=true; }); }
+    err=false; prog=false; via=false; var g=++gen, p=nat()?checkNative(g):checkWeb(g), q, done=function(){ if(inflight===q){ inflight=null; manual=false; } };
+    /* όριο 15″ ΜΕΣΑ στον έλεγχο: αίτημα που δεν απαντά ποτέ δεν κρατά το inflight για πάντα (αλλιώς δεν θα ξανάτρεχε κανένας έλεγχος ως την επανεκκίνηση)· η αργή απάντηση αγνοείται (gen) */
+    var to=new Promise(function(res){ setTimeout(function(){ if(g===gen&&inflight===q){ gen++; err=true; } res(); },15000); });
+    q=Promise.race([Promise.resolve(p),to]).then(done,done); inflight=q; return q; }
+  function checkWeb(g){
+    return fetch('../version.js?_='+Date.now(),{cache:'no-store'}).then(function(r){ if(g!==gen) return ''; if(!r.ok) err=true; /* ο service worker, όταν το δίκτυο αποτύχει, δίνει το ΑΠΟΘΗΚΕΥΜΕΝΟ version.js με 200: η κεφαλίδα Date του είναι παλιά → δεν είναι απάντηση του server */
+      try{ var dh=r.headers&&r.headers.get?r.headers.get('date'):null, dt=dh?Date.parse(dh):NaN; if(manual&&(!isFinite(dt)||Math.abs(Date.now()-dt)>10*60000)) err=true; }catch(e){ if(manual) err=true; } return r.ok?r.text():''; }).then(function(t){ if(g!==gen) return; var m=/ALKYON_VERSION\s*=\s*'([^']+)'/.exec(t||''); if(!m) err=true; if(m&&num(m[1])>num(window.ALKYON_VERSION)) show(m[1]); }).catch(function(){ if(g===gen) err=true; }); }
   /* m-update-check (Μ13.07, Dinos 25/12/2026 06:24 «Ναι σε όλα»): Προφίλ › Σχετικά › «Έλεγχος για ενημέρωση». Ξεχνά το «Αργότερα» / ✕ και ελέγχει ΤΩΡΑ.
      Δίνει 'bar' (βγήκε η μπάρα) · 'latest' · 'offline' · 'trip' (σε έξοδο δεν γίνεται ποτέ) · 'fail' (ο έλεγχος δεν ολοκληρώθηκε: ΠΟΤΕ «έχεις την τελευταία» χωρίς απάντηση). */
   B.updCheck=function(){ if(document.body.classList.contains('ontrip')) return Promise.resolve('trip'); if(navigator.onLine===false) return Promise.resolve('offline'); if(!window.ALKYON_VERSION) return Promise.resolve('fail');
     if(bar) return Promise.resolve('bar');
     var wait=inflight||Promise.resolve(); /* αν τρέχει ήδη ο αυτόματος, περίμενέ τον και ξανάτρεξε ως χειροκίνητο (εκείνος σεβόταν το «Αργότερα») */
-    var run=wait.then(function(){ if(bar) return 'bar'; if(document.body.classList.contains('ontrip')) return 'trip'; manual=true; var p; try{ p=check(); }catch(e){ manual=false; return 'fail'; }
-      return Promise.resolve(p).then(function(){ manual=false; return bar?'bar':prog?'updating':err?'fail':'latest'; },function(){ manual=false; return 'fail'; }); });
-    var to=new Promise(function(res){ setTimeout(function(){ res('fail'); },15000); }); /* χωρίς απάντηση σε 15″: «δεν ολοκληρώθηκε», ποτέ «έχεις την τελευταία» */
+    var run=wait.then(function(){ if(bar) return 'bar'; if(document.body.classList.contains('ontrip')) return 'trip'; if(navigator.onLine===false) return 'offline'; manual=true; var p; try{ p=check(); }catch(e){ manual=false; return 'fail'; }
+      return Promise.resolve(p).then(function(){ manual=false; if(bar) return 'bar'; if(document.body.classList.contains('ontrip')) return 'trip'; /* ξεκίνησε έξοδος μέσα στον έλεγχο: η μπάρα δεν βγήκε, άρα όχι «τελευταία» */ return prog?'updating':err?'fail':'latest'; },function(){ manual=false; return 'fail'; }); });
+    var to=new Promise(function(res){ setTimeout(function(){ res('fail'); },32000); }); /* δίχτυ ασφαλείας (15″ ο αυτόματος που τρέχει ήδη + 15″ ο δικός μας): «δεν ολοκληρώθηκε», ποτέ «έχεις την τελευταία» */
     return Promise.race([run,to]); };
+  B.updCheck.viaPlay=function(){ return via; }; /* true μόνο όταν απάντησε το ίδιο το Google Play στον τελευταίο έλεγχο */
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') check(); });
   setTimeout(check,8000); setInterval(check,15*60000); B.on('tripend',function(){ setTimeout(check,3000); });
   B._updNum=num; /* για τα tests */

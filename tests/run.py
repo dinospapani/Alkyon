@@ -11388,7 +11388,7 @@ with sync_playwright() as p:
                   r and r.get('about') and r.get('btn') and r['h']>=44 and cur in r['sub'] and any('Έχεις την τελευταία έκδοση · '+cur in t for t in r['seen']) and 'Έχεις την τελευταία έκδοση · '+cur in r.get('sub2','') and r.get('busy') is None and not r['bar'] and not pg._errs, [r,pg._errs])
         else:
             check('m-small-378: νεότερη έκδοση στον server → βγαίνει η μπάρα «Νέα έκδοση διαθέσιμη» και το φύλλο κλείνει· ποτέ «Έχεις την τελευταία»',
-                  r and r.get('btn') and r['bar'] and 'Νέα έκδοση' in r['barTx'] and not any('Έχεις την τελευταία έκδοση' in t for t in r['seen']) and not pg._errs, [r,pg._errs])
+                  r and r.get('btn') and r['bar'] and not r['sheet'] and 'Νέα έκδοση' in r['barTx'] and any('Πάτα «Ανανέωση» κάτω' in t for t in r['seen']) and not any('Έχεις την τελευταία έκδοση' in t for t in r['seen']) and not pg._errs, [r,pg._errs])
         c.close()
     c=ctx(b,lang='el'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""()=>{ const mk=(html)=>{ const d=document.createElement('div'); d.className='tsone'; d.innerHTML=html; document.body.append(d); return d; }, col=e=>getComputedStyle(e).color;
