@@ -1356,3 +1356,46 @@ body:not(.mapon) .btn.rmore,body:not(.mapon) .recs .btn.recmore{width:100%;min-h
 .recs .rec.rec1{border-bottom:0;padding-bottom:0}.recs .rec.rec2{padding-top:4px}
 .recs .rec .recl{font-style:normal;font-size:12.5px;color:var(--ink-2)}
 html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-offset:-1px}
+/* m-tk-lossn (Dinos 25/12/2026 07:16 «Ναι», 07:22 «Είναι εντάξει» στο mockup): «Έχασα εξοπλισμό» σε μία στήλη — τίτλος ανά είδος, γραμμή ≥ 64 px με το διακριτικό έντονο,
+   2η σειρά «Πόσα έχασες; − n +» (48 px), μέτρα ή «Δεν ξέρω» μέσα στη γραμμή, επιλογή με --sel + ✓, κάτω μπάρα με πάντα ορατή «Αποθήκευση». Το κοινό .lqm δεν αλλάζει. */
+.sheet.tklsheet>.body{padding-bottom:8px}
+.tkloss .tklintro{margin:0 0 10px}
+.tkloss .tkl2{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px;padding:0;list-style:none}
+.tkloss .tkl2h{margin:10px 2px 0;color:var(--ink-2);font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.tkloss .tkl2h:first-child{margin-top:0}
+.tkloss .tkr{border:1.5px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.tkloss .tkr.inbox{border-color:color-mix(in srgb,var(--sea) 40%,var(--line))}
+.tkloss .tkr.on{border-color:var(--sel);background:var(--sel-bg);box-shadow:inset 0 0 0 1px var(--sel)}
+.tkloss .tkrb{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:8px 12px;border:0;background:none;color:var(--ink);text-align:left;font:inherit}
+.tkloss .tkrb .tklart{flex:0 0 50px;width:50px}.tkloss .tkrb .tklart .tk3{width:50px}
+.tkloss .tkrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tkloss .tkrt b{font-size:15.5px;font-weight:650;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tkloss .tkrt small{font-size:13.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.tkloss .tkrt small strong{color:var(--ink);font-weight:800;font-size:15px}
+.tkloss .tkck{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sel);color:var(--surface);font-weight:900;font-size:18px;visibility:hidden}
+.tkloss .tkr.on .tkck{visibility:visible}
+.tkloss .tkq{display:flex;align-items:center;gap:12px;padding:2px 12px 12px;flex-wrap:wrap}
+.tkloss .tkq>span:first-child{font-size:14px;color:var(--ink);font-weight:600;flex:1;min-width:92px}
+.tkloss .tkq .qb{flex:none;width:48px;height:48px;min-height:48px;padding:0;border-radius:14px;border:0;background:var(--surface-2);color:var(--ink);font-size:26px;font-weight:700;line-height:1}
+.tkloss .tkq .qb[aria-disabled=true]{opacity:.35}
+.tkloss .tkq input{flex:none;width:64px;height:48px;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;font:inherit;font-size:20px;font-weight:800;padding:0}
+.tkloss .tkq .qof{flex-basis:100%;text-align:right;font-size:12.5px;color:var(--ink-2);margin-top:-4px}
+.tkloss .tkq .qof.max{color:var(--fair-ink,var(--fair));font-weight:700}
+.tkloss .tkq.len input{width:86px}
+.tkloss .tkq.len .qof{text-align:left;margin:0}
+.tkloss .tkq .tkdk{flex:none;min-height:48px;padding:0 16px;border:1.5px solid var(--ink-2);background:transparent;color:var(--ink);font-weight:700;font-size:15px}
+.tkloss .tkq .tkdk[aria-pressed=true]{border-color:var(--sel);background:var(--sel-bg);color:var(--ink)}
+.tkloss .tkz{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:var(--surface-2);color:var(--fair-ink,var(--fair));font-size:11.5px;font-weight:700}
+.tklfoot{flex:none;padding:8px 16px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.tklfoot .tklsum{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:650;padding:2px 0 8px;text-align:left}
+.tklfoot .tklsum span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tklfoot .tklsum em{font-style:normal;color:var(--sea);font-weight:700;flex:none}
+.tklfoot .tklwhy{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:0 -16px 10px;padding:0 34px 0 16px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.tklfoot .tklwhy::-webkit-scrollbar{display:none}
+.tklfoot .tklwhy .chip{flex:none;min-height:44px;white-space:nowrap}
+.tklfoot .tklwhy .chip[aria-pressed=true]{border-color:var(--sel);background:var(--sel-bg);color:var(--ink)}
+.tklfoot .hint{font-size:13px;color:var(--ink-2);text-align:center;margin:0 0 8px}
+.tklfoot .hint.warn{color:var(--fair-ink,var(--fair));font-weight:700;font-size:14px}
+.sheet .tklfoot .btn.tklsv{width:100%;height:52px;min-height:52px;font-size:17px}
+.tklfoot .tklsv:disabled{opacity:.4}
+.tklfoot.kb .tklsum,.tklfoot.kb .tklwhy,.tklfoot.kb .hint{display:none}

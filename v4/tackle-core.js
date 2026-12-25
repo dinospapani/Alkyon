@@ -255,9 +255,20 @@ function reconcileOne(it,ix){ if(!it||!QTYT[it.type]||it.qty==null) return false
 var recBusy=false;
 function reconcile(){ if(recBusy) return 0; recBusy=true; var n=0; try{ var ix=evIndex(); (S().raw('tackle')||[]).forEach(function(x){ if(!x.deleted&&reconcileOne(x,ix)) n++; }); }catch(e){} recBusy=false; return n; }
 function seenOf(tk,b){ return (evIndex()[tk]||[]).filter(function(e){ return e.k==='init'||e.k==='cnt'&&(e.box||'-')===b||touches(e,b)||e.k==='rev'&&e.pair; }).map(function(e){ return e.why==='ext'&&e.k==='d'&&/^ext-/.test(e.id)?e.id+'@'+r1(e.n):e.id; }); } /* ext μεταβλητό: κρατά και την τιμή που ήξερε η μέτρηση */
+/* m-tk-lossn (Dinos 25/12/2026 07:16 «Ναι», brief v3 σημείο 11): −n με all:true = ΟΛΑ τα id των γεγονότων ή null.
+   Μοιράζει σε μέρη / κουτιά χωρίς κανένα να βγει αρνητικό (πρώτα το μέρος της εξόδου ή το κουτί του κομματιού, μετά «χωρίς μέρος», μετά τα υπόλοιπα με σταθερή σειρά)·
+   αν δεν φτάνει το απόθεμα ή ένα γεγονός δεν γραφτεί, αναιρούνται τα προηγούμενα και γυρίζει null. Κάθε γεγονός κρατά το lid της απώλειας. Χωρίς all: όπως πριν. */
+function allSplit(it,L,need){ var bx=L.box||{}, ks=Object.keys(bx).filter(function(k){ return bx[k]>0; }), first=isPlT(it)?(tripPl()?plKey(tripPl()):null):boxOf(it), out=[];
+  ks.sort(function(a,b){ var ra=a===first?0:a==='-'?1:2, rb=b===first?0:b==='-'?1:2; return ra-rb||(a<b?-1:a>b?1:0); });
+  ks.forEach(function(k){ if(!(need>0)) return; var n=Math.min(need,bx[k]); if(n>0){ out.push([k,r1(n)]); need=r1(need-n); } }); return need>0?null:out; }
+function adjAll(it,d,o){ if(!(d<0)) return null; var parts=allSplit(it,ledger(it),r1(-d)); if(!parts||!parts.length) return null; var ids=[], bad=false;
+  parts.forEach(function(x){ if(bad) return; var e={id:nid('d',it.id),k:'d',tk:it.id,box:x[0],n:-x[1],why:o.why||'used'}; if(o.lid) e.lid=String(o.lid); var j=addEv(e); if(j) ids.push(j); else bad=true; });
+  if(bad){ ids.forEach(function(j){ addEv({id:nid('r',it.id),k:'rev',tk:it.id,of:j}); }); mirror(it.id); return null; }
+  mirror(it.id); return ids; }
 B.tkStock={
   state:function(it){ return ledger(it); },
   adj:function(it,d,o){ o=o||{}; it=stIt(it.id||it)||it; if(!it||it.qty==null) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
+    if(o.all) return adjAll(it,d,o); /* m-tk-lossn */
     if(isPlT(it)&&!o.box&&d<0){ var parts=plExt(it,ledger(it),d), first=null; parts.forEach(function(x){ var j=addEv({id:nid('d',it.id),k:'d',tk:it.id,box:x[0],n:-x[1],why:o.why||'used'}); if(!first) first=j; }); if(first) mirror(it.id); return first; } /* c2d-a (agent P1): −n σε δύο μέρη = δύο γεγονότα (η οθόνη δίνει μόνο −1) */
     var b=o.box||pickBox(it,ledger(it),d), id=addEv({id:nid('d',it.id),k:'d',tk:it.id,box:b,n:r1(d),why:o.why||(d<0?'used':'found')}); if(id) mirror(it.id); return id; },
   count:function(it,box,n){ it=stIt(it.id||it)||it; if(!it) return null; reconcileOne(it); it=stIt(it.id)||it; if(it.qty==null) it=Object.assign({},it,{qty:0}); if(!ensureInit(it)) return null;
@@ -267,6 +278,7 @@ B.tkStock={
   undo:function(evId){ var e=stGet(evId); if(!e||e.t!=='adj') return null; var id=addEv({id:nid('r',e.tk),k:'rev',tk:e.tk,of:evId}); if(id) mirror(e.tk); return id; },
   /* για την οθόνη: ποσότητα του κομματιού όπως τη δίνουν τα γεγονότα (χωρίς γράψιμο) */
   qty:function(it){ if(!it||it.qty==null) return it?it.qty:null; var L=ledger(it); return L.has?Math.max(0,L.total):it.qty; },
+  reversed:function(evId){ return stAll().some(function(x){ return x.t==='adj'&&x.k==='rev'&&x.of===evId; }); }, has:function(evId){ return !!stGet(evId); }, byLid:function(lid){ return stAll().filter(function(x){ return x.t==='adj'&&x.k==='d'&&x.lid===lid; }).map(function(x){ return x.id; }); }, /* m-tk-lossn */
   reconcile:reconcile, boxOf:boxOf, index:evIndex, ledger:ledger, pickBox:pickBox,
   /* c2d-a: πολλές μετακινήσεις ως μία κίνηση· αν μία αποτύχει, αναιρούνται όσες γράφτηκαν (ChatGPT P1) */
   moveMany:function(it,list){ var ids=[]; for(var i=0;i<list.length;i++){ var id=B.tkStock.move(it,list[i][0],list[i][1],list[i][2]); if(!id){ ids.slice().reverse().forEach(function(x){ B.tkStock.undo(x); }); return null; } ids.push(id); } return ids; },
