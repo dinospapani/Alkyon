@@ -8,10 +8,10 @@ const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.o
 const tick = () => new Promise(z => setTimeout(z, 0));
 function mk() {
   const win = {}; const src = cut(F, 'var RQ={}, RN=0, RF={}, RE=0;', 'var busy=null;') + cut(F, 'var busy=null;', '/* ---------- βοηθητικά') + cut(F, 'B.fcBg=function(o)', '/* ---------- καμπύλη ημέρας');
-  const e = { store: {}, ev: [], calls: [], hist: 0, sel: 'A', sp: '', lims: 1, online: true, now: 1e12, draws: 0 };
+  const e = { store: {}, ev: [], calls: [], hist: 0, sel: 'A', sp: '', lims: 1, wf: 1, online: true, now: 1e12, draws: 0 };
   const P = { A: { id: 'A', lat: 35, lon: 32 }, B: { id: 'B', lat: 34, lon: 33 } };
   const env = { B: { emit: (n, k) => e.ev.push(n + ':' + k), locate: () => Promise.resolve(null) }, ls: { get: (k, d) => k in e.store ? JSON.parse(e.store[k]) : d, set: (k, v) => { e.store[k] = JSON.stringify(v); } },
-    current: () => P[e.sel], spCfg: () => e.sp ? { n: e.sp } : null, waveFactor: () => 1, wfFetch: () => null, chlNow: () => null, thdNow: () => null, saveHist: () => e.hist++, T: a => a, draw: () => e.draws++,
+    current: () => P[e.sel], spCfg: () => e.sp ? { n: e.sp } : null, waveFactor: () => e.wf, wfFetch: () => null, chlNow: () => null, thdNow: () => null, saveHist: () => e.hist++, T: a => a, draw: () => e.draws++,
     PF: { lims: () => ({ wind: e.lims }), getForecast: (la, lo, ff, o) => new Promise((ok, no) => e.calls.push({ la, sp: o.sp ? o.sp.n : '', ok: n => ok({ n }), no: () => no(new Error('x')) })) },
     navigator: { get onLine() { return e.online; } }, window: { addEventListener: (n, f) => { win[n] = f; } }, Date: { now: () => e.now }, st: { fc: null, loading: false, err: '', note: '' } };
   const k = Object.keys(env); const f = new Function(...k, src + ';return {load:load,bg:B.fcBg,state:B.fcState};')(...k.map(x => env[x]));
@@ -52,6 +52,17 @@ test('νέα όρια στη μέση ενός αιτήματος: δεν μετ
 });
 test('σύρσιμο μέσα στο ίδιο κελί (ίδιο id, άλλη θέση) → νέο αίτημα για τη νέα θέση', async () => {
   const e = mk(); e.bg(); e.P.A.lat = 35.003; e.bg(); assert.equal(e.calls.length, 2); assert.equal(e.calls[1].la, 35.003); e.calls[1].ok('νέα'); await tick(); e.calls[0].ok('παλιά'); await tick(); assert.equal(e.cache().fc.n, 'νέα');
+});
+test('διόρθωση κύματος που αλλάζει στα τελευταία δεκαδικά δεν πετά έγκυρη απάντηση· πραγματική αλλαγή ναι', async () => {
+  const e = mk(); e.bg(); e.wf = 1.0000001; assert.equal(e.state().busy, true); e.calls[0].ok('n'); await tick(); assert.equal(e.cache().fc.n, 'n');
+  const q = mk(); q.bg(); q.wf = 1.2; assert.equal(q.state().busy, false); q.calls[0].ok('n'); await tick(); assert.equal(q.cache(), null);
+});
+test('αλλαγή ορίων μετά την αποθήκευση (αλλαγή σκάφους): δεν μετρά ως φρέσκια, ζητείται νέα· παλιά εγγραφή χωρίς όρια μετρά όπως πριν', async () => {
+  const e = mk(); e.bg(); e.calls[0].ok('n'); await tick(); assert.equal(e.state().t, e.now); e.lims = 9; assert.equal(e.state().t, 0); e.bg(); assert.equal(e.calls.length, 2);
+  const q = mk(); q.store['alkyon-fc7'] = JSON.stringify({ id: 'A', sp: '', t: q.now, fc: {} }); await q.bg(); assert.equal(q.calls.length, 0);
+});
+test('σήμα που γυρίζει με κλειδωμένη οθόνη: η παλιά αποτυχία σβήνει, και η αποτυχία του παλιού αιτήματος δεν μετρά', async () => {
+  const e = mk(); e.bg(); e.calls[0].no(); await tick(); assert.ok(e.state().fail); e.fire('online'); assert.equal(e.state().fail, 0); const q = mk(); q.bg(); q.fire('online'); q.calls[0].no(); await tick(); assert.equal(q.state().fail, 0);
 });
 test('Χάρτης: πότε ζητά, παύση 5′ ανά κλειδί, ποτέ από το drawFcp, κλειστό στα αυτόματα tests', () => {
   const W = cut(M, 'function fcpWant(why){', '\nvar fcpMin=0;'), run = (q, o = {}) => { let n = 0; const env = { map: 1, root: o.root === undefined ? 1 : o.root, document: { hidden: !!o.hidden }, fcpPlace: () => o.none ? null : {}, fcpAuto: () => o.auto !== false, navigator: { onLine: !o.off }, drawFcp() {}, B: { fcState: () => q, fcBg: () => { n++; } } }; const k = Object.keys(env); new Function(...k, 'why', W + ';fcpWant(why);')(...k.map(x => env[x]), o.why || 'mount'); return n; };
