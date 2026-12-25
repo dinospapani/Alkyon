@@ -1,0 +1,1381 @@
+{
+ "bytes": 788362,
+ "cells": {
+  "LCLK": [
+   {
+    "cell": [
+     34.851936,
+     33.632812,
+     3.0
+    ],
+    "runs": 124
+   }
+  ],
+  "LCPH": [
+   {
+    "cell": [
+     34.734787,
+     32.460938,
+     6.0
+    ],
+    "runs": 124
+   }
+  ],
+  "LCRA": [
+   {
+    "cell": [
+     34.734787,
+     33.046875,
+     19.0
+    ],
+    "runs": 124
+   }
+  ],
+  "LGIR": [
+   {
+    "cell": [
+     35.320534,
+     25.078125,
+     24.0
+    ],
+    "runs": 124
+   }
+  ],
+  "LGKP": [
+   {
+    "cell": [
+     35.554832,
+     27.1875,
+     8.0
+    ],
+    "runs": 124
+   }
+  ],
+  "LGLM": [
+   {
+    "cell": [
+     39.88936,
+     25.3125,
+     2.0
+    ],
+    "runs": 124
+   }
+  ],
+  "LGPA": [
+   {
+    "cell": [
+     36.960625,
+     25.195312,
+     33.0
+    ],
+    "runs": 124
+   }
+  ],
+  "LGRP": [
+   {
+    "cell": [
+     36.374878,
+     28.125,
+     3.0
+    ],
+    "runs": 124
+   }
+  ],
+  "LGSO": [
+   {
+    "cell": [
+     37.429222,
+     24.960938,
+     69.0
+    ],
+    "runs": 124
+   }
+  ],
+  "LGSR": [
+   {
+    "cell": [
+     36.374878,
+     25.429688,
+     26.0
+    ],
+    "runs": 124
+   }
+  ]
+ },
+ "coverage": {
+  "LCLK": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  },
+  "LCPH": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  },
+  "LCRA": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  },
+  "LGIR": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  },
+  "LGKP": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  },
+  "LGLM": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  },
+  "LGPA": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  },
+  "LGRP": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  },
+  "LGSO": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  },
+  "LGSR": {
+   "wd": 20956,
+   "wg": 20280,
+   "ws": 20956
+  }
+ },
+ "coverage_note": "πλήθος τιμών που δεν είναι null, ανά αεροδρόμιο και μεταβλητή, σε όλες τις εκδόσεις του μήνα",
+ "days": [
+  "2026-08-01",
+  "2026-08-31"
+ ],
+ "empty": 0,
+ "endpoint": "https://customer-single-runs-api.open-meteo.com/v1/forecast",
+ "excluded_for_model": false,
+ "expected": 124,
+ "file": "fc/gfs_global/2026-08.jsonl.gz",
+ "kind": "fc",
+ "missing_pct": 0.0,
+ "model": "gfs_global",
+ "model_changes": [],
+ "model_changes_note": "μόνο όσες αλλαγές ελέγχθηκαν στην πηγή· κενό ΔΕΝ σημαίνει ότι το μοντέλο δεν άλλαξε",
+ "month": "2026-08",
+ "nodata": 0,
+ "ok": 124,
+ "over_limit": false,
+ "params": {
+  "cell_selection": "land",
+  "forecast_hours": "169",
+  "hourly": "wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+  "latitude": "34.7154,34.8735,34.5904,35.4214,36.3992,37.0206,37.4228,39.9171,35.3397,36.4054",
+  "longitude": "32.4791,33.6173,32.9879,27.1460,25.4793,25.1132,24.9509,25.2363,25.1803,28.0862",
+  "models": "gfs_global",
+  "run": "<έκδοση>",
+  "timezone": "UTC",
+  "wind_speed_unit": "kn"
+ },
+ "points": [
+  {
+   "code": "LCPH",
+   "lat": 34.7154,
+   "lon": 32.4791
+  },
+  {
+   "code": "LCLK",
+   "lat": 34.8735,
+   "lon": 33.6173
+  },
+  {
+   "code": "LCRA",
+   "lat": 34.5904,
+   "lon": 32.9879
+  },
+  {
+   "code": "LGKP",
+   "lat": 35.4214,
+   "lon": 27.146
+  },
+  {
+   "code": "LGSR",
+   "lat": 36.3992,
+   "lon": 25.4793
+  },
+  {
+   "code": "LGPA",
+   "lat": 37.0206,
+   "lon": 25.1132
+  },
+  {
+   "code": "LGSO",
+   "lat": 37.4228,
+   "lon": 24.9509
+  },
+  {
+   "code": "LGLM",
+   "lat": 39.9171,
+   "lon": 25.2363
+  },
+  {
+   "code": "LGIR",
+   "lat": 35.3397,
+   "lon": 25.1803
+  },
+  {
+   "code": "LGRP",
+   "lat": 36.4054,
+   "lon": 28.0862
+  }
+ ],
+ "points_source": "Cyprus: Alkyon vf-collect points. Greece: IEM station catalog GR__ASOS (checked 2026-12-25), except LGPA = new Paros airport (IEM still lists the old site, 1.7 km away).",
+ "rule": "Κριτήριο του brief §4: αν λείπουν πάνω από 5 % των εκδόσεων (nodata + empty), ο μήνας ΒΓΑΙΝΕΙ από τη μελέτη για αυτό το μοντέλο και δεν συμπληρώνεται. Τα ωμά μένουν εδώ όπως ήρθαν.",
+ "runs": [
+  {
+   "n": 169,
+   "run": "2026-08-01T00:00",
+   "sha16": "538eb4aea9fafc25",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-01T06:00",
+   "sha16": "05779ee73fea3628",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-01T12:00",
+   "sha16": "0931dd0f23aec93a",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-01T18:00",
+   "sha16": "7b0f47521146fcf1",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-02T00:00",
+   "sha16": "68eb3113073a0c18",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-02T06:00",
+   "sha16": "f26455d747d5f1cd",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-02T12:00",
+   "sha16": "11cfad3bf3ebac15",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-02T18:00",
+   "sha16": "fe81d3d5922c1978",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-03T00:00",
+   "sha16": "4fc07a33ec0ebb18",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-03T06:00",
+   "sha16": "740efb6405a3e176",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-03T12:00",
+   "sha16": "0fff5ffbd2f75a2e",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-03T18:00",
+   "sha16": "5d0d8a31094cb4a4",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-04T00:00",
+   "sha16": "9a9065f589c1b6c8",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-04T06:00",
+   "sha16": "434a3ccce1098406",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-04T12:00",
+   "sha16": "b2bd82996e06b232",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-04T18:00",
+   "sha16": "ad8e071fea73d64a",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-05T00:00",
+   "sha16": "9c0c86ad66047cf0",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-05T06:00",
+   "sha16": "a78d6b9457d27d0d",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-05T12:00",
+   "sha16": "4ff9aba4dcf7a611",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-05T18:00",
+   "sha16": "86140318c79c71e1",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-06T00:00",
+   "sha16": "e415c224c9bd2267",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-06T06:00",
+   "sha16": "4d55566d6828bcc4",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-06T12:00",
+   "sha16": "773d32eb1e6ef8f3",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-06T18:00",
+   "sha16": "e8ed31ceba4a53c7",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-07T00:00",
+   "sha16": "a94517fc3b429ea8",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-07T06:00",
+   "sha16": "1e8d95c08d0a2143",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-07T12:00",
+   "sha16": "cf09a2df51a991d3",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-07T18:00",
+   "sha16": "d62d5b7380761466",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-08T00:00",
+   "sha16": "f848423ca88b1881",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-08T06:00",
+   "sha16": "1d939f1ef5facebf",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-08T12:00",
+   "sha16": "d1eb6210e1d1d174",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-08T18:00",
+   "sha16": "05dd25c74e3ae6fb",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-09T00:00",
+   "sha16": "55e03d8f1fd9f565",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-09T06:00",
+   "sha16": "5eafe3c2d24fd231",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-09T12:00",
+   "sha16": "a37d7511c76b77a8",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-09T18:00",
+   "sha16": "a5c7030d7032385e",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-10T00:00",
+   "sha16": "9766a9bb13496398",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-10T06:00",
+   "sha16": "f21beaf65292fb87",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 0,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-10T12:00",
+   "sha16": "0e32ee270494a7aa",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 0,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-10T18:00",
+   "sha16": "b25bd30db946f862",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-11T00:00",
+   "sha16": "09ce6a8f5eebfead",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-11T06:00",
+   "sha16": "3fea7e067d68b6e9",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 0,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-11T12:00",
+   "sha16": "d8acf4a79827608d",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 0,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-11T18:00",
+   "sha16": "4bed9fd074d08225",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-12T00:00",
+   "sha16": "bbcb3b05d5b7e4c9",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-12T06:00",
+   "sha16": "21996633d24dce37",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-12T12:00",
+   "sha16": "a2f43884f7019e4e",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-12T18:00",
+   "sha16": "63a6d70ea59adcd2",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-13T00:00",
+   "sha16": "7c625f8fd0b38d49",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-13T06:00",
+   "sha16": "f460ac5a8e9c59c2",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-13T12:00",
+   "sha16": "bb2e94f97a26943f",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-13T18:00",
+   "sha16": "5231e1dd0b8d53ec",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-14T00:00",
+   "sha16": "751ea4014331462f",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-14T06:00",
+   "sha16": "ab0ee848f53bd8c4",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-14T12:00",
+   "sha16": "fea9d979d4adc79e",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-14T18:00",
+   "sha16": "292316ba799e7c88",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-15T00:00",
+   "sha16": "64b61d228004f2ce",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-15T06:00",
+   "sha16": "5dc27559d796862f",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-15T12:00",
+   "sha16": "6c26c0f4050bd44a",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-15T18:00",
+   "sha16": "3a3ca86489cca4a3",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-16T00:00",
+   "sha16": "6770df365cb95205",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-16T06:00",
+   "sha16": "8e97f55379b2e937",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-16T12:00",
+   "sha16": "5cb53a913e484281",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-16T18:00",
+   "sha16": "e7c5e7af80509b3e",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-17T00:00",
+   "sha16": "6119bd21ff20a3e8",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-17T06:00",
+   "sha16": "e1c551fe6baa0f37",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-17T12:00",
+   "sha16": "47b94cceca45dbf7",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-17T18:00",
+   "sha16": "4ebbbf3af9a485a7",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-18T00:00",
+   "sha16": "9966f75c68e842b3",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-18T06:00",
+   "sha16": "f409b9c691a677eb",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-18T12:00",
+   "sha16": "92c8b905bede223d",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-18T18:00",
+   "sha16": "c9bc448f2bd6cb13",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-19T00:00",
+   "sha16": "72be6c490024b8f7",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-19T06:00",
+   "sha16": "f41c6c0f6ddeb22f",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-19T12:00",
+   "sha16": "a8ab8cab7f962614",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-19T18:00",
+   "sha16": "3fd4e6d743ba4ca1",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-20T00:00",
+   "sha16": "1e7ce7aec2adc4e9",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-20T06:00",
+   "sha16": "18ef6bbfda3b7ffc",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-20T12:00",
+   "sha16": "ac81356991e500a6",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-20T18:00",
+   "sha16": "6e40f5949a7ef7c4",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-21T00:00",
+   "sha16": "1ad31aaf3f63eefb",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-21T06:00",
+   "sha16": "6720aa673a81b77d",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-21T12:00",
+   "sha16": "82835ef6b9d448e9",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-21T18:00",
+   "sha16": "9a014c4a20d797b6",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-22T00:00",
+   "sha16": "6405691b1f9bf6de",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-22T06:00",
+   "sha16": "6ca87b72f6df5bbf",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-22T12:00",
+   "sha16": "f7a72a4489d51db6",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-22T18:00",
+   "sha16": "a7fb21d455cf29a5",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-23T00:00",
+   "sha16": "a4beef4e441386c4",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-23T06:00",
+   "sha16": "0d8ef1d17d01693b",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-23T12:00",
+   "sha16": "bb64bf7011350bc6",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-23T18:00",
+   "sha16": "541bd959b8c079de",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-24T00:00",
+   "sha16": "490ed2e15339d569",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-24T06:00",
+   "sha16": "a75d49399da02be9",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-24T12:00",
+   "sha16": "742780643f4c5220",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-24T18:00",
+   "sha16": "27d8c2dc0450ffa1",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-25T00:00",
+   "sha16": "d146181fdff2dc60",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-25T06:00",
+   "sha16": "7c313000830a2bda",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-25T12:00",
+   "sha16": "2700d2eb415b6ac6",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-25T18:00",
+   "sha16": "2129e1158b07bff9",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-26T00:00",
+   "sha16": "91189f7a261dbd97",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-26T06:00",
+   "sha16": "41e15c8a73d245ac",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-26T12:00",
+   "sha16": "f5f0e0072527e8aa",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-26T18:00",
+   "sha16": "0e4c2192a435caa0",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-27T00:00",
+   "sha16": "0b0648b3367d55a3",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-27T06:00",
+   "sha16": "92ad2bb4ad7839c7",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-27T12:00",
+   "sha16": "dd9ef838ffa26ba7",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-27T18:00",
+   "sha16": "c0f963cc2724eb64",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-28T00:00",
+   "sha16": "e4ee985cf3a0e7e4",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-28T06:00",
+   "sha16": "ccc7d8fde6429d10",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-28T12:00",
+   "sha16": "c0fef0957f9ad3c3",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-28T18:00",
+   "sha16": "a935044af2c45c5c",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-29T00:00",
+   "sha16": "edd0f69c049653b5",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-29T06:00",
+   "sha16": "bc4165e07173a09f",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-29T12:00",
+   "sha16": "0437dd7c6fbee24c",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-29T18:00",
+   "sha16": "bae81759e1efc299",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-30T00:00",
+   "sha16": "d685b6b51b1f3846",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-30T06:00",
+   "sha16": "1ff2c2bf56f44e7e",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-30T12:00",
+   "sha16": "61b3b28ea20fc270",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-30T18:00",
+   "sha16": "abd60c98c8065ff1",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-31T00:00",
+   "sha16": "24adf5078e7e1d24",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-31T06:00",
+   "sha16": "ae3494dd5e355a29",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-31T12:00",
+   "sha16": "ee1154f5f94c0b24",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  },
+  {
+   "n": 169,
+   "run": "2026-08-31T18:00",
+   "sha16": "35e29b0f72331914",
+   "status": "ok",
+   "wd_valid": 1690,
+   "wg_valid": 1690,
+   "ws_valid": 1690
+  }
+ ],
+ "schema": 1,
+ "sha256": "355c977bd05ea80d65bc5cce0ee1eb55ab587583686d173e6623a88d245c0a8e",
+ "sha256_jsonl": "f8b7bf2df6de6b1a452fb65378553ce4fef69cb4cb8af7948b0d2f30bf3f57f8",
+ "source": "Weather data by Open-Meteo.com (CC BY 4.0, https://open-meteo.com/). Models: ECMWF IFS, DWD ICON-EU / ICON, NOAA NCEP GFS.",
+ "stem": "2026-08",
+ "tool_commit": "80dc4ec7ad36",
+ "vars": {
+  "wd": {
+   "name": "wind_direction_10m",
+   "unit": "°"
+  },
+  "wg": {
+   "name": "wind_gusts_10m",
+   "unit": "kn"
+  },
+  "ws": {
+   "name": "wind_speed_10m",
+   "unit": "kn"
+  }
+ },
+ "workflow_run": "51759723016",
+ "written_utc": "2026-12-25T10:01:03Z"
+}
