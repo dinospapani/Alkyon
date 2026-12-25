@@ -1,0 +1,42 @@
+{
+ "complete": true,
+ "kind": "verify",
+ "models": {
+  "ecmwf_ifs": {
+   "checked": 20,
+   "diff": [],
+   "gone": [],
+   "same": 20
+  },
+  "gfs_global": {
+   "checked": 33,
+   "diff": [],
+   "gone": [],
+   "same": 33
+  },
+  "icon_eu": {
+   "checked": 25,
+   "diff": [],
+   "gone": [],
+   "same": 25
+  },
+  "icon_global": {
+   "checked": 24,
+   "diff": [],
+   "gone": [],
+   "same": 24
+  }
+ },
+ "months": [
+  "2026-05",
+  "2026-06",
+  "2026-07",
+  "2026-08",
+  "2026-09",
+  "2026-10",
+  "2026-11",
+  "2026-12"
+ ],
+ "schema": 1,
+ "utc": "2026-12-25T11:27:38Z"
+}
