@@ -1,0 +1,4 @@
+# παρτίδα 16 · 3 έγγραφα 10–12/12
+24e55388aa0db354848df4ed0004d4ffeed940234234e5576fe5f9199be44961  alkyon-squid-multijig-review-2026-12-12.md
+ef84a22c5c14aeb1b995bdf28882291cdb8207e43618119bd0b526f3e80a031d  alkyon-sect-rotated-map-brief-2026-12-10.md
+443f598ea2992e3cc0530e3cdad4e6decf68f79b2e17970ac6c249a890046a57  alkyon-sect-ui-device-findings-brief-2026-12-10.md
