@@ -17,7 +17,12 @@ test('ένα σημείο έξω από Κύπρο / Ελλάδα (χωρίς κ
   assert.equal(wkeClosed(AC, [{ ...LIM }], thu(2026, 12, 31)), null); assert.equal(wkeClosed(AC, [], thu(2026, 12, 31)), null); assert.equal(wkeClosed(AC, null, thu(2026, 12, 31)), null);
   assert.equal(wkeClosed(null, [{ ...LIM, sp: DOL }], thu(2026, 12, 31)), null); assert.equal(wkeClosed({ kind() { throw new Error('x'); } }, [{ ...LIM, sp: DOL }], thu(2026, 12, 31)), null);
   assert.equal(wkeClosed(AC, [{ sp: DOL }], thu(2026, 12, 31)), null); });
-test('το κείμενο: λέει «κλειστός» / «απαγορεύεται» και «Άλλαξε στόχο», όχι «καμία μέρα δεν φτάνει τον στόχο σου»· με καλή μέρα ψαρέματος δεν αλλάζει τίποτα· τα παράγωγα συμφωνούν', () => {
-  const s = R('safety-job.mjs'); assert.match(s, /const ck = g \? null : wkeClosed\(/); assert.match(s, /Ο στόχος σου είναι κλειστός για ερασιτέχνες αυτό το Σαββατοκύριακο/); assert.match(s, /Your target is closed to recreational fishing this weekend/);
-  assert.match(s, /Ο στόχος σου απαγορεύεται στην ερασιτεχνική αλιεία/); assert.match(s, /Άλλαξε στόχο στην Πρόγνωση/); assert.match(s, /globalThis\.AlkClosed = g\.AlkClosed/);
-  assert.match(R('quick-processor-index.ts'), /export function wkeClosed\(/); });
+test('ανενεργό σημείο (watch:false) στο εξωτερικό δεν ακυρώνει τον κανόνα· lat κενό δεν μετρά· Σάββατο 14/8 κλειστό με Κυριακή 15/8 ανοιχτή → null', () => {
+  assert.equal(wkeClosed(AC, [{ ...LIM, sp: DOL }, { lat: 43.3, lon: 5.3, watch: false }], thu(2026, 12, 31)), 'season'); assert.equal(wkeClosed(AC, [{ ...LIM, sp: DOL }, { lat: '', lon: '' }], thu(2026, 12, 31)), 'season');
+  assert.equal(wkeClosed(AC, [{ ...LIM, sp: DOL }], thu(2027, 8, 12)), null); });
+test('το κείμενο: «Το είδος που διάλεξες» (όχι «ο στόχος σου», που στις ειδοποιήσεις είναι το όριο του Δείκτη)· «κλειστό για ερασιτέχνες» / «απαγορεύεται για ερασιτέχνες» όπως στην υπόλοιπη εφαρμογή· μόνο την πρώτη Πέμπτη του μήνα· με «μόνο Καλή θάλασσα» τίποτα δεν αλλάζει· τα παράγωγα συμφωνούν', () => {
+  const s = R('safety-job.mjs'); assert.match(s, /const ck = \(g \|\| res\.gdm === 'sea'\) \? null : wkeClosed\(/); assert.match(s, /const ckSay = ck && cyNow\.getDate\(\) <= 7;/); assert.match(s, /if \(body\) res\.msgs = /);
+  assert.match(s, /Το είδος που διάλεξες είναι κλειστό για ερασιτέχνες αυτή την περίοδο/); assert.match(s, /The species you chose is closed to recreational fishing at this time/);
+  assert.match(s, /Το είδος που διάλεξες απαγορεύεται για ερασιτέχνες στα σημεία σου/); assert.match(s, /not allowed for recreational fishing at your spots/); assert.match(s, /Διάλεξε άλλο είδος στην Πρόγνωση/); assert.match(s, /Για άλλα είδη, καλή θάλασσα: /);
+  assert.ok(!/Ο στόχος σου είναι κλειστός|Your target is closed/.test(s));
+  assert.match(R('quick-processor-index.ts'), /export function wkeClosed\(/); const n = R('v4/notif-i18n.js'); assert.match(n, /Το είδος που διάλεξες είναι κλειστό για ερασιτέχνες αυτή την περίοδο/); assert.match(n, /The species you chose is closed to recreational fishing at this time/); });

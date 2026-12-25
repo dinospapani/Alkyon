@@ -48,7 +48,7 @@ export const maskTok = s => String(s == null ? '' : s).replace(/bot\d+:[A-Za-z0-
 export const SAFE_GRACE_MIN_LOW = 5, SAFE_GRACE_MIN_HIGH = 60;
 /* m-wke-closed: 'season' | 'ban' | null. Κλειστός στόχος = ο AlkClosed.kind δίνει τιμή για ΚΑΘΕ σημείο με συντεταγμένες και για Σάββατο ΚΑΙ Κυριακή (thu = η Πέμπτη, τοπική ώρα χρήστη).
    Αν έστω ένα σημείο ή μία μέρα είναι ανοιχτή, ή λείπει κάτι, null → μένει το παλιό κείμενο. Αν διαφέρει το είδος κλεισίματος, 'ban' μόνο όταν είναι παντού 'ban'. */
-export function wkeClosed(AC, places, thu) { try { if (!AC || !AC.kind || !thu) return null; const P = (places || []).filter(p => p && p.lat != null && p.lon != null && isFinite(+p.lat) && isFinite(+p.lon)), sp = ((places || []).find(p => p && p.sp) || {}).sp || null; if (!sp || !P.length) return null;
+export function wkeClosed(AC, places, thu) { try { if (!AC || !AC.kind || !thu) return null; const P = (places || []).filter(p => p && p.watch !== false && p.lat != null && p.lon != null && p.lat !== '' && p.lon !== '' && isFinite(+p.lat) && isFinite(+p.lon)), /* ίδια σημεία με το checkPlaces: τα ανενεργά (watch:false) δεν μετράνε */ sp = ((places || []).find(p => p && p.sp) || {}).sp || null; if (!sp || !P.length) return null;
   const ymd = n => { const d = new Date(thu.getTime() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, ds = [ymd(2), ymd(3)], ks = [];
   for (const p of P) for (const d of ds) { const k = AC.kind(sp, +p.lat, +p.lon, d); if (!k) return null; ks.push(k); }
   return ks.every(k => k === 'ban') ? 'ban' : 'season'; } catch (e) { return null; } }
@@ -942,15 +942,17 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
             const DN = en ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
             /* m-wke-closed (Μ12.34, 25/12/2026): όταν ο στόχος είναι κλειστός ή απαγορεύεται ΚΑΙ ΤΙΣ ΔΥΟ μέρες του Σαββατοκύριακου σε ΟΛΑ τα σημεία του χρήστη, το μήνυμα το λέει
                (πριν έγραφε «καμία μέρα δεν φτάνει τον στόχο σου», σαν να έφταιγε ο καιρός). Ο κανόνας είναι του forecast.js (AlkClosed), ίδιος με τη σελίδα Ειδοποιήσεις. */
-            const ck = g ? null : wkeClosed(globalThis.AlkClosed || (typeof self !== 'undefined' && self.AlkClosed), r.places, cyNow);
-            const seaTxt = (res.gdm && res.wkSea) ? t('Καλή θάλασσα: ', 'Good sea: ') + DN[new Date(res.wkSea.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(res.wkSea.win.s) + ':00–' + pad((res.wkSea.win.e + 1) % 24) + ':00 · ' + res.wkSea.place + '. ' + t('Μέσα στα όριά σου.', 'Within your limits.') : '';
-            const body = ck ? (ck === 'season' ? t('Ο στόχος σου είναι κλειστός για ερασιτέχνες αυτό το Σαββατοκύριακο, γι’ αυτό δεν προτείνεται μέρα ψαρέματος.', 'Your target is closed to recreational fishing this weekend, so no fishing day is suggested.') : t('Ο στόχος σου απαγορεύεται στην ερασιτεχνική αλιεία, γι’ αυτό δεν προτείνεται μέρα ψαρέματος.', 'Your target is prohibited for recreational fishing, so no fishing day is suggested.')) + ' ' + t('Άλλαξε στόχο στην Πρόγνωση για να βλέπεις τις καλές μέρες.', 'Change your target in Forecast to see the good days.') + (seaTxt ? ' ' + seaTxt : '')
+            const ck = (g || res.gdm === 'sea') ? null : wkeClosed(globalThis.AlkClosed || (typeof self !== 'undefined' && self.AlkClosed), r.places, cyNow); /* με «μόνο Καλή θάλασσα» ο χρήστης δεν ζήτησε μέρες ψαρέματος: μένει το κείμενο της θάλασσας */
+            /* για να μην έρχεται το ίδιο κάθε Πέμπτη επί μήνες: το «κλειστό / απαγορεύεται» γράφεται την ΠΡΩΤΗ Πέμπτη κάθε μήνα· τις άλλες Πέμπτες μόνο η καλή θάλασσα (αν υπάρχει), αλλιώς κανένα μήνυμα */
+            const ckSay = ck && cyNow.getDate() <= 7;
+            const seaOther = (ck && res.gdm && res.wkSea) ? t('Για άλλα είδη, καλή θάλασσα: ', 'For other species, good sea: ') + DN[new Date(res.wkSea.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(res.wkSea.win.s) + ':00–' + pad((res.wkSea.win.e + 1) % 24) + ':00 · ' + res.wkSea.place + '.' : '';
+            const body = ck ? [ckSay ? (ck === 'season' ? t('Το είδος που διάλεξες είναι κλειστό για ερασιτέχνες αυτή την περίοδο, γι’ αυτό δεν βγαίνει καλή μέρα ψαρέματος.', 'The species you chose is closed to recreational fishing at this time, so there is no good fishing day.') : t('Το είδος που διάλεξες απαγορεύεται για ερασιτέχνες στα σημεία σου, γι’ αυτό δεν βγαίνει καλή μέρα ψαρέματος.', 'The species you chose is not allowed for recreational fishing at your spots, so there is no good fishing day.')) + ' ' + t('Διάλεξε άλλο είδος στην Πρόγνωση για να βλέπεις καλές μέρες.', 'Choose another species in the Forecast to see good days.') : '', seaOther].filter(Boolean).join(' ')
               : g ? t('Καλύτερη ευκαιρία: ', 'Best chance: ') + DN[new Date(g.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(g.win.s) + ':00–' + pad((g.win.e + 1) % 24) + ':00 · ' + g.place + ' · ' + t('δείκτης ', 'score ') + g.best + '.'
               /* m-notif-d1: με «Καλή θάλασσα» (res.gdm 'sea' | 'both') και χωρίς καλή μέρα ψαρέματος: το μεγαλύτερο διάστημα μέσα στα όρια, χωρίς Δείκτη */
               : (res.gdm && res.wkSea) ? t('Καλή θάλασσα: ', 'Good sea: ') + DN[new Date(res.wkSea.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(res.wkSea.win.s) + ':00–' + pad((res.wkSea.win.e + 1) % 24) + ':00 · ' + res.wkSea.place + '. ' + t('Μέσα στα όριά σου.', 'Within your limits.')
               : res.gdm === 'sea' ? t('Αυτό το Σαββατοκύριακο δεν βγαίνει αρκετό διάστημα μέσα στα όριά σου στα σημεία σου. Δες την Πρόγνωση.', 'This weekend there is no long enough spell within your limits at your spots. See the Forecast.')
               : t('Αυτό το Σαββατοκύριακο καμία μέρα δεν φτάνει τον στόχο σου στα σημεία σου. Δες την Πρόγνωση για τις καλύτερες ώρες.', 'This weekend no day reaches your target at your spots. See the Forecast for the best hours.');
-            res.msgs = (res.msgs || []).concat([{ kind: 'info', key: wk, title: '🎣 ' + t('Το Σαββατοκύριακό σου', 'Your weekend'), body, full: body, place: g ? null : null, t: null }]);
+            if (body) res.msgs = (res.msgs || []).concat([{ kind: 'info', key: wk, title: '🎣 ' + t('Το Σαββατοκύριακό σου', 'Your weekend'), body, full: body, place: g ? null : null, t: null }]); /* m-wke-closed: κενό σώμα (κλειστό είδος, όχι πρώτη Πέμπτη του μήνα, χωρίς καλή θάλασσα) → κανένα μήνυμα */
           }
         } catch (e) { log('weekly: ' + e.message); }
         // 1.1.0 / 1.1.2: «Σήμερα / Αύριο στα σημεία σου»: το προηγούμενο βράδυ (19:00–22:59) για αύριο, ή/και το πρωί (07:00–09:59) για σήμερα.
@@ -1654,7 +1656,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   try {
     const fs = await import('node:fs'); const g = {};
     /* 1.14.84 (P1.1): πρώτα τα βάρη και ο πυρήνας του βαθμού, μετά το forecast.js (ίδια σειρά με τη σελίδα και τις Edge Functions) */
-    for (const f of ['score-config.js', 'score-core.js', 'forecast.js']) new Function('self', fs.readFileSync(f, 'utf8'))(g); PF = g.PF; globalThis.AlkClosed = g.AlkClosed; /* m-wke-closed: ο κανόνας «κλειστός στόχος» για το μήνυμα της Πέμπτης (στο Edge Function υπάρχει ήδη στο self) */
+    for (const f of ['score-config.js', 'score-core.js', 'forecast.js']) new Function('self', fs.readFileSync(f, 'utf8'))(g); PF = g.PF; globalThis.AlkClosed = g.AlkClosed; /* m-wke-closed: για συμμετρία με το Edge Function (εκεί είναι ήδη στο self)· το Node job σήμερα δεν στέλνει το μήνυμα της Πέμπτης (χωρίς VAPID) */
     if (process.env.VAPID_PUBLIC && process.env.VAPID_PRIVATE) {
       webpush = (await import('web-push')).default;
       webpush.setVapidDetails('https://dinospapani.github.io/Alkyon/', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
