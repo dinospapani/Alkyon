@@ -19,8 +19,8 @@ test('tackle-loss: −1 only where it makes sense (not metres of leader), +1 on 
   assert.match(BF, /var LOSST=\['lure','hook','acc','line','leader'\];/);
   assert.match(BF, /if\(len\)\{ if\(mm&&o\.qty!=null\) o\.qty=Math\.max\(0,Math\.round\(\(\(\+o\.qty\|\|0\)\+d\*mm\)\*10\)\/10\); \}/, 'line/leader: metres');
   assert.match(BF, /T\('Σου έμειναν ','You have '\)/, 'remaining-metres warning');
-  assert.match(BF, /if\(used1\.length===1\)\{/, 'the one line of the trip set is preselected');
-  assert.match(BF, /if\(nameN\[n\]>1\)\{ nameK\[n\]=\(nameK\[n\]\|\|0\)\+1; return n\+' #'\+nameK\[n\]; \}/, 'same names get #1/#2');
+  assert.doesNotMatch(BF, /used1\.length===1/, 'm-tk-lossn (δηλωμένη, Λ3): κανένα νήμα προεπιλεγμένο'); assert.match(BF, /var need=a\.filter\(function\(x\)\{ return x\.type==='line'&&!sel\[x\.id\]\.m&&!sel\[x\.id\]\.dk; \}\); sv\.disabled=!!need\.length;/, 'κύριο νήμα: μέτρα ή «Δεν ξέρω»');
+  assert.doesNotMatch(BF, /nameN\[n\]>1/, 'm-tk-lossn (δηλωμένη): φεύγουν τα #1/#2, ξεχωρίζει το διακριτικό'); assert.match(BF, /function lossDet\(x\)\{/);
 });
 /* trip-fish-loss 1.14.157 (Dinos 6/12 14:52, δηλωμένη αλλαγή): η ερώτηση έρχεται σε κάθε έξοδο (και ψαροντούφεκο)· μένει: όχι αν δηλώθηκε ήδη απώλεια. */
 test('tackle-loss: button in the 🐟 menu only during a trip; question at End trip unless a loss was already declared', () => {
