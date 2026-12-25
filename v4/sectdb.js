@@ -52,5 +52,15 @@ function make(opt){ opt=opt||{}; var idb=opt.idb, name=typeof opt.name==='string
       return function(){ var m=Object.create(null), K=mk.result||[], Vs=mv.result||[], i; for(i=0;i<K.length;i++) m[K[i]]=Vs[i]; return (kq.result||[]).map(function(k){ return [k,m[k]===undefined?null:m[k]]; }); }; }); }
   function close(){ if(db){ try{ db.close(); }catch(e){} db=null; } }
   return {get:get,put:put,del:del,keys:keys,all:all,close:close,stats:function(){ return {opens:stats.opens,reopens:stats.reopens,aborts:stats.aborts,open:!!db}; }}; }
-return {DBV:DBV,make:make,metaOf:metaOf};
+/* «Ανοιχτή αλλού»: ένα μόνο στιγμιότυπο της οθόνης γράφει στη βάση (δύο καρτέλες δεν συντονίζονται). lock({locks: navigator.locks}) →
+   {ok:true, release} αν πήραμε το κλείδωμα· {ok:false} αν το κρατά άλλη καρτέλα (η οθόνη γράφει «ανοιχτή αλλού» και δεν γράφει συμβάντα)·
+   {ok:true, weak:true} όταν ο browser δεν έχει κλειδώματα ή αποτύχει το αίτημα: προχωράμε χωρίς προστασία, και η οθόνη το ξέρει.
+   Το κλείδωμα φεύγει με release() ή όταν κλείσει η καρτέλα. */
+function lock(opt){ opt=opt||{}; var L=opt.locks, name=typeof opt.name==='string'&&opt.name?opt.name:'alkyon-sect-ui', none=function(){};
+  if(!L||typeof L.request!=='function') return Promise.resolve({ok:true,weak:true,release:none});
+  return new Promise(function(res){ var rel, held=new Promise(function(r){ rel=r; });
+    try{ Promise.resolve(L.request(name,{ifAvailable:true},function(lk){ if(!lk){ res({ok:false,weak:false,release:none}); return undefined; } res({ok:true,weak:false,release:function(){ rel(); }}); return held; }))
+        .catch(function(){ res({ok:true,weak:true,release:none}); }); }
+    catch(e){ res({ok:true,weak:true,release:none}); } }); }
+return {DBV:DBV,make:make,metaOf:metaOf,lock:lock};
 });

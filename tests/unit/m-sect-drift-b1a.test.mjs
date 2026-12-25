@@ -105,9 +105,15 @@ test('sectdb · άνοιγμα που δεν απαντά ποτέ ή μένει
   const F = fakeIDB(), S3 = DB.make({ idb: F, timer }); assert.deepEqual(await S3.keys(), []); fire(); assert.deepEqual(await S3.keys(), [], 'το όριο χρόνου μετά από επιτυχία δεν πειράζει τίποτα');
   const S4 = DB.make({ idb: { open: () => (rq = {}) } }); const p4 = S4.keys(); rq.onblocked(); await assert.rejects(p4, (e) => e.why === 'blocked', 'χωρίς timer: άμεση απόρριψη');
 });
+test('sectdb.lock · «ανοιχτή αλλού»: ο πρώτος παίρνει το κλείδωμα, ο δεύτερος όχι ώσπου να ελευθερωθεί· χωρίς κλειδώματα στον browser προχωρά «αδύναμα»', async () => {
+  const held = new Set(), locks = { request(name, o, cb) { if (held.has(name)) return Promise.resolve(cb(null)); held.add(name); return Promise.resolve(cb({ name })).then(() => { held.delete(name); }); } };
+  const a = await DB.lock({ locks }), b = await DB.lock({ locks }); assert.deepEqual([a.ok, a.weak, b.ok, b.weak], [true, false, false, false]); b.release();
+  a.release(); a.release(); await new Promise((r) => setTimeout(r, 0)); const c = await DB.lock({ locks }); assert.equal(c.ok, true); const d = await DB.lock({ locks, name: 'other' }); assert.equal(d.ok, true, 'άλλο όνομα, άλλο κλείδωμα');
+  assert.deepEqual([(await DB.lock({})).weak, (await DB.lock({ locks: { request() { throw new Error('x'); } } })).weak, (await DB.lock({ locks: { request: () => Promise.reject(new Error('y')) } })).weak], [true, true, true]);
+});
 test('φρουροί: το sectdb δεν έχει καθολική IndexedDB, δίκτυο, ρολόι ή DOM, και δεν φορτώνεται ακόμη από την εφαρμογή', () => {
   const s = fs.readFileSync(path.join(ROOT, 'v4', 'sectdb.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const re of [/\bindexedDB\b/, /\bfetch\s*\(/, /XMLHttpRequest/, /Date\.now/, /new Date/, /document\./, /localStorage/, /navigator\./, /console\./, /window\./]) assert.ok(!re.test(s), 'sectdb περιέχει ' + re);
+  for (const re of [/\bindexedDB\b/, /\bfetch\s*\(/, /XMLHttpRequest/, /Date\.now/, /new Date/, /document\./, /localStorage/, /navigator\./, /console\./, /window\./, /setTimeout/]) assert.ok(!re.test(s), 'sectdb περιέχει ' + re);
   for (const f of ['v4/sw.js', 'v4/lazy.js', 'v4/index.html', 'v4/section.js', 'v4/store.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectdb/.test(fs.readFileSync(p, 'utf8')), f); }
 });
 test('κοινή πηγή στιγμάτων (ανάγνωση κώδικα, ΟΧΙ εκτέλεση: η εκτέλεση θέλει browser): ένα μόνο watchPosition σε όλο το sectrec, κλείνει μόνο όταν δεν μένει ούτε καταγραφή ούτε συνδρομητής', () => {

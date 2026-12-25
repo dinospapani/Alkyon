@@ -11357,6 +11357,43 @@ with sync_playwright() as p:
               o.get('name')=='alkyon-sect-track-5.json' and o.get('dl')==o.get('name') and _sr2f.get('alkyon')=='sect-track' and len(_sr2f.get('fixes',[]))==5 and _sr2f['fixes'][0][:3]==[0,0,0] and _sr2f['fixes'][4][0]==4000 and all(m[0]<1e7 for m in _sr2f.get('marks',[]))
               and _sr2f.get('info')==[[_sr2f['marks'][0][0],{'z':62.5,'w':120,'n':1,'mode':'free'}]] and _sr2f.get('device')=='web' and not re.search(r'34\.67|33\.04|17981|2026-|d\+test|u1"',_sr2all.replace('"uid":"u1"','')) and o.get('inputs')==2 and o.get('saved')==5, [o.get('name'),o.get('dl'),_sr2f.get('info'),_sr2f.get('device'),o.get('saved'),o.get('inputs')])
         check('m-sect-rec2 (%s %d): το κείμενο λέει τι έχει το αρχείο και ότι το σχήμα μπορεί να αναγνωριστεί· με προηγούμενη καταγραφή στο κινητό η «Έναρξη» δεν ξεκινά και η φόρμα της θυμάται τα στοιχεία· «Σβήσε» μόνο με παρατεταμένο πάτημα, αδειάζει την αποθήκη και γυρίζει στην αρχή· χωρίς σφάλματα JS'%(_sr2lg,_sr2vw), re.search(r'συντεταγμένες|coordinates',o.get('note','')) and re.search(r'λιμάνι|harbour',o.get('note','')) and o.get('closed') and o.get('prev') and o.get('guard') and o.get('prevZ')=='62.5' and o.get('tapWipe') is True and o.get('wiped') and o.get('back') and not pg._errs, [o.get('note'),o.get('closed'),o.get('prev'),o.get('guard'),o.get('prevZ'),o.get('tapWipe'),o.get('wiped'),o.get('back'),pg._errs]); c.close()
+    print('# m-sect-drift-b1a: αποθήκη συμβάντων της Τομής σε ΠΡΑΓΜΑΤΙΚΗ IndexedDB του browser, και κοινή πηγή στιγμάτων (Dinos 25/12/2026 06:06)')
+    _b1S="window.__b1w=[]; window.__b1c=[]; try{ navigator.geolocation.watchPosition=function(ok,er){ window.__b1w.push([ok,er]); return window.__b1w.length; }; navigator.geolocation.clearWatch=function(id){ window.__b1c.push(id); }; }catch(e){}"
+    _b1L="async()=>{ await window.AK.loadScripts(['sectgeo.js','sectcfg.js','sectrack.js','sectdb.js','sectev.js','sectrec.js']); return !!(window.AK.sectDb&&window.AK.sectEv&&window.AK.sectRec&&window.AK.sectRec.onFix); }"
+    c=ctx(b); c.add_init_script(_b1S); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(1500); _b1ok=pg.evaluate(_b1L)
+    _b1mk="const B=window.AK, st=B.sectDb.make({idb:indexedDB,name:'alk-test-b1a',timer:setTimeout}), S=B.sectEv.make({store:st,uid:()=>'u1',sess:'trip1',app:'1.14.378'});"
+    o=pg.evaluate("async()=>{ const o={}; "+_b1mk+r""" const op=await S.open(); o.open=[op.ok,op.n];
+      const d=await S.add({kind:'drop',t:1000,z:60}), f=await S.add({kind:'fish',t:31000,kg:2.4}); o.add=[d.ok,f.ok,f.cast===d.cast,S.count()];
+      /* σύγχρονο σφάλμα ΜΕΣΑ στη συναλλαγή, αφού το πρώτο put έχει ήδη γίνει δεκτό: η ιδιότητα διαβάζεται μία φορά εντάξει (αντιγραφή της εγγραφής) και μετά πετά (μικρά στοιχεία) */
+      let n=0; const bad={v:1,id:'x-xxxxxx',uid:'u1',sess:'trip1',t:5,kind:'fish'}; Object.defineProperty(bad,'cast',{enumerable:true,get(){ if(n++) throw new Error('boom'); return 'a'; }});
+      try{ await st.put('ev:x-xxxxxx',bad); o.sync='resolved'; }catch(e){ o.sync=e&&e.why||String(e); } o.reads=n; o.after=await st.get('ev:x-xxxxxx'); o.keys=(await st.keys()).length;
+      try{ await st.put('ev:y',{v:1,id:'y',f:function(){}}); o.clone='resolved'; }catch(e){ o.clone=e&&e.why||String(e); } o.keys2=(await st.keys()).length;
+      const L=await st.all(); o.all=[L.length,L.every(e=>e[1]&&!('track' in e[1])&&!('pos' in e[1]))]; o.stats=st.stats(); return o; }""") if _b1ok else {}
+    check('m-sect-drift-b1a: πραγματική IndexedDB: άνοιγμα, δύο συμβάντα με κοινή ριξιά· σύγχρονο σφάλμα μέσα στη συναλλαγή μετά το πρώτο put → απόρριψη και ΚΑΝΕΝΑΣ χώρος δεν αλλάζει· τιμή που δεν αντιγράφεται → απόρριψη',
+          _b1ok and o.get('open')==[True,0] and o.get('add')==[True,True,True,2] and o.get('sync')=='store' and o.get('reads',0)>=2 and o.get('after') is None and o.get('keys')==2 and o.get('clone')=='store' and o.get('keys2')==2 and o.get('all')==[2,True] and not pg._errs, [o,pg._errs])
+    pg.reload(); pg.wait_for_timeout(1500); _b1ok2=pg.evaluate(_b1L)
+    o=pg.evaluate("async()=>{ const o={}; "+_b1mk+r""" const op=await S.open(); o.open=[op.ok,op.n,op.skipped]; const L=S.list?await S.list():[]; const x=await S.exportFull(); o.exp=[x.ok,x.missed,x.data&&x.data.n,x.data&&x.data.events[1]&&x.data.events[1].kg,x.data&&x.data.events[1]&&x.data.events[1].castDt];
+      const b=await S.add({kind:'bottom',t:40000}); o.cast=b.ok&&b.cast===x.data.events[0].cast; const S2=B.sectEv.make({store:st,uid:()=>'u2',sess:'trip1'}); const o2=await S2.open(); o.other=[o2.n,o2.hidden];
+      await S.wipe(); o.wiped=(await st.keys()).length; st.close(); await new Promise(z=>{ const r=indexedDB.deleteDatabase('alk-test-b1a'); r.onsuccess=r.onerror=r.onblocked=()=>z(); }); return o; }""") if _b1ok2 else {}
+    check('m-sect-drift-b1a: μετά από πραγματική επαναφόρτωση της σελίδας τα συμβάντα είναι εκεί (μία ανάγνωση), η ριξιά συνεχίζει, το αντίγραφο τα έχει όλα, άλλος λογαριασμός τα βλέπει κρυμμένα, «σβήσε όλα» αδειάζει',
+          _b1ok2 and o.get('open')==[True,2,0] and o.get('exp')==[True,0,2,2.4,30000] and o.get('cast') is True and o.get('other')==[0,3] and o.get('wiped')==0 and not pg._errs, [o,pg._errs])
+    o=pg.evaluate(r"""async()=>{ const o={}, B=window.AK, W=ms=>new Promise(z=>setTimeout(z,ms)), got=[], got2=[], w=()=>window.__b1w.length, cl=()=>window.__b1c.slice();
+      const fix=(k,i)=>window.__b1w[k][0]({coords:{latitude:34.6789+i*1e-5,longitude:33.0456,accuracy:4,speed:null,heading:null},timestamp:1798100000000+i*1000});
+      const un=B.sectRec.onFix((p,e)=>got.push(p?p.timestamp:'E'+(e&&e.code))); o.w1=w(); fix(0,0); fix(0,1); o.got1=got.length;
+      const un2=B.sectRec.onFix((p,e)=>{ got2.push(1); throw new Error('sub'); }); o.w2=w(); fix(0,2); o.got2=[got.length,got2.length];
+      B.sectRec.open(); await W(200); B.sectRec._t.start(); o.w3=w(); fix(0,3); o.rec=B.sectRec._t.state().rec.count(); o.got3=got.length;
+      un2(); un2(); B.sectRec._t.stop(); await W(100); o.c1=cl(); fix(0,4); o.got4=got.length;   /* η καταγραφή τελείωσε, ο συνδρομητής ακούει ακόμη */
+      un(); o.c2=cl(); fix(0,5); o.late=got.length;   /* στίγμα που φτάνει αργά από κλεισμένη παρακολούθηση */
+      const un3=B.sectRec.onFix((p,e)=>got.push(p?'n':'E'+(e&&e.code))); o.w4=w(); window.__b1w[1][1]({code:1}); o.deny=[got[got.length-1],cl().length]; fix(1,6); o.afterDeny=got[got.length-1];
+      const un4=B.sectRec.onFix(()=>{}); o.w5=w(); un3(); un4(); o.c3=cl().length; return o; }""") if _b1ok2 else {}
+    check('m-sect-drift-b1a: κοινή πηγή στιγμάτων: ΕΝΑ watchPosition για δύο συνδρομητές και την καταγραφή· συνδρομητής που πετά δεν κόβει κανέναν· κλείνει μόνο όταν φύγει ο τελευταίος· αργοπορημένο στίγμα αγνοείται· χωρίς άδεια κλείνει και ο επόμενος ανοίγει νέα',
+          _b1ok2 and o.get('w1')==1 and o.get('got1')==2 and o.get('w2')==1 and o.get('got2')==[3,1] and o.get('w3')==1 and o.get('rec')==1 and o.get('got3')==4 and o.get('c1')==[] and o.get('got4')==5 and o.get('c2')==[1] and o.get('late')==5
+          and o.get('w4')==2 and o.get('deny')==['E1',2] and o.get('afterDeny')=='E1' and o.get('w5')==3 and o.get('c3')==3 and not pg._errs, [o,pg._errs])
+    o=pg.evaluate(r"""async()=>{ const B=window.AK, o={has:!!(navigator.locks&&navigator.locks.request)}; const a=await B.sectDb.lock({locks:navigator.locks,name:'alk-test-lock'}), b=await B.sectDb.lock({locks:navigator.locks,name:'alk-test-lock'}); o.ab=[a.ok,a.weak,b.ok];
+      a.release(); await new Promise(z=>setTimeout(z,50)); const c=await B.sectDb.lock({locks:navigator.locks,name:'alk-test-lock'}); o.c=c.ok; c.release(); o.none=(await B.sectDb.lock({})).weak; return o; }""") if _b1ok2 else {}
+    check('m-sect-drift-b1a: «ανοιχτή αλλού» με τα πραγματικά κλειδώματα του browser: ο δεύτερος δεν παίρνει το κλείδωμα ώσπου να το αφήσει ο πρώτος', _b1ok2 and o.get('has') and o.get('ab')==[True,False,False] and o.get('c') is True and o.get('none') is True and not pg._errs, [o,pg._errs])
+    c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
