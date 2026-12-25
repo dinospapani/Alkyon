@@ -7,7 +7,7 @@
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), A=root&&root.AK||{}, geo=node?require('./sectgeo.js'):(root.AKSectGeo||A.sectGeo);
   if(!geo) throw new Error('sectpass: λείπει sectgeo.js'); var X=factory(geo); if(node) module.exports=X; else { root.AKSectPass=X; if(root.AK) root.AK.sectPass=X; } })(typeof globalThis!=='undefined'?globalThis:this,function(G){
 'use strict';
-var CFG={dropR:15,passM:15,doneMax:60,nearM:10,accMax:10,offM:10,offSec:30,showSec:15,shallow:3,backMs:3000,sinkPerM:1.6,sinkMin:20,oldMin:20,atM:12,liveMax:2,fastKn:3,lateM:5,errMax:15,lag1:0.25,lag2:0.6,lagMax:40};
+var CFG={dropR:15,passM:15,doneMax:60,nearM:10,accMax:10,offM:10,offSec:30,showSec:15,shallow:3,backMs:3000,sinkPerM:1.6,sinkMin:20,oldMin:20,atM:12,liveMax:2,fastKn:3,lateM:5,errMax:15,lag1:0.25,lag2:0.6,lagMax:40,areaR:15,areaN:3,areaMax:40};
 function ll(p){ return !!p&&G.num(p.lat)&&G.num(p.lon); }
 /* θέση της βάρκας sec δευτερόλεπτα πριν από το t, από το ίχνος fixes [{t, lat, lon, acc}]· χωρίς στίγμα μέσα σε backMs → null (ποτέ διορθωμένος στόχος από μακρινό στίγμα) */
 function back(fixes,t,sec){ var w=t-sec*1000, b=null, d=Infinity; (fixes||[]).forEach(function(f){ var e=Math.abs(f.t-w); if(e<d&&ll(f)){ d=e; b=f; } }); return b&&d<=CFG.backMs?{lat:b.lat,lon:b.lon,acc:G.num(b.acc)?b.acc:null}:null; }
@@ -26,6 +26,18 @@ function choose(live,dref,ageMin){ var L=live&&live.ok?live:null, S=dref&&dref.o
 function lag(lt,at){ var k=lt===1?CFG.lag1:lt===2?CFG.lag2:0; if(!k||!at||!G.num(at.dir)||!(at.z>0)) return null; var m=Math.round(Math.min(CFG.lagMax,k*at.z)); return m<2?null:{m:m,brg:(at.dir+180)%360}; }
 /* η φορά ισχύει μόνο με ντριφτ μετρημένο ζωντανά τότε (όχι του προηγούμενου περάσματος), χωρίς μοτέρ */
 function lagAt(d,z,quiet){ return !quiet&&d&&d.ok&&G.num(d.dir)&&z>0&&d.src==='live'?{dir:d.dir,z:z}:null; }
+/* «Παραγωγική περιοχή» (m-sect-area, brief Ε9, Dinos 23/12 12:09): 3+ τσιμπιές που χωρούν σε κύκλο 15 m, από 2+ διαφορετικά ντριφτ (τρία καλάμια μαζί δεν είναι περιοχή), μία ανά ριξιά.
+   M: [{id, lat, lon, z, t, acc, cast, nd, dref, ok}]· ok = έγινε σε ντριφτ, χωρίς μοτέρ, με φρέσκο στίγμα. Στόχος = κέντρο του μικρότερου κύκλου: για κύκλο, η ευθεία από το κέντρο δίνει τον περισσότερο χρόνο μέσα, με όποιο ντριφτ.
+   Σε πολλές ομάδες: περισσότερα μέλη, μετά αυτή με την τελευταία τσιμπιά, μετά η πιο σφιχτή. acc = η ΧΕΙΡΟΤΕΡΗ των μελών: τρεις τσιμπιές δεν κάνουν το GPS ακριβέστερο */
+function area(M){ var seen={}, L=(M||[]).filter(function(m){ if(!m||!m.ok||!m.cast||!ll(m)||!(m.acc>0&&m.acc<=CFG.accMax)||seen[m.cast]) return false; seen[m.cast]=1; return true; }).slice(-CFG.areaMax); if(L.length<CFG.areaN) return null;
+  var pl=G.plane(L[0].lat,L[0].lon), P=L.map(function(m){ return pl.toXY(m.lat,m.lon); }), n=P.length, C=[], i, j, k, best=null, late=L.reduce(function(a,m){ return m.t>=a.t?m:a; },L[0]);
+  function d(a,b){ return Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)); }
+  function circ(a,b,c){ var q=2*(a.x*(b.y-c.y)+b.x*(c.y-a.y)+c.x*(a.y-b.y)); if(Math.abs(q)<1e-6) return null; var A=a.x*a.x+a.y*a.y, Bq=b.x*b.x+b.y*b.y, Cq=c.x*c.x+c.y*c.y; return {x:(A*(b.y-c.y)+Bq*(c.y-a.y)+Cq*(a.y-b.y))/q,y:(A*(c.x-b.x)+Bq*(a.x-c.x)+Cq*(b.x-a.x))/q}; }
+  for(i=0;i<n;i++) for(j=i+1;j<n;j++){ if(d(P[i],P[j])>2*CFG.areaR) continue; C.push({x:(P[i].x+P[j].x)/2,y:(P[i].y+P[j].y)/2}); for(k=j+1;k<n;k++){ if(d(P[i],P[k])>2*CFG.areaR||d(P[j],P[k])>2*CFG.areaR) continue; var c3=circ(P[i],P[j],P[k]); if(c3) C.push(c3); } }
+  C.forEach(function(c){ var r=0, S=L.filter(function(m,q){ var e=d(c,P[q]); if(e<=CFG.areaR+1e-6){ r=Math.max(r,e); return true; } return false; }), nds={}; if(S.length<CFG.areaN) return; S.forEach(function(m){ nds[m.nd]=1; }); if(Object.keys(nds).length<2) return;
+    var has=S.indexOf(late)>=0?1:0; if(!best||S.length>best.S.length||S.length===best.S.length&&(has>best.has||has===best.has&&r<best.r-1e-6)) best={S:S,r:r,c:c,has:has}; });
+  if(!best) return null; var S=best.S, ce=pl.toLL(best.c.x,best.c.y), zs=S.map(function(m){ return m.z; }).filter(function(z){ return z>0; }).sort(function(a,b){ return a-b; }), last=S.reduce(function(a,m){ return m.t>=a.t?m:a; },S[0]);
+  return {lat:ce.lat,lon:ce.lon,n:S.length,ids:S.map(function(m){ return m.id; }),acc:Math.max.apply(null,S.map(function(m){ return m.acc; })),z:zs.length?zs[Math.floor((zs.length-1)/2)]:null,last:last,nd0:Math.min.apply(null,S.map(function(m){ return m.nd; }))}; }
 function errOf(errM,accT,acc){ var a=accT>0?accT:10, b=acc>0?acc:10; return Math.max(G.num(errM)?errM:0,Math.sqrt(a*a+b*b)); }
 function make(tg){ var s={tg:tg,ph:'go',start:null,why:'',from:null,at0:null,min:null,said:0,offT:null,off:false,show:null,showT:null,miss:null,done:null};
   function rel(p){ return {m:G.dist(p.lat,p.lon,s.tg.lat,s.tg.lon),brg:G.bearing(p.lat,p.lon,s.tg.lat,s.tg.lon)}; }
@@ -50,5 +62,5 @@ function make(tg){ var s={tg:tg,ph:'go',start:null,why:'',from:null,at0:null,min
     if(!pc.early&&pc.missM-E>CFG.offM){ if(s.offT==null||o.now<s.offT) s.offT=o.now; if(o.now-s.offT>=CFG.offSec*1000) s.off=true; } else { s.offT=null; s.off=false; }
     v.st=s.show.k; v.missM=s.show.mm; v.side=s.show.side; v.off=s.off; s.miss={m:pc.missM,err:Math.round(E),side:pc.side}; return v; }
   return {s:s,go:go,run:run,goView:goView,tick:tick,rel:rel}; }
-return {CFG:CFG,make:make,back:back,sink:sink,line:line,errOf:errOf,choose:choose,mid:mid,lag:lag,lagAt:lagAt};
+return {CFG:CFG,make:make,back:back,sink:sink,line:line,errOf:errOf,choose:choose,mid:mid,lag:lag,lagAt:lagAt,area:area};
 });
