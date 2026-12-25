@@ -242,7 +242,7 @@ function pushTrip(noExt){
       else if(!q.active&&q.pgStart&&!q.pgEnd){ q.pgEnd=1; save(q); fn('trip',q.id,'end').catch(function(){ var z=load(); if(z.id===q.id){ z.pgEnd=0; save(z); } }); }
       else save(q);
       nativeSync(); /* 1.14.95 */ })
-    .catch(function(){ var q=load(); q.synced=false; save(q); srv=(q.sosAt||wNoDue(q))?T('Δεν έφτασε στον server (έλεγξε τη σύνδεση).','It did not reach the server (check your internet).'):T('Δεν έφτασε στον server (έλεγξε τη σύνδεση). Η υπενθύμιση στο κινητό δουλεύει κανονικά.','It did not reach the server (check your internet). The reminder on your phone still works.'); /* m-watch-return α: μετά από SOS ή σε έξοδο ρολογιού δεν υπάρχει υπενθύμιση στο κινητό */ });
+    .catch(function(){ var q=load(); q.synced=false; save(q); srv=T('Δεν έφτασε στον server (έλεγξε τη σύνδεση). Η υπενθύμιση στο κινητό δουλεύει κανονικά.','It did not reach the server (check your internet). The reminder on your phone still works.'); });
 }
 /* άμεση ειδοποίηση επαφής μέσω του quick-processor (αλλιώς τη στέλνει ο server στην επόμενη επανάληψη) */
 function fn(action,id,phase){ var s=B.cloud.session(); if(!s) return Promise.reject();
@@ -1254,7 +1254,7 @@ B.tripSheet=function(){
     wnd&&!s.sosAt?h('p',{class:'tcwatch',role:'note',text:T('⌚ Έξοδος από το ρολόι: αν αργήσεις, δεν ειδοποιείται κανείς. Πες σε κάποιον πότε γυρνάς.','⌚ Watch trip: if you’re late, no one is alerted. Tell someone when you’ll be back.')}):null,
     h('p',{class:'sub',style:{margin:'4px 0 0'},text:[T('Έξοδος ','Out ')+dur(Date.now()-s.start),t&&t.m>=100?B.num(t.m/1000,1)+' km':'',sm.n+' '+T('ψάρια','catches')+(sm.kg?', '+B.num(sm.kg,1)+' kg':'')].filter(Boolean).join(' · ')}),
     (function(){ var q9=Cl()?cStat(s):null; return q9&&q9.t&&(q9.k==='old'||q9.k==='pend')&&alertOn(s)?h('p',{class:'sub tccst warn',style:{margin:'6px 0 0'},text:(q9.k==='pend'?'⏳ ':'')+q9.t}):null; })(),
-    srv?h('p',{class:'sub',style:{margin:'6px 0 0'},text:srv}):null,
+    srv?h('p',{class:'sub',style:{margin:'6px 0 0'},text:(wnd||s.sosAt)?srv.replace(T(' Η υπενθύμιση στο κινητό δουλεύει κανονικά.',' The reminder on your phone still works.'),''):srv}):null, /* m-watch-return α: σε έξοδο ρολογιού ή μετά από SOS δεν υπάρχει υπενθύμιση στο κινητό (το pushTrip μένει ανέγγιχτο, το κείμενο κόβεται εδώ) */
     extLine(s)?h('p',{class:'sub extline'+(s.extN.st==='fail'?' warn':''),style:{margin:'6px 0 0'},text:extLine(s)}):null));
   /* nc265: έξοδος σε φράγμα της Κύπρου → οι ώρες και προειδοποίηση εκτός ωρών */
   try{ var dp=B.lastPos?B.lastPos():null; if(s.prof==='lake'&&B.damCy&&B.damCy(dp&&dp.lat,dp&&dp.lon)){ var dh=B.damText(dp&&dp.lat,dp&&dp.lon); if(dh) body.append(h('p',{class:'trhint damhint'+(dh.w.ok?'':' warn'),text:(dh.w.ok?'':T('⚠ Τώρα είναι εκτός ωρών. ','⚠ It is outside the hours now. '))+dh.t})); } }catch(e){}
