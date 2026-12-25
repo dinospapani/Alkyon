@@ -68,6 +68,7 @@ function chartTxt(c){ return c.resM>60?T('περίπου ','about ')+Math.round(
    Και τα δύο από το ΙΔΙΟ πλέγμα βάθους (καμία νέα λήψη), σε έναν καμβά με διακόπτη «Χάρτης | Τομή».
    Τομή: κατά μήκος της κατεύθυνσης του ντριφτ, «ΕΣΥ» στο 1/3 από αριστερά (αριστερά = από εκεί που ήρθες, δεξιά = εκεί που πας). Χωρίς σταθερό ντριφτ δεν σχεδιάζεται
    τομή (δεν ξέρουμε προς τα πού): μένει μόνο το μήνυμα. Όπου το πλέγμα δεν έχει τιμή, κενό στη γραμμή του βυθού, ποτέ παρεμβολή πάνω από κενό.
+   Ο βυθός της τομής είναι ΠΑΝΤΑ του χάρτη και το γράφει· το βάθος του βυθομέτρου φαίνεται μόνο στο κελί του, δεν μετακινεί την τομή.
    Χάρτης: βορράς πάνω, η βάρκα στο κέντρο, πιο σκούρο = πιο βαθιά, βέλος προς τα πού πάει το ντριφτ. Δεν είναι για ναυσιπλοΐα. */
 var SEC_M=300, SEC_N=61, MAP_M=300, MAP_N=24;
 function profile(lat,lon,dir){ var G=B.sectGeo, out=[], i; for(i=0;i<SEC_N;i++){ var d=-SEC_M/3+i*SEC_M/(SEC_N-1), p=G.dest(lat,lon,d>=0?dir:(dir+180)%360,Math.abs(d)), r=ses.grid.at(p.lat,p.lon); out.push({d:d,z:r.ok?r.z:null,why:r.ok?'':r.why[0]}); } return out; }
@@ -91,7 +92,7 @@ function drawPic(){ if(!ses||!ses.ui||!ses.ui.cv) return; var cv=ses.ui.cv, r=cv
   c.fillStyle=sea; c.fillRect(0,top,W,bot-top); c.fillStyle='#c9b48a'; var run=[]; function flush(){ if(run.length>1){ c.beginPath(); c.moveTo(X(run[0].d),bot); run.forEach(function(p){ c.lineTo(X(p.d),Y(p.z)); }); c.lineTo(X(run[run.length-1].d),bot); c.closePath(); c.fill(); } run=[]; }
   P.forEach(function(p){ if(p.z!=null) run.push(p); else flush(); }); flush();
   c.strokeStyle=ink; c.lineWidth=1.5; c.setLineDash([4,3]); c.beginPath(); c.moveTo(X(0),top); c.lineTo(X(0),bot); c.stroke(); c.setLineDash([]);
-  var z0=P.filter(function(p){ return Math.abs(p.d)<1e-6; })[0]; tag(T('ΕΣΥ','YOU'),X(0),2,'center'); tag('◀ '+Math.round(SEC_M/3)+' m',4,2); tag(Math.round(SEC_M*2/3)+' m ▶',W-4,2,'right'); if(z0&&z0.z!=null) tag('~'+Math.round(z0.z)+' m',X(0)+6,Math.min(bot-20,Y(z0.z)-20));
+  var z0=P.filter(function(p){ return Math.abs(p.d)<1e-6; })[0]; tag(T('ΕΣΥ','YOU'),X(0),2,'center'); tag('◀ '+Math.round(SEC_M/3)+' m',4,2); tag(Math.round(SEC_M*2/3)+' m ▶',W-4,2,'right'); if(z0&&z0.z!=null) tag(T('χάρτης ~','chart ~')+Math.round(z0.z)+' m',X(0)+6,Math.min(bot-20,Y(z0.z)-20));
   cv.setAttribute('aria-label',T('Τομή βυθού κατά μήκος του ντριφτ','Seabed section along the drift')); ses.pic={kind:'sec',n:zs.length,zmin:Math.min.apply(null,zs),zmax:Math.max.apply(null,zs),under:z0?z0.z:null}; }
 
 /* αρματωσιά: θυμάται την τελευταία σε αυτό το κινητό (όχι συγχρονισμός)· βάθος με το χέρι: δεμένο με ώρα και θέση, παύει να ισχύει ως «κάτω σου» μετά από Z_MS ή Z_M μέτρα (χωρίς θέση για σύγκριση: Z_NOPOS_MS). Γράφεται ως zSrc 'sounder': είναι η ένδειξη του βυθομέτρου του. */
