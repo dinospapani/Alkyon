@@ -68,6 +68,8 @@ function stay(s){ if(s.ph!=='go') return s; push(s); s.to=null; s.ph='drop'; s.a
 function undo(s,id){ for(var i=s.hist.length-1;i>=0;i--) if(s.hist[i].id===id) return pop(s,i); return s; }
 /* όσα κόβουν την οδηγία: other-rig, other-z, old, stuck */
 function flags(s,o){ var f=[]; if(s.ph==='meas'||s.ph==='back') return f; if(o.rig!=null&&s.rig!==o.rig) f.push('rig'); if(o.z!=null&&Math.abs(o.z-s.z)>CFG.zTol*s.z) f.push('z'); if(o.t!=null&&o.t-Math.max(s.t,s.seen||0)>CFG.oldMs) f.push('old'); if(s.ph!=='done'&&(s.fix>CFG.maxFix||s.skip>=CFG.maxSkip)) f.push('stuck'); return f; }
+/* το βήμα του μοτέρ δεν ταιριάζει (m-sect-jog): ζητάμε και δηλώνουμε ό,τι κάνουν τα πατήματα, ίδια κατεύθυνση. real(μέτρα) → αληθινά μέτρα ή null. Ξαναϋπολογίζεται από την αρχική οδηγία (want) όταν αλλάζει μοτέρ· πάνω από το όριο 0,6 × βάθος δεν αλλάζει */
+function fit(s,real){ if(s.ph!=='go'||!s.to) return s; if(s.want&&len(sub(s.to,s.want.b))<0.01) s.to=s.want.a; s.want=null; var d=sub(s.to,s.off), m=len(d), g=real(Math.max(1,Math.round(m))); if(!g||m<0.5) return s; var b={x:s.off.x+d.x*g/m,y:s.off.y+d.y*g/m}; if(len(b)>CFG.cap*s.z) return s; s.want={a:s.to,b:b}; s.to={x:b.x,y:b.y}; return s; }
 /* μετακίνηση που ζητείται ΤΩΡΑ */
 function move(s){ if(s.ph!=='go'||!s.to) return null; var d=sub(s.to,s.off), m=Math.max(1,Math.round(len(d))); return {m:m,brg:brg(d),total:Math.round(len(s.to))}; }
 /* πόσο μακριά είναι η βάρκα από εκεί που πρέπει (σημάδι + δηλωμένη θέση, ή τη νέα θέση αν ήδη πάει)· lim = πότε λέμε «έφυγες» */
@@ -76,5 +78,5 @@ function away(s,p){ if(s.lat==null||!p) return null; var k=111320, x=(p.lon-s.lo
 function log(s){ if(s.ph==='meas'||s.ph==='back') return null; var o={n:s.n+1,m:Math.round(len(s.ph==='go'&&s.to?s.to:s.off))}; if(o.m) o.b=Math.round(brg(s.ph==='go'&&s.to?s.to:s.off))%360; if(s.line!=null) o.l=Math.round(s.line)%360; if(s.tilt!=null) o.k=s.tilt; if(s.ans) o.a=s.ans; if(s.md){ o.w=s.md.d; o.v=Math.round(s.md.k*10); } return o; }
 /* η κίνηση ως προς την πετονιά: 'off' αντίθετα, 'to' προς αυτήν, '' λοξά */
 function rel(s){ var v=move(s); if(!v||s.line==null) return ''; var d=Math.abs(((v.brg-s.line+540)%360+360)%360-180); return d>=150?'off':d<=30?'to':''; }
-return {CFG:CFG,canMeas:canMeas,measure:measure,stopMeas:stopMeas,tick:tick,toMark:toMark,found:found,start:start,line:line,fell:fell,rel:rel,answer:answer,event:event,stay:stay,fix:fix,back:back,canBack:canBack,undo:undo,flags:flags,move:move,away:away,log:log,step:step,vec:vec,len:len,brg:brg};
+return {CFG:CFG,canMeas:canMeas,measure:measure,stopMeas:stopMeas,tick:tick,toMark:toMark,found:found,start:start,line:line,fell:fell,rel:rel,answer:answer,event:event,stay:stay,fix:fix,back:back,canBack:canBack,undo:undo,flags:flags,move:move,fit:fit,away:away,log:log,step:step,vec:vec,len:len,brg:brg};
 });
