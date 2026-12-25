@@ -221,7 +221,7 @@ B.start=start;
       if(plat!=='android'||!U||typeof U.info!=='function') noP();
       if(plat!=='android'||!U||typeof U.info!=='function'){ fromJson(p); return; }
       return U.info().then(function(i){ i=i||{};
-        if(i.inProgress){ prog=true; U.start().catch(function(){}); return; }          /* ενημέρωση που είχε ξεκινήσει και διακόπηκε: τη συνεχίζει το Play */
+        if(i.inProgress){ prog=true; if(!document.body.classList.contains('ontrip')) U.start().catch(function(){}); return; } /* όχι μέσα σε έξοδο που ξεκίνησε όσο περίμενε η απάντηση */          /* ενημέρωση που είχε ξεκινήσει και διακόπηκε: τη συνεχίζει το Play */
         if(!i.available||!i.code) return;                                   /* το Play λέει «τίποτα νεότερο για σένα»: καμία μπάρα */
         var v=vname(i.code); if(num(v)<=cur()) return;
         showStore(v,(p&&p.url)||PLAY,(p&&(window.LANG==='en'?p.en:p.el))||T('από το Google Play','from Google Play'),!!(p&&p.min&&num(p.min)>cur()),true);

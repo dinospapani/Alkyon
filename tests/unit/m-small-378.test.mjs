@@ -1,4 +1,4 @@
-/* m-small-378 (Dinos 25/12/2026 06:24 «Ναι σε όλα»): Β παλιά πρόγνωση / νύχτα σε χρώμα προειδοποίησης (Μ2.15) · Γ «Έλεγχος για ενημέρωση» (Μ13.07) · Δ όνομα αρχείου κοινοποίησης χωρίς χρόνο (Μ12.33 δ, tests στο native-files) */
+/* m-small-378 (Dinos 25/12/2026 06:24 «Ναι σε όλα»): Β παλιά πρόγνωση / νύχτα σε χρώμα προειδοποίησης (Μ2.15) · Γ «Έλεγχος για ενημέρωση» (Μ13.07). Το Δ (όνομα αρχείου κοινοποίησης, Μ12.33 δ) είναι στον κλάδο m-share-name: περιμένει δοκιμή σε πραγματικό κινητό. */
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 const R=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 function load(o){ o=o||{}; const src=R('v4/shell.js'), a=src.indexOf('/* «Νέα έκδοση διαθέσιμη»'), b=src.indexOf('B._updNum=num;',a), code=src.slice(a,src.indexOf('})();',b)+5);
