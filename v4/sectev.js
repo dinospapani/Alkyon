@@ -25,6 +25,9 @@
 var V=1, PRE='ev:', HAS=Object.prototype.hasOwnProperty;
 var KINDS={drop:0,bottom:0,nobottom:0,up:0,bite:1,fish:1,lost:1,snag:1};   /* 1 = «κύριο»: φεύγει τελευταίο· up = «ανέβασα άδειο» */
 var ANC={gps:1,rope:1};   /* m-sect-anchor: ποια άγκυρα (mode 'anchor' σκέτο δεν τις ξεχωρίζει) */
+/* m-sect-cast: πόσα μέτρα ρίχνει ο ψαράς και, ΜΟΝΟ αν την έβαλε ο ίδιος, προς τα πού */
+/* βολή που ΔΗΛΩΣΕ ο ψαράς: m = πόσο ρίχνει συνήθως, brg = η κατεύθυνση που είχε βάλει με το χέρι στην οθόνη. Δεν είναι μέτρηση: δεν βγαίνει θέση ψαριού από αυτά */
+function sanThr(x){ if(!x||typeof x!=='object') return null; var m=numIn(x.m,5,200,0), b=numIn(x.brg,0,360,0), o; if(m==null) return null; o={m:m}; if(b!=null) o.brg=b%360; return o; }
 var PHASE={fall:1,bottom:1,up:1}, MODE={free:1,drogue:1,motor:1,gear:1,anchor:1}, ZSRC={chart:1,mine:1,sounder:1}, DST={none:1,settling:1,estimating:1,stable:1,lost:1}, TRUST={confirmed:1,single:1};
 var SESS=/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/, IDRE=/^[a-z0-9]{1,12}-[a-z0-9]{6}$/, WORD=/^[a-z0-9][a-z0-9_-]{0,23}$/;   /* κωδικοί από κλειστές λίστες της οθόνης (είδος ψαριού, τύπος / χρώμα τεχνητού): ποτέ ελεύθερο κείμενο */
 function IN(set,x){ return typeof x==='string'&&HAS.call(set,x); }   /* λέξη από κλειστή λίστα: ποτέ πίνακας ή αντικείμενο που «μοιάζει» με λέξη */
@@ -107,7 +110,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
       fixAgeMs:age!=null?numIn(age,0,864e5,0):null,pos:pos,acc:pos&&G.num(lf.acc)?Math.round(lf.acc):null,cfgV:CFG.v,calcV:CFG.calcV,dataV:CFG.dataV,app:app,cover:{pre:0,post:0},track:null}, v;
     if(rod) r.rod=rod; if(stale) r.posStale=true;
     if(R0&&e.t>=R0.t&&e.t-R0.t<=864e5) r.castDt=e.t-R0.t;   /* ms από το «Έριξα» της ριξιάς, μέσα στην ίδια την εγγραφή: μένει σωστό κι αν το «Έριξα» σβηστεί αργότερα (όριο πλήθους) */
-    if(IN(PHASE,e.phase)) r.phase=e.phase; if(IN(MODE,e.mode)) r.mode=e.mode; if(IN(ANC,e.anc)) r.anc=e.anc; if(typeof e.motor==='boolean') r.motor=e.motor;
+    if(IN(PHASE,e.phase)) r.phase=e.phase; if(IN(MODE,e.mode)) r.mode=e.mode; if(IN(ANC,e.anc)) r.anc=e.anc; if(e.kind==='drop'&&e.thr){ var th=sanThr(e.thr); if(th) r.thr=th; } if(typeof e.motor==='boolean') r.motor=e.motor;
     if((v=numIn(e.seq,0,1e6,0))!=null) r.seq=v; if((v=numIn(e.z,0.5,1500,1))!=null){ r.z=v; if(IN(ZSRC,e.zSrc)) r.zSrc=e.zSrc; }
     if((v=sanRig(e.rig))) r.rig=v; if((v=sanDrift(e.drift))) r.drift=v; v=sanExtra(e); for(var kx in v) r[kx]=v[kx];
     if(fresh){ W=W.filter(function(f){ return ll(f); }); r.track=thin(rows(W,e.t,pos),c.trackMax); r.cover.pre=Math.round((e.t-W[0].t)/1000); }
@@ -150,7 +153,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
     return chain(function(){ return M.reduce(function(p,m){ return p.then(function(out){ return store.get(PRE+m.id).then(function(r){ if(!r||!idx[m.id]||!IN(KINDS,r.kind)) return out;
         var cv=r.cover||{}, o={kind:r.kind,cast:m.cast?castIx[m.cast]:null,dtMs:numIn(r.castDt,0,864e5,0),partial:!!r.partial,cover:{pre:numIn(cv.pre,0,3600,0)||0,post:numIn(cv.post,0,3600,0)||0},acc:numIn(r.acc,0,10000,0),
           fixAgeMs:numIn(r.fixAgeMs,0,864e5,0),track:Array.isArray(r.track)?r.track.filter(function(w){ return Array.isArray(w)&&w.length===5&&INT(w[0],36000)&&INT(w[1],40000)&&INT(w[2],40000)&&(w[3]===null||INT(w[3],10000))&&(w[4]===0||w[4]===1); }):null}, v;
-        if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(IN(ANC,r.anc)) o.anc=r.anc; if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v; if((v=numIn(r.rod,1,8,0))) o.rod=v;
+        if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(IN(ANC,r.anc)) o.anc=r.anc; if(r.kind==='drop'&&r.thr&&sanThr(r.thr)) o.thr=sanThr(r.thr); if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v; if((v=numIn(r.rod,1,8,0))) o.rod=v;
         if(r.posStale===true) o.posStale=true; if((v=numIn(r.posLateMs,0,864e5,0))!=null) o.posLateMs=v;
         if((v=sanRig(r.rig))) o.rig=v; if((v=sanDrift(r.drift))) o.drift=v; v=sanExtra(r); for(var kx in v) o[kx]=v[kx];
         if((v=numIn(r.z,0.5,1500,1))!=null){ o.zClass=zClass(v); if(IN(ZSRC,r.zSrc)) o.zSrc=r.zSrc; } out.push(o); return out; },function(){ return out; }); }); },Promise.resolve([]))
@@ -167,7 +170,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
     if(typeof r.cast==='string'&&/^[A-Za-z0-9._-]{1,48}$/.test(r.cast)&&r.cast.indexOf(o.sess+'.')===0) o.cast=r.cast;   /* η ριξιά ανήκει στην έξοδο της εγγραφής */
     if(o.pos&&Array.isArray(r.track)) o.track=r.track.filter(function(w){ return Array.isArray(w)&&w.length===5&&INT(w[0],36000)&&INT(w[1],40000)&&INT(w[2],40000)&&(w[3]===null||INT(w[3],10000))&&(w[4]===0||w[4]===1); }).slice(0,c.trackMax);
     if((v=numIn(r.rod,1,8,0))) o.rod=v; if(o.pos&&r.posStale===true) o.posStale=true; if(o.pos&&(v=numIn(r.posLateMs,0,864e5,0))!=null) o.posLateMs=v; if((v=numIn(r.castDt,0,864e5,0))!=null) o.castDt=v;
-    if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(IN(ANC,r.anc)) o.anc=r.anc; if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v;
+    if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(IN(ANC,r.anc)) o.anc=r.anc; if(r.kind==='drop'&&r.thr&&sanThr(r.thr)) o.thr=sanThr(r.thr); if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v;
     if((v=numIn(r.z,0.5,1500,1))!=null){ o.z=v; if(IN(ZSRC,r.zSrc)) o.zSrc=r.zSrc; } if((v=sanRig(r.rig))) o.rig=v; if((v=sanDrift(r.drift))) o.drift=v; v=sanExtra(r); for(var kx in v) o[kx]=v[kx]; return o; }
   function hidden(){ var u=me(); return all().filter(function(m){ return m.uid!==u; }).length; }   /* ζωντανό: πόσα συμβάντα άλλου λογαριασμού υπάρχουν κρυμμένα */
   /* missed: δικά του συμβάντα που ΔΕΝ μπήκαν στο αντίγραφο (δεν διαβάστηκαν ή δεν πέρασαν τον καθαρισμό)· τότε ok:false, και η οθόνη δεν λέει «έτοιμο». */
