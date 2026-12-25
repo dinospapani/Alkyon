@@ -26,7 +26,7 @@ var SNQ='alkyon-snapq', snBusy=false;
    Ρωτά μία φορά, στην πρώτη έξοδο με λογαριασμό· αλλάζει από Προφίλ › Ρυθμίσεις › Απόρρητο. Με «Όχι» αργότερα σβήνονται και από τον server. */
 var SOK='alkyon-snapok';
 function snapOk(){ return ls.get(SOK,null)===true; }
-function snapSet(v){ ls.set(SOK,!!v); if(!v){ ls.set(SNQ,[]); var s=snapSess(); return s&&s.uid&&B.cloud&&B.cloud.wipeRows?B.cloud.wipeRows('trip_snaps'):Promise.resolve(true); }   /* → true μόνο αν ο server απάντησε ότι σβήστηκαν */
+function snapSet(v){ ls.set(SOK,!!v); if(!v){ ls.set(SNQ,[]); var s=snapSess(); return s&&s.uid&&B.cloud&&B.cloud.wipeRows?B.cloud.wipeRows('trip_snaps',snapP):Promise.resolve(true); }   /* → true μόνο αν ο server απάντησε ότι σβήστηκαν */
   if(B.cloud&&B.cloud.wipeKeep) B.cloud.wipeKeep('trip_snaps'); if(on()) setTimeout(scoreSnap,500); return Promise.resolve(true); }
 function snapText(){ return T('Να κρατάει το Alkyon, στον λογαριασμό σου, τι έλεγε η πρόγνωση στην αρχή κάθε εξόδου, για να φαίνεται αν ο Δείκτης έπεσε μέσα; Χρησιμεύει μόνο για να μετράμε πόσο σωστή είναι η πρόγνωση. Δεν περιέχει θέση ή όνομα και δεν το βλέπει κανείς άλλος. Αλλάζει από Προφίλ › Λογαριασμός.','Keep, in your account, what the forecast said at the start of each trip, so you can see whether the Index got it right? It is used only to measure how accurate the forecast is. It has no location or name and nobody else sees it. Change it in Profile › Account.'); }
 /* m-snaps (Dinos 15/12 16:35): η ερώτηση στο ΤΕΛΟΣ της εξόδου (μετά τις ερωτήσεις/σύνοψη), όχι στην έναρξη πάνω στα άλλα μηνύματα.
@@ -47,11 +47,12 @@ function snapSheet(){ var cb=h('input',{type:'checkbox',checked:snapOk()}); cb.a
   B.sheet({title:T('Ακρίβεια της πρόγνωσης','Forecast accuracy'),body:h('div',{class:'bform'},h('p',{class:'sub',text:snapText()}),h('label',{class:'tg',style:'padding:10px 4px'},cb,h('span',null,h('b',{text:T('Να κρατάει τι πρόβλεπε σε κάθε έξοδο','Keep what it predicted for each trip')}))))}); }
 B.snapConsent={on:snapOk,set:snapSet,ask:snapAsk,sheet:snapSheet,asked:function(){ return ls.get(SOK,null)!==null; }};
 function snapSess(){ try{ return B.cloud&&B.cloud.session&&B.cloud.session(); }catch(e){ return null; } }
+var snapP=null;   /* αποστολή που τρέχει: το κλείσιμο την περιμένει πριν σβήσει */
 function snapUp(){ var SN=window.AlkyonSnapshot, s=snapSess(); if((B.flag&&!B.flag('snaps'))||snBusy||!snapOk()||!SN||!s||!s.uid||!B.cloud||!B.cloud.rest) return Promise.resolve(false);
   var q=ls.get(SNQ,[])||[], items=SN.qPick(q,s.uid).slice(0,20); if(!items.length){ var c=SN.qAfter(q,s.uid,[],true); if(c.length!==q.length) ls.set(SNQ,c); return Promise.resolve(false); }
   snBusy=true; var ids=items.map(function(x){ return x.id; }), fin=function(ok){ try{ ls.set(SNQ,SN.qAfter(ls.get(SNQ,[])||[],s.uid,ids,ok)); }catch(e){} snBusy=false; return ok; };
   /* ignore-duplicates: αν υπάρχει ήδη στιγμιότυπο για την έξοδο, μένει το πρώτο (ο πίνακας δεν επιτρέπει ενημέρωση) */
-  return B.cloud.rest('trip_snaps?on_conflict=user_id,trip_id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(SN.qRows(items,s.uid))})
+  return snapP=B.cloud.rest('trip_snaps?on_conflict=user_id,trip_id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(SN.qRows(items,s.uid))})
     .then(function(r){ return fin(!!(r&&r.ok)); },function(){ snBusy=false; return false; }); }
 B.snapUp=snapUp;
 setTimeout(function(){ snapUp(); },15000); try{ window.addEventListener('online',function(){ setTimeout(snapUp,3000); }); }catch(e){}

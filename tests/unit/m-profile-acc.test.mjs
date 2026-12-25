@@ -60,7 +60,7 @@ test('μετά το σβήσιμο από το κινητό δεν μένουν 
   const { d } = await one(); d.ls.set('alkyon-boat', { name: 'Σ' }); d.ls.set('alkyon-gear', { items: [{ id: 'g1' }] }); d.ls.set('alkyon-units', { wind: 'kn' }); await d.sync(); assert.equal((await d.cloud.signOut({ wipe: true })).wiped, true);
   assert.equal(d.ls.get('alkyon-boat', null), null); assert.equal(d.ls.get('alkyon-gear', null), null); assert.equal(d.ls.get('alkyon-units').wind, 'kn'); login(d); await d.sync(); assert.equal(d.ls.get('alkyon-boat').name, 'Σ'); assert.equal(d.ls.get('alkyon-gear').items[0].id, 'g1');
 });
-test('exists: 200 → υπάρχει, 401/403/404 → διαγράφηκε, δίκτυο ή 500 → δεν ξέρω', async () => {
-  for (const [f, w] of [[() => res(200), true], [() => res(403), false], [() => res(404), false], [() => res(500), null], [() => { throw new Error('x'); }, null]]) { const { d } = await one(); hook(d, /auth\/v1\/user/, f); assert.equal(await d.cloud.exists(), w); }
+test('exists: 200 → υπάρχει· μόνο ρητό «δεν υπάρχει ο χρήστης» → διαγράφηκε· ληγμένη σύνδεση, άρνηση, δίκτυο ή 500 → δεν ξέρω', async () => {
+  for (const [f, w] of [[() => res(200), true], [() => res(403, { error_code: 'user_not_found' }), false], [() => res(403, { message: 'User from sub claim in JWT does not exist' }), false], [() => res(401, { message: 'token is expired' }), null], [() => res(403), null], [() => res(404), null], [() => res(500), null], [() => { throw new Error('x'); }, null]]) { const { d } = await one(); hook(d, /auth\/v1\/user/, f); assert.equal(await d.cloud.exists(), w); }
 });
 test('τεχνική αναφορά του Χάρτη: χωρίς θέση', () => { const m = R('v4/map-view.js'), i = m.indexOf("var info={v:window.ALKYON_VERSION,z:"); assert.ok(i > 0); assert.doesNotMatch(m.slice(i, i + 900), /getCenter|lat|lng/); });
