@@ -1410,3 +1410,8 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .fcaspx .fcx-s{display:none}
 @media (max-width:374px){.fcaspx .fcx-l{display:none}.fcaspx .fcx-s{display:inline}.fcasprow{scroll-padding-right:96px}}
 .mrow.mrowc{grid-template-columns:1fr auto auto 16px}
+/* m-start-warn (Μ2.15, Dinos 25/12/2026 06:24 «Ναι σε όλα»): παλιά πρόγνωση (πάνω από 3 ώρες) και νυχτερινή έξοδος με το χρώμα της προειδοποίησης (κεχριμπαρί, όπως το «!»), όχι γκρι.
+   Το πορτοκαλί της εφαρμογής μένει μόνο για ενέργειες (παλέτα 17/12). */
+.tsone .tsafe .tcond.old b,.tsone .tsafe .tcond.old .tcico{color:var(--fair-ink)}
+.tsone .tsnight{color:var(--fair-ink);font-weight:600}  /* 600, όχι 700: η γραμμή «! κοντά στα όριά σου» μένει η πιο έντονη */
+.tsone .tsnight .tsmoon{stroke:var(--fair-ink)}

@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '55b0f11eea05';
+globalThis.__ALKYON_EDGE_BUILD = '729da87690dd';
 // Alkyon «watch» Edge Function. Παράγεται από build_edge.py (forecast.js + v4/data-el.js + watch-index.ts). Μην το επεξεργάζεσαι στο χέρι.
 globalThis.self = globalThis.self || globalThis;
 // ---- om-route.js ----
@@ -1562,10 +1562,19 @@ export function athOf(o) {
   if (!(A && A.alertThr) && (t < 50 || t > 62)) return undefined;   // χωρίς τον κανόνα μετατροπής δεν μαντεύουμε
   return Math.max(50, Math.min(62, Math.round(t)));                  // όπως θα ειδοποιούσε το κινητό, μέσα στα όρια της επιλογής του
 }
+/* m-watch-quiet (Μ10.22, Dinos 24/12/2026 22:09): ο διακόπτης «Ησυχία τη νύχτα» του κινητού (places[].quiet της ίδιας, πιο πρόσφατης γραμμής push_subs,
+   ίδιος κανόνας με το safety-job: κλειστή όταν κάποια τοποθεσία γράφει 'off') για τις ειδοποιήσεις παρασκηνίου του ρολογιού.
+   0 = κλειστή · 1 = ανοιχτή, και όταν δεν υπάρχει γραμμή · undefined = η ανάγνωση απέτυχε (το ρολόι κρατά ό,τι ήξερε· άγνωστο = ανοιχτή). */
+export function aqOf(o) {
+  if (!o || !o.qs) return undefined;
+  if (!o.qrow) return 1;
+  return o.q ? 0 : 1;
+}
+const quietSeen = (out, a) => { if (!Array.isArray(a)) return; out.qs = 1; out.qrow = a.length > 0; out.q = !!(a[0] && Array.isArray(a[0].places) && a[0].places.find((p) => p && p.quiet === 'off')); };
 async function prefsOf(F, us, PF, out = null) {
   let up = { prof: null, sp: null, limits: null };
   if (!us || !PF || !PF.userPrefs) return up;
-  try { const jj = async (pth) => { const r = await sb(F, pth); if (out && pth.indexOf('push_subs?') === 0) { if (!r.ok) { /* αν η στήλη threshold δεν διαβάζεται, τα όρια του χρήστη (places) δεν χάνονται: ξανά χωρίς αυτήν */ const r2 = await sb(F, pth.replace('select=places,threshold,updated_at', 'select=places,updated_at')); return r2.ok ? await r2.json() : []; } const a = await r.json(); if (Array.isArray(a)) { out.ps = 1; out.row = a.length > 0; out.thr = a[0] ? a[0].threshold : null; } return a; } return r.ok ? await r.json() : []; };
+  try { const jj = async (pth) => { const r = await sb(F, pth); if (out && pth.indexOf('push_subs?') === 0) { if (!r.ok) { /* αν η στήλη threshold δεν διαβάζεται, τα όρια του χρήστη (places) δεν χάνονται: ξανά χωρίς αυτήν */ const r2 = await sb(F, pth.replace('select=places,threshold,updated_at', 'select=places,updated_at')); const a2 = r2.ok ? await r2.json() : []; if (r2.ok) quietSeen(out, a2); return a2; } const a = await r.json(); quietSeen(out, a); if (Array.isArray(a)) { out.ps = 1; out.row = a.length > 0; out.thr = a[0] ? a[0].threshold : null; } return a; } return r.ok ? await r.json() : []; };
     const [st, ps, lr] = await Promise.all([jj('records?user_id=eq.' + us.user_id + '&kind=eq.settings&id=eq.main&select=data&limit=1').catch(() => []), jj('push_subs?user_id=eq.' + us.user_id + '&select=places,threshold,updated_at&order=updated_at.desc.nullslast&limit=1').catch(() => []), jj('records?user_id=eq.' + us.user_id + '&kind=in.(trips,bites)&deleted=eq.false&select=p:data->>prof,s:data->>src&order=updated_at.desc&limit=8').catch(() => [])]);
     up = PF.userPrefs({ places: (ps && ps[0] && ps[0].places) || [], settings: st && st[0] && st[0].data, lastProf: ((lr || []).find((x) => x && x.p && x.s !== 'watch') || {}).p || null }); } catch (e) {}
   return up;
@@ -1888,7 +1897,8 @@ export async function handle(req, F = fetch, now = Date.now()) {
       const bg = q.get('bg') === '1';   // από το παρασκήνιο του ρολογιού: μόνο οι καμπές πίεσης (λίγη μνήμη)
       /* m-watch-bestthr: ath μόνο στην απάντηση παρασκηνίου, μόνο με έγκυρο κωδικό, πάντα σε ΝΕΟ αντικείμενο (ποτέ μέσα στην κρυφή μνήμη ή στο κλειδί της) */
       const ath = bg && us ? athOf(po) : undefined;
-      const withAth = (o) => (ath === undefined ? o : { ...o, ath });
+      const aq = bg && us ? aqOf(po) : undefined;   // m-watch-quiet: ανά χρήστη, εκτός κρυφής μνήμης, μόνο στο παρασκήνιο
+      const withAth = (o) => (ath === undefined && aq === undefined ? o : { ...o, ...(ath === undefined ? {} : { ath }), ...(aq === undefined ? {} : { aq }) });
       const small = (v) => bg ? { ok: 1, tn: v.tn || [], p: v.now ? v.now.p : null, s: v.days && v.days[0] ? v.days[0].s : null, w: v.days && v.days[0] ? v.days[0].w : '', bw: v.bw || null } : v;
       /* 1.2.0: ώρα επιστροφής από το πλάνο εξόδου του κινητού (αν υπάρχει ενεργό), για το δαχτυλίδι της εξόδου στο ρολόι */
       const withDue = async (v) => { if (bg || !us) return v; let o = { ...v, tv: 1 };   /* trip-one: tv = ο server ξέρει το kind 'tstart' (το Garmin 1.12.27 το στέλνει μόνο τότε) */
