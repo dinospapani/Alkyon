@@ -1,0 +1,12 @@
+# παρτίδα 17 · 11 έγγραφα 17–24/12
+ef05a61faee2ae63b4186bae4eb65f49f753bef052d5460a1a75480c481af951  alkyon-m-watch-bestthr-brief-2026-12-24.md
+50b52ca7d76c2610f8915a852cbeef72a6939ef97ea590945d75d3ee042114c5  alkyon-m-watch-quiet-brief-2026-12-24.md
+a970948fffd087d49a7274d4f9e893453ae9a788064d9375ce5fbbc1a4260866  alkyon-m-tk-sheets-brief-2026-12-24.md
+1369d1ebbb6d1aecd0432151f593235d5a6193d6f29b939a36ce20604f532bc6  alkyon-m-notif-closed-step0-2026-12-24.md
+77f11d98f66671b697b68f91bf94e3b6c84644f9d7fa55913abaaef7793f4c06  alkyon-m-start-closed-brief-2026-12-24.md
+a9e5b088e830fbcd44f9117d17c36d491e3cec5d45fcf19b7c3e80d8aacb2e68  alkyon-night-report-2026-12-18.md
+99a947084ea27ed6682e0c2882ef02603b29e0d4b09299b7980c3855341f5b57  alkyon-morning-briefs-2026-12-20.md
+4130b6d477c06cafc83a713241b4438c5efe52d9d2e15cd2dc9a519d5a3cb30f  alkyon-safety-test-result-2026-12-18.md
+267130fe613141b3fc1c88ba42d4f9a5160911dbf553669a8de6a076ff384291  alkyon-fc-bugs-firstlook-2026-12-17.md
+9a7ebf2c5ae1b097f04f7ad7a1483c26417cf7a5abc5ace16f4376a1c2a7f95e  alkyon-fc-weather-additions-reviews-2026-12-17.md
+f32465f941b893e406d140f891b24e028fd7111ed41da0d1eadd2fe091163a82  alkyon-m-ci-speed-brief-2026-12-19.md
