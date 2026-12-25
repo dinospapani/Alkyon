@@ -55,7 +55,8 @@ function make(opt){ opt=opt||{}; var idb=opt.idb, name=typeof opt.name==='string
 /* «Ανοιχτή αλλού»: ένα μόνο στιγμιότυπο της οθόνης γράφει στη βάση (δύο καρτέλες δεν συντονίζονται). lock({locks: navigator.locks}) →
    {ok:true, release} αν πήραμε το κλείδωμα· {ok:false} αν το κρατά άλλη καρτέλα (η οθόνη γράφει «ανοιχτή αλλού» και δεν γράφει συμβάντα)·
    {ok:true, weak:true} όταν ο browser δεν έχει κλειδώματα ή αποτύχει το αίτημα: προχωράμε χωρίς προστασία, και η οθόνη το ξέρει.
-   Το κλείδωμα φεύγει με release() ή όταν κλείσει η καρτέλα. */
+   Το κλείδωμα φεύγει με release() ή όταν κλείσει η καρτέλα. Για την οθόνη: release() στο κλείσιμο της Τομής και στο pagehide (παγωμένη καρτέλα το κρατά όσο ζει),
+   νέα προσπάθεια όταν η καρτέλα ξαναφανεί (το {ok:false} δεν ειδοποιεί όταν ελευθερωθεί), και το weak να φαίνεται. Δεν υπάρχει όριο χρόνου αν ο browser δεν απαντήσει. */
 function lock(opt){ opt=opt||{}; var L=opt.locks, name=typeof opt.name==='string'&&opt.name?opt.name:'alkyon-sect-ui', none=function(){};
   if(!L||typeof L.request!=='function') return Promise.resolve({ok:true,weak:true,release:none});
   return new Promise(function(res){ var rel, held=new Promise(function(r){ rel=r; });

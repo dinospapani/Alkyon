@@ -11370,7 +11370,7 @@ with sync_playwright() as p:
       try{ await st.put('ev:y',{v:1,id:'y',f:function(){}}); o.clone='resolved'; }catch(e){ o.clone=e&&e.why||String(e); } o.keys2=(await st.keys()).length;
       const L=await st.all(); o.all=[L.length,L.every(e=>e[1]&&!('track' in e[1])&&!('pos' in e[1]))]; o.stats=st.stats(); return o; }""") if _b1ok else {}
     check('m-sect-drift-b1a: πραγματική IndexedDB: άνοιγμα, δύο συμβάντα με κοινή ριξιά· σύγχρονο σφάλμα μέσα στη συναλλαγή μετά το πρώτο put → απόρριψη και ΚΑΝΕΝΑΣ χώρος δεν αλλάζει· τιμή που δεν αντιγράφεται → απόρριψη',
-          _b1ok and o.get('open')==[True,0] and o.get('add')==[True,True,True,2] and o.get('sync')=='store' and o.get('reads',0)>=2 and o.get('after') is None and o.get('keys')==2 and o.get('clone')=='store' and o.get('keys2')==2 and o.get('all')==[2,True] and not pg._errs, [o,pg._errs])
+          _b1ok and o.get('open')==[True,0] and o.get('add')==[True,True,True,2] and o.get('sync')=='store' and o.get('reads')==2 and o.get('after') is None and o.get('keys')==2 and o.get('clone')=='store' and o.get('keys2')==2 and o.get('all')==[2,True] and not pg._errs, [o,pg._errs])
     pg.reload(); pg.wait_for_timeout(1500); _b1ok2=pg.evaluate(_b1L)
     o=pg.evaluate("async()=>{ const o={}; "+_b1mk+r""" const op=await S.open(); o.open=[op.ok,op.n,op.skipped]; const L=S.list?await S.list():[]; const x=await S.exportFull(); o.exp=[x.ok,x.missed,x.data&&x.data.n,x.data&&x.data.events[1]&&x.data.events[1].kg,x.data&&x.data.events[1]&&x.data.events[1].castDt];
       const b=await S.add({kind:'bottom',t:40000}); o.cast=b.ok&&b.cast===x.data.events[0].cast; const S2=B.sectEv.make({store:st,uid:()=>'u2',sess:'trip1'}); const o2=await S2.open(); o.other=[o2.n,o2.hidden];
@@ -11384,13 +11384,14 @@ with sync_playwright() as p:
       B.sectRec.open(); await W(200); B.sectRec._t.start(); o.w3=w(); fix(0,3); o.rec=B.sectRec._t.state().rec.count(); o.got3=got.length;
       un2(); un2(); B.sectRec._t.stop(); await W(100); o.c1=cl(); fix(0,4); o.got4=got.length;   /* η καταγραφή τελείωσε, ο συνδρομητής ακούει ακόμη */
       un(); o.c2=cl(); fix(0,5); o.late=got.length;   /* στίγμα που φτάνει αργά από κλεισμένη παρακολούθηση */
-      const un3=B.sectRec.onFix((p,e)=>got.push(p?'n':'E'+(e&&e.code))); o.w4=w(); window.__b1w[1][1]({code:1}); o.deny=[got[got.length-1],cl().length]; fix(1,6); o.afterDeny=got[got.length-1];
+      const un3=B.sectRec.onFix((p,e)=>got.push(p?'n':'E'+(e&&e.code))); o.w4=w(); fix(0,7); o.stale=got.length;   /* παλιά, κλεισμένη παρακολούθηση στέλνει στίγμα ενώ ακούει νέος συνδρομητής: αγνοείται */
+      window.__b1w[1][1]({code:1}); o.deny=[got[got.length-1],cl().length]; fix(1,6); o.afterDeny=got[got.length-1];
       const un4=B.sectRec.onFix(()=>{}); o.w5=w(); un3(); un4(); o.c3=cl().length; return o; }""") if _b1ok2 else {}
     check('m-sect-drift-b1a: κοινή πηγή στιγμάτων: ΕΝΑ watchPosition για δύο συνδρομητές και την καταγραφή· συνδρομητής που πετά δεν κόβει κανέναν· κλείνει μόνο όταν φύγει ο τελευταίος· αργοπορημένο στίγμα αγνοείται· χωρίς άδεια κλείνει και ο επόμενος ανοίγει νέα',
           _b1ok2 and o.get('w1')==1 and o.get('got1')==2 and o.get('w2')==1 and o.get('got2')==[3,1] and o.get('w3')==1 and o.get('rec')==1 and o.get('got3')==4 and o.get('c1')==[] and o.get('got4')==5 and o.get('c2')==[1] and o.get('late')==5
-          and o.get('w4')==2 and o.get('deny')==['E1',2] and o.get('afterDeny')=='E1' and o.get('w5')==3 and o.get('c3')==3 and not pg._errs, [o,pg._errs])
+          and o.get('w4')==2 and o.get('stale')==5 and o.get('deny')==['E1',2] and o.get('afterDeny')=='E1' and o.get('w5')==3 and o.get('c3')==3 and not pg._errs, [o,pg._errs])
     o=pg.evaluate(r"""async()=>{ const B=window.AK, o={has:!!(navigator.locks&&navigator.locks.request)}; const a=await B.sectDb.lock({locks:navigator.locks,name:'alk-test-lock'}), b=await B.sectDb.lock({locks:navigator.locks,name:'alk-test-lock'}); o.ab=[a.ok,a.weak,b.ok];
-      a.release(); await new Promise(z=>setTimeout(z,50)); const c=await B.sectDb.lock({locks:navigator.locks,name:'alk-test-lock'}); o.c=c.ok; c.release(); o.none=(await B.sectDb.lock({})).weak; return o; }""") if _b1ok2 else {}
+      a.release(); let c=null; for(let i=0;i<40;i++){ c=await B.sectDb.lock({locks:navigator.locks,name:'alk-test-lock'}); if(c.ok) break; await new Promise(z=>setTimeout(z,50)); } o.c=c.ok; c.release(); o.none=(await B.sectDb.lock({})).weak; return o; }""") if _b1ok2 else {}
     check('m-sect-drift-b1a: «ανοιχτή αλλού» με τα πραγματικά κλειδώματα του browser: ο δεύτερος δεν παίρνει το κλείδωμα ώσπου να το αφήσει ο πρώτος', _b1ok2 and o.get('has') and o.get('ab')==[True,False,False] and o.get('c') is True and o.get('none') is True and not pg._errs, [o,pg._errs])
     c.close()
 
