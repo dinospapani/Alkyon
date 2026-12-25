@@ -355,18 +355,25 @@ print(json.dumps([len(m['days_without_obs']), m['days_without_obs'][0], 'disclai
 
 test('άδεια έκδοση με μονάδα «undefined» και όλα null = «χωρίς τιμές»· «undefined» με έστω μία τιμή απορρίπτεται· ο μήνας γράφεται', () => {
   const r = py(`run=R('2026-12-13T00:00')
-def und(x, keep=False):
+def und(x, keep=False, only=99, u='undefined'):
     b=json.loads(body('icon_global',x))
-    for p in b:
+    for p in b[:only]:
         for k in ('wind_speed_10m','wind_direction_10m','wind_gusts_10m'):
-            p['hourly_units'][k]='undefined'; p['hourly'][k]=[None]*5
+            p['hourly_units'][k]=u; p['hourly'][k]=[None]*5
     if keep: b[4]['hourly']['wind_gusts_10m'][2]=7.0
     return json.dumps(b)
 st=W.line_stats(W.parse_fc(und(run),'icon_global',run))
-try: W.parse_fc(und(run,True),'icon_global',run); bad='ok'
-except W.Retry: bad='retry'
+def tr(x):
+    try: W.parse_fc(x,'icon_global',run); return 'ok'
+    except W.Retry: return 'retry'
+bad=[tr(und(run,True)), tr(und(run,only=1)), tr(und(run,u='km/h')), tr(und(run))]
+c=[0]
+def op(url):
+    r2=q(url)['run']; c[0]+=r2=='2026-12-13T00:00'
+    return Resp(und(R(r2)) if (r2=='2026-12-13T00:00' and c[0]==1) else body('icon_global',R(r2)))
+again=W.line_stats(W.fetch_month(W.Net(KEY,sleep=lambda s: None,opener=op),'icon_global','2026-12',END)['2026-12-13T00:00'])['status']
 runs=W.runs_of('icon_global','2026-12',END); res={W.run_iso(x): W.parse_fc(und(x) if W.run_iso(x) in ('2026-12-13T00:00','2026-12-14T12:00') else body('icon_global',x),'icon_global',x) for x in runs}
 b,m=W.build_month('icon_global','2026-12',END,res,'abc',R('2026-12-25T08:00'))
-print(json.dumps([st['status'], st['n'], bad, m['ok'], m['empty'], m['missing_pct'], m['excluded_for_model'], m['stem']]))`);
-  assert.deepEqual(r, ['empty', 5, 'retry', 82, 2, 2.38, false, '2026-12.to21']);
+print(json.dumps([st['status'], st['n'], bad, again, c[0], m['ok'], m['empty'], m['missing_pct'], m['excluded_for_model'], m['stem']]))`);
+  assert.deepEqual(r, ['empty', 5, ['retry', 'retry', 'retry', 'ok'], 'ok', 2, 82, 2, 2.38, false, '2026-12.to21']);
 });
