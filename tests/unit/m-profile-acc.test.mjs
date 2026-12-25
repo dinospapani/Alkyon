@@ -47,5 +47,5 @@ test('διαγραφή: σταματά με έξοδο σε εξέλιξη πρ�
 });
 test('κείμενα: ούτε «ανώνυμα» ούτε αναπόδεικτα «χωρίς IP» / «90 μέρες» στις συγκαταθέσεις· το Απόρρητο δεν άλλαξε εδώ', () => {
   const p = R('v4/profile-view.js'), c = R('v4/contrib.js'), priv = p.slice(p.indexOf('function privGroup('), p.indexOf('/* ---------- λογαριασμός ---------- */'));
-  assert.doesNotMatch(priv, /ανώνυμ|anonym|χωρίς IP|no IP|90 μέρες|90 days/i); assert.doesNotMatch(c.replace(/\/\*[\s\S]*?\*\//g, ''), /ανώνυμ|anonymous/i); assert.doesNotMatch(p, /Κλειστό · δεν στέλνεται τίποτα/);
+  assert.doesNotMatch(priv, /ανώνυμ|anonym|χωρίς IP|no IP|90 μέρες|90 days/i); /* τα συγκεντρωτικά όλων («Ανώνυμα, από όσους συμμετέχουν») μένουν: εκεί δεν φαίνεται ποιος */ assert.doesNotMatch(c.slice(0,c.indexOf('B.contrib={')).replace(/\/\*[\s\S]*?\*\//g, ''), /ανώνυμ|anonymous/i); assert.doesNotMatch(p, /Κλειστό · δεν στέλνεται τίποτα/);
 });
