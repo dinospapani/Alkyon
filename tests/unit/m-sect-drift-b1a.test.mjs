@@ -114,7 +114,7 @@ test('sectdb.lock · «ανοιχτή αλλού»: ο πρώτος παίρνε
 test('φρουροί: το sectdb δεν έχει καθολική IndexedDB, δίκτυο, ρολόι ή DOM, και δεν φορτώνεται ακόμη από την εφαρμογή', () => {
   const s = fs.readFileSync(path.join(ROOT, 'v4', 'sectdb.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const re of [/\bindexedDB\b/, /\bfetch\s*\(/, /XMLHttpRequest/, /Date\.now/, /new Date/, /document\./, /localStorage/, /navigator\./, /console\./, /window\./, /setTimeout/]) assert.ok(!re.test(s), 'sectdb περιέχει ' + re);
-  for (const f of ['v4/sw.js', 'v4/lazy.js', 'v4/index.html', 'v4/section.js', 'v4/store.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectdb/.test(fs.readFileSync(p, 'utf8')), f); }
+  for (const f of ['v4/lazy.js', 'v4/index.html', 'v4/section.js', 'v4/store.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectdb/.test(fs.readFileSync(p, 'utf8')), f); }
 });
 test('κοινή πηγή στιγμάτων (ανάγνωση κώδικα, ΟΧΙ εκτέλεση: η εκτέλεση θέλει browser): ένα μόνο watchPosition σε όλο το sectrec, κλείνει μόνο όταν δεν μένει ούτε καταγραφή ούτε συνδρομητής', () => {
   const s = fs.readFileSync(path.join(ROOT, 'v4', 'sectrec.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

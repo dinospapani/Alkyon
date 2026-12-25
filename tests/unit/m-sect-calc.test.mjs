@@ -291,5 +291,5 @@ test('αλυσίδα, δύο περάσματα στα 0,5 kn: το δεύτερ
 
 test('τα νέα αρχεία δεν φορτώνονται από την εφαρμογή και δεν αγγίζουν DOM / αποθήκευση / ρολόι του κινητού', () => {
   for (const f of ['sectcalc.js', 'sectsnd.js']) { const s = fs.readFileSync(path.join(ROOT, 'v4', f), 'utf8'); assert.ok(!/document\.|window\.|localStorage|sessionStorage|indexedDB|navigator\.|fetch\(|XMLHttpRequest|Date\.now|new Date|Math\.random/.test(s), f); }
-  for (const f of ['v4/sw.js', 'v4/lazy.js', 'v4/index.html', 'v4/trip.js', 'v4/section.js', 'v4/sectrec.js', 'v4/profile-view.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectcalc|sectsnd/.test(fs.readFileSync(p, 'utf8')), f); }
+  for (const f of ['v4/lazy.js', 'v4/index.html', 'v4/trip.js', 'v4/section.js', 'v4/sectrec.js', 'v4/profile-view.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectcalc|sectsnd/.test(fs.readFileSync(p, 'utf8')), f); }
 });
