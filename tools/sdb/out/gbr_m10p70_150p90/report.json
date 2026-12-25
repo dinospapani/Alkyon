@@ -1,10 +1,65 @@
 {
  "area": "gbr_m10p70_150p90",
+ "bbox": [
+  -10.7,
+  150.9,
+  -10.55,
+  151.1
+ ],
+ "scenes": 9,
+ "atl24_points": 21344,
+ "model": "multi",
+ "coef": [
+  71.51612553221612,
+  0.015686402161087423,
+  -0.954611863216401,
+  0.494357828838173,
+  -64.74262533236467
+ ],
+ "m1": 70.9666336756378,
+ "m0": -66.5775099623554,
+ "train": 1684,
+ "test": 2103,
+ "rmse": 2.83,
+ "bias": -0.33,
+ "mae": 1.69,
+ "by_depth": {
+  "0-5": {
+   "n": 976,
+   "rmse": 1.56
+  },
+  "5-10": {
+   "n": 634,
+   "rmse": 1.86
+  },
+  "10-15": {
+   "n": 312,
+   "rmse": 2.66
+  },
+  "15-25": {
+   "n": 181,
+   "rmse": 7.47
+  }
+ },
  "pass": false,
- "error": "max() iterable argument is empty",
- "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 315, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 180, in main\n    items = s2_items(); B, G, R, (tr, crs, shp), ns = s2_composite(items)\n            ^^^^^^^^^^\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 57, in s2_items\n    best = max(tiles, key=lambda t: (round(cov.get(t, 0), 2), tiles[t]))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: max() iterable argument is empty\n",
- "log": [
-  "S2: λήψεις 0 πλακίδια {}",
-  "S2: κάλυψη κελιού ανά πλακίδιο {}"
- ]
+ "vs_emodnet": {
+  "n": 30183,
+  "median_diff_m": -0.5
+ },
+ "seen_cells": 1206214,
+ "depth_cells": 964286,
+ "seconds": 578,
+ "shape": [
+  1674,
+  2200
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  270190.0,
+  0.0,
+  -10.0,
+  8833150.0
+ ],
+ "crs": "EPSG:32756"
 }
