@@ -11691,7 +11691,7 @@ with sync_playwright() as p:
         check('m-sect-drift-b1b (%s %d): με 400 στίγματα ντριφτ 0,6 kn προς ΝΑ: «Πάω προς ΝΑ», «~140° · 0,6 kn» (στρογγυλεμένο, όχι 135°), ετικέτα GPS, πράσινη λωρίδα «Σταθερό»'%(_uilg,_uivw), _uiv[0]=='stable' and _uiv[1]=='ok' and re.search(_uiT('Πάω προς ΝΑ','Drifting SE'),_uiv[2]) and re.match(r'~1[34]0° · 0[,.]6 kn$',_uiv[3]) and _uiv[4]=='GPS' and re.search(_uiT(r'GPS · 0,6 kn ΝΑ · σταθερό \d λεπ',r'GPS · 0\.6 kn SE · stable \d min'),_uiv[5]), [_uiv,o.get('est')])
         _uis=o.get('seq') or [['',''],['',''],['','']]
         check('m-sect-drift-b1b (%s %d): Έριξα → πορτοκαλί στο «Πάτωσε» → κανένα πορτοκαλί → «Ψάρι πάνω» το γυρίζει στο «Έριξα»· η γραμμή γράφει «✓ συμβάν · ώρα» χωρίς δευτερόλεπτα· το ψάρι έχει θέση, ίχνος, ντριφτ και τη ριξιά του'%(_uilg,_uivw),
-              [_uis[0][0],_uis[1][0],_uis[2][0]]==['bottom','','drop'] and re.match(r'✓ (Έριξα|Dropped) · \d\d:\d\d$',_uis[0][1]) and re.match(r'✓ (Ψάρι πάνω|Fish on) · \d\d:\d\d$',_uis[2][1]) and o.get('count')==4 and o.get('fish')==['fish',True,True,'stable','free','string',True], [_uis,o.get('count'),o.get('fish')])
+              [_uis[0][0],_uis[1][0],_uis[2][0]]==['bottom','','drop'] and re.match(r'✓ (Έριξα|Dropped) · \d\d:\d\d$',_uis[0][1]) and re.match(r'✓ (Ψάρι πάνω|Fish landed) · \d\d:\d\d$',_uis[2][1]) and o.get('count')==4 and o.get('fish')==['fish',True,True,'stable','free','string',True], [_uis,o.get('count'),o.get('fish')])
         check('m-sect-drift-b1b (%s %d): η Αναίρεση σβήνει μόνο το τελευταίο και γυρίζει το πορτοκαλί όπως ήταν· «Άλλα» δείχνει Δεν πάτωσε / Έχασα / Σκάλωσε (58 px) μέσα στην οθόνη, και το «Σκάλωσε» γυρίζει το επόμενο στο «Έριξα»'%(_uilg,_uivw),
               (o.get('undo') or [0,'x'])[:2]==[3,''] and o.get('waitCls')==0 and o.get('dup')==[1,'drop'] and o.get('dupUndo')==[0,'','bottom'] and o.get('more')=='nobottom,lost,snag' and o.get('moreFits') and o.get('moreH')==58 and o.get('snag')==['drop',4], [o.get('undo'),o.get('more'),o.get('moreFits'),o.get('moreH'),o.get('snag')])
         check('m-sect-drift-b2a (%s %d): βάθος χάρτη από το πλέγμα που ακολουθεί τη βάρκα: ΕΝΑ αίτημα για 400 στίγματα, το κελί γράφει «ΒΑΘΟΣ · ΧΑΡΤΗΣ ~62 m», το συμβάν παίρνει βάθος 62,4 με πηγή chart'%(_uilg,_uivw), (o.get('chart') or [0])[0] and abs((o.get('chart') or [0])[0]-62.4)<0.01 and (o.get('chart') or [0,0])[1]==1 and re.search(_uiT('ΒΑΘΟΣ · ΧΑΡΤΗΣ~62 m','DEPTH · CHART~62 m'),(o.get('chart') or [0,0,''])[2]) and o.get('fishZ')==[62.4,'chart'], [o.get('chart'),o.get('fishZ')])
@@ -11819,12 +11819,16 @@ with sync_playwright() as p:
           const bg=()=>{ const m=getComputedStyle(sx()).backgroundColor.match(/\d+/g).map(Number); return m[0]+m[1]+m[2]; }; o.bg=[bg()]; K('sun').click(); await W(80); o.bg.push(bg()); o.sun=[localStorage.getItem('alkyon-sect-theme'),K('sun').getAttribute('aria-pressed')]; o.cut.push(cut()); K('sun').click(); await W(80); o.bg.push(bg());
           /* βορράς πάνω / κατά την πορεία: αλλάζει μόνο ο χάρτης, όχι η τομή */
           const s1=JSON.stringify(U.pic().sec), t1=U.pic().map.turn; K('north').click(); await W(80); o.north=[t1,U.pic().map.turn,JSON.stringify(U.pic().sec)===s1]; K('north').click(); await W(60);
+          /* μικρή μετακίνηση δεν ξαναφτιάχνει τον χάρτη, μεγάλη τον ξαναφτιάχνει */
+          const n0=S().stripN; fix(402); U.paint(); fix(405); U.paint(); const n1=S().stripN; for(let i=406;i<440;i++) fix(i); U.paint(); o.strip=[n1-n0,S().stripN-n1];
+          /* πληκτρολόγιο / αναγνώστης οθόνης: το πρώτο κλικ χωρίς δάχτυλο μόνο οπλίζει */
+          const nd=S().nD; K('newdrift').click(); const a1=S().nD-nd, tx=K('newdrift').textContent; K('newdrift').click(); o.kb=[a1,S().nD-nd,tx]; for(let i=440;i<800;i++) fix(i-0); U.paint();
           /* κανένα πάτημα και καμία ένδειξη δεν μετακινεί το «Έριξα» */
           for(const k of ['drop','bottom','bite','fish','up','motor','motor']){ K(k).click(); await until(()=>!S().busy,2000); await W(60); U.paint(); o.dropT.push(Math.round(r(K('drop')).top)); } o.marks=(S().marks||[]).length; o.cut.push(cut());
           /* νέο ντριφτ ΜΕΣΑ στη ζώνη: ήχος και τίτλος λένε το ίδιο, πριν ακόμη σταθεροποιηθεί η πορεία */
-          const R=Math.round(U.chartZ().z); U.setZone({lo:R-5,hi:R+6}); U.newDrift(); for(let i=400;i<403;i++) fix(i); U.paint(); o.nd=[U.zonePlan().cue,!!U.zonePlan().go,Q('.sxbig').textContent,U.view().cls];
+          const R=Math.round(U.chartZ().z); U.setZone({lo:R-5,hi:R+6}); U.newDrift(); for(let i=800;i<803;i++) fix(i); U.paint(); o.nd=[U.zonePlan().cue,!!U.zonePlan().go,Q('.sxbig').textContent,U.view().cls];
           /* χωρίς πρόσφατο στίγμα: η εικόνα σκοτεινιάζει και το λέει */
-          S().fix.wall-=60000; const g0=S().fix; U.paint(); o.stale=[(U.pic()||{}).kind,(U.pic()||{}).text]; return o; }""")
+          S().fix.wall-=60000; const g0=S().fix; U.paint(); o.stale=[(U.pic()||{}).kind,(U.pic()||{}).text,K('north').textContent]; return o; }""")
         print('   ',_llg,_lvw,json.dumps(o,ensure_ascii=False)[:1500]); _lT=lambda a,b: a if _llg=='el' else b
         if os.environ.get('ALK_SHOT'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOT'],'sectlook-%s-%d.png'%(_llg,_lvw)))
         check('m-sect-look (%s %d): τίτλος → εικόνα → κελιά → συμβάν → κουμπιά· η εικόνα πιάνει πάνω από το ένα τρίτο της οθόνης, το «κάτω σου» είναι μέσα στην τομή· κανένα κείμενο δεν κόβεται (σκούρο, ήλιος, μετά από πατήματα)'%(_llg,_lvw),
@@ -11833,6 +11837,8 @@ with sync_playwright() as p:
               (o.get('none') or [0,0,0])[:2]==['sec',{}] and (o.get('none') or [0,0,0])[2]>=1 and sorted((o.get('kinds') or {}).keys())==['posi','rock','sand'], [o.get('none'),o.get('kinds')])
         check('m-sect-look (%s %d): «Ήλιος» = ανοιχτό θέμα που θυμάται το κινητό και γυρίζει πίσω· «Βορράς» γυρίζει μόνο τον χάρτη, όχι την τομή'%(_llg,_lvw),
               (o.get('bg') or [9,0,0])[0]<200 and (o.get('bg') or [9,0,0])[1]>600 and (o.get('bg') or [9,0,0])[2]==(o.get('bg') or [9,0,0])[0] and o.get('sun')==['sun','true'] and (o.get('north') or [0,1,0])[0]!=0 and (o.get('north') or [0,1,0])[1:]==[0,True], [o.get('bg'),o.get('sun'),o.get('north')])
+        check('m-sect-look (%s %d): κάτω από 3,5 m μετακίνηση ο χάρτης δεν ξαναϋπολογίζεται (μπαταρία), πάνω από αυτό ναι· «Νέο ντριφτ» χωρίς δάχτυλο θέλει δεύτερο πάτημα· χωρίς πορεία το κουμπί γράφει «Βορράς», όπως είναι ο χάρτης'%(_llg,_lvw),
+              (o.get('strip') or [9,0])[0]<=1 and (o.get('strip') or [9,0])[1]>=1 and (o.get('kb') or [1])[:2]==[0,1] and re.search(_lT('πάτα ξανά','press again'),(o.get('kb') or [0,0,''])[2]) and re.search(_lT('Βορράς','North'),(o.get('stale') or [0,0,''])[2]), [o.get('strip'),o.get('kb'),o.get('stale')])
         check('m-sect-look (%s %d): το «Έριξα» δεν μετακινείται ποτέ (πριν το στίγμα, μετά από κάθε πάτημα, με μοτέρ)· τσιμπιά και ψάρι μένουν σημάδια στην εικόνα'%(_llg,_lvw),
               len(set(o.get('dropT') or [0,1]))==1 and o.get('marks')==2, [o.get('dropT'),o.get('marks')])
         check('m-sect-look (%s %d): νέο ντριφτ μέσα στη ζώνη → ο τίτλος γράφει «ΡΙΞΕ» μαζί με τον ήχο, πριν σταθεροποιηθεί η πορεία· χωρίς ντριφτ ή με παλιό στίγμα η εικόνα γράφει μήνυμα και όχι τομή'%(_llg,_lvw),

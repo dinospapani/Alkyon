@@ -23,7 +23,7 @@ function stripImg(S,zone,Q,sun,w,h){ var cv=document.createElement('canvas'); cv
   for(j=0;j<h;j++) for(i=0;i<w;i++){ q=(j*w+i)*4; v=V[j*w+i]; if(!(v===v)){ var hz=((i+j)%8)<1; D[q]=D[q+1]=D[q+2]=sun?170:120; D[q+3]=hz?120:0; continue; }
     if(v<0){ p=Q.land; D[q]=parseInt(p.slice(1,3),16); D[q+1]=parseInt(p.slice(3,5),16); D[q+2]=parseInt(p.slice(5,7),16); D[q+3]=255; continue; }
     k=Math.floor(Math.min(0.999,(v-lo)/sp)*10)/9.9; for(var c=0;c<3;c++) D[q+c]=Q.shal[c]+(Q.deep[c]-Q.shal[c])*k; D[q+3]=255;
-    if(zone){ var z0=inz(v), r=i+1<w?V[j*w+i+1]:v, b=j+1<h?V[(j+1)*w+i]:v; if(z0){ nz++; for(c=0;c<3;c++) D[q+c]=sun?D[q+c]*0.72:D[q+c]*0.66+0.34*225; } if((r>0&&inz(r)!==z0)||(b>0&&inz(b)!==z0)) for(c=0;c<3;c++) D[q+c]=sun?0:255; } }
+    if(zone){ var z0=inz(v), r=i+1<w?V[j*w+i+1]:v, b=j+1<h?V[(j+1)*w+i]:v, r2=i+2<w?V[j*w+i+2]:r, b2=j+2<h?V[(j+2)*w+i]:b, l1=i?V[j*w+i-1]:v, t1=j?V[(j-1)*w+i]:v; if(z0){ nz++; for(c=0;c<3;c++) D[q+c]=sun?D[q+c]*0.72:D[q+c]*0.66+0.34*225; } if((r>0&&inz(r)!==z0)||(b>0&&inz(b)!==z0)) for(c=0;c<3;c++) D[q+c]=sun?0:255; else if((r2>0&&inz(r2)!==z0)||(b2>0&&inz(b2)!==z0)||(l1>0&&inz(l1)!==z0)||(t1>0&&inz(t1)!==z0)) for(c=0;c<3;c++) D[q+c]=sun?255:14; } }   /* γραμμή με αντίθετο περίγραμμα: φαίνεται και πάνω στα ανοιχτά νερά */
   x.putImageData(im,0,0); return {cv:cv,lo:n?lo:null,hi:n?hi:null,n:n,nz:nz}; }
 function draw(c,W,H,m){ var sun=!!m.sun, Q=C[sun?'sun':'dark'], T=m.T||function(a){ return a; }, out={strip:null,sec:null,dim:!!m.dim}, pw=W-AX, sh=Math.round(Math.max(76,Math.min(128,H*0.33))), i;
   function f(px,w){ c.font=(w||700)+' '+px+'px '+FONT; }
@@ -35,17 +35,18 @@ function draw(c,W,H,m){ var sun=!!m.sun, Q=C[sun?'sun':'dark'], T=m.T||function(
   c.textBaseline='alphabetic'; c.fillStyle=Q.bg; c.fillRect(0,0,W,H);
 
   /* ---- 1. χάρτης από πάνω ---- */
-  var S=m.strip; if(S){ var sx=pw/(S.x1-S.x0), SX=function(x){ return (x-S.x0)*sx; }, SY=function(y){ return sh/2-y*sx; }, key=[S.key,m.zone?m.zone.lo+'-'+m.zone.hi:'',sun,pw,sh].join('|'); if(!draw._k||draw._k!==key){ draw._k=key; draw._i=stripImg(S,m.zone,Q,sun,pw,sh); } var I=draw._i;
-    c.save(); c.beginPath(); c.rect(0,0,pw,sh); c.clip(); c.fillStyle=sun?'#F0F0F0':'#0D2A36'; c.fillRect(0,0,pw,sh); c.imageSmoothingEnabled=true; c.drawImage(I.cv,0,0,pw,sh);
-    var bx=SX(m.boatX||0), by=SY(0); if(m.path&&m.path.length>1){ c.setLineDash([1,6]); c.lineCap='round'; c.lineWidth=3.5; c.strokeStyle=Q.line; c.beginPath(); m.path.forEach(function(p,q){ q?c.lineTo(SX(p.x),SY(p.y)):c.moveTo(SX(p.x),SY(p.y)); }); c.stroke(); c.setLineDash([]); c.lineCap='butt'; }
-    if(m.dir!=null){ var a=m.dir*Math.PI/180, L=(S.x1-(m.boatX||0))*sx*0.97, cw=Math.max(5,Math.min(40,m.cone||8))*Math.PI/180; if(Math.abs(Math.sin(a))>0.05) L=Math.min(L,sh*0.46/Math.abs(Math.sin(a)));
+  var S=m.strip; if(S){ var sx=pw/(S.vx1-S.vx0), SX=function(x){ return (x-S.vx0)*sx; }, SY=function(y){ return sh/2-(y-S.yc)*sx; }, iw=Math.round((S.x1-S.x0)*sx), ih=Math.round(2*S.hM*sx), key=[S.key,m.zone?m.zone.lo+'-'+m.zone.hi:'',sun,pw,sh].join('|'); if(!draw._k||draw._k!==key){ draw._k=key; draw._i=stripImg(S,m.zone,Q,sun,iw,ih); } var I=draw._i;
+    c.save(); c.beginPath(); c.rect(0,0,pw,sh); c.clip(); c.fillStyle=sun?'#F0F0F0':'#0D2A36'; c.fillRect(0,0,pw,sh); c.imageSmoothingEnabled=true; c.drawImage(I.cv,SX(S.x0+S.ax),SY(S.yc+S.hM+S.ay),iw,ih);
+    var bx=SX(m.boatX||0), by=SY(0); if(m.path&&m.path.length>1){ c.setLineDash([1,6]); c.lineCap='round'; c.lineWidth=3.5; c.strokeStyle=Q.line; c.beginPath(); m.path.forEach(function(p,q){ q&&!p.brk?c.lineTo(SX(p.x),SY(p.y)):c.moveTo(SX(p.x),SY(p.y)); }); c.stroke(); c.setLineDash([]); c.lineCap='butt'; }
+    if(m.dir!=null){ var a=m.dir*Math.PI/180, ux=Math.cos(a), uy=-Math.sin(a), L=Math.min(Math.abs(ux)>0.03?(ux>0?S.vx1:S.vx0)/ux:1e9,Math.abs(uy)>0.03?(uy>0?S.yc+S.vh:S.yc-S.vh)/uy:1e9)*sx*0.97, cw=Math.max(5,Math.min(40,m.cone||8))*Math.PI/180;
       c.beginPath(); c.moveTo(bx,by); c.arc(bx,by,L,a-cw,a+cw); c.closePath(); c.fillStyle=sun?'rgba(0,0,0,.12)':'rgba(225,238,242,.16)'; c.fill(); c.setLineDash([4,4]); c.lineWidth=1.5; c.strokeStyle=Q.line; c.stroke(); c.setLineDash([]);
       c.lineWidth=3; c.beginPath(); c.moveTo(bx,by); c.lineTo(bx+Math.cos(a)*(L-6),by+Math.sin(a)*(L-6)); c.stroke(); c.save(); c.translate(bx+Math.cos(a)*L,by+Math.sin(a)*L); c.rotate(a); c.beginPath(); c.moveTo(0,0); c.lineTo(-12,-7); c.lineTo(-12,7); c.closePath(); c.fillStyle=Q.line; c.fill(); c.restore(); }
     (m.marks||[]).forEach(function(k){ dia(SX(k.x),SY(k.y),7); }); ring(bx,by,9);
     f(13); if(I.n){ var zt=m.zone?(I.nz?T('ζώνη ','zone ')+m.zone.lo+'–'+m.zone.hi+' m':T('ζώνη: όχι εδώ','zone: not here')):Math.round(I.lo)+'–'+Math.round(I.hi)+' m'; halo(zt,8,sh-9); } else halo(m.loading?T('Φορτώνω βάθη…','Loading depths…'):T('Δεν υπάρχει κάλυψη βυθού εδώ','No seabed cover here'),pw/2,sh/2+30,'center');
+    if(m.old){ c.fillStyle=sun?'rgba(255,255,255,.6)':'rgba(6,23,31,.62)'; c.fillRect(0,0,pw,sh); f(13,800); halo(T('παλιά θέση','old position'),8,20); }   /* χωρίς φρέσκο στίγμα ούτε ο χάρτης δείχνει ζωντανός */
     c.restore(); out.strip={n:I.n,zone:m.zone?I.nz:null,lo:I.lo,hi:I.hi,turn:S.turn};
     /* βελόνα βορρά κάτω από το κουμπί προσανατολισμού */
-    if(sh>=100){ c.save(); c.translate(W-AX/2,sh-22); c.rotate(-(S.turn||0)*Math.PI/180); c.beginPath(); c.moveTo(0,-13); c.lineTo(6,5); c.lineTo(0,1); c.lineTo(-6,5); c.closePath(); c.fillStyle=Q.line; c.fill(); f(12,800); c.textAlign='center'; c.textBaseline='middle'; c.translate(0,13); c.rotate((S.turn||0)*Math.PI/180); c.fillText(T('Β','N'),0,0); c.restore(); c.textBaseline='alphabetic'; } }
+    { c.save(); c.translate(W-AX/2,Math.max(70,sh-22)); c.rotate(-(S.turn||0)*Math.PI/180); c.beginPath(); c.moveTo(0,-13); c.lineTo(6,5); c.lineTo(0,1); c.lineTo(-6,5); c.closePath(); c.fillStyle=Q.line; c.fill(); f(12,800); c.textAlign='center'; c.textBaseline='middle'; c.translate(0,13); c.rotate((S.turn||0)*Math.PI/180); c.fillText(T('Β','N'),0,0); c.restore(); c.textBaseline='alphabetic'; } }
 
   /* ---- 2. τομή από το πλάι ---- */
   var top=S?sh:0, y0=top+44, yb=H-36, E=m.sec, g=c.createLinearGradient(0,top,0,y0); g.addColorStop(0,Q.sky0); g.addColorStop(1,Q.sky1); c.fillStyle=g; c.fillRect(0,top,pw,y0-top);
@@ -88,7 +89,7 @@ function draw(c,W,H,m){ var sun=!!m.sun, Q=C[sun?'sun':'dark'], T=m.T||function(
     var dst=step(1/px,52,[10,20,25,50,100,200]), dn=Math.ceil(E.d0/dst); for(i=dn;i*dst<=E.d1;i++){ var dx=X(i*dst); if(dx<14||dx>pw-12) continue; c.beginPath(); c.moveTo(dx,yb); c.lineTo(dx,yb+4); c.stroke(); c.textAlign='center'; c.fillStyle=i?Q.ink2:Q.ink; c.fillText(i<0?T('πίσω ','back ')+Math.abs(i*dst):String(i*dst),dx,yb+15); } c.fillStyle=Q.ink2; c.textAlign='left'; c.fillText('m',pw+8,yb+15);
     out.sec={n:zs.length,zmin:zs.length?Math.min.apply(null,zs):null,zmax:zs.length?Math.max.apply(null,zs):null,under:zu,zone:m.zone?nz:null,ticks:tk,kinds:kinds,gap:gap,y0:y0,yb:yb,x0:bxs,yUnder:zu!=null?Y(zu):null,xIn:E.inM!=null?X(E.inM):null}; }
   if(!(E&&E.P&&E.P.length)) c.restore();
-  if(m.dim){ c.fillStyle=sun?'rgba(255,255,255,.92)':'rgba(6,23,31,.9)'; c.fillRect(0,top,W,yb-top+18); c.fillStyle=Q.ink; c.textAlign='center'; f(18,800); var dyy=wrap(m.dim.t1,pw/2,(top+yb)/2-(m.dim.t2?16:4),pw-28,22); if(m.dim.t2){ f(14,600); wrap(m.dim.t2,pw/2,dyy+22,pw-40,18); } }
+  if(m.dim){ c.fillStyle=sun?'rgba(255,255,255,.96)':'rgba(6,23,31,.96)'; c.fillRect(0,top,W,yb-top+18); c.fillStyle=Q.ink; c.textAlign='center'; f(18,800); var dyy=wrap(m.dim.t1,pw/2,(top+yb)/2-(m.dim.t2?16:4),pw-28,22); if(m.dim.t2){ f(14,600); wrap(m.dim.t2,pw/2,dyy+22,pw-40,18); } }
   function wrap(t,x,y,mw,lh){ var ws=t.split(' '), ln=''; ws.forEach(function(w){ var tt=ln?ln+' '+w:w; if(c.measureText(tt).width>mw&&ln){ c.fillText(ln,x,y); y+=lh; ln=w; } else ln=tt; }); if(ln) c.fillText(ln,x,y); return y; }
   f(12,700); c.fillStyle=Q.ink; c.textAlign='left'; if(m.safe) c.fillText(m.safe,8,H-6,W-16);
   return out; }
