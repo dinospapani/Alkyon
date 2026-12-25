@@ -34,7 +34,15 @@ def s2_items():
             'datetime': os.environ.get('SDB_DATES') or '2023-05-15T00:00:00Z/2025-10-15T00:00:00Z',  # 19/12: 2ο πέρασμα με νεότερες λήψεις
             'query': {'eo:cloud_cover': {'lt': 5}}}
     r = requests.post('https://earth-search.aws.element84.com/v1/search', json=body, timeout=60); r.raise_for_status()
-    it = [f for f in r.json()['features'] if 5 <= int(f['properties']['datetime'][5:7]) <= 10]
+    feats = r.json()['features']
+    it = [f for f in feats if 5 <= int(f['properties']['datetime'][5:7]) <= 10]
+    if not it:  # 25/12: τροπικά (Καραϊβική, Μπαχάμες, Αυστραλία) — Μάιος–Οκτώβριος συννεφιά/εποχή βροχών → όλοι οι μήνες
+        it = feats; log('S2: καμία λήψη Μάι–Οκτ → όλοι οι μήνες', len(it))
+    if not it:  # ακόμη καμία → σύννεφα < 15 %
+        body['query'] = {'eo:cloud_cover': {'lt': 15}}
+        r = requests.post('https://earth-search.aws.element84.com/v1/search', json=body, timeout=60); r.raise_for_status()
+        it = r.json()['features']; log('S2: σύννεφα < 15 %', len(it))
+    if not it: raise RuntimeError('καμία καθαρή λήψη Sentinel-2')
     # ένα μόνο πλακίδιο MGRS (το συχνότερο) για ίδια γεωμετρία
     from collections import Counter
     tiles = Counter(f['properties'].get('grid:code') or f['properties'].get('s2:mgrs_tile') for f in it)
