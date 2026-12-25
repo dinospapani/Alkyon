@@ -621,7 +621,7 @@ function seaIco(i){ var A=[0,1.2,3,5,7][i], n=[0,0,0,2,5][i], NS='http://www.w3.
 function seaF(i,shown){ var r=SEAC[i]; if(!r||typeof shown!=='number'||!isFinite(shown)||shown<0) return 0; /* m-wave-1a: στη JS null>=0 είναι true → μια κενή τιμή έδινε f=+1 */ if(shown>r.hi*1.3+0.05) return -1; if(r.lo>0&&shown<r.lo*0.7) return 1; return 0; }
 function seaRec(i,o){ /* o: {lat,lon,trip,kind,hr,ms} → εγγραφή στο alkyon-seaobs και το αντικείμενο για το ψάρι */
   var r=SEAC[i], ob={t:Date.now(),lat:+(+o.lat).toFixed(4),lon:+(+o.lon).toFixed(4),trip:o.trip||'',kind:o.kind||'trip',hr:o.hr!=null?o.hr:new Date().getHours(),cat:r.k,dg:r.dg};
-  try{ var wn=B.waveNow?B.waveNow(o.lat,o.lon,o.ms||Date.now()):null; if(wn){ ob.shownSpot=wn.spot; ob.shownOpen=wn.open; ob.src=wn.src; if(wn.distKm!=null) ob.distKm=wn.distKm; }
+  try{ var wn=B.waveNow?B.waveNow(o.lat,o.lon,o.ms||Date.now()):null; if(wn){ ob.shownSpot=wn.spot; ob.shownOpen=wn.open; ob.src=wn.src; if(wn.alg) ob.alg=wn.alg; /* m-coastwave-2: με ποια έκδοση κύματος κρίθηκε */ if(wn.distKm!=null) ob.distKm=wn.distKm; }
     else { var cn=B.condNow?B.condNow(o.lat,o.lon,o.ms||Date.now()):{}; if(cn.cond){ ob.shownOpen=cn.cond.waveM; ob.shownSpot=cn.cond.waveLoc!=null?cn.cond.waveLoc:cn.cond.waveM; ob.src=cn.cond.src; } } }catch(x){}
   ob.f=seaF(i,ob.shownSpot!=null?ob.shownSpot:ob.shownOpen);
   var a=(ls.get('alkyon-seaobs',[])||[]); if(ob.kind==='trip') a=a.filter(function(x){ return !(x.trip===ob.trip&&(x.kind||'trip')==='trip'); }); a.push(ob); ls.set('alkyon-seaobs',a.slice(-200));

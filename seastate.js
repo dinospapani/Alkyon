@@ -66,7 +66,7 @@ function loadRegion(bounds){
     var all=new Array(pts.length), okN=0, lastErr='';
     return chunks.reduce(function(pr,ch,ci){ return pr.then(function(){ return ci?new Promise(function(r){ setTimeout(r,400); }):null; }).then(function(){
       var q='latitude='+ch.map(function(x){ return x[0]; }).join(',')+'&longitude='+ch.map(function(x){ return x[1]; }).join(',');
-      return getJ('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_direction,swell_wave_period'+(model?'&models='+model:'')+'&past_hours=24&forecast_hours=169&timezone=UTC') /* 1.9.28: και οι 24 περασμένες ώρες, όπως ο άνεμος· αλλιώς στις πρώτες ώρες του slider το κύμα έμενε μόνο κοντά στην ακτή */
+      return getJ('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_direction,swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period'+(model?'&models='+model:'')+'&past_hours=24&forecast_hours=169&timezone=UTC') /* 1.9.28: και οι 24 περασμένες ώρες, όπως ο άνεμος· αλλιώς στις πρώτες ώρες του slider το κύμα έμενε μόνο κοντά στην ακτή */
         .then(function(j){ var a=arrOf(j); if(!a) return; a.forEach(function(p,k){ all[ci*CH+k]=p; }); okN++; })
         .catch(function(e){ lastErr=(e&&e.message)||'error'; });
     }); },Promise.resolve()).then(function(){
@@ -74,7 +74,8 @@ function loadRegion(bounds){
       var first=all.filter(function(p){ return p&&p.hourly&&p.hourly.time; })[0]; if(!first){ R.err[name]=T('χωρίς δεδομένα','no data'); return; }
       var any=all.some(function(p){ return p&&col(p,'wave_height').some(function(x){ return x!=null; }); }); if(!any){ R.err[name]=T('χωρίς δεδομένα','no data'); return; }
       var tl=first.hourly.time, nul=tl.map(function(){ return null; }), get=function(p,b){ var v=p?col(p,b):null; return v&&v.length?v:nul; };
-      R.waves.push({id:model||'best',name:name,L:WP,t:tl,h:all.map(function(p){ return get(p,'wave_height'); }),tp:all.map(function(p){ return get(p,'wave_period'); }),wd:all.map(function(p){ return get(p,'wave_direction'); }),sh:all.map(function(p){ return get(p,'swell_wave_height'); }),sd:all.map(function(p){ return get(p,'swell_wave_direction'); }),st:all.map(function(p){ return get(p,'swell_wave_period'); })});
+      R.waves.push({id:model||'best',name:name,L:WP,t:tl,h:all.map(function(p){ return get(p,'wave_height'); }),tp:all.map(function(p){ return get(p,'wave_period'); }),wd:all.map(function(p){ return get(p,'wave_direction'); }),sh:all.map(function(p){ return get(p,'swell_wave_height'); }),sd:all.map(function(p){ return get(p,'swell_wave_direction'); }),st:all.map(function(p){ return get(p,'swell_wave_period'); }),
+        /* m-coastwave-2 */ vh:all.map(function(p){ return get(p,'wind_wave_height'); }),vd:all.map(function(p){ return get(p,'wind_wave_direction'); }),vt:all.map(function(p){ return get(p,'wind_wave_period'); })});
       if(lastErr) R.err[name]=T('μερικά: ','partial: ')+lastErr;
     });
   }
@@ -109,34 +110,45 @@ function prep(t,RG){ RG=RG||REG;
       out[p]=(k<0)?Math.max(D,24):D; }
     P.dur={L:W.L,v:out}; } }
   RG.waves.forEach(function(m){
-    var ti=m.t.indexOf(t); if(ti<0){ var tm=Date.parse(t+(t.length<=13?':00':'')+'Z'), bd=3*3600e3+1; m.t.forEach(function(x,k){ var dd=Math.abs(Date.parse(x+'Z')-tm); if(dd<bd){ bd=dd; ti=k; } }); } if(ti<0) return; /* 1.9.28: κοντινότερη ώρα έως ±3 ώρες */ var NPn=m.L.nla*m.L.nlo, h=new Float32Array(NPn), sh=new Float32Array(NPn), su=new Float32Array(NPn), sv=new Float32Array(NPn), tp=new Float32Array(NPn), stp=new Float32Array(NPn), wu=new Float32Array(NPn), wv=new Float32Array(NPn), ok=new Uint8Array(NPn), any=false;
-    for(var p=0;p<NPn;p++){ var a=m.h[p]&&m.h[p][ti], b=m.sh[p]&&m.sh[p][ti], d=m.sd[p]&&m.sd[p][ti]; if(a==null) continue; h[p]=a; var t1=m.tp&&m.tp[p]&&m.tp[p][ti], t2=m.st&&m.st[p]&&m.st[p][ti]; tp[p]=t1==null?0:t1; stp[p]=t2==null?0:t2; var w1=m.wd&&m.wd[p]&&m.wd[p][ti]; if(w1!=null){ wu[p]=Math.sin(w1*Math.PI/180)*a; wv[p]=Math.cos(w1*Math.PI/180)*a; } sh[p]=b==null?0:b; var dd=(d==null?0:d)*Math.PI/180; su[p]=Math.sin(dd)*sh[p]; sv[p]=Math.cos(dd)*sh[p]; ok[p]=1; any=true; }
-    if(any) P.waves.push({name:m.name,L:m.L,h:h,sh:sh,su:su,sv:sv,tp:tp,stp:stp,wu:wu,wv:wv,ok:ok});
+    var ti=m.t.indexOf(t); if(ti<0){ var tm=Date.parse(t+(t.length<=13?':00':'')+'Z'), bd=3*3600e3+1; m.t.forEach(function(x,k){ var dd=Math.abs(Date.parse(x+'Z')-tm); if(dd<bd){ bd=dd; ti=k; } }); } if(ti<0) return; /* 1.9.28: κοντινότερη ώρα έως ±3 ώρες */ var NPn=m.L.nla*m.L.nlo, h=new Float32Array(NPn), sh=new Float32Array(NPn), su=new Float32Array(NPn), sv=new Float32Array(NPn), tp=new Float32Array(NPn), stp=new Float32Array(NPn), wu=new Float32Array(NPn), wv=new Float32Array(NPn), vh=new Float32Array(NPn), vu=new Float32Array(NPn), vv=new Float32Array(NPn), vt=new Float32Array(NPn), vo=new Uint8Array(NPn), ok=new Uint8Array(NPn), any=false;
+    for(var p=0;p<NPn;p++){ var a=m.h[p]&&m.h[p][ti], b=m.sh[p]&&m.sh[p][ti], d=m.sd[p]&&m.sd[p][ti]; if(a==null) continue; h[p]=a; var t1=m.tp&&m.tp[p]&&m.tp[p][ti], t2=m.st&&m.st[p]&&m.st[p][ti]; tp[p]=t1==null?0:t1; stp[p]=t2==null?0:t2; var w1=m.wd&&m.wd[p]&&m.wd[p][ti]; if(w1!=null){ wu[p]=Math.sin(w1*Math.PI/180)*a; wv[p]=Math.cos(w1*Math.PI/180)*a; } sh[p]=b==null?0:b; var dd=(d==null?0:d)*Math.PI/180; su[p]=Math.sin(dd)*sh[p]; sv[p]=Math.cos(dd)*sh[p];
+      var v1=m.vh&&m.vh[p]&&m.vh[p][ti], v2=m.vd&&m.vd[p]&&m.vd[p][ti], v3=m.vt&&m.vt[p]&&m.vt[p][ti]; if(v1!=null&&(v2!=null||v1===0)&&w1!=null&&b!=null&&(d!=null||b===0)){ vh[p]=v1; vu[p]=Math.sin((v2||0)*Math.PI/180)*v1; vv[p]=Math.cos((v2||0)*Math.PI/180)*v1; vt[p]=v3==null?0:v3; vo[p]=1; } /* m-coastwave-2: μόνο πλήρη μέρη του μοντέλου */
+      ok[p]=1; any=true; }
+    if(any) P.waves.push({name:m.name,L:m.L,h:h,sh:sh,su:su,sv:sv,tp:tp,stp:stp,wu:wu,wv:wv,ok:ok,vh:vh,vu:vu,vv:vv,vt:vt,vo:vo});
   });
   return P;
 }
+function az(x,y){ return (x||y)?(Math.atan2(x,y)*180/Math.PI+360)%360:null; } /* συνιστώσες → διεύθυνση */
 /* υπολογισμός σε ένα κελί. wind: επιλεγμένος {sp,dir}, winds: όλα τα μοντέλα [{name,v}] */
 function calc(cl,lat,lon,wind,winds,P){
   var F=fetchKm(cl,wind.dir), dist=distKm(cl), dep=depthM(cl), dur=Infinity;
   if(P.dur){ var dd=latSample(P.dur.L,lat,lon,function(p){ var v=P.dur.v[p]; return v===v?[v]:null; }); if(dd) dur=dd[0]; }
   var mH=[], swx=0, swy=0, swh=0, swn=0, mT=0, mTn=0, sT=0, sTn=0, mWu=0, mWv=0;
   P.waves.forEach(function(m){ var s=latSample(m.L,lat,lon,function(p){ return m.ok[p]?[m.h[p],m.sh[p],m.su[p],m.sv[p],m.tp?m.tp[p]:0,m.stp?m.stp[p]:0,m.wu?m.wu[p]:0,m.wv?m.wv[p]:0]:null; }); if(s){ mWu+=s[6]; mWv+=s[7]; mH.push({name:m.name,h:s[0]}); swh+=s[1]; swx+=s[2]; swy+=s[3]; swn++; if(s[4]>0.5){ mT+=s[4]; mTn++; } if(s[5]>0.5){ sT+=s[5]; sTn++; } } });
+  /* m-coastwave-2: το κύμα του ΚΑΘΕ μοντέλου στο σημείο με την κοινή SC.modelNear (ίδιος τύπος με Πρόγνωση / έξοδο / παλιές ώρες)· μέσος όρος για την τιμή,
+     μεγαλύτερο για το πάνω άκρο. Μόνο από κόμβους με πλήρη μέρη· αλλιώς όπως πριν. */
+  /* πρώτα το modelNear σε ΚΑΘΕ κόμβο (ύψη και διευθύνσεις του ίδιου κόμβου), μετά ο μέσος όρος. Ανάποδα (μέσο ύψος με διανυσματική διεύθυνση) δύο κύματα από
+     150° και 30° γίνονταν ένα ολόκληρο από 90° (έλεγχος 25/12: 1,50 m αντί για ~1,26). */
+  var w=mH.length?clamp01((dist-2)/6)*clamp01((F-10)/40):0;
+  var nr=[]; if(SC.modelNear&&w<1) P.waves.forEach(function(m){ if(!m.vo) return; var q=latSample(m.L,lat,lon,function(p){ if(!m.ok[p]||!m.vo[p]) return null;
+      var v=SC.modelNear(cl,{open:m.h[p],per:m.tp[p],wvDir:az(m.wu[p],m.wv[p]),swH:m.sh[p],swDir:az(m.su[p],m.sv[p]),swPer:m.stp[p],wwH:m.vh[p],wwDir:az(m.vu[p],m.vv[p]),wwPer:m.vt[p]}); return v==null?null:[v]; }); if(q) nr.push(q[0]); });
+  var near=nr.length?nr.reduce(function(a,x){ return a+x; },0)/nr.length:null, nearHi=nr.length?Math.max.apply(null,nr):null;
   var swell=null, swE=0;
   if(!swn&&!P.waves.length){ try{ var cc=window.AlkyonCore&&window.AlkyonCore.getCond&&window.AlkyonCore.getCond(); if(cc&&cc.wave!=null&&cc.wave>0){ swh=+cc.wave; var dd0=cc.waveDir!=null?+cc.waveDir:(cc.windDeg!=null?+cc.windDeg:270); swx=Math.sin(dd0*Math.PI/180); swy=Math.cos(dd0*Math.PI/180); swn=1; P.pointFallback=true; if(cc.wavePeriod) { sT+=+cc.wavePeriod; sTn++; } } }catch(e){} }
   if(swn){ swh/=swn; var sdir=(Math.atan2(swx,swy)*180/Math.PI+360)%360; swell={h:swh,dir:sdir,fetchKm:fetchKm(cl,sdir)}; swE=swh*swellExpo(cl,sdir,dep,sTn?sT/sTn:0); }
   function ours(v){ var ws=hsWind(v.sp*0.514444,fetchEff(cl,v.dir),dur,dep); return {ws:ws,h:Math.sqrt(ws*ws+swE*swE)}; }
   var oc=ours(wind), olo=oc.h, ohi=oc.h;
   (winds||[]).forEach(function(x){ var o=ours(x.v); if(o.h<olo) olo=o.h; if(o.h>ohi) ohi=o.h; });
-  var w=mH.length?clamp01((dist-2)/6)*clamp01((F-10)/40):0;
+  var byModel=near!=null&&near>oc.h; if(near!=null){ oc={ws:oc.ws,h:Math.max(oc.h,near)}; ohi=Math.max(ohi,nearHi,oc.h); } /* ποτέ κάτω από πριν */
   var mm=0, mlo=1e9, mhi=-1e9; mH.forEach(function(x){ mm+=x.h; if(x.h<mlo) mlo=x.h; if(x.h>mhi) mhi=x.h; }); if(mH.length) mm/=mH.length; else { mlo=mhi=0; }
   var hc=w*mm+(1-w)*oc.h, hlo=w*mlo+(1-w)*olo, hhi=w*mhi+(1-w)*ohi;
   var cap=isFinite(dep)?0.55*dep:Infinity; hc=Math.min(hc,cap); hlo=Math.min(hlo,cap); hhi=Math.min(hhi,cap);
   /* περίοδος: ανοιχτά μετρά το μοντέλο κύματος· κοντά στην ακτή η περίοδος του κύματος που κυριαρχεί (ανέμου ή swell) */
-  var tW=tpWind(wind.sp*0.514444,F,dur,dep), tS=sTn?sT/sTn:0, tM=mTn?mT/mTn:0, tNear=(swE>oc.ws&&tS>0)?tS:tW, per=(w>0.5&&tM>0)?tM:(w>0&&tM>0?w*tM+(1-w)*tNear:tNear);
+  var tW=tpWind(wind.sp*0.514444,F,dur,dep), tS=sTn?sT/sTn:0, tM=mTn?mT/mTn:0, tNear=byModel&&tM>0?tM:(swE>oc.ws&&tS>0)?tS:tW, per=(w>0.5&&tM>0)?tM:(w>0&&tM>0?w*tM+(1-w)*tNear:tNear);
   /* κατεύθυνση κύματος (από πού έρχεται): ανοιχτά του μοντέλου κύματος, κοντά στην ακτή του κύματος που κυριαρχεί (ανέμου ή swell) */
-  var dNear=(swE>oc.ws&&swell)?swell.dir:wind.dir, dMod=(mWu||mWv)?(Math.atan2(mWu,mWv)*180/Math.PI+360)%360:null, wdir=dNear;
+  var dMod=(mWu||mWv)?(Math.atan2(mWu,mWv)*180/Math.PI+360)%360:null, dNear=byModel&&dMod!=null?dMod:(swE>oc.ws&&swell)?swell.dir:wind.dir, wdir=dNear; /* m-coastwave-2: όταν η τιμή βγήκε από το μοντέλο, και η διεύθυνση / περίοδος είναι δικές του */
   if(dMod!=null&&w>0){ var a1=dNear*Math.PI/180, a2=dMod*Math.PI/180; wdir=(Math.atan2((1-w)*Math.sin(a1)+w*Math.sin(a2),(1-w)*Math.cos(a1)+w*Math.cos(a2))*180/Math.PI+360)%360; }
-  return {hs:hc,lo:hlo,hi:hhi,unc:levelOf(hlo)!==levelOf(hhi),level:levelOf(hc),period:per,wdir:wdir,tWind:tW,tSwell:tS,fetchKm:F,distKm:dist,depth:dep,dur:dur,windSea:oc.ws,swell:swell,swellEff:swE,model:mH,modelMean:mm,wModel:w,capped:hc>=cap-1e-6};
+  return {hs:hc,lo:hlo,hi:hhi,unc:levelOf(hlo)!==levelOf(hhi),level:levelOf(hc),period:per,wdir:wdir,tWind:tW,tSwell:tS,fetchKm:F,distKm:dist,depth:dep,dur:dur,windSea:oc.ws,near:near,byModel:byModel,swell:swell,swellEff:swE,model:mH,modelMean:mm,wModel:w,capped:hc>=cap-1e-6};
 }
 window.AlkyonSeaState={levels:LV,grad:grad,hsWind:hsWind,calc:calc,decodeTile:decodeTile};
 /* v31z390: τα ακριβή περιγράμματα ξηράς (OSM, ~5 m, και τα νησάκια) για μια περιοχή, ώστε η διαδρομή πλοήγησης να τα αποφεύγει */
@@ -185,13 +197,13 @@ function ensure(){
   });
   var un=document.createElement('div'); un.style.cssText='display:flex;align-items:center;gap:6px;margin-top:4px';
   var us=document.createElement('span'); us.setAttribute('aria-hidden','true'); us.style.cssText='width:22px;height:12px;border-radius:3px;flex:none;background:repeating-linear-gradient(135deg,#f0c850 0 4px,#f7e3a8 4px 6px)';
-  var ut=document.createElement('span'); ut.textContent=T('Διαγράμμιση: τα μοντέλα διαφωνούν για την κατηγορία','Hatched: models disagree on the category');
+  var ut=document.createElement('span'); ut.textContent=T('Διαγράμμιση: οι εκτιμήσεις διαφέρουν για την κατηγορία','Hatched: estimates differ on the category');
   un.append(us,ut);
   var src=document.createElement('div'); src.id='ndSeaSrc'; src.className='note'; src.style.cssText='font-size:10.5px;margin-top:3px';
   var nt=document.createElement('details'); nt.style.cssText='margin-top:2px';
   var sm=document.createElement('summary'); sm.className='note'; sm.style.cssText='font-size:11px;cursor:pointer;min-height:24px;display:list-item'; sm.textContent=T('Τι δείχνει αυτό','What this shows');
   var nb=document.createElement('p'); nb.className='note'; nb.style.cssText='font-size:11px;margin:2px 0 0';
-  nb.textContent=T('Εκτίμηση σημαντικού ύψους κύματος, έως 10 km από την ακτή (Κύπρος, Ελλάδα). Κοντά στην ακτή: κύμα ανέμου με τη μέθοδο SPM (άνεμος, ανοιχτή θάλασσα προς τον άνεμο, διάρκεια, βάθος) και swell από τα μοντέλα κύματος, μειωμένο όπου η ακτή το κόβει. Ανοιχτά και σε εκτεθειμένα σημεία μετρούν περισσότερο τα μοντέλα κύματος (DWD EWAM, ECMWF WAM, MeteoFrance). Στα ρηχά το κύμα περιορίζεται από το βάθος (EMODnet). Κατηγορίες WMO, λευκές γραμμές στα όρια. Το κύμα που στρίβει γύρω από ακρωτήρια και προς την ακτή στα ρηχά υπολογίζεται κατά προσέγγιση. Δεν περιλαμβάνει ρεύματα και βουνά. Δεν είναι ναυτικό όργανο. Ακτογραμμή © OpenStreetMap contributors · Βάθος EMODnet Bathymetry · Καιρός και κύμα Open-Meteo.','Significant wave height estimate up to 10 km offshore (Cyprus, Greece). Near the coast: wind sea by the SPM method (wind, open sea upwind, duration, depth) plus swell from the wave models, reduced where the coast blocks it. Offshore and at exposed spots the wave models count more (DWD EWAM, ECMWF WAM, MeteoFrance). In shallow water waves are limited by depth (EMODnet). WMO categories, white lines at the boundaries. Waves bending around headlands and towards the shore in shallow water are approximated. Excludes currents and mountains. Not a navigation instrument. Coastline © OpenStreetMap contributors · Depth EMODnet Bathymetry · Weather and waves Open-Meteo.');
+  nb.textContent=T('Εκτίμηση σημαντικού ύψους κύματος, έως 10 km από την ακτή (Κύπρος, Ελλάδα). Κοντά στην ακτή κάνουμε δύο εκτιμήσεις: από τον άνεμο εκεί μαζί με το swell (μέθοδος SPM), και από το κύμα ανοιχτά, μειωμένο όπου η ακτή το κόβει. Δείχνουμε τη μεγαλύτερη. Το ύψος στο σημείο δεν δείχνει πώς σκάει το κύμα στα βράχια ή στην είσοδο λιμανιού· εκεί μπορεί να είναι πολύ πιο επικίνδυνο. Ανοιχτά και σε εκτεθειμένα σημεία μετρούν περισσότερο τα μοντέλα κύματος (DWD EWAM, ECMWF WAM, MeteoFrance). Στα ρηχά το κύμα περιορίζεται από το βάθος (EMODnet). Κατηγορίες WMO, λευκές γραμμές στα όρια. Το κύμα που στρίβει γύρω από ακρωτήρια και προς την ακτή στα ρηχά υπολογίζεται κατά προσέγγιση. Δεν περιλαμβάνει ρεύματα και βουνά. Δεν είναι ναυτικό όργανο. Ακτογραμμή © OpenStreetMap contributors · Βάθος EMODnet Bathymetry · Καιρός και κύμα Open-Meteo.','Significant wave height estimate up to 10 km offshore (Cyprus, Greece). Near the coast we make two estimates: from the wind there plus swell (SPM method), and from the offshore waves, reduced where the coast blocks them. We show the higher. Height at the spot does not tell you how waves break on rocks or in a harbour entrance; it can be far more dangerous there. Offshore and at exposed spots the wave models count more (DWD EWAM, ECMWF WAM, MeteoFrance). In shallow water waves are limited by depth (EMODnet). WMO categories, white lines at the boundaries. Waves bending around headlands and towards the shore in shallow water are approximated. Excludes currents and mountains. Not a navigation instrument. Coastline © OpenStreetMap contributors · Depth EMODnet Bathymetry · Weather and waves Open-Meteo.');
   nt.append(sm,nb);
   x.append(nm,rg,un,src,nt);
   var pt=document.createElement('div'); pt.id='ndSeaPt'; pt.style.cssText='margin-top:5px;padding:5px 7px;border-radius:8px;background:rgba(127,127,127,.14);font-size:12px'; pt.hidden=true; pt.setAttribute('aria-live','polite');
@@ -248,6 +260,7 @@ function showPoint(){
   if(r.wind.obs&&r.wind.obs.near){ var ob=r.wind.obs.near; det.push(T('διόρθωση από σταθμό ','corrected by station ')+ob.name+' ('+Math.round(r.wind.obs.dist)+' km'+T(': μέτρηση ',': observed ')+W_(ob.obs)+T(', μοντέλο ',', model ')+W_(ob.mod)+T(', βάρος ',', weight ')+Math.round(100*r.wind.obs.w)+'%)'); }
   det.push(T('κύμα ανέμου ','wind sea ')+fmt(r.windSea,1)+' m'+(r.tWind>0?' / '+Math.round(r.tWind)+' s':'')+' (fetch '+(r.fetchKm<10?fmt(r.fetchKm,1):Math.round(r.fetchKm))+' km)');
   if(r.swell) det.push('swell '+fmt(r.swellEff,1)+' m'+(r.tSwell>0?' / '+Math.round(r.tSwell)+' s':'')+(r.swell.h>r.swellEff+0.05?T(' (ανοιχτά '+fmt(r.swell.h,1)+' m από '+dn(r.swell.dir)+')',' (offshore '+fmt(r.swell.h,1)+' m from '+dn(r.swell.dir)+')'):T(' από ',' from ')+dn(r.swell.dir)));
+  if(r.byModel) det.push(T('το ύψος βγήκε από το κύμα ανοιχτά','height taken from the offshore waves')); /* αλλιώς «κύμα ανέμου + swell» δεν βγάζουν τον αριθμό */
   if(r.model.length) det.push(T('μοντέλα κύματος ','wave models ')+r.model.map(function(m){ return fmt(m.h,1); }).join('/')+' m'+T(' (βάρος ',' (weight ')+Math.round(100*r.wModel)+'%)');
   el.replaceChildren(); var b=document.createElement('b'); b.textContent=main.join(' · '); el.append(b);
   if(lsGet('alkyon-sealeg',false)){ var d=document.createElement('div'); d.style.cssText='margin-top:2px;font-size:11px;opacity:.85'; d.textContent=det.join(' · '); el.append(d); }

@@ -47,7 +47,7 @@ function getRaw(lat,lon){ var k=rkey(lat,lon), m=raw[k], f=fail[k], now=Date.now
      η θάλασσα που κρατιόταν φαινόταν καινούργια (3 h 15′ σε παρατεταμένη διακοπή). Κρατάμε κάθε μέρος μόνο αν είναι < 1 h, και t = το ΠΑΛΙΟΤΕΡΟ. */
   var la=lat.toFixed(3), lo=lon.toFixed(3), keepW=m&&m.w&&now-(m.tw||m.t)<HOUR?m.w:null, keepM=m&&m.m&&now-(m.tm||m.t)<HOUR?m.m:null;
   var pW=keepW?Promise.resolve({hourly:keepW}):J('https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn'+FH);
-  var pM=keepM?Promise.resolve({hourly:keepM,latitude:m.mll&&m.mll[0],longitude:m.mll&&m.mll[1]}):J('https://marine-api.open-meteo.com/v1/marine?latitude='+la+'&longitude='+lo+'&hourly=wave_height,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period'+FH+'&cell_selection=sea');
+  var pM=keepM?Promise.resolve({hourly:keepM,latitude:m.mll&&m.mll[0],longitude:m.mll&&m.mll[1]}):J('https://marine-api.open-meteo.com/v1/marine?latitude='+la+'&longitude='+lo+'&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_direction,swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period'+FH+'&cell_selection=sea');
   rfly[k]=Promise.all([pW.catch(function(){ return null; }),pM.catch(function(){ return null; })]).then(function(r){ delete rfly[k];
     var w=r[0]&&r[0].hourly&&Array.isArray(r[0].hourly.time)?r[0].hourly:null, mh=r[1]&&r[1].hourly&&Array.isArray(r[1].hourly.time)?r[1].hourly:null;
     var tn=Date.now(), tw=w?(keepW?(m.tw||m.t):tn):null, tm=mh?(keepM?(m.tm||m.t):tn):null;
@@ -61,7 +61,8 @@ function compute(R,cl,SC){ var w=R.w, mh=R.m, wind={};
   var H={}, keys=Object.keys(wind).map(Number).sort(function(a,b){ return a-b; }), r2=function(v){ return Math.round(v*100)/100; };
   var lim=hk(R.t)+HMAX; /* m-wave-1a #5: τοπική εκτίμηση μόνο ως +72 h από τη λήψη */
   mh.time.forEach(function(t,i){ var ms=Date.parse(t+'Z'), open=at(mh.wave_height,i); if(open==null||ms>lim) return;
-    var wd=wind[ms]||{}, swH=at(mh.swell_wave_height,i), inp={windKn:wd.sp,windDir:wd.dir,open:open,swH:swH||0,swDir:at(mh.swell_wave_direction,i),swPer:at(mh.swell_wave_period,i)||0};
+    var wd=wind[ms]||{}, swH=at(mh.swell_wave_height,i), inp={windKn:wd.sp,windDir:wd.dir,open:open,swH:swH||0,swDir:at(mh.swell_wave_direction,i),swPer:at(mh.swell_wave_period,i)||0,
+      per:at(mh.wave_period,i),wvDir:at(mh.wave_direction,i),wwH:at(mh.wind_wave_height,i),wwDir:at(mh.wind_wave_direction,i),wwPer:at(mh.wind_wave_period,i)}; /* m-coastwave-2: τα μέρη του μοντέλου· αν λείπουν, το spot μένει όπως πριν */
     var o={open:r2(open),per:at(mh.wave_period,i),swDir:inp.swDir,src:'model',alg:SC&&SC.ALG};
     /* χωρίς άνεμο, διεύθυνση ανέμου ή ύψος swell δεν φτιάχνουμε τοπική εκτίμηση (πριν: άνεμος 0 → «μπουνάτσα» 0 m δίπλα σε 1,6 m ανοιχτά) */
     var lack=wd.sp==null||wd.dir==null||swH==null;
@@ -77,7 +78,7 @@ function compute(R,cl,SC){ var w=R.w, mh=R.m, wind={};
       if(dq!=='complete'){ var i2=Object.assign({},inp,{dur:Infinity}); sC=SC.spot(cl,i2); }
       var c=SC.conservative(cl,inp,dq!=='complete'?Object.assign({},sC):s);
       o.spot=r2(s.spot); o.lo=r2(Math.min(s.lo,sC.lo)); o.hi=r2(Math.max(s.hi,sC.hi)); o.cons=r2(Math.max(c,sC.hiRaw)); o.spotRaw=r2(s.spotRaw); o.hiRaw=r2(Math.max(s.hiRaw,sC.hiRaw));
-      o.breaking=!!(s.breaking||sC.breaking); o.depthQ=s.depthQ; o.src='coast'; o.distKm=Math.round(s.distKm*10)/10; o.dur=D; o.durQ=dq;
+      o.breaking=!!(s.breaking||sC.breaking); o.depthQ=s.depthQ; o.src='coast'; o.distKm=Math.round(s.distKm*10)/10; o.dur=D; o.durQ=dq; if(s.byModel) o.byModel=true;
       /* sea-ask Ε.1 (1.14.288): έκθεση του σημείου (χωρίς ερώτηση): fetch προς τον άνεμο, μέρος του swell που φτάνει, βάθος */
       if(isFinite(s.fetchKm)) o.fetchKm=Math.round(s.fetchKm); if(isFinite(s.depth)) o.depth=Math.round(s.depth*10)/10;
       if(inp.swDir!=null&&SC.swellExpo&&inp.swH>0){ try{ var se=SC.swellExpo(cl,inp.swDir,s.depth,inp.swPer); if(isFinite(se)) o.swExpo=Math.round(Math.min(1,se)*100)/100; }catch(x2){} } }

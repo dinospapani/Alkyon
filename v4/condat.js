@@ -117,7 +117,7 @@ var ocMem={};
 function ocJ(u){ if(ocMem[u]) return ocMem[u]; var p=fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); ocMem[u]=p; p.catch(function(){ delete ocMem[u]; }); return p; }
 function ocSeries(lat,lon,ms){ var la=grid(lat).toFixed(2), lo=grid(lon).toFixed(2), age=ocAge(ms), fp=age<85*DAY, pos='latitude='+la+'&longitude='+lo+'&timezone=GMT';
   var d=function(x){ return new Date(x).toISOString().slice(0,10); }, d1=d(ms-DAY), d2=d(Math.min(Date.now()-HOUR,ms+DAY)), past=Math.min(92,Math.ceil(age/DAY)+2);
-  var wv='pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,temperature_2m,precipitation,weather_code', mv='wave_height,wave_period,sea_surface_temperature,sea_level_height_msl,swell_wave_height,swell_wave_direction,swell_wave_period';
+  var wv='pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,temperature_2m,precipitation,weather_code', mv='wave_height,wave_period,sea_surface_temperature,sea_level_height_msl,swell_wave_height,swell_wave_direction,swell_wave_period,wave_direction,wind_wave_height,wind_wave_direction,wind_wave_period';
   var wu=fp?'https://api.open-meteo.com/v1/forecast?'+pos+'&hourly='+wv+'&past_days='+past+'&forecast_days=1&wind_speed_unit=kn':'https://archive-api.open-meteo.com/v1/archive?'+pos+'&hourly='+wv+'&start_date='+d1+'&end_date='+d2+'&wind_speed_unit=kn';
   var mu='https://marine-api.open-meteo.com/v1/marine?'+pos+'&hourly='+mv+'&cell_selection=sea'+(fp?'&past_days='+past+'&forecast_days=1':'&start_date='+d1+'&end_date='+d2);
   return Promise.all([ocJ(wu),ocJ(mu).catch(function(){ return null; })]).then(function(r){ var w=r[0]&&r[0].hourly, m=r[1]&&r[1].hourly; if(!w||!w.time) return null;
@@ -125,6 +125,7 @@ function ocSeries(lat,lon,ms){ var la=grid(lat).toFixed(2), lo=grid(lon).toFixed
     return {src:fp?'fcpast':'era5',ll:[+la,+lo],w:w,wt:T(w.time),m:m,mt:m?T(m.time):[]}; }); }
 /* τιμές στη στιγμή ms + pre/aft από τις ωριαίες σειρές */
 function ocCompute(S,ms){ var w=S.w, wt=S.wt, m=S.m, mt=S.mt, L=function(k,t){ return ocLerp(wt,w[k]||[],t); }, LM=function(k,t){ return m?ocLerp(mt,m[k]||[],t):null; };
+  var LD=function(k){ return m?ocLerpDir(mt,m[k]||[],ms):null; }; /* m-coastwave-2: διευθύνσεις κύματος κυκλικά (350° → 10° = 0°, όχι 180°) */
   var o={}, p=L('pressure_msl',ms), ws=L('wind_speed_10m',ms), g=L('wind_gusts_10m',ms), cc=L('cloud_cover',ms), tp=L('temperature_2m',ms), wd=ocLerpDir(wt,w.wind_direction_10m||[],ms);
   if(ws!=null) o.wind=Math.round(ws); if(wd!=null) o.wdeg=Math.round(wd); if(g!=null) o.gust=Math.round(g); if(p!=null) o.press=r1(p); if(tp!=null) o.temp=r1(tp);
   var cw=cloudW(cc); if(cw) o.cloud=cw;
@@ -140,13 +141,14 @@ function ocCompute(S,ms){ var w=S.w, wt=S.wt, m=S.m, mt=S.mt, L=function(k,t){ r
     aft={dP1:P(1),dP3:P(3),dP6:P(6),wTrend3:ws!=null&&wa!=null?r1(wa-ws):null,wMax3:r1(ocMax(Wa)),wShift3:wd!=null&&da3!=null?Math.round(((da3-wd+540)%360)-180):null,vTrend3:wave!=null&&va!=null?r1(va-wave):null,
       rain6:R6.length?r1(R6.reduce(function(s,x){ return s+x; },0)):null,storm6:C6.length?C6.some(function(c){ return c>=95; }):null,tideTurn:null};
     if(o.tide&&o.tide!=='slack'){ for(var k=15;k<=12*60;k+=15){ var a=sl(ms+(k-60)*60000), b2=sl(ms+(k+60)*60000); if(a==null||b2==null) break; var dir=b2-a>0.01?'up':b2-a<-0.01?'down':'slack'; if(dir!==o.tide){ aft.tideTurn=k; break; } } } }
-  return {flat:o,pre:pre,aft:aft,raw:{wind:ws,dir:wd,open:wave,swH:LM('swell_wave_height',ms),swDir:LM('swell_wave_direction',ms),swPer:LM('swell_wave_period',ms)}}; }
+  return {flat:o,pre:pre,aft:aft,raw:{wind:ws,dir:wd,open:wave,swH:LM('swell_wave_height',ms),swDir:LD('swell_wave_direction'),swPer:LM('swell_wave_period',ms),
+    per:per,wvDir:LD('wave_direction'),wwH:LM('wind_wave_height',ms),wwDir:LD('wind_wave_direction'),wwPer:LM('wind_wave_period',ms)}}; }
 /* κύμα ΣΤΟ ΣΗΜΕΙΟ για παλιά ώρα: ίδια εκτίμηση ακτής με το B.waveAt (seastate-core), με τις ιστορικές τιμές· αλλού = ανοιχτά */
 function ocSpot(lat,lon,raw,S,ms){ var SC=window.AlkyonSeaCore; if(!SC||!SC.cellLoad||raw.open==null) return Promise.resolve(null);
   return SC.cellLoad(lat,lon).then(function(cl){ if(!cl) return {spot:raw.open,open:raw.open,src:'model',alg:SC.ALG};
     /* m-wave-1a: χωρίς άνεμο/διεύθυνση ή ύψος swell → η τιμή του μοντέλου, όχι «μπουνάτσα» */
     if(raw.wind==null||raw.dir==null||raw.swH==null) return {spot:raw.open,open:raw.open,src:'model',nolocal:true,alg:SC.ALG};
-    var inp={windKn:raw.wind||0,windDir:raw.dir,open:raw.open,swH:raw.swH||0,swDir:raw.swDir,swPer:raw.swPer||0}, D=1;
+    var inp={windKn:raw.wind||0,windDir:raw.dir,open:raw.open,swH:raw.swH||0,swDir:raw.swDir,swPer:raw.swPer||0,per:raw.per,wvDir:raw.wvDir,wwH:raw.wwH,wwDir:raw.wwDir,wwPer:raw.wwPer}, D=1;
     var dq='complete'; for(var k=1;k<=24;k++){ var t=ms-k*HOUR, s=ocLerp(S.wt,S.w.wind_speed_10m||[],t), dd=ocLerpDir(S.wt,S.w.wind_direction_10m||[],t); if(s==null||dd==null){ dq='missing_gap'; break; } if(s>=Math.max(3,0.5*raw.wind)&&Math.abs(((dd-raw.dir+540)%360)-180)<=45) D++; else break; } if(D>=24) dq='complete'; inp.dur=D;
     var r=SC.spot(cl,inp); return {spot:Math.round(r.spot*100)/100,open:Math.round(raw.open*100)/100,src:'coast',distKm:Math.round(r.distKm*10)/10,alg:SC.ALG,durQ:dq,breaking:!!r.breaking,depthQ:r.depthQ}; }).catch(function(){ return null; }); }
 function ocWant(b){ if(!b||b.deleted||num(b.lat)==null||num(b.lon)==null||b.prof==='lake') return false; /* m-old-cond-miss (Dinos 15/12 23:16): και τα τσιμπήματα χωρίς ψάρι με θέση (ίδιοι κανόνες) */ var c=b.cond; if(c&&c.gv>=OC_GV) return false;
