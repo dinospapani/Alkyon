@@ -405,14 +405,16 @@ B.store={lk:lk,KINDS:KINDS.slice(),shrinkOld:function(){ return shrinkOld(); },r
   bites:function(){ return raw('bites').filter(function(b){ return !b.miss&&!B.pest(b); }); }, misses:function(){ return raw('bites').filter(function(b){ return b.miss&&!B.pest(b); }); },
   pests:function(){ return raw('bites').filter(function(b){ return !b.deleted&&B.pest(b); }); }};
 /* διαγραφή με «Αναίρεση» (σύρσιμο στις λίστες): οι φωτογραφίες στο κινητό σβήνουν μόνο αφού περάσει η ευκαιρία αναίρεσης */
-function recountTrip(sid){ if(!sid) return; var t=raw('trips').filter(function(x){ return x.sid===sid; })[0]; if(!t) return;
-  var bs=raw('bites').filter(function(b){ return b.trip===sid&&!b.miss&&!B.pest(b); }); save('trips',Object.assign({},t,{count:bs.reduce(function(s,b){ return s+Math.max(1,Math.floor(+b.cnt)||1); },0),kg:Math.round(bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0)*10)/10})); }
-B.store.delUndo=function(k,rec,msg){
+/* m-log-short: η έξοδος βρίσκεται με sid ή id (έξοδοι χωρίς sid: garmin.js)· πληκτρολογημένο πλήθος («Παλιά έξοδος») δεν αγγίζεται ποτέ */
+function recountTrip(sid){ if(!sid) return; var A=raw('trips'), W=A.filter(function(x){ return x.sid===sid; }), t=W.filter(function(x){ return x.src!=='watch'; })[0]||W[0]||A.filter(function(x){ return x.id===sid; })[0]; if(!t||(t.manual&&!t.gear)) return;
+  /* τα ψάρια της από τον κοινό κανόνα (common.js), μαζί με τα παλιά χωρίς b.trip· αλλιώς θα χάνονταν τα δικά τους από πλήθος και κιλά */
+  var bs=B.tripFish?B.tripFish.fish(t):raw('bites').filter(function(b){ return b.trip&&(b.trip===t.sid||b.trip===t.id)&&!b.miss&&!B.pest(b); }); save('trips',Object.assign({},t,{count:bs.reduce(function(s,b){ return s+Math.max(1,Math.floor(+b.cnt)||1); },0),kg:Math.round(bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0)*10)/10})); }
+B.store.delUndo=function(k,rec,msg,onUndo){
   if(!rec||!rec.id) return; var undone=false, keys=k==='bites'?phKeys(rec):k==='tackle'&&rec.photo?['tk-'+rec.id]:[];
   remove(k,rec.id); if(k==='bites'){ recountTrip(rec.trip); try{ if(rec.tkLost&&rec.tkLost.length&&B.adjLost) B.adjLost(rec.tkLost,1); }catch(e){} } /* nc262: ο χαμένος εξοπλισμός επιστρέφει στο απόθεμα */
   var t=setTimeout(function(){ if(!undone) keys.forEach(function(x){ Photos.del(x).catch(function(){}); }); },9000);
   B.toast(msg||T('Διαγράφηκε.','Deleted.'),7000,{label:T('Αναίρεση','Undo'),fn:function(){ undone=true; clearTimeout(t); var r=Object.assign({},rec); delete r.deleted; save(k,r);
-    if(k==='bites'){ try{ if(rec.tkLost&&rec.tkLost.length&&B.adjLost) B.adjLost(rec.tkLost,-1); }catch(e){} var pup=ls.get('alkyon-pup',{})||{}; keys.forEach(function(x){ delete pup[x]; }); ls.set('alkyon-pup',pup); recountTrip(rec.trip); } B.toast(T('Επαναφέρθηκε.','Restored.')); }});
+    if(k==='bites'){ try{ if(rec.tkLost&&rec.tkLost.length&&B.adjLost) B.adjLost(rec.tkLost,-1); }catch(e){} var pup=ls.get('alkyon-pup',{})||{}; keys.forEach(function(x){ delete pup[x]; }); ls.set('alkyon-pup',pup); recountTrip(rec.trip); } if(onUndo) onUndo(); B.toast(T('Επαναφέρθηκε.','Restored.')); }});
 };
 /* 1.14.58: οι παλιές φωτογραφίες (~160 KB) ξανασυμπιέζονται σιγά σιγά στο κινητό με τη νέα ρύθμιση (στόχος 60–80 KB) και ξανανεβαίνουν στο cloud
    στον επόμενο συγχρονισμό. Έως 4 ανά άνοιγμα της εφαρμογής, μόνο όσες είναι πάνω από 110 KB, και η νέα αντικαθιστά την παλιά μόνο αν είναι
