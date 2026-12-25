@@ -91,7 +91,7 @@ function fish(page){
     var l=h('div',{class:'list'});
     a.slice(0,300).forEach(function(b){
       var sub=[sizeTxt(b),DN(b.place),b.troll&&b.troll.m==='bottom'?T('Συρτή βυθού','Bottom trolling')+(b.troll.leads?' '+b.troll.leads+T(' μολ.',' leads'):''):b.troll?T('Συρτή αφρού','Surface trolling'):''].filter(Boolean).join(' · '); /* 1.8.8 */
-      var pz=B.pest(b), row=h('button',{class:'li fishrow'+(b.miss?' miss':'')+(pz?' pest':''),type:'button',onclick:function(){ detail(b); }},thumb(b),h('span',{class:'tx'},h('b',{class:(!pz&&!b.miss&&!b.species)?'nosp':'',text:pz?'🐡 '+(b.pest==='stolen'?T('Έφαγε το δόλωμα / έκοψε','Bait taken / cut'):(DN(b.species,b.prof)||T('Λαγοκέφαλος','Toadfish'))):b.miss?T('Χαμένο τσίμπημα','Lost bite')+((b.species||b.lostSp)?': '+DN(b.species||b.lostSp,b.prof):''):(DN(b.species,b.prof)||T('+ Πρόσθεσε είδος','+ Add species'))+(bc(b)>1?' ×'+bc(b):'')}),h('small',{text:(b.vauto?'🎙 '+T('από φωνή — έλεγξε','from voice — check')+(sub?' · ':''):'')+(sub||(b.vauto?'':' '))})),h('span',{class:'when',text:when(b)}),b.rel?h('span',{class:'relb',title:T('Αφέθηκε ελεύθερο','Released'),text:'↩'}):null,b.vnote&&!b.miss&&!b.species?h('span',{class:'vnb',title:T('Φωνητική σημείωση: θέλει συμπλήρωση','Voice note: needs completing'),'aria-label':T('Φωνητική σημείωση: θέλει συμπλήρωση','Voice note: needs completing'),text:'🎙'}):null /* voice-offline (§18) */); l.append(B.swipeDel(row,function(){ S().delUndo('bites',b,b.miss?T('Το χαμένο τσίμπημα διαγράφηκε.','Lost bite deleted.'):T('Διαγράφηκε: ','Deleted: ')+(b.species||T('ψάρι','catch'))); }));
+      var pz=B.pest(b), row=h('button',{class:'li fishrow'+(b.miss?' miss':'')+(pz?' pest':''),type:'button',onclick:function(){ detail(b); }},thumb(b),h('span',{class:'tx'},h('b',{class:(!pz&&!b.miss&&!b.species)?'nosp':'',text:pz?'🐡 '+(b.pest==='stolen'?T('Έφαγε το δόλωμα / έκοψε','Bait taken / cut'):(DN(b.species,b.prof)||T('Λαγοκέφαλος','Toadfish'))):b.miss?T('Χαμένο τσίμπημα','Lost bite')+((b.species||b.lostSp)?': '+DN(b.species||b.lostSp,b.prof):''):(DN(b.species,b.prof)||T('+ Πρόσθεσε είδος','+ Add species'))+(bc(b)>1?' ×'+bc(b):'')}),h('small',{text:(b.vauto?'🎙 '+T('από φωνή — έλεγξε','from voice — check')+(sub?' · ':''):'')+(sub||(b.vauto?'':' '))})),h('span',{class:'when',text:when(b)}),b.rel?h('span',{class:'relb',title:T('Αφέθηκε ελεύθερο','Released'),text:'↩'}):null,b.vnote&&!b.miss&&!b.species?h('span',{class:'vnb',title:T('Φωνητική σημείωση: θέλει συμπλήρωση','Voice note: needs completing'),'aria-label':T('Φωνητική σημείωση: θέλει συμπλήρωση','Voice note: needs completing'),text:'🎙'}):null /* voice-offline (§18) */); l.append(B.swipeDel(row,function(){ B.biteDel(b); }));
     });
     list.replaceChildren(h('p',{class:'sum',text:n+' '+T(n===1?'ψάρι':'ψάρια',n===1?'catch':'catches')+(kg?', '+B.num(kg,1)+' kg':'')+(lost?', '+lost+' '+T(lost===1?'χαμένο':'χαμένα','lost'):'')+(pst?' · 🐡 '+pst+T(' λαγοκέφαλοι',' toadfish'):'')}),l);
   }
@@ -191,11 +191,14 @@ function detail(b){
       var au=h('audio',{controls:true,src:URL.createObjectURL(bl)}); me.replaceWith(au); try{ au.play(); }catch(e){} }); }})); body.append(vb); }
   body.append(acts);
   /* v31z549: διαγραφή και από εδώ (π.χ. πατώντας το ψάρι πάνω στον χάρτη), με «Αναίρεση» */
-  body.append(h('div',{class:'acts'},h('button',{class:'btn del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ sh.close(true); S().delUndo('bites',b,(b.miss?T('Διαγράφηκε το χαμένο.','Lost fish deleted.'):T('Διαγράφηκε: ','Deleted: ')+(b.species||T('ψάρι','catch'))+'.')); }})));
+  body.append(h('div',{class:'acts'},h('button',{class:'btn del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ sh.close(true); B.biteDel(b); }})));
   var sh=B.sheet({title:(DN(b.species,b.prof)||T('Ψάρι','Catch'))+(bc(b)>1?' ×'+bc(b):''),body:body});
 }
 
 /* ---------- έξοδοι ---------- */
+/* m-log-short: κάτω από 5 λεπτά σε δευτερόλεπτα / λεπτά, αντί για «0,0 h» */
+var SHORT=5/60;
+function durTxt(d){ if(d==null) return ''; if(d>=SHORT) return B.num(d,1)+' h'; var s=Math.max(0,Math.floor(d*3600+1e-6)), m=Math.floor(s/60); return s<60?s+T(' δευτ.',' sec'):m+(m===1?T(' λεπτό',' min'):T(' λεπτά',' min')); }
 function dur(t){ return t.startMs&&t.endMs?(t.endMs-t.startMs-(t.pauseMs||0))/3600000:null; }
 /* 1.4.0: παλιά έξοδος (χωρίς καταγραφή GPS): ίδια στοιχεία με την κλασική, για εξόδους που έγιναν χωρίς την εφαρμογή */
 function pastTrip(){ var sh, td=new Date(), today=td.getFullYear()+'-'+B.pad(td.getMonth()+1)+'-'+B.pad(td.getDate()), prof=B.prof?B.prof():'boat';
@@ -240,9 +243,9 @@ function nothingTrip(pre){ pre=pre&&typeof pre==='object'?pre:null; var sh, now=
 B.nothingTrip=nothingTrip;
 function pastBtn(){ return h('button',{class:'btn',type:'button',text:'+ '+T('Παλιά έξοδος','Past trip'),onclick:pastTrip}); }
 /* 1.9.2: μικρός χάρτης εξόδου (διαδρομή + ψάρια), χωρίς πλακίδια: δουλεύει και χωρίς σήμα */
-function tripBites(t){ return S().bites().filter(function(b){ return (t.sid&&b.trip===t.sid)||(t.startMs&&ms(b)>=t.startMs-600000&&ms(b)<=t.endMs+600000); }); }
+function tripBites(t){ return B.tripFish.fish(t); } /* m-log-short: κοινός κανόνας ψάρι → έξοδος (common.js) */
 /* lost-show (2/12/2026): ψάρια + χαμένα της εξόδου (χωρίς λαγοκέφαλους), για χάρτη και χρονολόγιο. Τα «Ψάρια» μετρούν μόνο τα ψάρια. */
-function tripAll(t){ return S().bites().concat(S().misses()).filter(function(b){ return !b.deleted&&((t.sid&&b.trip===t.sid)||(t.startMs&&ms(b)>=t.startMs-600000&&ms(b)<=t.endMs+600000)); }).sort(function(a,b){ return ms(a)-ms(b); }); }
+function tripAll(t){ return S().bites().concat(S().misses()).filter(function(b){ return !b.deleted&&B.tripFish.has(t,b); }).sort(function(a,b){ return ms(a)-ms(b); }); }
 function miniMap(t,bs,W,H){ var tr=(t.track||[]).filter(function(p){ return p&&isFinite(p[0])&&isFinite(p[1]); }), pts=tr.slice();
   bs.forEach(function(b){ if(isFinite(+b.lat)&&isFinite(+b.lon)&&b.lat) pts.push([+b.lat,+b.lon]); });
   var cv=h('canvas',{class:'tmap','aria-hidden':'true'}), dpr=Math.min(2,window.devicePixelRatio||1); cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px';
@@ -275,6 +278,23 @@ function miniMap(t,bs,W,H){ var tr=(t.track||[]).filter(function(p){ return p&&i
     g.fillStyle='#fff'; g.beginPath(); g.arc(X(tr[0]),Y(tr[0]),3.2,0,7); g.fill(); }
   bs.forEach(function(b){ if(!(isFinite(+b.lat)&&b.lat)) return; var p=[+b.lat,+b.lon]; g.fillStyle=b.miss?'#F06A55':b.pest?'#8C7BD9':'#3DBE85'; g.strokeStyle='#fff'; g.lineWidth=1.6; g.beginPath(); g.arc(X(p),Y(p),4.6,0,7); g.fill(); g.stroke(); });
   return cv; }
+/* m-log-short: όχι όσες έχουν ΚΑΠΟΙΑ εγγραφή ή αποθηκευμένο πλήθος (ψάρια ρολογιού που δεν ήρθαν), ούτε όσες έχασαν τώρα το τελευταίο τους ψάρι */
+function isShort(t){ var d=dur(t); return d!=null&&d<SHORT&&!(+t.count)&&!(t.track&&t.track.length>1)&&!B.tripFish.of(t).length&&!B.tripFish.kept(t); }
+/* m-log-short: «Σύντομες έξοδοι (N)» πάνω, κάτω από την κεφαλίδα· ανοίγει επιτόπου. 1.14.42: η λίστα μένει ανοιχτή μετά από κάθε διαγραφή·
+   «Διαγραφή όλων» στο τέλος της, με επιβεβαίωση και αναίρεση */
+function shortList(page,shorts){ var N=shorts.length, one=N===1, sl=h('div',{class:'list',hidden:!shortsOpen});
+  shorts.forEach(function(t){ var r=h('button',{class:'li triprow',type:'button',onclick:function(){ tripDetail(t); }},h('span',{class:'tx'},h('b',{text:DN(t.spot)||B.PROF[t.prof||'boat']||''}),h('small',{text:when(t)+' '+(B.tzh?B.tzh.hm(t.startMs,B.tzh.tripTz(t)):new Date(t.startMs).toTimeString().slice(0,5))+' · '+durTxt(dur(t))})),B.icon('chev')); sl.append(B.swipeDel(r,function(){ S().delUndo('trips',t,T('Η έξοδος διαγράφηκε.','Trip deleted.')); })); });
+  function delAll(){ var all=shorts.map(function(t){ return S().get('trips',t.id); }).filter(function(t){ return t&&isShort(t); }); /* ξανά έλεγχος: ίσως ήρθε στο μεταξύ ψάρι ή διαδρομή */ if(!all.length){ B.toast(T('Δεν έμεινε σύντομη έξοδος για διαγραφή.','No short trips left to delete.')); return; } one=all.length===1; all.forEach(function(t){ S().remove('trips',t.id); }); shortsOpen=false; B.emit('store','alkyon-trips');
+    B.toast(all.length+(one?T(' σύντομη έξοδος διαγράφηκε.',' short trip deleted.'):T(' σύντομες έξοδοι διαγράφηκαν.',' short trips deleted.')),8000,{label:T('Αναίρεση','Undo'),fn:function(){ all.forEach(function(t){ var r=Object.assign({},t); delete r.deleted; S().save('trips',r); }); shortsOpen=true; B.emit('store','alkyon-trips'); B.toast(T('Επαναφέρθηκαν.','Restored.')); }}); }
+  sl.append(h('button',{class:'linkbtn danger shortall',type:'button',text:T('Διαγραφή όλων (','Delete all (')+N+')',onclick:function(){
+    /* όπως το B.ask, με την εξήγηση πάντα μικρή από κάτω (το B.ask τη βάζει στον τίτλο όταν το κείμενο είναι ως 64 χαρακτήρες) */
+    var q=B.sheet({title:one?T('Να διαγραφεί 1 σύντομη έξοδος;','Delete 1 short trip?'):T('Να διαγραφούν '+N+' σύντομες έξοδοι;','Delete '+N+' short trips?'),body:h('div',{class:'shortask'},
+      h('p',{class:'sub asksub',text:one?T('Δεν έχει ψάρια ούτε διαδρομή.','It has no fish and no route.'):T('Δεν έχουν ψάρια ούτε διαδρομή.','They have no fish and no route.')}),
+      h('button',{class:'btn full shortyes',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ q.close(); delAll(); }}),
+      h('button',{class:'btn full',type:'button',text:T('Άκυρο','Cancel'),onclick:function(){ q.close(); }}))}); }}));
+  var sb=h('button',{class:'btn full shortbtn',type:'button','aria-expanded':String(!!shortsOpen),onclick:function(){ sl.hidden=!sl.hidden; shortsOpen=!sl.hidden; sb.setAttribute('aria-expanded',String(shortsOpen)); }},
+    h('span',{class:'shtx'},h('b',{text:(one?T('Σύντομη έξοδος (','Short trip ('):T('Σύντομες έξοδοι (','Short trips ('))+N+')'}),h('small',{text:T('κάτω από 5 λεπτά, χωρίς ψάρια','under 5 min, no fish')})),B.icon('chev'));
+  page.append(sb,sl); }
 function trips(page){
   /* ψαροντούφεκο: καταδύσεις από ρολόι (FIT/UDDF), ίδια λειτουργία με την κλασική (divelog.js) */
   if(window.AlkyonDiveLog&&B.prof()==='spear'){ page.append(h('div',{id:'l-trips',class:'dives'},h('div',{id:'tripList'}))); setTimeout(function(){ try{ AlkyonDiveLog.render(); }catch(e){} },0); }
@@ -288,26 +308,19 @@ function trips(page){
   var a=S().raw('trips').filter(function(t){ return inRange(t.date||''); }).sort(function(x,y){ return (y.startMs||Date.parse(y.date))-(x.startMs||Date.parse(x.date)); });
   if(!a.length){ page.append(h('div',{class:'card empty'},h('h3',{text:T('Καμία έξοδος σε αυτό το διάστημα','No trips in this period')}),h('p',{text:T('Οι έξοδοι ξεκινούν από τον χάρτη με «Έναρξη εξόδου».','Trips start from the map with “Start a trip”.')}),seeAll(),h('div',{class:'inrow'},h('a',{class:'btn pri',href:'#trip',text:T('Έναρξη εξόδου','Start a trip')}),pastBtn()))); return; }
   /* 1.10.6: ψάρια από τις εγγραφές της εξόδου όταν το «count» λείπει ή είναι 0, και ώρες με δεκαδικό κάτω από 10 (έδειχνε «0 ώρες, 0 ψάρια») */
-  var bsid={}; S().raw('bites').forEach(function(b){ if(!b.deleted&&!b.miss&&b.trip&&!B.pest(b)) bsid[b.trip]=(bsid[b.trip]||0)+bc(b); });
-  var tot=a.reduce(function(s,t){ var d0=dur(t); if(d0==null&&t.startMs&&!t.endMs&&Date.now()-t.startMs<86400000) d0=(Date.now()-t.startMs-(t.pauseMs||0))/3600000; return s+(d0>0?d0:0); },0), n=a.reduce(function(s,t){ return s+Math.max(+t.count||0,bsid[t.sid||t.id]||0); },0);
+  var tot=a.reduce(function(s,t){ var d0=dur(t); if(d0==null&&t.startMs&&!t.endMs&&Date.now()-t.startMs<86400000) d0=(Date.now()-t.startMs-(t.pauseMs||0))/3600000; return s+(d0>0?d0:0); },0), n=B.tripFish.total(a); /* m-log-short: ίδια πηγή με τις κάρτες, κάθε ψάρι μία φορά */
   /* 1.14.46: η σύνοψη στην ίδια γραμμή με το «Νέα έξοδος» */ var sumHost=page.querySelector('.addrow'); if(sumHost) sumHost.classList.add('withsum');
   (sumHost||page)[sumHost?'prepend':'append'](h('p',{class:'sum',text:a.length+' '+T(a.length===1?'έξοδος':'έξοδοι',a.length===1?'trip':'trips')+', '+B.num(tot,tot>0&&tot<10?1:0)+T(' ώρες, ',' hours, ')+n+' '+T('ψάρια','catches')+(function(){ /* 1.8.33: πόσα από αυτά με παραγάδι/δίχτυ/κιούρτο, για να συμφωνεί με «Ψάρια» */ var sid={}; a.forEach(function(t){ if(t.sid) sid[t.sid]=1; }); var g=S().raw('bites').filter(function(b){ return !b.deleted&&!b.miss&&b.gear&&sid[b.trip]; }).reduce(function(x,b){ return x+Math.max(1,Math.floor(+b.cnt)||1); },0); return g?T(' ('+g+' με εργαλεία)',' ('+g+' from gear)'):''; })()}));
   var l=h('div',{class:'list'});
   /* 1.9.7: έξοδοι κάτω από 5 λεπτά, χωρίς ψάρια και χωρίς διαδρομή (δοκιμές) μαζεύονται σε ένα κουμπί· δεν σβήνεται τίποτα */
-  var isShort=function(t){ var d=dur(t); return d!=null&&d<5/60&&!(+t.count)&&!(t.track&&t.track.length>1)&&!tripBites(t).length; };
-  var shorts=a.filter(isShort), shBox=null; if(shorts.length) a=a.filter(function(t){ return !isShort(t); });
-  a.slice(0,200).forEach(function(t){ var d=dur(t), c=+t.count||0;
+  var shorts=a.filter(isShort); if(shorts.length){ a=a.filter(function(t){ return !isShort(t); }); shortList(page,shorts); }
+  a.slice(0,200).forEach(function(t){ var d=dur(t), c=B.tripFish.count(t);
     /* 1.9.2: κάρτα εξόδου με μικρό χάρτη και τα είδη */
     var bs=tripAll(t), sp={}; bs.forEach(function(b){ if(b.species&&!b.miss) sp[b.species]=(sp[b.species]||0)+bc(b); });
     var chips=Object.keys(sp).sort(function(x,y){ return sp[y]-sp[x]; }).slice(0,3).map(function(k){ return h('span',{class:'tchip',text:DN(k)+(sp[k]>1?' ×'+sp[k]:'')}); });
-    var row=h('button',{class:'li triprow tcard',type:'button',onclick:function(){ tripDetail(t); }},miniMap(t,bs,96,104),h('span',{class:'tx'},h('b',null,h('i',{class:'tpi',html:B.profBadge?B.profBadge(t.prof||'boat'):''}),document.createTextNode((t.spot||B.PROF[t.prof||'boat']||'')+(t.priv?' 🔒':''))),h('small',{text:[when(t),d!=null?B.num(d,1)+' h':'',+t.km?B.num(t.km,1)+' km':'',+t.kg?B.num(t.kg,1)+' kg':''].filter(Boolean).join(' · ')}),chips.length?h('span',{class:'tchips'},chips):null),h('span',{class:'tc'+(c?'':' z')},h('b',{text:String(c)}),h('small',{text:c===1?T('ψάρι','catch'):T('ψάρια','catches')}))); l.append(B.swipeDel(row,function(){ S().delUndo('trips',t,T('Η έξοδος διαγράφηκε. Τα ψάρια της μένουν.','Trip deleted. Its catches stay.')); }));
+    var row=h('button',{class:'li triprow tcard',type:'button',onclick:function(){ tripDetail(t); }},miniMap(t,bs,96,104),h('span',{class:'tx'},h('b',null,h('i',{class:'tpi',html:B.profBadge?B.profBadge(t.prof||'boat'):''}),document.createTextNode((t.spot||B.PROF[t.prof||'boat']||'')+(t.priv?' 🔒':''))),h('small',{text:[when(t),durTxt(d),+t.km?B.num(t.km,1)+' km':'',+t.kg?B.num(t.kg,1)+' kg':''].filter(Boolean).join(' · ')}),chips.length?h('span',{class:'tchips'},chips):null),h('span',{class:'tc'+(c?'':' z')},h('b',{text:String(c)}),h('small',{text:c===1?T('ψάρι','catch'):T('ψάρια','catches')}))); l.append(B.swipeDel(row,function(){ S().delUndo('trips',t,T('Η έξοδος διαγράφηκε. Τα ψάρια της μένουν.','Trip deleted. Its catches stay.')); }));
   });
   page.append(l);
-  /* 1.14.42: η λίστα μένει ανοιχτή μετά από κάθε διαγραφή (πριν έκλεινε και έπρεπε να την ξανανοίγεις)· και «Διαγραφή όλων» με αναίρεση */
-  if(shorts.length){ var sl=h('div',{class:'list',hidden:!shortsOpen});
-    sl.append(h('button',{class:'linkbtn danger shortall',type:'button',text:T('Διαγραφή όλων (','Delete all (')+shorts.length+')',onclick:function(){ var all=shorts.slice(); all.forEach(function(t){ S().remove('trips',t.id); }); shortsOpen=false; B.emit('store','alkyon-trips');
-      B.toast(all.length+T(' μικρές έξοδοι διαγράφηκαν.',' short trips deleted.'),8000,{label:T('Αναίρεση','Undo'),fn:function(){ all.forEach(function(t){ var r=Object.assign({},t); delete r.deleted; S().save('trips',r); }); shortsOpen=true; B.emit('store','alkyon-trips'); B.toast(T('Επαναφέρθηκαν.','Restored.')); }}); }})); shorts.forEach(function(t){ var r=h('button',{class:'li triprow',type:'button',onclick:function(){ tripDetail(t); }},h('span',{class:'tx'},h('b',{text:DN(t.spot)||B.PROF[t.prof||'boat']||''}),h('small',{text:when(t)+' · '+B.num((dur(t)||0)*60,0)+' min'})),B.icon('chev')); sl.append(B.swipeDel(r,function(){ S().delUndo('trips',t,T('Η έξοδος διαγράφηκε.','Trip deleted.')); })); });
-    var sb=h('button',{class:'btn full shortbtn',type:'button',text:T('Μικρές έξοδοι (','Short trips (')+shorts.length+T(') · κάτω από 5 λεπτά, χωρίς ψάρια',') · under 5 min, no catches'),onclick:function(){ sl.hidden=!sl.hidden; shortsOpen=!sl.hidden; }}); page.append(sb,sl); }
   page.append(h('div',{class:'inrow pastrow'},pastBtn()));
 }
 
@@ -350,17 +363,17 @@ function tripDetail(t){
   var TZ=B.tzh?B.tzh.tripTz(t,tripBites(t)):null, HM=function(ms){ return B.tzh?B.tzh.hm(ms,TZ):new Date(ms).toTimeString().slice(0,5); };
   var body=h('div',{class:'det'}), d=dur(t);
   var bs=tripAll(t), bf=bs.filter(function(b){ return !b.miss; });
-  var rows=[[T('Πότε','When'),when(t,true)+(t.startMs?(B.tzh?' '+HM(t.startMs):'')+' – '+HM(t.endMs)+(B.tzh?B.tzh.label(t.startMs,TZ):''):'')],[T('Διάρκεια','Duration'),d!=null?B.num(d,1)+' h':'–'],[T('Ψάρια','Catches'),String(+t.count||bf.reduce(function(s,b){ return s+bc(b); },0))],[T('Κιλά','Kilos'),+t.kg?B.num(t.kg,1)+' kg':'–'],[T('Τύπος','Type'),B.PROF[t.prof||'boat']||'']];
+  var rows=[[T('Πότε','When'),when(t,true)+(t.startMs?(B.tzh?' '+HM(t.startMs):'')+' – '+HM(t.endMs)+(B.tzh?B.tzh.label(t.startMs,TZ):''):'')],[T('Διάρκεια','Duration'),d!=null?durTxt(d):'–'],[T('Ψάρια','Catches'),String(B.tripFish.count(t))],[T('Κιλά','Kilos'),+t.kg?B.num(t.kg,1)+' kg':'–'],[T('Τύπος','Type'),B.PROF[t.prof||'boat']||'']];
   /* 1.8.8: τεχνική της εξόδου (από την έξοδο ή από τα ψάρια της, π.χ. «Συρτή βυθού») */
   var tks=[]; [t.tech].concat(bf.map(function(b){ return b.tech||(b.troll?(b.troll.m==='bottom'?T('Συρτή βυθού','Deep / bottom trolling'):T('Συρτή αφρού','Surface trolling')):''); })).forEach(function(v){ v=(v||'').trim(); try{ if(v&&window.techCanon) v=window.techCanon(v); }catch(x){} v=DN(v)||v; if(v&&tks.indexOf(v)<0) tks.push(v); }); if(tks.length) rows.splice(5,0,[T('Τεχνική','Technique'),tks.join(', ')]); /* nc263: ίδια τεχνική μία φορά, στη γλώσσα της εφαρμογής */
   if(+t.km) rows.push([T('Απόσταση','Distance'),window.AlkyonUnits?AlkyonUnits.dist(+t.km):B.num(t.km,1)+' km']);
-  var cst=B.cards?B.cards.costOf(t):0, nf=+t.count||0; if(cst) rows.push([T('Κόστος','Cost'),'€'+B.num(cst,cst%1?2:0)+(nf?' · €'+B.num(cst/nf,2)+T(' ανά ψάρι',' per fish'):'')+(+t.kg?' · €'+B.num(cst/+t.kg,2)+'/kg':'')]);
+  var cst=B.cards?B.cards.costOf(t):0, nf=B.tripFish.count(t); if(cst) rows.push([T('Κόστος','Cost'),'€'+B.num(cst,cst%1?2:0)+(nf?' · €'+B.num(cst/nf,2)+T(' ανά ψάρι',' per fish'):'')+(+t.kg?' · €'+B.num(cst/+t.kg,2)+'/kg':'')]);
   if((t.track&&t.track.length>1)||bs.some(function(b){ return b.lat; })){ var mw=Math.min(520,(window.innerWidth||390)-32); body.append(h('div',{class:'tstory'},miniMap(t,bs,mw,Math.round(mw*0.56)),h('div',{class:'tslg'},h('span',null,h('i',{style:{background:'#FFD166'}}),T('διαδρομή','route')),h('span',null,h('i',{style:{background:'#3DBE85'}}),T('ψάρι','fish')),h('span',null,h('i',{style:{background:'#F06A55'}}),T('χαμένο','lost')),h('span',null,h('i',{style:{background:'#8C7BD9'}}),T('λαγοκέφαλος','pufferfish'))))); }
   /* 1.9.50: βαθμός της πρόγνωσης στις ώρες της εξόδου (κρατήθηκε στην αρχή της) */
   if(Array.isArray(t.scoreH)&&t.scoreH.length){ var sv=t.scoreH.map(function(r){ return r[1]; }); rows.push([T('Βαθμός πρόγνωσης','Forecast score'),T('μέσος ','avg ')+Math.round(sv.reduce(function(a,b){ return a+b; },0)/sv.length)+' · '+T('καλύτερος ','best ')+Math.max.apply(null,sv)]); }
   /* effort-zero (1.14.153): δραστηριότητα της εξόδου· έξοδος χωρίς ψάρι = αληθινό μηδέν μόνο με «Δεν έπιασα τίποτα» */
   var EF=B.effort?B.effort.info(t,S().raw('bites')):null;
-  if(EF&&EF.h!=null){ rows.push([T('Δραστηριότητα','Activity'),EF.excl?T('δεν μετρά στις ώρες ψαρέματος (έπιασες, δεν τα έγραψες)','not counted in fishing hours (caught, not logged)'):(B.num(EF.bites/EF.h,1)+T(' τσιμπήματα/ώρα',' bites/h')+' ('+EF.fish+T(' ψάρια',' catches')+(EF.lost?' + '+EF.lost+T(' «Χάθηκε»',' “Lost”'):'')+')'+(EF.snag?' · '+EF.snag+T(' χαμένος εξοπλισμός',' lost tackle'):''))]); }
+  if(EF&&EF.h!=null&&(EF.excl||d>=SHORT)){ /* m-log-short: «323 τσιμπήματα/ώρα» σε έξοδο δευτερολέπτων δεν λέει τίποτα */ rows.push([T('Δραστηριότητα','Activity'),EF.excl?T('δεν μετρά στις ώρες ψαρέματος (έπιασες, δεν τα έγραψες)','not counted in fishing hours (caught, not logged)'):(B.num(EF.bites/EF.h,1)+T(' τσιμπήματα/ώρα',' bites/h')+' ('+EF.fish+T(' ψάρια',' catches')+(EF.lost?' + '+EF.lost+T(' «Χάθηκε»',' “Lost”'):'')+')'+(EF.snag?' · '+EF.snag+T(' χαμένος εξοπλισμός',' lost tackle'):''))]); }
   body.append(h('div',{class:'card'},h('div',{class:'rows one'},rows.map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',{text:r[1]})); }))));
   if(EF&&EF.zero&&!EF.ans&&EF.h!=null&&B.tripZero&&!t.gear) body.append(h('div',{class:'card zeroc'},h('h2',{text:T('Έπιασες κάτι σε αυτή την έξοδο;','Did you catch anything on this trip?')}),
     h('p',{class:'sub',text:T('Η έξοδος δεν έχει ψάρι. Αν όντως δεν έπιασες, μετρά ως ώρες χωρίς ψάρι στα στατιστικά (ψάρια ανά ώρα).','This trip has no catch. If you really caught nothing, it counts as hours without fish in the stats (catches per hour).')}),

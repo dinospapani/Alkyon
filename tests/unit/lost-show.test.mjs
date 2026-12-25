@@ -14,7 +14,7 @@ test('lost-show: tripAll = fish + lost (no pests, no deleted), sorted by time', 
 test('lost-show: trip detail timeline + map use tripAll; Catches and technique count only fish', () => {
   const s = SRC('v4/log-view.js'), d = s.slice(s.indexOf('function tripDetail('));
   assert.match(d, /var bs=tripAll\(t\), bf=bs\.filter\(function\(b\)\{ return !b\.miss; \}\);/);
-  assert.match(d, /\[T\('Ψάρια','Catches'\),String\(\+t\.count\|\|bf\.reduce\(/);
+  assert.match(d, /\[T\('Ψάρια','Catches'\),String\(B\.tripFish\.count\(t\)\)\]/);
   assert.match(d, /\[t\.tech\]\.concat\(bf\.map\(/);
   assert.match(d, /miniMap\(t,bs,mw/);
   assert.match(d, /class:'li fishrow'\+\(b\.miss\?' miss':''\)/);

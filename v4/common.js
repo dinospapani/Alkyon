@@ -33,11 +33,62 @@ function days(keep){
       if(la!=null&&lo!=null){ var sm=PF.sunMoon(k,la,lo,tz); if(sm&&sm.rise!=null) o.afterRise=(o.t0-sm.rise)/60; } } }catch(e){}
     return o; });
 }
-/* έξοδοι χωρίς ψάρι (με ώρα), για σύγκριση */
-function emptyTrips(){
-  var bs=S().raw('bites').filter(function(b){ return b&&!b.deleted&&!b.miss; });
+/* m-log-short (25/12/2026, Dinos 07:35 / 10:58): ΕΝΑΣ κανόνας «ποιο ψάρι ανήκει σε ποια έξοδο», για Ημερολόγιο και στατιστικά.
+   1) b.trip που υπάρχει (sid ή id εξόδου, κερδίζει το sid): μόνο εκεί, ό,τι ώρα κι αν έχει το ψάρι.
+   2) b.trip που ΔΕΝ υπάρχει (σβησμένη έξοδος ή δεν ήρθε ακόμη): σε καμία. Εξαιρέσεις, με την ώρα: ψάρι ρολογιού που έφτασε αφού η έξοδός του
+      ενώθηκε με του κινητού (trip-watch.js), και έξοδος που έφτιαξες από τα ψάρια της μέρας (tripfill.js, fromCatches).
+   3) χωρίς b.trip (παλιά δεδομένα): όλες οι έξοδοι σε ±10′, όπως πάντα· στα σύνολα μετρά μία φορά.
+   Ο κανόνας μόνο διαβάζει· πλήθος και κιλά εξόδου γράφονται μόνο όταν σβήνεις ή μεταφέρεις ψάρι της (recountTrip, store.js). */
+var NEAR=600000, IX=null;
+function pcs(b){ return Math.max(1,Math.floor(+b.cnt)||1); }
+function isFish(b){ return !b.miss&&!(B.pest&&B.pest(b)); }
+function typed(t){ return !!t.manual&&!t.gear; }   /* πλήθος πληκτρολογημένο από τον χρήστη· οι έξοδοι εργαλείων (manual + gear) μετρούν από τις εγγραφές τους */
+function tkey(t){ return t.sid||t.id; }
+function bms(b){ var m=b.date&&B.biteMs?B.biteMs(b):null; return m!=null&&isFinite(m)?m:null; }
+function near(t,m,pad){ return m!=null&&!!t.startMs&&!!t.endMs&&m>=t.startMs-pad&&m<=t.endMs+pad; }
+function away(t,m){ return m<t.startMs?t.startMs-m:m>t.endMs?m-t.endMs:0; }
+function build(){
+  var trips=S().raw('trips').filter(function(t){ return t&&!t.deleted; }), sid={}, id={}, by={}, own={}, orph=[], sf=B.ls.get('alkyon-safe',{})||{}, live=sf.active&&sf.id?sf.id:null;
+  trips.forEach(function(t){ if(t.sid&&(!sid[t.sid]||(sid[t.sid].src==='watch'&&t.src!=='watch'))) sid[t.sid]=t; if(t.id) id[t.id]=t; by[t.id]=[]; });
+  S().raw('bites').forEach(function(b){ if(!b||b.deleted) return; var t=b.trip?(sid[b.trip]||id[b.trip]):null, L;
+    if(t) L=[t]; else if(b.trip&&b.trip===live) L=[]; /* η έξοδος που τρέχει δεν έχει γραφτεί ακόμη */ else { var m=bms(b); if(b.trip) orph.push(b.miss?null:m);
+      L=trips.filter(function(x){ return b.trip&&b.src!=='watch'?!!x.fromCatches&&near(x,m,0):near(x,m,NEAR); });
+      if(b.trip&&L.length>1) L=[L.sort(function(x,y){ return away(x,m)-away(y,m)||Math.abs(x.startMs-m)-Math.abs(y.startMs-m); })[0]]; }   /* ορφανό: ποτέ σε δύο, η πλησιέστερη */
+    own[b.id]=L; L.forEach(function(x){ by[x.id].push(b); }); });
+  return {sid:sid,id:id,by:by,own:own,orph:orph}; }
+/* ένα χτίσιμο ανά ζωγραφική· ξεχνιέται σε κάθε αλλαγή δεδομένων και στο τέλος του tick */
+function ix(){ if(!IX){ IX=build(); Promise.resolve().then(function(){ IX=null; }); } return IX; }
+if(B.on) B.on('store',function(){ IX=null; });
+function of(t){ return ix().by[t.id]||[]; }
+function fishOf(t){ return of(t).filter(isFish); }
+function sumOf(L){ return L.reduce(function(s,b){ return s+pcs(b); },0); }
+/* πληκτρολογημένη έξοδος: το μεγαλύτερο. Έξοδος της εφαρμογής ή του ρολογιού χωρίς ΚΑΜΙΑ εγγραφή: το αποθηκευμένο (τα ψάρια της δεν ήρθαν ακόμη)·
+   μετά από διαγραφή το recountTrip το έχει ήδη κατεβάσει. */
+function count(t){ var n=sumOf(fishOf(t)), c=Math.max(0,+t.count||0); return typed(t)?Math.max(c,n):(!n&&c&&t.sid&&ix().sid[t.sid]===t2(t)&&(t.src==='watch'||!of(t).length)?c:n); }
+/* η ίδια έξοδος μέσα στον χάρτη (όχι αντίγραφο)· με ίδιο sid σε κινητό και ρολόι μετρά μόνο η μία */
+function t2(t){ var x=ix().sid[t.sid]; return x&&x.id===t.id?x:null; }
+function total(L){ var seen={}, n=0; L.forEach(function(t){ var f=fishOf(t); n+=count(t)-sumOf(f); f.forEach(function(b){ if(!seen[b.id]){ seen[b.id]=1; n+=pcs(b); } }); }); return n; }
+var KEEP={};   /* έξοδοι που έχασαν το τελευταίο τους ψάρι σε αυτή τη συνεδρία: μένουν στη θέση τους (μόνο στη μνήμη) */
+B.tripFish={of:of,fish:fishOf,count:count,total:total,key:tkey,has:function(t,b){ return of(t).some(function(x){ return x.id===b.id; }); },
+  trips:function(b){ return (ix().own[b.id]||[]).slice(); },find:function(k){ return k?(ix().sid[k]||ix().id[k]||null):null; },
+  typed:typed,kept:function(t){ return !!KEEP[tkey(t)]; }};
+/* διαγραφή ψαριού από όλες τις οθόνες: ίδιο μήνυμα, ίδια μεταχείριση της εξόδου. del(μήνυμα) κάνει την ίδια τη διαγραφή (με ή χωρίς «Αναίρεση»). */
+B.biteDel=function(b,del){
+  var fish=isFish(b), L=fish?B.tripFish.trips(b):[], zero=L.filter(function(t){ return !typed(t)?count(t)-pcs(b)<=0:Math.max(+t.count||0,sumOf(fishOf(t))-pcs(b))<=0; });
+  zero.forEach(function(t){ KEEP[tkey(t)]=1; });
+  var nm=b.species||'', dn=nm&&window.dataName?window.dataName(nm,b.prof):nm;
+  var msg=b.miss?T('Το χαμένο τσίμπημα διαγράφηκε.','Lost bite deleted.'):T('Διαγράφηκε: ','Deleted: ')+(dn||T('ψάρι','catch'))+'.'+(zero.length?'\n'+(zero.length>1?T('Οι έξοδοι μένουν, με 0 ψάρια.','Trips stay, with 0 fish.'):T('Η έξοδος μένει, με 0 ψάρια.','Trip stays, with 0 fish.')):'');
+  /* ψάρι χωρίς δεσμό (παλιό ή ορφανό του ρολογιού): το recountTrip(b.trip) δεν βρίσκει τις εξόδους του, άρα πλήθος και κιλά θα έμεναν παλιά */
+  var far=L.filter(function(t){ return !typed(t)&&(!b.trip||(t.sid!==b.trip&&t.id!==b.trip))&&(+t.count>0||+t.kg>0); /* !b.trip πρώτα: αλλιώς undefined===undefined σε έξοδο χωρίς sid */ }).map(function(t){ return {id:t.id,count:t.count,kg:t.kg}; });
+  function each(f){ far.forEach(function(g){ var t=S().get('trips',g.id); if(t) f(t,g); }); }
+  /* «Αναίρεση»: γυρίζει ακριβώς ό,τι ήταν γραμμένο, εκτός αν άλλαξε κάτι στο μεταξύ (τότε ξαναμετρά) */
+  (del||function(m){ S().delUndo('bites',b,m,function(){ each(function(t,g){ if(t.count===g.c2&&t.kg===g.k2) S().save('trips',Object.assign({},t,{count:g.count,kg:g.kg})); else S().recountTrip(tkey(t)); }); }); })(msg);
+  each(function(t,g){ S().recountTrip(tkey(t)); var x=S().get('trips',g.id)||{}; g.c2=x.count; g.k2=x.kg; });
+};
+/* έξοδοι χωρίς ψάρι (με ώρα), για σύγκριση. Αυστηρά: αποθηκευμένο πλήθος, λαγοκέφαλος ή ορφανό ψάρι μέσα στην ώρα = ΟΧΙ άδεια (ποτέ ψεύτικο μηδέν) */
+function emptyTrips(){ var X=ix();
   return S().raw('trips').filter(function(t){ if(!t||t.deleted||!t.startMs||!t.endMs) return false; if(+t.count>0) return false;
-    return !bs.some(function(b){ var m=B.biteMs?B.biteMs(b):null; return (t.sid&&b.trip===t.sid)||(m!=null&&m>=t.startMs-600000&&m<=t.endMs+600000); }); });
+    return !of(t).some(function(b){ return !b.miss; })&&!X.orph.some(function(m){ return near(t,m,NEAR); }); });
 }
 var PT={fast:T('έπεφτε απότομα','falling fast'),slow:T('έπεφτε αργά','falling slowly'),stable:T('σταθερή','steady'),rise:T('ανέβαινε','rising')};
 var TIDE={up:T('ανέβαινε','rising'),down:T('κατέβαινε','falling')};

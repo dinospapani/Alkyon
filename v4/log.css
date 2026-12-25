@@ -1301,3 +1301,21 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tklwg{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}
 .tklwsum{display:block;margin-top:4px}
 .tkmcw select{min-height:44px;min-width:88px}
+
+/* m-log-short: «Σύντομες έξοδοι (N)» κάτω από την κεφαλίδα, σε δύο γραμμές, ≥ 48 px· «Διαγραφή όλων» στο τέλος της λίστας */
+body:not(.mapon) .btn.shortbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;height:auto;margin:4px 0 10px;padding:8px 14px;text-align:left;white-space:normal}
+.shortbtn .shtx{display:flex;flex-direction:column;gap:1px;min-width:0}
+.shortbtn b{font-size:15px;color:var(--ink)}
+.shortbtn small{font-size:13px;font-weight:500;color:var(--ink-2)}
+.shortbtn svg{flex:none;transform:rotate(90deg);transition:transform .15s}
+.shortbtn[aria-expanded=true] svg{transform:rotate(-90deg)}
+.shortbtn+.list:not([hidden]){margin:0 0 14px}
+.list .shortall{min-height:48px;margin:0 auto!important;padding:6px 16px}
+.shortask{display:grid;gap:14px;padding-top:4px}
+.sheet .shortask .btn{min-height:50px}
+.sheet .shortask .shortyes{color:var(--poor)}
+/* μήνυμα διαγραφής σε δύο γραμμές· μεγαλύτερος στόχος για την «Αναίρεση», χωρίς αλλαγή στην όψη */
+.toast>span{white-space:pre-line}
+.toast .tact{color:color-mix(in srgb,var(--accent) 45%,var(--bg))}   /* «Αναίρεση» ≥ 4,5:1 πάνω στο σκούρο μήνυμα, σε κάθε θέμα */
+.toast.act>.tact{position:relative}
+.toast.act>.tact::after{content:'';position:absolute;inset:-9px -12px}

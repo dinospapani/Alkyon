@@ -2651,9 +2651,35 @@ with sync_playwright() as p:
     pg.click('main .shortbtn'); pg.wait_for_timeout(400)
     pg.evaluate("()=>{ const t=AK.store.raw('trips').find(x=>x.id==='s1'); AK.store.delUndo('trips',t,'x'); AK.emit('store','alkyon-trips'); }"); pg.wait_for_timeout(1200)
     r=pg.evaluate("()=>{ const sl=document.querySelector('main .shortbtn + .list'); return [!!sl&&!sl.hidden, sl?sl.querySelectorAll('.triprow').length:0, /\\(2\\)/.test(document.querySelector('main .shortbtn').textContent)]; }")
-    pg.click('main .shortall'); pg.wait_for_timeout(1200)
+    pg.click('main .shortall'); pg.wait_for_timeout(500); pg.click('.sheet .shortyes'); pg.wait_for_timeout(1200)   # m-log-short: ρωτά πρώτα
     r.append(pg.evaluate("()=>!document.querySelector('main .shortbtn')"))
     check('Μικρές έξοδοι: μετά τη διαγραφή η λίστα μένει ανοιχτή (2 από 3), «Διαγραφή όλων» τις σβήνει (1.14.42)', r==[True,2,True,True] and not pg._errs, [r,pg._errs]); c.close()
+
+    print('# m-log-short: έξοδος που χάνει τα ψάρια της μένει')
+    c=ctx(b); now=int(time.time()*1000); d0=now-3*3600000; dd=time.strftime('%Y-%m-%d',time.localtime(d0/1000)); hh=time.strftime('%H:%M',time.localtime(d0/1000))
+    tr=[{'id':'t1','sid':'S1','date':dd,'startMs':d0,'endMs':d0+22000,'count':1,'prof':'boat','_u':1},{'id':'t2','sid':'S2','date':dd,'startMs':d0+24000,'endMs':d0+50000,'count':1,'prof':'boat','_u':1},
+        {'id':'t3','sid':'S3','date':dd,'startMs':d0-7200000,'endMs':d0-7200000+180000,'count':0,'prof':'boat','_u':1},{'id':'t4','sid':'S4','date':dd,'startMs':d0-14400000,'endMs':d0-10800000,'count':0,'prof':'boat','_u':1}]
+    bi=[{'id':'b1','trip':'S1','date':dd,'time':hh,'species':'European squid','prof':'boat','_u':1},{'id':'b2','trip':'S2','date':dd,'time':hh,'species':'Dusky grouper','prof':'boat','_u':1}]
+    c.add_init_script("if(!sessionStorage.mls){sessionStorage.mls=1;localStorage.setItem('alkyon-trips',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-v4-logtab',JSON.stringify('trips'));localStorage.setItem('alkyon-v4-logrange',JSON.stringify('all'));localStorage.setItem('alkyon-acct-no',String(Date.now()));localStorage.setItem('alkyon-acct-seen',String(Date.now()));}"%(json.dumps(json.dumps(tr)),json.dumps(json.dumps(bi))))
+    pg=page(c); pg.set_viewport_size({'width':360,'height':740}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    ST="()=>{ const q=s=>[...document.querySelectorAll('main '+s)]; return {cards:q('.tcard').length, n:q('.tcard .tc b').map(e=>e.textContent), sum:(q('.sum')[0]||{}).textContent||'', sb:(q('.shortbtn')[0]||{}).textContent||'', small:q('.tcard .tx small').map(e=>e.textContent)} }"
+    TAB="t=>{ [...document.querySelectorAll('#main .seg button, #main [role=tab]')].find(x=>x.textContent.trim()===t).click() }"
+    r0=pg.evaluate(ST)
+    check('m-log-short: κάθε ψάρι σε μία έξοδο, σύνολο 2, «22 δευτ.», σύντομες (1) πάνω από τη λίστα', r0['cards']==3 and r0['n'][:2]==['1','1'] and '4 έξοδοι' in r0['sum'] and '2 ψάρια' in r0['sum'] and '(1)' in r0['sb'] and any('22 δευτ.' in x for x in r0['small']) and pg.evaluate("()=>{ const s=document.querySelector('main .shortbtn'), t=document.querySelector('main .tcard'), r=s.getBoundingClientRect(); return r.top<t.getBoundingClientRect().top&&r.height>=48; }"), r0)
+    pg.evaluate(TAB,'Ψάρια'); pg.wait_for_timeout(500)
+    toast=[]
+    for _ in range(2):
+        pg.click('main .fishrow'); pg.wait_for_timeout(600); pg.click('.sheet.on .btn.del'); pg.wait_for_timeout(700); toast.append(pg.evaluate("()=>document.querySelector('.toast span').innerText"))
+    pg.evaluate(TAB,'Έξοδοι'); pg.wait_for_timeout(600); r1=pg.evaluate(ST)
+    check('m-log-short: δύο διαγραφές → οι έξοδοι μένουν στη θέση τους με 0, ελληνικό όνομα, δύο γραμμές', r1['cards']==3 and r1['n'][:2]==['0','0'] and '4 έξοδοι' in r1['sum'] and all('Η έξοδος μένει, με 0 ψάρια.' in x and '\n' in x for x in toast) and any('Καλαμάρι' in x for x in toast) and any('Ροφός' in x for x in toast), [r1,toast])
+    pg.click('.toast .tact'); pg.wait_for_timeout(700); r2=pg.evaluate(ST)
+    pg.evaluate(TAB,'Ψάρια'); pg.wait_for_timeout(300); pg.evaluate(TAB,'Έξοδοι'); pg.wait_for_timeout(400); r3=pg.evaluate(ST)
+    check('m-log-short: Αναίρεση και αλλαγή καρτέλας', sorted(r2['n'][:2])==['0','1'] and r3==r2, [r2,r3])
+    pg.reload(); pg.wait_for_timeout(3000); r4=pg.evaluate(ST)
+    pg.click('main .shortbtn'); pg.wait_for_timeout(300); al=pg.evaluate("()=>{ const l=document.querySelector('main .shortbtn + .list'); return [document.querySelector('main .shortbtn').getAttribute('aria-expanded'), l.lastElementChild.className.includes('shortall'), l.lastElementChild.getBoundingClientRect().height>=48, document.documentElement.scrollWidth<=360]; }")
+    pg.click('main .shortall'); pg.wait_for_timeout(500); ask=pg.evaluate("()=>[...document.querySelectorAll('.sheet')].pop().textContent"); pg.click('.sheet .shortyes'); pg.wait_for_timeout(1000); r5=pg.evaluate(ST)
+    pg.click('.toast .tact'); pg.wait_for_timeout(800); r6=pg.evaluate(ST)
+    check('m-log-short: μετά την επανεκκίνηση η άδεια πάει στις σύντομες (2), «Διαγραφή όλων» ρωτά και αναιρείται', r4['cards']==2 and '(2)' in r4['sb'] and al==['true',True,True,True] and 'Να διαγραφούν 2 σύντομες έξοδοι;' in ask and 'Δεν έχουν ψάρια ούτε διαδρομή.' in ask and '2 έξοδοι' in r5['sum'] and '4 έξοδοι' in r6['sum'] and not pg._errs, [r4,al,ask,r5,r6,pg._errs]); c.close()
 
     print('# 1.14.43 εμφάνιση')
     c=ctx(b,lang='en'); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(4000)
