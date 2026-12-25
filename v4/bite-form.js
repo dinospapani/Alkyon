@@ -110,7 +110,7 @@ function lossRoll(evs,lostD){ var K=B.tkStock; Object.keys(evs||{}).forEach(func
 function lossDo(items,o){ o=o||{}; var S=st(), K=B.tkStock, live=!o.trip&&B.trip&&B.trip.active&&B.trip.active(), tr=o.trip?S.get('trips',o.trip):null; if(!live&&!tr) return {err:'notrip'};
   items=(items||[]).filter(function(x){ return x&&x.id&&tkRec(x.id); }); if(!items.length) return {err:'fail'};
   var i, x, it, have; for(i=0;i<items.length;i++){ x=items[i]; it=tkRec(x.id); if(isLen(it)){ x.len=true; x.m=+x.m>0?+x.m:0; have=it.qty!=null&&K?K.qty(it):null; if(x.m&&have!=null&&x.m>have) x.m=have; x.have=have; continue; }
-    x.n=Math.max(1,Math.min(99,Math.round(+x.n||1))); have=it.qty!=null?(K?K.qty(it):+it.qty):null; x.have=have; if(have!=null&&have>0&&x.n>have) return {err:'changed',id:x.id,want:x.n,have:have}; }
+    x.n=Math.max(1,Math.round(+x.n||1)); have=it.qty!=null?(K?K.qty(it):+it.qty):null; if(have==null||have<=0) x.n=Math.min(99,x.n); /* ως 99 μόνο όταν δεν μετριέται απόθεμα */ x.have=have; if(have!=null&&have>0&&x.n>have) return {err:'changed',id:x.id,want:x.n,have:have}; }
   var now=Date.now(), lid='L'+now.toString(36)+Math.random().toString(36).slice(2,7), e={t:now,lid:lid,tk:items.map(function(z){ return z.id; }),ev:{}}, nn={}, mm={}, lostD={};
   if(o.why) e.why=o.why; items.forEach(function(z){ if(z.len){ if(z.m) mm[z.id]=z.m; } else if(z.n>1) nn[z.id]=z.n; }); if(Object.keys(nn).length) e.n=nn; if(Object.keys(mm).length) e.m=mm;
   if(live){ if(o.pos&&o.pos.lat!=null){ e.lat=+(+o.pos.lat).toFixed(5); e.lon=+(+o.pos.lon).toFixed(5); if(o.pos.old) e.posOld=1; } }
@@ -119,7 +119,7 @@ function lossDo(items,o){ o=o||{}; var S=st(), K=B.tkStock, live=!o.trip&&B.trip
   for(i=0;i<items.length;i++){ x=items[i]; it=tkRec(x.id); var amt=x.len?x.m:x.n, ids=[];
     if(K&&amt>0&&x.have!=null&&x.have>0){ ids=K.adj(it,-amt,{why:'lost',all:true,lid:lid}); if(!ids){ lossRoll(e.ev,null); lpSet(null); return {err:'fail'}; } }
     e.ev[x.id]=ids; var P=lpGet()||{lid:lid,trip:o.trip||null,ev:{},lost:{}}; P.ev[x.id]=ids; lpSet(P); }
-  items.forEach(function(z){ lostD[z.id]=z.len?1:z.n; lostBump(z.id,lostD[z.id]); }); var P2=lpGet(); if(P2){ P2.lost=lostD; lpSet(P2); }
+  items.forEach(function(z){ lostD[z.id]=z.len?1:z.n; }); var P2=lpGet(); if(P2){ P2.lost=lostD; lpSet(P2); } /* πρώτα η εκκρεμής, μετά ο μετρητής (κλείσιμο στη μέση) */ items.forEach(function(z){ lostBump(z.id,lostD[z.id]); });
   var ok=false; try{ if(live) ok=!!B.trip.loss.add(e); else { var tr2=S.get('trips',o.trip); if(tr2&&!(tr2.tkLoss||[]).some(function(z){ return z.lid===lid; })) ok=!!S.save('trips',Object.assign({},tr2,{tkLoss:(tr2.tkLoss||[]).concat([e])}),{quiet:true}); } }catch(z){ ok=false; }
   if(!ok){ lossRoll(e.ev,lostD); lpSet(null); return {err:'fail'}; }
   lpSet(null); var left={}; items.forEach(function(z){ var y=tkRec(z.id); left[z.id]=y&&y.qty!=null?(K?K.qty(y):+y.qty):null; }); return {ok:true,e:e,left:left,live:live}; }
@@ -182,22 +182,22 @@ B.tkLossSheet=function(o){ o=o||{}; try{ lossRecover(); }catch(z){} var S=st(), 
     if(isLen(x)){ R.dk.setAttribute('aria-pressed',String(!!s.dk)); var mxm=q!=null?lenShow(q):null; R.qof.textContent=s.cut&&mxm!=null?T('έχεις γραμμένα ','you have ')+mxm+' '+lenU():x.type==='line'?'':T('προαιρετικά','optional'); R.qof.classList.toggle('max',!!s.cut); R.qof.hidden=!R.qof.textContent; }
     else { var at=q!=null&&s.n>=maxOf(x); if(document.activeElement!==R.num||String(R.num.value)!==String(s.n)) R.num.value=String(s.n);
       R.bm.setAttribute('aria-label',s.n<=1?T('Αφαίρεση από τα χαμένα','Remove from lost')+': '+nm:T('Λιγότερα ','Fewer ')+nm); R.bp.setAttribute('aria-label',T('Περισσότερα ','More ')+nm); R.bp.setAttribute('aria-disabled',String(at));
-      R.qof.textContent=q==null?T('δεν μετράς ποσότητα','quantity not tracked'):at?T('έχεις γραμμένα ','you have ')+q:T('από ','of ')+q; R.qof.classList.toggle('max',at); }
+      R.qof.textContent=q==null?(s.cut?T('ως 99','up to 99'):T('δεν μετράς ποσότητα','quantity not tracked')):at?T('έχεις γραμμένα ','you have ')+q:T('από ','of ')+q; R.qof.classList.toggle('max',at); }
     aria(x); }
   function off(x){ delete sel[x.id]; paint(x); filt(); foot(); try{ rows[x.id].btn.focus({preventScroll:true}); }catch(e){} }
   function paint(x){ var R=rows[x.id], s=sel[x.id], q=haveOf(x), nm=lossFull(x); if(!s){ if(R.q){ R.q.remove(); R.q=null; } aria(x); return; } if(R.q){ upd(x); return; }
     R.qof=h('span',{class:'qof','aria-live':'polite'});
     if(isLen(x)){ /* μόνο μέτρα, ποτέ πλήθος· το πληκτρολόγιο ανοίγει μόνο αν πατήσεις το πεδίο */
       var rd=function(end){ var s2=sel[x.id]; if(!s2) return; var v=parseFloat(String(R.inp.value).replace(',','.')), q2=haveOf(x), mx=q2!=null?lenShow(q2):null; if(!(v>0)) v=0; s2.cut=false;
-        if(v&&mx!=null&&v>mx){ s2.cut=true; s2.m=q2; if(end) R.inp.value=String(mx); } else s2.m=v?(yd()?Math.round(v/1.09361*10)/10:v):0; if(v) s2.dk=false; upd(x); foot(); };
+        if(v&&mx!=null&&mx>0&&v>mx){ s2.cut=true; s2.m=q2; if(end) R.inp.value=String(mx); } else s2.m=v?(yd()?Math.round(v/1.09361*10)/10:v):0; if(v) s2.dk=false; upd(x); foot(); };
       R.inp=h('input',{type:'text',inputMode:'decimal',autocomplete:'off',placeholder:lenU(),'aria-label':(yd()?T('Γιάρδες που χάθηκαν από ','Yards lost from '):T('Μέτρα που χάθηκαν από ','Metres lost from '))+nm,oninput:function(){ rd(false); },onchange:function(){ rd(true); }});
       R.dk=h('button',{type:'button',class:'chip sm tkdk','aria-pressed':'false',text:T('Δεν ξέρω','Don’t know'),onclick:function(){ var s2=sel[x.id]; s2.dk=!s2.dk; s2.cut=false; if(s2.dk){ s2.m=0; R.inp.value=''; } upd(x); foot(); }});
       R.q=h('div',{class:'tkq len'},h('span',{text:yd()?T('Πόσες γιάρδες;','How many yards?'):T('Πόσα μέτρα;','How many metres?')}),R.inp,R.dk,R.qof); }
     else { if(!(q==null||q>=2)){ aria(x); return; } /* ×1 και ×0: μόνο ✓ */
       R.num=h('input',{type:'text',inputMode:'numeric',autocomplete:'off',value:'1','aria-label':T('Πόσα ','How many ')+nm+T(' χάθηκαν',' were lost'),onfocus:function(){ try{ R.num.select(); }catch(e){} },
         oninput:function(){ var s2=sel[x.id], n=parseInt(R.num.value,10); if(s2&&n>0){ s2.n=Math.min(maxOf(x),n); upd(x); foot(); } },
-        onchange:function(){ var s2=sel[x.id]; if(!s2) return; var raw=String(R.num.value).trim(), n=parseInt(raw,10); if(raw==='') n=1; if(n===0){ off(x); return; } if(!(n>0)) n=1; s2.n=Math.min(maxOf(x),n); R.num.value=String(s2.n); upd(x); foot(); }});
-      R.bm=h('button',{type:'button',class:'qb',text:'−',onclick:function(){ var s2=sel[x.id]; if(s2.n<=1){ off(x); return; } s2.n--; R.num.value=String(s2.n); upd(x); foot(); }});
+        onchange:function(){ var s2=sel[x.id]; if(!s2) return; var raw=String(R.num.value).trim(), n=parseInt(raw,10); if(raw==='') n=1; if(n===0){ off(x); return; } if(!(n>0)) n=1; s2.cut=n>maxOf(x); s2.n=Math.min(maxOf(x),n); R.num.value=String(s2.n); upd(x); foot(); }});
+      R.bm=h('button',{type:'button',class:'qb',text:'−',onclick:function(){ var s2=sel[x.id]; if(s2.n<=1){ off(x); return; } s2.cut=false; s2.n--; R.num.value=String(s2.n); upd(x); foot(); }});
       R.bp=h('button',{type:'button',class:'qb',text:'+',onclick:function(){ var s2=sel[x.id]; if(s2.n>=maxOf(x)) return; s2.n++; R.num.value=String(s2.n); upd(x); foot(); }});
       R.q=h('div',{class:'tkq'},h('span',{text:T('Πόσα έχασες;','How many lost?')}),R.bm,R.num,R.bp,R.qof); }
     R.li.append(R.q); upd(x); }
@@ -224,11 +224,11 @@ B.tkLossSheet=function(o){ o=o||{}; try{ lossRecover(); }catch(z){} var S=st(), 
   var saving=false; sv.addEventListener('click',function(){ var a=picked(); if(!a.length||saving||sv.disabled) return;
     /* σημείο 9: αν το απόθεμα άλλαξε όσο ήταν ανοιχτό το φύλλο, όχι σιωπηλό κόψιμο· το φύλλο μένει για διόρθωση */
     var chg=function(x,want,have){ fresh(x); filt(); foot(T('Δήλωσες ','You entered ')+want+T(' · έχεις ',' · you have ')+have+' · '+lossFull(x)); try{ rows[x.id].li.scrollIntoView({block:'center'}); }catch(z){} };
-    for(var i=0;i<a.length;i++){ var x0=a[i]; if(isLen(x0)) continue; var y0=tkRec(x0.id), hv=y0?haveOf(y0):null, was=rows[x0.id].hv; if(y0&&hv!=null&&was!=null&&hv!==was&&sel[x0.id].n>hv){ chg(x0,sel[x0.id].n,hv); return; } }
+    for(var i=0;i<a.length;i++){ var x0=a[i], y0=tkRec(x0.id), hv=y0?haveOf(y0):null, was=rows[x0.id].hv; if(isLen(x0)){ var sm=sel[x0.id].m; if(y0&&sm&&hv!=null&&was!=null&&hv!==was&&sm>hv){ sel[x0.id].m=0; chg(x0,lenShow(sm)+' '+lenU(),lenShow(hv)+' '+lenU()); return; } continue; } if(y0&&hv!=null&&was!=null&&hv!==was&&sel[x0.id].n>hv){ chg(x0,sel[x0.id].n,hv); return; } }
     saving=true; /* διπλό πάτημα = μία εγγραφή */
     var pos=null; if(live){ var f=B.trip.fix&&B.trip.fix(), pf=posFor(null,null,f); if(pf.p) pos={lat:pf.p.lat,lon:pf.p.lon,old:pf.q==='old'}; }
     var r=lossDo(a.map(function(x){ var s=sel[x.id]; return isLen(x)?{id:x.id,m:s.dk?0:s.m}:{id:x.id,n:s.n}; }),{trip:o.trip||null,why:why,pos:pos});
-    if(!r.ok){ saving=false; if(r.err==='changed'&&byId[r.id]) chg(byId[r.id],r.want,r.have); else B.toast(T('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.','Not saved. Try again.'),6000); return; }
+    if(!r.ok){ saving=false; if(r.err==='changed'&&byId[r.id]) chg(byId[r.id],r.want,r.have); else B.toast(r.err==='notrip'?T('Η έξοδος τελείωσε. Γράψ’ το από το Ημερολόγιο › έξοδος › «+ Έχασα εξοπλισμό».','The trip has ended. Add it from Logbook › trip › «+ Lost tackle».'):T('Δεν αποθηκεύτηκε. Δοκίμασε ξανά.','Not saved. Try again.'),7000); return; }
     var e=r.e, msg=lossMsg(e,r.left); try{ sh.close(true); }catch(x){} B.emit('store','alkyon-tackle'); B.emit('trip');
     try{ navigator.vibrate&&navigator.vibrate(25); }catch(x){}
     B.toast(msg.text,9000,{label:T('Αναίρεση','Undo'),fn:function(){ var u=lossUndo(e.lid,o.trip||null); if(u.err==='sync') B.toast(T('Συγχρόνισε και ξαναδοκίμασε.','Sync and try again.'),5000); B.emit('store','alkyon-tackle'); B.emit('trip'); }});
