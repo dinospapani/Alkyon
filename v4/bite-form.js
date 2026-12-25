@@ -105,9 +105,10 @@ function tkRec(id){ return st().raw('tackle').filter(function(y){ return y.id===
 function lostBump(id,d){ var x=tkRec(id); if(!x||!d) return true; return !!st().save('tackle',Object.assign({},x,{lost:Math.max(0,(+x.lost||0)+d)}),{quiet:true}); } /* φρέσκια ανάγνωση, μετά το mirror */
 function lossFind(lid,tripId){ var L=B.trip&&B.trip.loss?B.trip.loss.list():[], i; for(i=0;i<L.length;i++) if(L[i].lid===lid) return {live:true,e:L[i]};
   var S=st(), ts=tripId?[S.get('trips',tripId)]:S.raw('trips'); for(i=0;i<ts.length;i++){ var t=ts[i]; if(!t||t.deleted||!Array.isArray(t.tkLoss)) continue; for(var j=0;j<t.tkLoss.length;j++) if(t.tkLoss[j].lid===lid) return {live:false,trip:t,e:t.tkLoss[j]}; } return null; }
-function lossRoll(evs,lostD,base){ var K=B.tkStock; Object.keys(evs||{}).forEach(function(id){ (evs[id]||[]).forEach(function(j){ if(K&&K.has(j)&&!K.reversed(j)) K.undo(j); }); });
+function lossRoll(evs,lostD,base){ var K=B.tkStock, ok=true; Object.keys(evs||{}).forEach(function(id){ (evs[id]||[]).forEach(function(j){ if(K&&K.has(j)&&!K.reversed(j)&&!K.undo(j)) ok=false; }); });
   /* ο μετρητής «Χάθηκαν» κατεβαίνει μόνο όσο πράγματι ανέβηκε: base = η τιμή πριν από την απώλεια (ChatGPT P1: διακοπή ανάμεσα σε δύο αυξήσεις) */
-  Object.keys(lostD||{}).forEach(function(id){ var x=tkRec(id); if(!x) return; var cur=+x.lost||0, d=+lostD[id]||0; if(base&&base[id]!=null) d=Math.max(0,Math.min(d,cur-(+base[id]||0))); if(d) lostBump(id,-d); }); }
+  Object.keys(lostD||{}).forEach(function(id){ var x=tkRec(id); if(!x) return; var cur=+x.lost||0, d=+lostD[id]||0; if(base&&base[id]!=null) d=Math.max(0,Math.min(d,cur-(+base[id]||0))); if(d&&!lostBump(id,-d)) ok=false; });
+  return ok; } /* false = κάτι δεν γύρισε: ο καλών ΚΡΑΤΑ την εκκρεμή, η ανάκαμψη ξαναδοκιμάζει στο επόμενο άνοιγμα (ChatGPT P1) */
 /* items: [{id, n}] για τεμάχια, [{id, m}] για μέτρα (m=0 ή χωρίς m = «Δεν ξέρω»)· o: {trip, why, pos:{lat,lon,old}} · γυρίζει {ok,e,left:{id:ποσότητα}} ή {err:'changed',id,want,have} / {err:'fail'} / {err:'notrip'} */
 function lossDo(items,o){ o=o||{}; var S=st(), K=B.tkStock, live=!o.trip&&B.trip&&B.trip.active&&B.trip.active(), tr=o.trip?S.get('trips',o.trip):null; if(!live&&!tr) return {err:'notrip'};
   items=(items||[]).filter(function(x){ return x&&x.id&&tkRec(x.id); }); if(!items.length) return {err:'fail'};
@@ -120,11 +121,11 @@ function lossDo(items,o){ o=o||{}; var S=st(), K=B.tkStock, live=!o.trip&&B.trip
   items.forEach(function(z){ lostD[z.id]=z.len?1:z.n; var y=tkRec(z.id); base[z.id]=+(y&&y.lost)||0; });
   if(!lpSet({lid:lid,trip:o.trip||null,ev:{},lost:lostD,base:base})) return {err:'fail'}; /* χωρίς εκκρεμή δεν αφαιρείται τίποτα (ChatGPT P1) */
   for(i=0;i<items.length;i++){ x=items[i]; it=tkRec(x.id); var amt=x.len?x.m:x.n, ids=[];
-    if(K&&amt>0&&x.have!=null&&x.have>0){ ids=K.adj(it,-amt,{why:'lost',all:true,lid:lid}); if(!ids){ lossRoll(e.ev,null); lpSet(null); return {err:'fail'}; } }
-    e.ev[x.id]=ids; var P=lpGet()||{lid:lid,trip:o.trip||null,ev:{},lost:lostD,base:base}; P.ev[x.id]=ids; if(!lpSet(P)){ lossRoll(e.ev,null); lpSet(null); return {err:'fail'}; } }
-  for(i=0;i<items.length;i++){ if(!lostBump(items[i].id,lostD[items[i].id])){ lossRoll(e.ev,lostD,base); lpSet(null); return {err:'fail'}; } }
+    if(K&&amt>0&&x.have!=null&&x.have>0){ ids=K.adj(it,-amt,{why:'lost',all:true,lid:lid}); if(!ids){ if(lossRoll(e.ev,null)) lpSet(null); return {err:'fail'}; } }
+    e.ev[x.id]=ids; var P=lpGet()||{lid:lid,trip:o.trip||null,ev:{},lost:lostD,base:base}; P.ev[x.id]=ids; if(!lpSet(P)){ if(lossRoll(e.ev,null)) lpSet(null); return {err:'fail'}; } }
+  for(i=0;i<items.length;i++){ if(!lostBump(items[i].id,lostD[items[i].id])){ if(lossRoll(e.ev,lostD,base)) lpSet(null); return {err:'fail'}; } }
   var ok=false; try{ if(live) ok=!!B.trip.loss.add(e); else { var tr2=S.get('trips',o.trip); if(tr2&&!(tr2.tkLoss||[]).some(function(z){ return z.lid===lid; })) ok=!!S.save('trips',Object.assign({},tr2,{tkLoss:(tr2.tkLoss||[]).concat([e])}),{quiet:true}); } }catch(z){ ok=false; }
-  if(!ok){ lossRoll(e.ev,lostD,base); lpSet(null); return {err:'fail'}; }
+  if(!ok){ if(lossRoll(e.ev,lostD,base)) lpSet(null); return {err:'fail'}; }
   lpSet(null); var left={}; items.forEach(function(z){ var y=tkRec(z.id); left[z.id]=y&&y.qty!=null?(K?K.qty(y):+y.qty):null; }); return {ok:true,e:e,left:left,live:live}; }
 /* ✕ / Αναίρεση: με lid ή με την ίδια την παλιά εγγραφή (tripId + αντικείμενο)· γυρίζει {ok} / {err:'sync'} (γεγονός που δεν έφτασε ακόμη από το άλλο κινητό: τίποτα δεν αλλάζει) / {err:'gone'} */
 function lossUndo(ref,tripId){ var S=st(), K=B.tkStock, f=null, old=null;
@@ -133,18 +134,20 @@ function lossUndo(ref,tripId){ var S=st(), K=B.tkStock, f=null, old=null;
   if(!f) return {err:'gone'}; var e=f.e;
   if(e.lid){ var miss=false; (e.tk||[]).forEach(function(id){ (e.ev&&e.ev[id]||[]).forEach(function(j){ if(K&&!K.has(j)) miss=true; }); }); if(miss) return {err:'sync'};
     /* ChatGPT P1: αν μια επιστροφή δεν γραφτεί, η απώλεια ΜΕΝΕΙ για να ξαναδοκιμάσεις· ό,τι γύρισε ήδη δεν ξαναγυρίζει (K.reversed) και ο μετρητής του κατέβηκε μία φορά */
-    var bad=false; (e.tk||[]).forEach(function(id){ var evs=e.ev&&e.ev[id]||[]; if(!evs.length) return; var did=false, okk=true; evs.forEach(function(j){ if(K&&!K.reversed(j)){ if(K.undo(j)) did=true; else okk=false; } }); if(!okk){ bad=true; return; } if(did){ var y=tkRec(id); lostBump(id,-(y&&isLen(y)?1:lossN(e,id))); } });
+    /* πρώτα ο μετρητής, μετά τα γεγονότα: ο μετρητής κατεβαίνει μόνο στην πρώτη προσπάθεια (κανένα γεγονός γυρισμένο ακόμη)· αν δεν γραφτεί, τίποτα δεν αλλάζει. Αν μετά δεν γυρίσει ΚΑΝΕΝΑ γεγονός, ο μετρητής ξανανεβαίνει. */
+    var bad=false; (e.tk||[]).forEach(function(id){ var evs=e.ev&&e.ev[id]||[]; if(!evs.length||bad) return; var todo=evs.filter(function(j){ return !K||!K.reversed(j); }); if(!todo.length) return; var first=todo.length===evs.length, y=tkRec(id), dn=y&&isLen(y)?1:lossN(e,id);
+      if(first&&!lostBump(id,-dn)){ bad=true; return; } var did=false; todo.forEach(function(j){ if(K.undo(j)) did=true; else bad=true; }); if(first&&!did) lostBump(id,dn); });
     if(bad) return {err:'fail'}; }
-  else lossAdj(e.tk||[],1,e.m);
   var gone=false;
   if(f.live) gone=!!B.trip.loss.del(e.lid||e.t);
   else { var t2=S.get('trips',f.trip.id); if(t2){ var done=false, L2=(t2.tkLoss||[]).filter(function(z){ if(done) return true; if(e.lid?z.lid===e.lid:(z.t===e.t&&!z.lid&&JSON.stringify(z.tk||[])===JSON.stringify(e.tk||[]))){ done=true; return false; } return true; }); gone=done&&!!S.save('trips',Object.assign({},t2,{tkLoss:L2}),{quiet:true}); } }
   if(!gone) return {err:'fail'}; /* η γραμμή δεν σβήστηκε: τα γεγονότα έχουν γυρίσει, η επόμενη προσπάθεια σβήνει μόνο τη γραμμή */
-  if(e.lid) (e.tk||[]).forEach(function(id){ if(!(e.ev&&e.ev[id]||[]).length){ var y=tkRec(id); lostBump(id,-(y&&isLen(y)?1:lossN(e,id))); } }); /* κομμάτια χωρίς γεγονότα (×0, άγνωστο, «Δεν ξέρω»): μόνο ο μετρητής, αφού σβηστεί η γραμμή */
+  if(!e.lid) lossAdj(e.tk||[],1,e.m); /* παλιές χωρίς lid: ο σημερινός δρόμος, ΑΦΟΥ σβηστεί η γραμμή (ChatGPT P1: ποτέ δεύτερη επιστροφή) */
+  else (e.tk||[]).forEach(function(id){ if(!(e.ev&&e.ev[id]||[]).length){ var y=tkRec(id); lostBump(id,-(y&&isLen(y)?1:lossN(e,id))); } }); /* κομμάτια χωρίς γεγονότα (×0, άγνωστο, «Δεν ξέρω»): μόνο ο μετρητής, αφού σβηστεί η γραμμή */
   return {ok:true,e:e}; }
 /* ανάκαμψη στο άνοιγμα: μισή απώλεια → αν η έξοδος την έχει, τίποτα· αλλιώς αναίρεση των γεγονότων με αυτό το lid (και του μετρητή) */
 function lossRecover(){ var P=lpGet(); if(!P||!P.lid) return 0; try{ if(lossFind(P.lid,P.trip||null)){ lpSet(null); return 0; } var K=B.tkStock, evs=P.ev||{}, extra=K?K.byLid(P.lid):[], seen={}; Object.keys(evs).forEach(function(id){ (evs[id]||[]).forEach(function(j){ seen[j]=1; }); }); if(extra.some(function(j){ return !seen[j]; })) evs=Object.assign({},evs,{_x:extra.filter(function(j){ return !seen[j]; })});
-    lossRoll(evs,P.lost||null,P.base||null); lpSet(null); return 1; }catch(e){ return 0; } }
+    if(lossRoll(evs,P.lost||null,P.base||null)) lpSet(null); return 1; }catch(e){ return 0; } }
 /* m-tk-lossn (οθόνη): το διακριτικό του κομματιού (μέγεθος · χρώμα · βάρος / διάμετρος) και το πλήρες όνομα «Decoy Pike 2/0» για μηνύματα, Ημερολόγιο και αναγνώστη οθόνης */
 function lossDet(x){ var a=[]; if(!x) return ''; try{ if(Array.isArray(x.sz)&&x.sz.length) a.push(x.sz.join(', ')); if(x.color&&!isLen(x)) a.push(String(x.color)); if(x.spec) a.push(B.tkDec?B.tkDec(B.tkUnits.specText(x.spec,x.type)):String(x.spec)); }catch(e){} return a.filter(Boolean).join(' · '); }
 function lossFull(x){ if(!x) return T('(διαγραμμένο)','(deleted)'); var d=lossDet(x), n=x.name||''; return d&&n.toLowerCase().indexOf(d.toLowerCase())<0?(n+' '+d).trim():n; }
