@@ -11372,6 +11372,30 @@ with sync_playwright() as p:
         else:
             check('m-notif-closed (%s %d): η σημείωση φαίνεται (υπάρχει ανοιχτή τοποθεσία σε Κύπρο / Ελλάδα)'%(_lg,_vw), False, str(o))
         c.close()
+    print('# m-small-378 (Dinos 25/12 06:24): «Έλεγχος για ενημέρωση» στο Προφίλ › Σχετικά· παλιά πρόγνωση και νύχτα στην Έναρξη εξόδου σε χρώμα προειδοποίησης')
+    for _s3v,_s3exp in (('same','latest'),('newer','bar')):
+        c=ctx(b,lang='el'); pg=page(c)
+        c.add_init_script("localStorage.setItem('alkyon-v4-ptab',JSON.stringify('set'));"); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
+        cur=pg.evaluate("()=>window.ALKYON_VERSION")
+        # το αίτημα περνά από τον service worker (το page.route δεν το πιάνει): ψεύτικο fetch μόνο για το version.js
+        pg.evaluate("(v)=>{ const f=window.fetch.bind(window); window.fetch=(u,o)=>String(u).includes('version.js')?Promise.resolve(new Response(\"window.ALKYON_VERSION='\"+v+\"';\",{status:200})):f(u,o); }", '9.99.999' if _s3v=='newer' else cur)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; let ab=null; for(const tb of ['set','acc','mine']){ ab=[...document.querySelectorAll('.li')].find(x=>x.textContent.includes('Σχετικά')&&x.textContent.includes('Alkyon ')); if(ab) break; const sg=[...document.querySelectorAll('.ptabs button')]; const nx=sg[{set:2,acc:0,mine:1}[tb]]; if(nx){ nx.click(); await W(500); } } o.about=!!ab; if(!ab) return o; ab.click(); await W(600);
+          const sh=[...document.querySelectorAll('.sheet.on')].pop(), bt=sh&&[...sh.querySelectorAll('.li')].find(x=>x.textContent.includes('Έλεγχος για ενημέρωση')); o.btn=!!bt; o.sub=bt?bt.textContent:''; o.h=bt?Math.round(bt.getBoundingClientRect().height):0; if(!bt) return o;
+          const seen=[]; const mo=new MutationObserver(()=>{ document.querySelectorAll('.toast,.toasts *,[role=status],[role=alert]').forEach(e=>{ const t=(e.textContent||'').trim(); if(t&&!seen.includes(t)) seen.push(t); }); }); mo.observe(document.body,{childList:true,subtree:true,characterData:true});
+          bt.click(); await W(2500); mo.disconnect(); o.seen=seen; o.bar=!!document.querySelector('.updbar'); o.barTx=(document.querySelector('.updbar')||{}).textContent||''; o.sheet=!!document.querySelector('.sheet.on'); return o; }""")
+        if _s3exp=='latest':
+            check('m-small-378: Προφίλ › Σχετικά › «Έλεγχος για ενημέρωση» (στόχος ≥ 44 px, γράφει την έκδοσή σου)· ίδια έκδοση στον server → «Έχεις την τελευταία έκδοση», καμία μπάρα',
+                  r and r.get('about') and r.get('btn') and r['h']>=44 and cur in r['sub'] and any('Έχεις την τελευταία έκδοση' in t for t in r['seen']) and not r['bar'] and not pg._errs, [r,pg._errs])
+        else:
+            check('m-small-378: νεότερη έκδοση στον server → βγαίνει η μπάρα «Νέα έκδοση διαθέσιμη» και το φύλλο κλείνει· ποτέ «Έχεις την τελευταία»',
+                  r and r.get('btn') and r['bar'] and 'Νέα έκδοση' in r['barTx'] and not any('Έχεις την τελευταία έκδοση' in t for t in r['seen']) and not pg._errs, [r,pg._errs])
+        c.close()
+    c=ctx(b,lang='el'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""()=>{ const mk=(html)=>{ const d=document.createElement('div'); d.className='tsone'; d.innerHTML=html; document.body.append(d); return d; }, col=e=>getComputedStyle(e).color;
+      const d=mk('<div class="tsafe"><div class="tcond old"><span class="tcico">!</span><b>παλιά</b></div><div class="tcond warn"><b>warn</b></div><div class="tcond nogps"><b>nogps</b></div></div><p class="tsnight"><span>Δύση</span></p>');
+      const o={old:col(d.querySelector('.tcond.old b')),ico:col(d.querySelector('.tcond.old .tcico')),warn:col(d.querySelector('.tcond.warn b')),nogps:col(d.querySelector('.tcond.nogps b')),night:col(d.querySelector('.tsnight')),nw:getComputedStyle(d.querySelector('.tsnight')).fontWeight,acc:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()}; d.remove(); return o; }""")
+    check('m-small-378: Έναρξη εξόδου: η γραμμή παλιάς πρόγνωσης και η γραμμή νύχτας έχουν το χρώμα του «!» (κεχριμπαρί), όχι το γκρι του «χωρίς GPS»', r and r['old']==r['warn'] and r['ico']==r['warn'] and r['night']==r['warn'] and r['old']!=r['nogps'] and int(r['nw'])>=700, r)
+    c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

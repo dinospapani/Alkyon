@@ -171,6 +171,14 @@ function srcSheet(){ var L=function(t,u){ return h('a',{href:u,target:'_blank',r
     h('h3',{class:'h3',text:'ProtectedSeas'}),
     h('p',{class:'sub',text:T('Περιοχές προστασίας: ProtectedSeas Navigator (protectedseas.net), άδεια CC BY 4.0. Πληροφορία, όχι νομική βεβαίωση· ισχύει η επίσημη νομοθεσία.','Protected areas: ProtectedSeas Navigator (protectedseas.net), CC BY 4.0 licence. Information, not legal confirmation; the official law applies.')}));
   B.sheet({title:T('Πηγές δεδομένων','Data sources'),body:body}); }
+var updBusy=false;
+function updNow(){ if(updBusy||!B.updCheck) return; updBusy=true; B.toast(T('Έλεγχος για ενημέρωση…','Checking for an update…'),4000);
+  B.updCheck().then(function(r){ updBusy=false;
+    if(r==='bar'){ B.closeSheet(); B.toast(T('Υπάρχει νέα έκδοση: δες τη μπάρα «Ενημέρωση».','A new version is available: see the “Update” bar.'),6000); }
+    else if(r==='latest') B.toast(T('Έχεις την τελευταία έκδοση (','You have the latest version (')+(window.ALKYON_VERSION||'')+').',6000);
+    else if(r==='offline') B.toast(T('Χωρίς σύνδεση: ο έλεγχος δεν έγινε.','No connection: the check was not done.'),6000);
+    else if(r==='trip') B.toast(T('Σε έξοδο δεν γίνεται έλεγχος για ενημέρωση. Δοκίμασε όταν τελειώσει.','No update check during a trip. Try when it ends.'),7000);
+    else B.toast(T('Ο έλεγχος δεν ολοκληρώθηκε. Δοκίμασε ξανά σε λίγο.','The check did not finish. Try again shortly.'),6000); },function(){ updBusy=false; B.toast(T('Ο έλεγχος δεν ολοκληρώθηκε. Δοκίμασε ξανά σε λίγο.','The check did not finish. Try again shortly.'),6000); }); }
 function aboutSheet(){ var body=h('div',{class:'bform about'},
     h('div',{class:'abhd'},h('img',{src:'../icon-192.png',alt:'',width:56,height:56}),h('div',null,h('b',{text:'Alkyon'}),h('small',{text:T('Έκδοση ','Version ')+(window.ALKYON_VERSION||'')}))),
     h('p',{class:'sub',text:T('Πρόγνωση, χάρτης και ημερολόγιο για ψάρεμα στη θάλασσα. Οι προγνώσεις είναι εκτιμήσεις μοντέλων: η ευθύνη για την ασφάλεια και για τους κανονισμούς είναι πάντα του ψαρά.','Forecast, map and logbook for sea fishing. Forecasts are model estimates: safety and the fishing rules are always the angler’s responsibility.')}),
@@ -178,6 +186,8 @@ function aboutSheet(){ var body=h('div',{class:'bform about'},
       row('info',T('Πολιτική απορρήτου','Privacy policy'),T('Τι κρατάμε και γιατί','What we keep and why'),null,function(){ openExt('privacy'); }),
       row('guide',T('Όροι χρήσης','Terms of use'),T('Κανόνες χρήσης και Κοινότητας','Rules for using the app and the Community'),null,function(){ openExt('terms'); }),
       row('cloud',T('Πηγές δεδομένων','Data sources'),T('Καιρός, θάλασσα, χάρτες και άδειες','Weather, sea, maps and licences'),null,srcSheet),
+      /* m-update-check (Μ13.07): έλεγχος τώρα, χωρίς να περιμένεις τη μπάρα «Νέα έκδοση» */
+      B.updCheck?row('backup',T('Έλεγχος για ενημέρωση','Check for update'),T('Έχεις την ','You have ')+(window.ALKYON_VERSION||''),null,updNow):null,
       row('block',T('Διαγραφή λογαριασμού','Delete account'),T('Από τον Λογαριασμό ή με email','From Account or by email'),null,function(){ B.closeSheet(); tab='acc'; ls.set('alkyon-v4-ptab',tab); draw(); }),
       ),h('p',{class:'foot',text:T('Δεδομένα: ','Data: ')+'Open-Meteo · OpenStreetMap · OpenSeaMap · EMODnet · GEBCO · ProtectedSeas · Copernicus · '+T('Τμήμα Αλιείας και Θαλάσσιων Ερευνών','Department of Fisheries and Marine Research')}));
   B.sheet({title:T('Σχετικά','About'),body:body}); }

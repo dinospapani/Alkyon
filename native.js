@@ -62,12 +62,12 @@ function writeChunked(path,blob,chunk){ chunk=chunk||CHUNK; var n=Math.max(1,Mat
     return i?FS.appendFile(o):FS.writeFile(o).then(function(r){ uri=r&&r.uri; }); }); })(i);
   return p.then(function(){ return uri||FS.getUri({path:path,directory:'CACHE'}).then(function(r){ return r.uri; }); }); }
 function sweep(){ var old=Date.now()-3600000;
-  return FS.readdir({path:'share',directory:'CACHE'}).then(function(r){ return Promise.all((r&&r.files||[]).filter(function(f){ return f&&f.type!=='directory'&&+f.mtime&&+f.mtime<old; })
-    .map(function(f){ return FS.deleteFile({path:'share/'+f.name,directory:'CACHE'}).catch(function(){}); })); }).catch(function(){}); }
+  return FS.readdir({path:'share',directory:'CACHE'}).then(function(r){ return Promise.all((r&&r.files||[]).filter(function(f){ if(!f) return false; if(f.type==='directory') return /^\d{10,}$/.test(String(f.name))&&+f.name<old; /* m-share-name: φάκελοι κοινοποίησης με όνομα τον χρόνο τους */ return +f.mtime&&+f.mtime<old; })
+    .map(function(f){ return (f.type==='directory'?FS.rmdir({path:'share/'+f.name,directory:'CACHE',recursive:true}):FS.deleteFile({path:'share/'+f.name,directory:'CACHE'})).catch(function(){}); })); }).catch(function(){}); }
 if(ShareP&&FS){
   var nshare=navigator.share&&navigator.share.bind(navigator), ncan=navigator.canShare&&navigator.canShare.bind(navigator);
-  var mine=function(d){ d=d||{}; var fs=[].slice.call(d.files||[]);
-    var files=(fs.length?sweep():Promise.resolve()).then(function(){ return Promise.all(fs.map(function(f,i){ var path='share/'+Date.now()+'-'+safeName(f.name,i);
+  var mine=function(d){ d=d||{}; var fs=[].slice.call(d.files||[]), stamp=String(Date.now());
+    var files=(fs.length?sweep():Promise.resolve()).then(function(){ var seen={}; return Promise.all(fs.map(function(f,i){ var nm=safeName(f.name,i); if(seen[nm]) nm=i+'-'+nm; seen[nm]=1; /* δύο αρχεία με το ίδιο όνομα στην ίδια κοινοποίηση: το δεύτερο δεν γράφει πάνω στο πρώτο */ var path='share/'+stamp+'/'+nm; /* m-share-name (Μ12.33 δ, Dinos 25/12/2026): ο χρόνος πάει στον ΦΑΚΕΛΟ, όχι στο όνομα· ο παραλήπτης βλέπει «alkyon-backup.json», όχι «1766…-alkyon-backup.json» */
       return writeChunked(path,f); })); });
     return files.then(function(uris){ var o={dialogTitle:d.title||'Alkyon'}; if(d.title) o.title=d.title; if(d.text) o.text=d.text; if(d.url) o.url=d.url; if(uris.length) o.files=uris;
       return ShareP.share(o); }).then(function(){ return undefined; },function(e){ var m=String(e&&e.message||e); if(/cancel/i.test(m)){ var er=new Error('AbortError'); er.name='AbortError'; throw er; } throw e; }); };

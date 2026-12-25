@@ -185,7 +185,7 @@ function autoUpdate(){ var SW=navigator.serviceWorker, had=!!SW.controller, done
 B.start=start;
 })();
 /* «Νέα έκδοση διαθέσιμη» (όπως η κλασική): ελέγχει το ../version.js και ανανεώνει όταν το πατήσεις, ποτέ μέσα σε έξοδο */
-(function(){ var B=window.AK, T=B.T, bar=null, dis='';
+(function(){ var B=window.AK, T=B.T, bar=null, dis='', err=false; /* err: ο τελευταίος έλεγχος δεν ολοκληρώθηκε (για το «Έλεγχος για ενημέρωση») */
   /* 1.14.102: major·1.000.000 + minor·1.000 + patch (όπως το versionCode του Android). Πριν: minor·100 + patch, οπότε το 1.14.101 μετρούσε
      μεγαλύτερο από το 1.15.0 και η μπάρα δεν θα έβγαινε ποτέ για την 1.15.x. */
   function num(v){ var s=/^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(v||''); if(s) return 1e7+(+s[1])*1e6+(+s[2])*1e3+(+(s[3]||0)); var m=/v(\d+)z(\d+)/.exec(v||''); return m?+m[1]*1000+(+m[2]):0; }
@@ -215,24 +215,29 @@ B.start=start;
   function fromJson(p){ if(!p||!p.v||!p.url) return; var forced=!!(p.min&&num(p.min)>cur());
     if(num(p.v)>cur()) showStore(p.v,p.url,(window.LANG==='en'?p.en:p.el)||'',forced,false); }
   function checkNative(){ var plat=window.AKN.platform, U=window.AKN.upd;
-    fetch(nat()+'app-version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(j){
-      var p=j&&j[plat]||null;
+    return fetch(nat()+'app-version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(j){
+      var p=j&&j[plat]||null; if(!j&&(plat!=='android'||!U||typeof U.info!=='function')) err=true;
       if(plat!=='android'||!U||typeof U.info!=='function'){ fromJson(p); return; }
       return U.info().then(function(i){ i=i||{};
         if(i.inProgress){ U.start().catch(function(){}); return; }          /* ενημέρωση που είχε ξεκινήσει και διακόπηκε: τη συνεχίζει το Play */
         if(!i.available||!i.code) return;                                   /* το Play λέει «τίποτα νεότερο για σένα»: καμία μπάρα */
         var v=vname(i.code); if(num(v)<=cur()) return;
         showStore(v,(p&&p.url)||PLAY,(p&&(window.LANG==='en'?p.en:p.el))||T('από το Google Play','from Google Play'),!!(p&&p.min&&num(p.min)>cur()),true);
-      },function(){ fromJson(p); });
-    }).catch(function(){}); }
+      },function(){ if(!j) err=true; fromJson(p); });
+    }).catch(function(){ err=true; }); }
   function show(v){ if(bar||dis===v) return; bar=B.h('div',{class:'updbar',role:'status'},B.h('span',{text:T('Νέα έκδοση διαθέσιμη','A new version is available')}),
       B.h('button',{type:'button',class:'btn sm pri',text:T('Ανανέωση','Update'),onclick:function(){ var go=function(){ location.reload(); };
         try{ navigator.serviceWorker.getRegistration().then(function(r){ return r?r.update():0; }).catch(function(){}).then(go); }catch(e){ go(); } }}),
       B.h('button',{type:'button',class:'x','aria-label':T('Κλείσιμο','Close'),text:'✕',onclick:function(){ dis=v; bar.remove(); bar=null; }}));
     document.body.append(bar); }
-  function check(){ if(navigator.onLine===false||!window.ALKYON_VERSION||document.body.classList.contains('ontrip')) return;
-    if(nat()){ checkNative(); return; }
-    fetch('../version.js?_='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=/ALKYON_VERSION\s*=\s*'([^']+)'/.exec(t||''); if(m&&num(m[1])>num(window.ALKYON_VERSION)) show(m[1]); }).catch(function(){}); }
+  function check(){ err=false; if(navigator.onLine===false||!window.ALKYON_VERSION||document.body.classList.contains('ontrip')) return Promise.resolve();
+    if(nat()) return checkNative();
+    return fetch('../version.js?_='+Date.now(),{cache:'no-store'}).then(function(r){ if(!r.ok) err=true; return r.ok?r.text():''; }).then(function(t){ var m=/ALKYON_VERSION\s*=\s*'([^']+)'/.exec(t||''); if(!m) err=true; if(m&&num(m[1])>num(window.ALKYON_VERSION)) show(m[1]); }).catch(function(){ err=true; }); }
+  /* m-update-check (Μ13.07, Dinos 25/12/2026 06:24 «Ναι σε όλα»): Προφίλ › Σχετικά › «Έλεγχος για ενημέρωση». Ξεχνά το «Αργότερα» / ✕ και ελέγχει ΤΩΡΑ.
+     Δίνει 'bar' (βγήκε η μπάρα) · 'latest' · 'offline' · 'trip' (σε έξοδο δεν γίνεται ποτέ) · 'fail' (ο έλεγχος δεν ολοκληρώθηκε: ΠΟΤΕ «έχεις την τελευταία» χωρίς απάντηση). */
+  B.updCheck=function(){ if(document.body.classList.contains('ontrip')) return Promise.resolve('trip'); if(navigator.onLine===false) return Promise.resolve('offline'); if(!window.ALKYON_VERSION) return Promise.resolve('fail');
+    if(bar) return Promise.resolve('bar'); try{ B.ls.set(NK,null); }catch(e){} dis='';
+    var p; try{ p=check(); }catch(e){ return Promise.resolve('fail'); } return Promise.resolve(p).then(function(){ return bar?'bar':err?'fail':'latest'; },function(){ return 'fail'; }); };
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') check(); });
   setTimeout(check,8000); setInterval(check,15*60000); B.on('tripend',function(){ setTimeout(check,3000); });
   B._updNum=num; /* για τα tests */

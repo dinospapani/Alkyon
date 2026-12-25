@@ -16,7 +16,9 @@ function loadNative({ cancel = false } = {}) {
     writeFile: async o => { calls.push(['write', o.path, o.data.length]); files[o.path] = Buffer.from(o.data, 'base64'); return { uri: 'file:///cache/' + o.path }; },
     appendFile: async o => { calls.push(['append', o.path, o.data.length]); files[o.path] = Buffer.concat([files[o.path], Buffer.from(o.data, 'base64')]); },
     getUri: async o => ({ uri: 'file:///cache/' + o.path }),
-    readdir: async () => ({ files: [{ name: 'old.json', type: 'file', mtime: Date.now() - 2 * 3600000 }, { name: 'new.json', type: 'file', mtime: Date.now() - 60000 }] }),
+    readdir: async () => ({ files: [{ name: 'old.json', type: 'file', mtime: Date.now() - 2 * 3600000 }, { name: 'new.json', type: 'file', mtime: Date.now() - 60000 },
+      { name: String(Date.now() - 2 * 3600000), type: 'directory', mtime: Date.now() - 2 * 3600000 }, { name: String(Date.now() - 60000), type: 'directory', mtime: Date.now() - 60000 }, { name: 'keep', type: 'directory', mtime: 1 }] }),
+    rmdir: async o => { calls.push(['rmdir', o.path, !!o.recursive]); },
     deleteFile: async o => { calls.push(['delete', o.path]); },
   };
   const Share = { share: async o => { calls.push(['share', o]); if (cancel) throw new Error('Share canceled'); return {}; } };
@@ -62,7 +64,10 @@ test('native-files: share writes the file, sweeps only share/ files older than 1
   await N.navigator.share({ files: [new File(['x'], 'alkyon-2026-12-05.json', { type: 'application/json' })], title: 'Alkyon backup' });
   assert.deepEqual(N.calls.filter(c => c[0] === 'delete').map(c => c[1]), ['share/old.json']);
   const sh = N.calls.find(c => c[0] === 'share')[1];
-  assert.equal(sh.files.length, 1); assert.match(sh.files[0], /^file:\/\/\/cache\/share\/\d+-alkyon-2026-12-05\.json$/); assert.equal(sh.title, 'Alkyon backup');
+  assert.equal(sh.files.length, 1); assert.match(sh.files[0], /^file:\/\/\/cache\/share\/\d{13}\/alkyon-2026-12-05\.json$/); assert.equal(sh.title, 'Alkyon backup');
+  /* m-share-name (25/12/2026): ο χρόνος στον φάκελο, το όνομα του αρχείου καθαρό· παλιοί φάκελοι (πάνω από 1 ώρα) σβήνονται, ο πρόσφατος και ό,τι δεν είναι δικός μας φάκελος μένουν */
+  assert.ok(sh.files[0].endsWith('/alkyon-2026-12-05.json')); const rd = N.calls.filter(c => c[0] === 'rmdir'); assert.equal(rd.length, 1); assert.match(rd[0][1], /^share\/\d{13}$/); assert.equal(rd[0][2], true);
+  const N2 = loadNative(); await N2.navigator.share({ files: [new File(['a'], 'x.csv'), new File(['b'], 'x.csv')] }); const f2 = N2.calls.find(c => c[0] === 'share')[1].files; assert.equal(f2.length, 2); assert.notEqual(f2[0], f2[1]); assert.ok(f2[0].endsWith('/x.csv') && f2[1].endsWith('/1-x.csv')); /* δύο αρχεία με το ίδιο όνομα: το δεύτερο δεν γράφει πάνω στο πρώτο */
   const C = loadNative({ cancel: true });
   await assert.rejects(C.navigator.share({ files: [new File(['x'], 'a.jpg')] }), e => e.name === 'AbortError');
 });
