@@ -1,5 +1,5 @@
 /* Alkyon · m-sect-calc (24/12/2026, brief m-sect-core Βήμα 3 · Η17, Dinos 23/12 21:53 «Ναι σε όλα»): αισθητήρια βυθομέτρου και δέσμη.
-   Καθαρή λογική, χωρίς DOM ή αποθήκευση. ΔΕΝ φορτώνεται ακόμη από την εφαρμογή. Αριθμοί στο sectcfg.js (beam).
+   Καθαρή λογική, χωρίς DOM ή αποθήκευση. Φορτώνεται μόνο από την οθόνη της Τομής (m-sect-beam). Αριθμοί στο sectcfg.js (beam).
    Κανόνες:
    1. Πλάτος δέσμης = 2 × βάθος × εφ(γωνία / 2), ακέραια μέτρα, πάντα με «~». CHIRP (η γωνία αλλάζει με τη συχνότητα) → εύρος «~7–11 m».
       Έλλειψη (άλλη γωνία κατά μήκος / εγκάρσια) → δύο πλάτη. Χωρίς γωνία → ΚΑΝΕΝΑΣ αριθμός (ποτέ γενική γωνία).
@@ -83,8 +83,14 @@ function beam(o){ o=o||{}; var inp={depthM:o.depthM,depthSrc:o.depthSrc||null,re
   var a=span(o.depthM,fa), b=ps?span(o.depthM,ps):null, wide=Math.max(a.hi,b?b.hi:0);
   return {ok:true,why:[],label:'calc',ch:ch,db:db,angSrc:asrc,depthSrc:o.depthSrc,fa:a,ps:b,wideM:wide,edgeM:Math.round(wide*B.edgeK),
     txt:b?a.txt+' × '+b.txt:a.txt,draw:draw,calcV:CFG.calcV,in:inp}; }
+/* ρύθμιση από την αποθήκη: σκουπίδια ή άγνωστο αισθητήριο → null = δεν σχεδιάζεται τίποτα (το κλειδί ΔΕΝ σβήνεται: ίσως το ξέρει νεότερη έκδοση).
+   sensor και angleDeg null = ο χρήστης είπε «Δεν το ξέρω» → ενδεικτική δέσμη χωρίς μέτρα (Η5) */
+function clean(s){ if(!s||typeof s!=='object') return null; var o=defaults(); o.sensor=s.sensor==null?null:s.sensor; o.angleDeg=s.angleDeg==null?null:s.angleDeg; if(s.anchorOn!==undefined) o.anchorOn=s.anchorOn; if(s.driftOn!==undefined) o.driftOn=s.driftOn; return validSetting(o).length?null:o; }
+/* τι σχεδιάζει η οθόνη· k = μισό πλάτος ανά μέτρο βάθους. Μέτρα ΠΟΤΕ για ενδεικτική δέσμη ή για βάθος αδρού χάρτη (βάθος βυθομέτρου: πάντα) */
+function view(s,o){ s=clean(s); if(!s||!o||!G.num(o.z)||o.z<=0) return null; var own=o.src==='mine', rec=s.sensor!=null?byId(s.sensor):null, guess=!rec&&s.angleDeg==null, b=guess?null:beam({depthM:o.z,depthSrc:own?'mine':'chart',rec:rec||undefined,angleDeg:s.angleDeg}); if(b&&(!b.ok||!b.draw)) return null;
+  var k=function(w){ return w/2/o.z; }, g=Math.tan(B.guessDeg*D2R/2); return {z:o.z,own:own,guess:guess,k0:guess?g:k(b.fa.lo),k1:guess?g:k(b.wideM),ke:(guess?g:k(b.wideM))*B.edgeK,wideM:guess?null:b.wideM,txt:guess||(!own&&o.coarse)?null:b.txt,side:guess||(!own&&o.coarse)?null:Math.max(1,Math.round(b.wideM/2))}; }
 /* κύκλος της δέσμης στον χάρτη από πάνω: μόνο όταν η διάμετρος φαίνεται (≥ minPx). Γυρίζει ακτίνα σε px, ΟΧΙ δεύτερο αριθμό μέτρων. */
-function beamCircle(widthM,mPerPx){ if(!G.num(widthM)||widthM<=0||!G.num(mPerPx)||mPerPx<=0) return {draw:false,rPx:0};
-  var d=widthM/mPerPx; return d>=B.minPx?{draw:true,rPx:d/2}:{draw:false,rPx:0}; }
-return {BEAMS:BEAMS,LIST:LIST,valid:valid,find:find,byId:byId,channels:channels,defaults:defaults,validSetting:validSetting,beam:beam,beamCircle:beamCircle};
+function beamCircle(widthM,mPerPx,was){ if(!G.num(widthM)||widthM<=0||!G.num(mPerPx)||mPerPx<=0) return {draw:false,rPx:0};
+  var d=widthM/mPerPx; return d>=(was?B.offPx:B.minPx)?{draw:true,rPx:d/2}:{draw:false,rPx:0}; }
+return {BEAMS:BEAMS,LIST:LIST,valid:valid,find:find,byId:byId,channels:channels,defaults:defaults,validSetting:validSetting,beam:beam,beamCircle:beamCircle,clean:clean,view:view};
 });
