@@ -358,7 +358,7 @@ function emLines(c,X,t,EN){
   /* m-emg-b1: και οι χωριστοί αριθμοί (π.χ. Ισραήλ: Αστυνομία 100 · Ασθενοφόρο 101 · Πυροσβεστική 102) και η σημείωση της χώρας, όπως στο φύλλο SOS */
   const pa=[['police',EN?'Police':'Αστυνομία'],['amb',EN?'Ambulance':'Ασθενοφόρο'],['fire',EN?'Fire':'Πυροσβεστική']].filter(k=>e[k[0]]).map(k=>k[1]+' '+e[k[0]]); if(pa.length>1) out.push(pa.join(' · '));
   if(Array.isArray(e.note)&&e.note[EN?1:0]) out.push(e.note[EN?1:0]);
-  (e.sea||[]).forEach(x=>out.push((Array.isArray(x.n)?(EN?x.n[1]:x.n[0]):x.n)+': '+x.tel+(x.v===false?(EN?' (check locally)':' (έλεγξε τοπικά)'):'')));
+  (e.sea||[]).forEach(x=>out.push((Array.isArray(x.n)?(EN?x.n[1]:x.n[0]):x.n)+': '+x.tel+(x.v===false?(EN?' (check locally)':' (έλεγξε τοπικά)'):'')+(Array.isArray(x.note)&&x.note[EN?1:0]?' · '+x.note[EN?1:0]:'')));
   if(!e.v) out.push(EN?'Numbers from a public list; check locally.':'Αριθμοί από δημόσιο κατάλογο· έλεγξε τοπικά.');
   return out;
 }

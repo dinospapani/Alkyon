@@ -7,10 +7,10 @@ test('Κύπρος: το 1441 επαληθευμένο με πηγή gov.cy, Μ�
   const s=E.cy.sea; assert.equal(s[0].tel,'+35724643005'); assert.equal(s[1].tel,'1441'); assert.equal(s[1].v,true); assert.match(s[1].src.u,/^https:\/\/www\.gov\.cy\/jrcc\/contact\/$/); assert.match(s[1].n[0],/μέσα στην Κύπρο/); assert.match(s[1].n[1],/within Cyprus/);
   assert.equal(E.cy.call[0],'112'); assert.equal(E.cy.subs['CY-N'].v,false); });
 test('Ισπανία: Salvamento Marítimo 900 202 202 επαληθευμένο από τη σελίδα του ίδιου του φορέα· το 112 μένει πρώτο', ()=>{
-  assert.equal(E.es.call[0],'112'); assert.equal(E.es.sea[0].tel,'900202202'); /* όπως το δημοσιεύει ο φορέας· οι γραμμές 900 ίσως δεν καλούνται με +34 */ assert.equal(E.es.sea[0].v,true); assert.match(E.es.sea[0].src.u,/salvamentomaritimo\.es\/conocenos/); });
-test('Τουρκία: μόνο το 112 (112.gov.tr), χωρίς το ανεπίσημο 911· το 158 μένει «χωρίς επαλήθευση»', ()=>{
+  assert.equal(E.es.call[0],'112'); assert.equal(E.es.sea[0].tel,'900202202'); /* όπως το δημοσιεύει ο φορέας· οι γραμμές 900 ίσως δεν καλούνται με +34 */ assert.equal(E.es.sea[0].v,true); assert.match(E.es.sea[0].src.u,/salvamentomaritimo\.es\/conocenos/); assert.match(E.es.sea[0].note[0],/ξένη SIM· τότε 112/); assert.match(E.es.sea[0].note[1],/foreign SIM/); });
+test('Τουρκία: μόνο το 112 (112.gov.tr), χωρίς το ανεπίσημο 911· το 158 δεν εμφανίζεται πια', ()=>{
   assert.deepEqual(E.tr.call,['112']); assert.equal(E.tr.v,true); assert.ok(E.tr.src.every(x=>/112\.gov\.tr/.test(x.u))); assert.equal(E.tr.amb,undefined);
-  assert.equal(E.tr.sea.length,1); assert.equal(E.tr.sea[0].tel,'158'); assert.equal(E.tr.sea[0].v,false); assert.match(E.tr.note[0],/Ακτοφυλακή/); });
+  assert.equal(E.tr.sea,undefined); /* Dinos 25/12 10:01: το 158 φεύγει (ο ιστότοπος της Ακτοφυλακής δεν το γράφει πια, το 112 τη φτάνει) */ assert.match(E.tr.note[0],/Ακτοφυλακή/); });
 test('Ισραήλ: 100 / 101 / 102 από gov.il· το 112 του ανεπίσημου καταλόγου δεν παίρνει ✓ (φεύγει από τη λίστα)', ()=>{
   assert.deepEqual(E.il.call,['100']); assert.equal(E.il.police,'100'); assert.equal(E.il.amb,'101'); assert.equal(E.il.fire,'102'); assert.equal(E.il.v,true); assert.ok(E.il.src.every(x=>/gov\.il/.test(x.u)));
   /* το πρώτο κουμπί λέει «Αστυνομία» όταν ο πρώτος αριθμός είναι της αστυνομίας και υπάρχουν χωριστοί 101 / 102 */
