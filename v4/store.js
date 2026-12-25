@@ -399,7 +399,7 @@ function lsUsed(){ var n=0; try{ for(var i=0;i<localStorage.length;i++){ var k=l
 B.lsUsed=lsUsed;
 /* m-store-guard: ζητά από το κινητό να μη σβήσει τα δεδομένα της εφαρμογής όταν γεμίσει (μία φορά ανά εκκίνηση, μόνο αν δεν είναι ήδη προστατευμένα) */
 setTimeout(function(){ try{ var S0=navigator.storage; if(S0&&S0.persisted&&S0.persist) S0.persisted().then(function(p){ if(!p) return S0.persist(); }).catch(function(){}); }catch(e){} },4000);
-B.store={lk:lk,KINDS:KINDS.slice(),shrinkOld:function(){ return shrinkOld(); },recountTrip:recountTrip,setsSync:setsSync,raw:raw,get:get,save:save,remove:remove,restoreRec:restoreRec,tombs:tombs,Photos:Photos,phKeys:phKeys,resize:resize,
+B.store={newId:newId,lk:lk,KINDS:KINDS.slice(),shrinkOld:function(){ return shrinkOld(); },recountTrip:recountTrip,setsSync:setsSync,raw:raw,get:get,save:save,remove:remove,restoreRec:restoreRec,tombs:tombs,Photos:Photos,phKeys:phKeys,resize:resize,
 
   /* v31z542: τα ψάρια χωρίς τους λαγοκέφαλους· αυτοί χωριστά στο pests() */
   bites:function(){ return raw('bites').filter(function(b){ return !b.miss&&!B.pest(b); }); }, misses:function(){ return raw('bites').filter(function(b){ return b.miss&&!B.pest(b); }); },
@@ -411,10 +411,13 @@ function recountTrip(sid){ if(!sid) return; var A=raw('trips'), W=A.filter(funct
   var bs=B.tripFish?B.tripFish.fish(t):raw('bites').filter(function(b){ return b.trip&&(b.trip===t.sid||b.trip===t.id)&&!b.miss&&!B.pest(b); }); save('trips',Object.assign({},t,{count:bs.reduce(function(s,b){ return s+Math.max(1,Math.floor(+b.cnt)||1); },0),kg:Math.round(bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0)*10)/10})); }
 B.store.delUndo=function(k,rec,msg,onUndo){
   if(!rec||!rec.id) return; var undone=false, keys=k==='bites'?phKeys(rec):k==='tackle'&&rec.photo?['tk-'+rec.id]:[];
-  remove(k,rec.id); if(k==='bites'){ recountTrip(rec.trip); try{ if(rec.tkLost&&rec.tkLost.length&&B.adjLost) B.adjLost(rec.tkLost,1); }catch(e){} } /* nc262: ο χαμένος εξοπλισμός επιστρέφει στο απόθεμα */
+  /* nc262: ο χαμένος εξοπλισμός επιστρέφει στο απόθεμα · m-tk-fishloss: ακριβώς ό,τι αφαίρεσε αυτό το ψάρι, με μία γραμμή στο μήνυμα· αν η διαγραφή δεν γραφτεί, τίποτα δεν αλλάζει */
+  var F=k==='bites'?B.tkFish:null, D=null, again=function(){ B.store.delUndo(k,rec,msg,onUndo); };
+  if(F){ D=F.del(rec,{retry:again}); if(!D.ok) return; var tx=F.txt(D.info); if(tx) msg=(msg||T('Διαγράφηκε.','Deleted.'))+'\n'+tx; } else if(remove(k,rec.id,{retry:again})===false) return;
+  if(k==='bites') recountTrip(rec.trip);
   var t=setTimeout(function(){ if(!undone) keys.forEach(function(x){ Photos.del(x).catch(function(){}); }); },9000);
-  B.toast(msg||T('Διαγράφηκε.','Deleted.'),7000,{label:T('Αναίρεση','Undo'),fn:function(){ undone=true; clearTimeout(t); var r=Object.assign({},rec); delete r.deleted; save(k,r);
-    if(k==='bites'){ try{ if(rec.tkLost&&rec.tkLost.length&&B.adjLost) B.adjLost(rec.tkLost,-1); }catch(e){} var pup=ls.get('alkyon-pup',{})||{}; keys.forEach(function(x){ delete pup[x]; }); ls.set('alkyon-pup',pup); recountTrip(rec.trip); } if(onUndo) onUndo(); B.toast(T('Επαναφέρθηκε.','Restored.')); }});
+  B.toast(msg||T('Διαγράφηκε.','Deleted.'),7000,{label:T('Αναίρεση','Undo'),fn:function back(){ undone=true; clearTimeout(t); var r=Object.assign({},rec); delete r.deleted; if(D&&D.rec?!F.back(D,{retry:back}).ok:!save(k,r,{retry:back})) return; /* δεν γράφτηκε → όχι «Επαναφέρθηκε» */
+    if(k==='bites'){ var pup=ls.get('alkyon-pup',{})||{}; keys.forEach(function(x){ delete pup[x]; }); ls.set('alkyon-pup',pup); recountTrip(rec.trip); } if(onUndo) onUndo(); B.toast(T('Επαναφέρθηκε.','Restored.')); }});
 };
 /* 1.14.58: οι παλιές φωτογραφίες (~160 KB) ξανασυμπιέζονται σιγά σιγά στο κινητό με τη νέα ρύθμιση (στόχος 60–80 KB) και ξανανεβαίνουν στο cloud
    στον επόμενο συγχρονισμό. Έως 4 ανά άνοιγμα της εφαρμογής, μόνο όσες είναι πάνω από 110 KB, και η νέα αντικαθιστά την παλιά μόνο αν είναι
