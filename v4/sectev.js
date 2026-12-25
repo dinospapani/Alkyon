@@ -27,7 +27,11 @@ var KINDS={drop:0,bottom:0,nobottom:0,up:0,bite:1,fish:1,lost:1,snag:1};   /* 1 
 var ANC={gps:1,rope:1};   /* m-sect-anchor: ποια άγκυρα (mode 'anchor' σκέτο δεν τις ξεχωρίζει) */
 /* m-sect-cast: πόσα μέτρα ρίχνει ο ψαράς και, ΜΟΝΟ αν την έβαλε ο ίδιος, προς τα πού */
 /* βολή που ΔΗΛΩΣΕ ο ψαράς: m = πόσο ρίχνει συνήθως, brg = η κατεύθυνση που είχε βάλει με το χέρι στην οθόνη. Δεν είναι μέτρηση: δεν βγαίνει θέση ψαριού από αυτά */
-function sanThr(x){ if(!x||typeof x!=='object') return null; var m=numIn(x.m,5,200,0), b=numIn(x.brg,0,360,0), o; if(m==null) return null; o={m:m}; if(b!=null) o.brg=b%360; return o; }
+function sanPass(x){ if(!x||typeof x!=='object') return null; var d=numIn(x.d,0,2000,0), o; if(d==null) return null; o={d:d}; var m=numIn(x.m,0,500,0), e=numIn(x.e,0,500,0); if(m!=null&&e!=null){ o.m=m; o.e=e; } return o; }   /* πέρασμα από στόχο: απόσταση από τον στόχο στο «Έριξα» και προβλεπόμενη απόκλιση ± σφάλμα· ποτέ η θέση του στόχου */
+/* m-sect-fish: «Ψάρι από κάτω». Μόνο δηλώσεις του ψαρά: ρίψη n, δηλωμένη μετατόπιση m / b, πετονιά l / k, προηγούμενη απάντηση a. Ποτέ η θέση του ψαριού */
+var FANS={line:1,turn:1,fell:1,more:1,back:1,ok:1,skip:1,stay:1,nogo:1,side:1,fix:1};
+function sanFa(x){ if(!x||typeof x!=='object') return null; var n=numIn(x.n,1,99,0), m=numIn(x.m,0,500,0), v, o; if(n==null||m==null) return null; o={n:n,m:m}; if((v=numIn(x.b,0,360,0))!=null) o.b=v%360; if((v=numIn(x.l,0,360,0))!=null) o.l=v%360; if((v=numIn(x.k,0,2,0))!=null) o.k=v; if((v=numIn(x.w,0,360,0))!=null) o.w=v%360; if((v=numIn(x.v,0,30,0))!=null) o.v=v; if(IN(FANS,x.a)) o.a=x.a; return o; }
+function sanThr(x){ if(!x||typeof x!=='object') return null; var m=numIn(x.m,5,200,0), b=numIn(x.brg,0,360,0), o; if(m==null) return null; o={m:m}; if(b!=null) o.brg=b%360; if(b!=null&&x.src==='phone'){ o.src='phone'; if(x.chk===1||x.chk===0) o.chk=x.chk; } return o; }
 var PHASE={fall:1,bottom:1,up:1}, MODE={free:1,drogue:1,motor:1,gear:1,anchor:1}, ZSRC={chart:1,mine:1,sounder:1}, DST={none:1,settling:1,estimating:1,stable:1,lost:1}, TRUST={confirmed:1,single:1};
 var SESS=/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/, IDRE=/^[a-z0-9]{1,12}-[a-z0-9]{6}$/, WORD=/^[a-z0-9][a-z0-9_-]{0,23}$/;   /* κωδικοί από κλειστές λίστες της οθόνης (είδος ψαριού, τύπος / χρώμα τεχνητού): ποτέ ελεύθερο κείμενο */
 function IN(set,x){ return typeof x==='string'&&HAS.call(set,x); }   /* λέξη από κλειστή λίστα: ποτέ πίνακας ή αντικείμενο που «μοιάζει» με λέξη */
@@ -46,6 +50,7 @@ function sanExtra(x){ var o={}, v; if(!x||typeof x!=='object') return o;
   if(x.wind&&typeof x.wind==='object'){ var wk=numIn(x.wind.kn,0,80,0), wd=numIn(x.wind.dir,0,360,0); if(wk!=null){ o.wind={kn:wk}; if(wd!=null) o.wind.dir=wd%360; } }
   if(x.zone&&typeof x.zone==='object'){ var zl=numIn(x.zone.lo,1,1500,0), zh=numIn(x.zone.hi,1,1500,0); if(zl!=null&&zh!=null&&zh>zl) o.zone={lo:zl,hi:zh}; }   /* m-sect-drift-b2c: η ζώνη στόχου, τι έγραφε η γραμμή της τη στιγμή του πατήματος, και πόσα s πριν δόθηκε το «ρίξε» */
   if((v=word(x.cue))) o.cue=v; if((v=numIn(x.cueAgo,0,3600,0))!=null) o.cueAgo=v;
+  if((v=numIn(x.lt,0,3,0))!=null&&typeof x.lt==='number') o.lt=v;   /* m-sect-tilt: πόσο έμενε πίσω η πετονιά στην τσιμπιά, δήλωση: 0 κάθετα · 1 λίγο · 2 πολύ · 3 αλλού */
   return o; }
 /* ίχνος: στίγματα [{t, lat, lon, acc, gap}] → γραμμές [dt σε δέκατα s, x σε μισά m, y σε μισά m, ακρίβεια m ή null, 1 αν πριν από το στίγμα υπήρχε κενό] ως προς το συμβάν */
 function rows(fixes,t,pos){ var pl=G.plane(pos.lat,pos.lon); return fixes.map(function(f){ var q=pl.toXY(f.lat,f.lon); return [Math.round((f.t-t)/100),Math.round(q.x*2),Math.round(q.y*2),G.num(f.acc)?Math.round(f.acc):null,f.gap?1:0]; }); }
@@ -110,7 +115,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
       fixAgeMs:age!=null?numIn(age,0,864e5,0):null,pos:pos,acc:pos&&G.num(lf.acc)?Math.round(lf.acc):null,cfgV:CFG.v,calcV:CFG.calcV,dataV:CFG.dataV,app:app,cover:{pre:0,post:0},track:null}, v;
     if(rod) r.rod=rod; if(stale) r.posStale=true;
     if(R0&&e.t>=R0.t&&e.t-R0.t<=864e5) r.castDt=e.t-R0.t;   /* ms από το «Έριξα» της ριξιάς, μέσα στην ίδια την εγγραφή: μένει σωστό κι αν το «Έριξα» σβηστεί αργότερα (όριο πλήθους) */
-    if(IN(PHASE,e.phase)) r.phase=e.phase; if(IN(MODE,e.mode)) r.mode=e.mode; if(IN(ANC,e.anc)) r.anc=e.anc; if(e.kind==='drop'&&e.thr){ var th=sanThr(e.thr); if(th) r.thr=th; } if(typeof e.motor==='boolean') r.motor=e.motor;
+    if(IN(PHASE,e.phase)) r.phase=e.phase; if(IN(MODE,e.mode)) r.mode=e.mode; if(IN(ANC,e.anc)) r.anc=e.anc; if(e.kind==='drop'&&e.pass){ var ps=sanPass(e.pass); if(ps) r.pass=ps; } if(e.kind==='drop'&&e.fa){ var fa=sanFa(e.fa); if(fa) r.fa=fa; } if(e.kind==='drop'&&e.thr){ var th=sanThr(e.thr); if(th) r.thr=th; } if(typeof e.motor==='boolean') r.motor=e.motor;
     if((v=numIn(e.seq,0,1e6,0))!=null) r.seq=v; if((v=numIn(e.z,0.5,1500,1))!=null){ r.z=v; if(IN(ZSRC,e.zSrc)) r.zSrc=e.zSrc; }
     if((v=sanRig(e.rig))) r.rig=v; if((v=sanDrift(e.drift))) r.drift=v; v=sanExtra(e); for(var kx in v) r[kx]=v[kx];
     if(fresh){ W=W.filter(function(f){ return ll(f); }); r.track=thin(rows(W,e.t,pos),c.trackMax); r.cover.pre=Math.round((e.t-W[0].t)/1000); }
@@ -135,7 +140,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
   function undo(now){ if(!last||!G.num(now)||now-last.t>c.undoMs||now<last.t-c.backTolMs||!own(last.id)) return Promise.resolve(false);
     if(last.kind==='drop'){ if(last.undoRod) rods[last.rod]=last.undoRod; else delete rods[last.rod]; }   /* αναίρεση διπλού «Έριξα»: γυρίζει η προηγούμενη ριξιά του καλαμιού */
     return remove(last.id); }
-  function patch(id,x){ if(!own(id)) return Promise.resolve(false); var v=sanExtra(x); if(!Object.keys(v).length) return Promise.resolve(false); return rewrite(id,function(r){ for(var kx in v) r[kx]=v[kx]; }); }
+  function patch(id,x){ if(!own(id)) return Promise.resolve(false); var v=sanExtra(x), un=!!x&&x.lt===null; if(!Object.keys(v).length&&!un) return Promise.resolve(false); return rewrite(id,function(r){ for(var kx in v) r[kx]=v[kx]; if(un) delete r.lt; }); }   /* lt:null = ο ψαράς ξεπάτησε την απάντηση */
   /* γυρίζει πόσα σβήστηκαν ΠΡΑΓΜΑΤΙΚΑ από την αποθήκη· failed() λέει πόσα περιμένουν ξανά */
   function drop(pick){ return chain(function(){ var keys=pick(); keys.forEach(function(key){ var id=key.slice(PRE.length); delete idx[id]; delete pend[id]; delete skip[key]; }); last=null;   /* τα κλειδιά υπολογίζονται ΜΕΣΑ στην ουρά: μετά το άνοιγμα και μετά από κάθε εκκρεμή εγγραφή */
       return retryDead().then(function(){ return keys.reduce(function(p,key){ return p.then(function(n){ return del(key).then(function(ok){ return n+(ok?1:0); }); }); },Promise.resolve(0)); }); }); }
@@ -153,7 +158,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
     return chain(function(){ return M.reduce(function(p,m){ return p.then(function(out){ return store.get(PRE+m.id).then(function(r){ if(!r||!idx[m.id]||!IN(KINDS,r.kind)) return out;
         var cv=r.cover||{}, o={kind:r.kind,cast:m.cast?castIx[m.cast]:null,dtMs:numIn(r.castDt,0,864e5,0),partial:!!r.partial,cover:{pre:numIn(cv.pre,0,3600,0)||0,post:numIn(cv.post,0,3600,0)||0},acc:numIn(r.acc,0,10000,0),
           fixAgeMs:numIn(r.fixAgeMs,0,864e5,0),track:Array.isArray(r.track)?r.track.filter(function(w){ return Array.isArray(w)&&w.length===5&&INT(w[0],36000)&&INT(w[1],40000)&&INT(w[2],40000)&&(w[3]===null||INT(w[3],10000))&&(w[4]===0||w[4]===1); }):null}, v;
-        if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(IN(ANC,r.anc)) o.anc=r.anc; if(r.kind==='drop'&&r.thr&&sanThr(r.thr)) o.thr=sanThr(r.thr); if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v; if((v=numIn(r.rod,1,8,0))) o.rod=v;
+        if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(IN(ANC,r.anc)) o.anc=r.anc; if(r.kind==='drop'&&r.fa&&sanFa(r.fa)) o.fa=sanFa(r.fa); if(r.kind==='drop'&&r.thr&&sanThr(r.thr)) o.thr=sanThr(r.thr); if(r.kind==='drop'&&r.pass&&sanPass(r.pass)) o.pass=sanPass(r.pass); if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v; if((v=numIn(r.rod,1,8,0))) o.rod=v;
         if(r.posStale===true) o.posStale=true; if((v=numIn(r.posLateMs,0,864e5,0))!=null) o.posLateMs=v;
         if((v=sanRig(r.rig))) o.rig=v; if((v=sanDrift(r.drift))) o.drift=v; v=sanExtra(r); for(var kx in v) o[kx]=v[kx];
         if((v=numIn(r.z,0.5,1500,1))!=null){ o.zClass=zClass(v); if(IN(ZSRC,r.zSrc)) o.zSrc=r.zSrc; } out.push(o); return out; },function(){ return out; }); }); },Promise.resolve([]))
@@ -170,7 +175,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
     if(typeof r.cast==='string'&&/^[A-Za-z0-9._-]{1,48}$/.test(r.cast)&&r.cast.indexOf(o.sess+'.')===0) o.cast=r.cast;   /* η ριξιά ανήκει στην έξοδο της εγγραφής */
     if(o.pos&&Array.isArray(r.track)) o.track=r.track.filter(function(w){ return Array.isArray(w)&&w.length===5&&INT(w[0],36000)&&INT(w[1],40000)&&INT(w[2],40000)&&(w[3]===null||INT(w[3],10000))&&(w[4]===0||w[4]===1); }).slice(0,c.trackMax);
     if((v=numIn(r.rod,1,8,0))) o.rod=v; if(o.pos&&r.posStale===true) o.posStale=true; if(o.pos&&(v=numIn(r.posLateMs,0,864e5,0))!=null) o.posLateMs=v; if((v=numIn(r.castDt,0,864e5,0))!=null) o.castDt=v;
-    if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(IN(ANC,r.anc)) o.anc=r.anc; if(r.kind==='drop'&&r.thr&&sanThr(r.thr)) o.thr=sanThr(r.thr); if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v;
+    if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(IN(ANC,r.anc)) o.anc=r.anc; if(r.kind==='drop'&&r.fa&&sanFa(r.fa)) o.fa=sanFa(r.fa); if(r.kind==='drop'&&r.thr&&sanThr(r.thr)) o.thr=sanThr(r.thr); if(r.kind==='drop'&&r.pass&&sanPass(r.pass)) o.pass=sanPass(r.pass); if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v;
     if((v=numIn(r.z,0.5,1500,1))!=null){ o.z=v; if(IN(ZSRC,r.zSrc)) o.zSrc=r.zSrc; } if((v=sanRig(r.rig))) o.rig=v; if((v=sanDrift(r.drift))) o.drift=v; v=sanExtra(r); for(var kx in v) o[kx]=v[kx]; return o; }
   function hidden(){ var u=me(); return all().filter(function(m){ return m.uid!==u; }).length; }   /* ζωντανό: πόσα συμβάντα άλλου λογαριασμού υπάρχουν κρυμμένα */
   /* missed: δικά του συμβάντα που ΔΕΝ μπήκαν στο αντίγραφο (δεν διαβάστηκαν ή δεν πέρασαν τον καθαρισμό)· τότε ok:false, και η οθόνη δεν λέει «έτοιμο». */

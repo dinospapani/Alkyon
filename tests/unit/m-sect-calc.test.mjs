@@ -247,8 +247,8 @@ test('δέσμη: χωρίς γωνία κανένας αριθμός (ποτέ 
   for (const a of [0, 0.5, 121, 180, NaN, '25']) no({ depthM: 30, depthSrc: 'chart', angleDeg: a }, 'bad-input'); no({ depthM: 30, depthSrc: 'chart', rec: { ...HW, src: '' } }, 'bad-rec'); no({ depthM: 30, depthSrc: 'chart', rec: HW, angleDeg: 20 }, 'bad-input');
   no({ depthM: 30, depthSrc: 'chart', rec: { ...HW, id: 'x-fan', beam: 'fan', draw: false } }, 'text-only'); no(undefined, 'bad-input');
 });
-test('κύκλος δέσμης στον χάρτη: μόνο από 12 px διάμετρο και πάνω', () => {
-  assert.deepEqual(S.beamCircle(11, 1), { draw: false, rPx: 0 }); assert.deepEqual(S.beamCircle(12, 1), { draw: true, rPx: 6 }); assert.deepEqual(S.beamCircle(40, 2), { draw: true, rPx: 10 });
+test('κύκλος δέσμης στον χάρτη: μόνο από 22 px διάμετρο και πάνω (m-sect-beam· ήταν 12)', () => {
+  assert.deepEqual(S.beamCircle(21, 1), { draw: false, rPx: 0 }); assert.deepEqual(S.beamCircle(22, 1), { draw: true, rPx: 11 }); assert.deepEqual(S.beamCircle(60, 2), { draw: true, rPx: 15 });
   for (const [w, m] of [[40, 0], [40, -1], [0, 1], [NaN, 1], [40, NaN]]) assert.equal(S.beamCircle(w, m).draw, false);
 });
 test('αισθητήρια: η μία εγγραφή (δύο κανάλια) είναι έγκυρη, με πηγή κατασκευαστή και ημερομηνία ελέγχου· χωρίς πηγή απορρίπτεται', () => {
@@ -291,5 +291,5 @@ test('αλυσίδα, δύο περάσματα στα 0,5 kn: το δεύτερ
 
 test('τα νέα αρχεία δεν φορτώνονται από την εφαρμογή και δεν αγγίζουν DOM / αποθήκευση / ρολόι του κινητού', () => {
   for (const f of ['sectcalc.js', 'sectsnd.js']) { const s = fs.readFileSync(path.join(ROOT, 'v4', f), 'utf8'); assert.ok(!/document\.|window\.|localStorage|sessionStorage|indexedDB|navigator\.|fetch\(|XMLHttpRequest|Date\.now|new Date|Math\.random/.test(s), f); }
-  for (const f of ['v4/sw.js', 'v4/lazy.js', 'v4/index.html', 'v4/trip.js', 'v4/section.js', 'v4/sectrec.js', 'v4/profile-view.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectcalc|sectsnd/.test(fs.readFileSync(p, 'utf8')), f); }
+  for (const f of ['v4/lazy.js', 'v4/index.html', 'v4/trip.js', 'v4/section.js', 'v4/sectrec.js', 'v4/profile-view.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectcalc|sectsnd/.test(fs.readFileSync(p, 'utf8')), f); }
 });

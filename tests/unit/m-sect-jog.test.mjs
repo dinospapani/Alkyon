@@ -1,0 +1,14 @@
+/* m-sect-jog: πατήματα μοτέρ πλώρης */
+import {test} from 'node:test'; import assert from 'node:assert/strict'; import {createRequire} from 'node:module';
+const J=createRequire(import.meta.url)('../../v4/sectjog.js'), g=k=>J.get({k});
+test('κάθε μοντέλο έχει γραπτή πηγή και ημερομηνία ελέγχου· 5 ft = 1,5 m, 10 ft = 3 m',()=>{ for(const q of J.LIST){ assert.ok(q.src.length>10&&/^\d{4}-\d\d-\d\d$/.test(q.chk),q.n); assert.ok(q.step>=1.5&&q.step<=3.05); } assert.equal(new Set(J.LIST.map(q=>q.k)).size,J.LIST.length); });
+test('3 / 5 / 6 / 10 m με 5 ft: 2 (1+1), 3 (2+2), 4 (3+3), 7 (5+5)',()=>{ assert.deepEqual([3,5,6,10].map(m=>{ const p=J.press(m,g('mk')); return [p.n,p.d,p.go]; }),[[2,1,null],[3,2,null],[4,3,null],[7,5,null]]); });
+test('ProNav δείχνει με το χειριστήριο: χωρίς λοξά· όταν το βήμα δεν ταιριάζει γράφει πόσο πας στ’ αλήθεια',()=>{ assert.deepEqual(J.press(3,g('pn')),{n:1,d:null,go:null}); assert.deepEqual(J.press(5,g('pn')),{n:2,d:null,go:6}); assert.deepEqual(J.press(3,J.get({k:'own',step:5})),{n:1,d:null,go:5}); assert.deepEqual(J.press(2,J.get({k:'own',step:5})),{less:true}); });
+test('η αληθινή θέση απέχει ως 1,1 m από τον στόχο, ευθεία ή λοξά, για 5 ft',()=>{ const s=1.524; for(const m of [3,4,5,6,8,10]){ const p=J.press(m,g('mk')); assert.ok(Math.abs(p.n*s-m)<=0.77,'ευθεία '+m); const q=m*Math.SQRT1_2; assert.ok(Math.hypot(p.d*s-q,p.d*s-q)<=1.1,'λοξά '+m); } });
+test('σκουπίδια από την αποθήκη → κανένα μοτέρ· δικό σου βήμα 0,5–5 ανά μισό',()=>{ for(const x of [null,1,'mk',{},{k:'zz'},{k:'own'},{k:'own',step:9},{k:'own',step:'x'}]) assert.equal(J.get(x),null); assert.equal(J.get({k:'own',step:1.4}).step,1.5); assert.equal(J.press(3,null),null); assert.equal(J.press(0,g('mk')),null); });
+const F=createRequire(import.meta.url)('../../v4/sectfish.js');
+test('όταν το βήμα δεν ταιριάζει, η οδηγία και η δηλωμένη θέση γίνονται όσα κάνουν τα πατήματα· αλλαγή μοτέρ γυρίζει την αρχική· πάνω από το όριο δεν αλλάζει',()=>{ const mk=z=>{ const s=F.start({t:0,z}); F.event(s,'drop',{id:'a',t:0,rod:0}); F.event(s,'bottom',{id:'b',t:9,rod:0}); return F.line(s,90,1); }, real=j=>m=>{ const p=J.press(m,j); return p&&p.go; }, own=J.get({k:'own',step:5});
+  const s=mk(24); assert.equal(F.move(s).m,3); F.fit(s,real(own)); assert.equal(F.move(s).m,5); assert.equal(Math.round(F.move(s).brg),270); F.fit(s,real(own)); assert.equal(F.move(s).m,5); F.fit(s,real(g('mk'))); assert.equal(F.move(s).m,3); F.fit(s,real(own));
+  F.event(s,'drop',{id:'c',t:20,rod:0}); assert.equal(Math.round(s.off.x),-5); F.answer(s,'x'); F.undo(s,'c'); const w=mk(6); assert.equal(F.move(F.fit(w,real(own))).m,3); });
+test('ίδιος στρογγυλός αριθμός → χωρίς παρένθεση (2 m με 1,5)',()=>{ assert.equal(J.press(2,g('gf')).go,null); });
+test('βήμα 5 m για 5 m: το 1+1 θα πήγαινε 7 m → δεν γράφεται',()=>{ assert.deepEqual(J.press(5,J.get({k:'own',step:5})),{n:1,d:null,go:null}); assert.equal(J.press(3,g('mk')).d,1); });
