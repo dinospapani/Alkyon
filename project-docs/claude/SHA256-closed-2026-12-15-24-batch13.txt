@@ -1,0 +1,23 @@
+# 22 έγγραφα κλειστών branches και παραδόσεων 15–24/12 (παρτίδα 13)
+988b9aab4cc5cf1e7801f9851d1bdf2d3156263bfd2d7bbe1dcc9a64bf9c8337  alkyon-m-fc-spchip-brief-2026-12-22.md
+d24f055f831bea69330eed8d705a1594b45bb57d5262d8d3b6610b0d91f7f8a3  alkyon-m-fc-spchip-step0-2026-12-22.md
+5b0f4acffcddcc4508efb49ce4e0d138f5fc636ad7d6ed3987e206443ac2318b  alkyon-m-wx-7days-brief-2026-12-21.md
+ea2225713cb516601ea0e0d553e08efb9a306e3ffc0442f724e07ab99e515487  alkyon-m-wave-grid-brief-2026-12-21.md
+0c7057be51edbfb11ea1c0f856364b8e65aa54817cd89d856b015644c1adfa42  alkyon-m-crash-dsym-brief-2026-12-21.md
+67bf92851828738f6eadaad3499c6052110991fabf6dd8ec539c78ceaf252e2a  alkyon-m-notif-d1-step0-2026-12-21.md
+c3ce65d7fc3c7da6ca7064b06a84067152b6ad6d94be8fd7e3cbe8e398b5c8ae  alkyon-m-fishctx-start-brief-2026-12-20.md
+af212931370b27a298e91495be08905dc24ff276c793a8fe3140b5bff7619c05  alkyon-m-fishctx-boats-brief-2026-12-20.md
+4e7b498fbb32b95072ae6b01d1ef56f2c3cbc120821ca1e8e9400a16f6b40ccb  alkyon-m-fishctx-catch-step0-2026-12-20.md
+466061086e091e967f766a2307960c7110e1b9223f507137aed28deb936f28b9  alkyon-m-fishctx-data-brief-2026-12-19.md
+9ccd56ce3ef15d317062e8fc64fa40e57baf85b7b23bf5cb69b824924f0987b8  alkyon-m-safety-server-brief-2026-12-17.md
+ef9586cac5dab34a4a45d8ae7e7a7f98ff769bf5b1ce36b8c0c651fdff07eb95  alkyon-m-safety-ui-brief-2026-12-17.md
+0670878b7a10cdad802f5134e442089b0a2508c943524460913b400e45b9b085  alkyon-m-store-guard-brief-2026-12-17.md
+90dc2d2c1955cf6667230e506ad90ecc1b98163193258d600dfd30109df35b0c  alkyon-m-lure-form-boxes-reviews-2026-12-17.md
+76c0e005584fbda8e8af8d446b08a39f7dbd0e19f3988b71a9dd39451958ea43  alkyon-m-notif-s3b-brief-2026-12-24.md
+cfb49497203df39014cd5e5b484d2f521682dad372444bae2b63e740365d928d  alkyon-m-notif-s3b-report-2026-12-24.md
+cc22486b2b56e7f2e83866100de22ef55a55e61ed6d3a4051df7394ccfbfb9ae  alkyon-m-watch-honest-brief-2026-12-24.md
+11ca381e868080393a00863152d818a7c9dfccc982a10da67449ffffd8cc3432  alkyon-m-watch-fishask-brief-2026-12-24.md
+73972c1fd322f3ac021f0d89ec63c468907180a089afcfdff9c1c8017fa84ab4  alkyon-m-tk-hooksz-brief-2026-12-23.md
+a502f3b2e35af660ddcb4d9a0a457d8dc04cd4f9cfc75a7676fcce6806aefd57  alkyon-handoff-main-2026-12-23-evening.md
+e22eea1c42985054642f8cadaf11d032adc58257ed989333abe312b09d0dd829  alkyon-handoff-main-2026-12-23-night.md
+9679e87cd45c9747f5e296658e6edfb375b2afa781737b3281ede73957106084  alkyon-workflow-two-chats-2026-12-15.md
