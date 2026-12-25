@@ -1729,7 +1729,8 @@ with sync_playwright() as p:
       localStorage.setItem('alkyon-limits',JSON.stringify({wave:1.1})); const o2=[]; AK.store.setsSync([{kind:'settings',id:'main',data:{'alkyon-boat':{name:'cloud'},_u:5}}],o2);
       const o3=[]; AK.store.setsSync([],o3);
       return a.concat([o2.length, o2[0]&&o2[0].kind, o2[0]&&o2[0].data['alkyon-limits'].wave, o3.length]); }""")
-    check('ρυθμίσεις στον λογαριασμό: νέο κινητό τις παίρνει, αλλαγή ανεβαίνει (1.9.50)', r==[1,'cloud',0,1,'settings',1.1,0] and not pg._errs, [r,pg._errs]); c.close()
+    # m-signout-safe (δηλωμένη αλλαγή, 0 → 1): εδώ ο server δεν απάντησε ποτέ, άρα οι ρυθμίσεις ξαναστέλνονται· μετά από απάντηση όχι (tests/unit/m-signout-safe.test.mjs)
+    check('ρυθμίσεις στον λογαριασμό: νέο κινητό τις παίρνει, αλλαγή ανεβαίνει (1.9.50)', r==[1,'cloud',0,1,'settings',1.1,1] and not pg._errs, [r,pg._errs]); c.close()
     print('# 1.14.88+ μέρος 37: καθαρός χάρτης: το καμπανάκι κάτω από τα «Στρώμα')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-inbox',JSON.stringify([{at:new Date().toISOString(),kind:'commre',title:'x',body:'y'}]))"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("()=>{const a=document.querySelector('.mapbar .bellb'), m=document.querySelector('.mclay'); if(!a||!m) return null; const x=a.getBoundingClientRect(), y=m.getBoundingClientRect(); return [getComputedStyle(a).display, x.top>=y.bottom+4, Math.abs(x.right-y.right)<2]}")

@@ -17,7 +17,7 @@ const kept = (d, r, want) => { assert.equal(r.wiped, false); assert.deepEqual(na
 
 test('όλα ανέβηκαν → σβήνονται από το κινητό, μένουν στον λογαριασμό', async () => {
   const { srv, d } = await one(); sp(d, 'Β'); const r = await out(d);
-  assert.deepEqual(J(r), { wiped: true, synced: true }); assert.deepEqual(names(d), []); assert.equal(d.cloud.session(), null);
+  assert.deepEqual(J(r), { wiped: true, synced: true, photos: 0 }); assert.deepEqual(names(d), []); assert.equal(d.cloud.session(), null);
   assert.equal(srv.list('u1').filter(x => x.kind === 'spots').length, 2);
 });
 test('χωρίς σύνδεση → τίποτα δεν σβήνεται, ακόμη κι όταν όλα είχαν ανέβει', async () => {
@@ -52,7 +52,7 @@ test('φωτογραφία που δεν ανέβηκε → τίποτα δεν 
     const srv = new FakeServer(), d = device(srv); d.ctx.window.alkyonPhotoDB = async () => ({ transaction: () => { const t = { objectStore: () => ({ get: () => ({ result: have ? { size: 9 } : undefined }), put: () => ({}) }) }; setImmediate(() => t.oncomplete()); return t; } });
     if (up) hook(d, /storage\/v1/, () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({}), text: async () => '{}' }));
     d.store.save('bites', { species: 'x', date: '2026-12-25', photo: true }); const r = await out(d);
-    assert.equal(r.wiped, wiped, `υπάρχει ${have}, ανέβηκε ${up}`); assert.equal(d.store.raw('bites').length, wiped ? 0 : 1);
+    assert.equal(r.wiped, wiped, `υπάρχει ${have}, ανέβηκε ${up}`); assert.equal(r.photos, wiped ? 0 : 1); assert.equal(d.store.raw('bites').length, wiped ? 0 : 1);
   }
 });
 test('χωρίς «σβήσιμο»: όλα μένουν, και με σύνδεση και χωρίς', async () => {
@@ -76,4 +76,58 @@ test('ρυθμίσεις που δεν έφτασαν (σφάλμα στην α�
   bad = false; await d.sync(); assert.deepEqual(J(srv.get('u1', 'settings', 'main').data['alkyon-v4-plans']), [{ id: 'p1' }]);
   const posts = srv.posts; await d.sync(); assert.equal(srv.posts, posts, 'μετά την επιτυχία δεν ξαναστέλνονται');
   bad = true; d.ls.set('alkyon-v4-plans', [{ id: 'p2' }]); const r = await out(d); assert.equal(r.wiped, false); assert.deepEqual(J(d.ls.get('alkyon-v4-plans')), [{ id: 'p2' }]);
+});
+test('άλλος λογαριασμός ΧΩΡΙΣ δικές του ρυθμίσεις: δεν παίρνει τις ρυθμίσεις του παλιού, ούτε με «χωριστά» ούτε μετά από σβήσιμο', async () => {
+  for (const mode of ['separate', 'wipe']) {
+    const { srv, d } = await one(); d.ls.set('alkyon-boat', { name: 'Α' }); d.ls.set('alkyon-v4-plans', [{ id: 'p1' }]); await d.sync();
+    if (mode === 'wipe') { assert.equal((await out(d)).wiped, true); login(d, 'u2'); await d.sync(); } else { await d.cloud.signOut({}); login(d, 'u2'); await d.sync(); await d.cloud.ownerChoice('separate'); }
+    assert.equal(srv.list('u2').length, 0, mode); assert.deepEqual(J(srv.get('u1', 'settings', 'main').data['alkyon-v4-plans']), [{ id: 'p1' }]);
+    d.ls.set('alkyon-boat', { name: 'Νέο' }); await d.sync(); assert.equal(srv.get('u2', 'settings', 'main').data['alkyon-boat'].name, 'Νέο', 'δική του αλλαγή ανεβαίνει κανονικά');
+  }
+});
+test('αλλαγή ρύθμισης όσο ήταν αποσυνδεδεμένος μετά από σβήσιμο → δεν σβήνει τα σχέδια του λογαριασμού', async () => {
+  const { srv, d } = await one(); d.ls.set('alkyon-boat', { name: 'Α' }); d.ls.set('alkyon-v4-plans', [{ id: 'p1' }]); await d.sync(); await out(d);
+  d.ls.set('alkyon-boat', { name: 'αλλαγή' }); login(d); await d.sync(); await d.sync();
+  assert.deepEqual(J(srv.get('u1', 'settings', 'main').data['alkyon-v4-plans']), [{ id: 'p1' }]); assert.deepEqual(J(d.ls.get('alkyon-v4-plans')), [{ id: 'p1' }]);
+});
+/* ---- δύο κινητά στον ίδιο λογαριασμό (ευρήματα ελέγχου κώδικα 25/12) ---- */
+const plans = (srv, u = 'u1') => J(srv.get(u, 'settings', 'main').data['alkyon-v4-plans'] || null);
+const lostAck = d => { let on = true; const f = d.ctx.fetch; d.ctx.fetch = async (u, o = {}) => { const r = await f(u, o); if (on && o.method === 'POST' && /"settings"/.test(o.body || '')) throw new Error('Failed to fetch'); return r; }; return () => { on = false; }; };
+test('χάθηκε μόνο η απάντηση των ρυθμίσεων και άλλο κινητό πρόσθεσε σχέδιο → το σχέδιο μένει', async () => {
+  const { srv, d } = await one(), b = device(srv); const ok = lostAck(d); d.ls.set('alkyon-v4-plans', [{ id: 'p1' }]); await d.sync(); ok();
+  await b.sync(); assert.deepEqual(J(b.ls.get('alkyon-v4-plans')), [{ id: 'p1' }]); await new Promise(r => setTimeout(r, 3)); b.ls.set('alkyon-v4-plans', [{ id: 'p1' }, { id: 'p2' }]); await b.sync();
+  await d.sync(); await d.sync(); assert.deepEqual(plans(srv), [{ id: 'p1' }, { id: 'p2' }]); assert.deepEqual(J(d.ls.get('alkyon-v4-plans')), [{ id: 'p1' }, { id: 'p2' }]);
+});
+test('χάθηκε μόνο η απάντηση, χωρίς άλλο κινητό → η αποσύνδεση το καταλαβαίνει και σβήνει', async () => {
+  const { d } = await one(); const ok = lostAck(d); d.ls.set('alkyon-v4-plans', [{ id: 'p1' }]); await d.sync(); ok(); assert.equal((await out(d)).wiped, true);
+});
+test('ο server απέρριψε τις ρυθμίσεις (άλλο κινητό πρόλαβε) → δεν σβήνεται τίποτα που δεν ανέβηκε', async () => {
+  const { srv, d } = await one(); let first = true; d.ls.set('alkyon-v4-plans', [{ id: 'εδώ' }]);
+  hook(d, /rest\/v1\/records/, (u, o) => { if (first && o.method === 'POST' && /"settings"/.test(o.body)) { first = false; srv.upsert('u1', { kind: 'settings', id: 'main', data: { 'alkyon-v4-plans': [{ id: 'άλλο' }], _u: Date.now() + 5000 } }); srv.authUid = 'u1'; } });
+  const r = await out(d); assert.equal(first, false); if (r.wiped) assert.deepEqual(plans(srv), [{ id: 'εδώ' }]); else assert.deepEqual(J(d.ls.get('alkyon-v4-plans')), [{ id: 'εδώ' }]);
+});
+test('πάνω από 1000 γραμμές, ρυθμίσεις στη δεύτερη σελίδα και γραμμή ρολογιού στην πρώτη → τα σχέδια μένουν', async () => {
+  const srv = new FakeServer(), d = device(srv); srv.upsert('u1', { kind: 'lure', id: 'w1', data: { _u: 1 } });
+  for (let i = 0; i < 1005; i++) srv.upsert('u1', { kind: 'spots', id: 's' + i, data: { name: 's' + i, _u: 10 } });
+  d.ls.set('alkyon-v4-plans', [{ id: 'p1' }]); d.ls.set('alkyon-boat', { name: 'Α' }); await d.sync(); assert.equal((await out(d)).wiped, true);
+  d.ls.set('alkyon-boat', { name: 'αλλαγή' }); login(d); await d.sync(); await d.sync(); assert.deepEqual(plans(srv), [{ id: 'p1' }]);
+});
+test('άλλος λογαριασμός σε κινητό χωρίς εγγραφές, με ρυθμίσεις του παλιού που δεν έφτασαν → οι ρυθμίσεις του νέου μένουν', async () => {
+  const srv = new FakeServer(), d = device(srv); await d.sync(); srv.upsert('u2', { kind: 'settings', id: 'main', data: { 'alkyon-v4-plans': [{ id: 'δικό του' }], _u: 5 } });
+  hook(d, /rest\/v1\/records/, (u, o) => { if (d.cloud.session().uid === 'u1' && o.method === 'POST') throw new Error('Failed to fetch'); });
+  d.ls.set('alkyon-v4-plans', [{ id: 'p1' }]); await d.sync(); await d.cloud.signOut({}); login(d, 'u2'); await d.sync(); await d.sync(); assert.deepEqual(plans(srv, 'u2'), [{ id: 'δικό του' }]);
+});
+test('αλλαγή ρύθμισης όσο τρέχει η αποσύνδεση → δεν σβήνεται τίποτα', async () => {
+  const { d } = await one(); d.ls.set('alkyon-boat', { name: 'Α' }); await d.sync(); hook(d, /auth\/v1\/logout/, () => { d.ls.set('alkyon-boat', { name: 'Β' }); }); kept(d, await out(d), ['Α']);
+});
+test('δεν μπορεί να διαβάσει τις φωτογραφίες (σφάλμα αποθήκης) → τίποτα δεν σβήνεται', async () => {
+  const { d } = await one(); d.ctx.window.alkyonPhotoDB = async () => { throw new Error('idb'); }; d.store.save('bites', { species: 'x', date: '2026-12-25', photo: true });
+  const r = await out(d); kept(d, r, ['Α']); assert.equal(r.photos, -1);
+});
+test('μία αλλαγή όσο συγχρονίζει → ανεβαίνει με δεύτερο συγχρονισμό και μετά σβήνονται όλα', async () => {
+  const { srv, d } = await one(); let n = 0; hook(d, /rest\/v1\/records/, (u, o) => { if (o.method === 'POST' && !n++) sp(d, 'Γ'); }); sp(d, 'Β');
+  assert.equal((await out(d)).wiped, true); assert.equal(srv.list('u1').filter(x => x.kind === 'spots').length, 3);
+});
+test('ξεκίνησε άλλος συγχρονισμός όσο τρέχει η αποσύνδεση → δεν σβήνει (θα ξανάφερνε εγγραφές μετά)', async () => {
+  const { d } = await one(); hook(d, /auth\/v1\/logout/, () => { hook(d, /rest\/v1\//, () => new Promise(() => {})); d.sync(); }); kept(d, await out(d), ['Α']);
 });
