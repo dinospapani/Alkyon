@@ -112,6 +112,10 @@ function banDist(B,p){ var c=false, d=1e9, i; if(B.poly) B.R.forEach(function(r)
 /* πού περνά η βολή από τη ζώνη: ακριβείς τομές για πολύγωνο, ανά 1 m για κύκλο ή λωρίδα */
 function banIv(B,p,v,L){ var out=[], X=[0,L], i; if(B.poly){ B.R.forEach(function(r){ for(i=0;i<r.length;i++){ var a=r[i], b=r[(i+1)%r.length], ca=v.x*(a.y-p.y)-v.y*(a.x-p.x), cb=v.x*(b.y-p.y)-v.y*(b.x-p.x); if((ca>=0)===(cb>=0)) continue; var u=ca/(ca-cb), t=(a.x+u*(b.x-a.x)-p.x)*v.x+(a.y+u*(b.y-a.y)-p.y)*v.y; if(t>0&&t<L) X.push(t); } }); X.sort(function(x,y){ return x-y; }); } else for(i=1;i<L;i++) X.push(i); if(!B.poly) X.sort(function(x,y){ return x-y; });
   for(i=0;i+1<X.length;i++){ var q=(X[i]+X[i+1])/2; if(X[i+1]-X[i]<1e-6||banDist(B,{x:p.x+v.x*q,y:p.y+v.y*q})>0) continue; var l=out[out.length-1]; if(l&&Math.abs(l.b-X[i])<1e-6) l.b=X[i+1]; else out.push({a:X[i],b:X[i+1],z:B.z}); } return out; }
+/* σωσμένη βολή (m-sect-shore-f): ως πού ισχύει η ίδια κατεύθυνση. Δύο στίγματα ±15 m διαφέρουν ως ~20 m στο ίδιο σημείο· πάνω από 25 m το σημάδι αστοχεί (προσομοίωση μηχανικού 26/12) */
+function lineLim(a,b){ return Math.min(25,Math.max(15,(+a||0)+(+b||0))); }
+function lineNear(list,p,acc){ return (list||[]).map(function(L){ var d=G.dist(p.lat,p.lon,L.me.lat,L.me.lon); return {L:L,d:d,use:d<=lineLim(L.acc,acc)}; }).filter(function(q){ return q.d<=60; }).sort(function(a,b){ return a.d-b.d||b.L.at-a.L.at; }); }
+function lineR(L){ return Math.min(60,Math.max(10,L.m*0.2)); }   /* δίσκος για τον έλεγχο απαγόρευσης πριν από τη χρήση */
 /* ελληνικές αποφάσεις για καλάμι ΑΠΟ ΑΚΤΗ. cond = το κείμενο αφήνει κάτι (θέσεις, ώρες, ημέρες). Οι παραλίες της 09/2022 Κορίνθου: η ίδια απόφαση αφήνει καλάμι από ξηρά τη νύχτα (κείμενο της Αρχής στο gr-local.js) */
 function grKind(g){ return g.s===0?'info':/μόνο|εξαίρεσ|εξαιρ|09\/2022 Λ\/Χ Κορίνθου/i.test(g.d||'')?'cond':'ban'; }
 /* Κατάπολα: το αρχείο έχει μόνο το ΟΡΙΟ (γραμμή Α–Β), η απαγόρευση είναι όλος ο όρμος από μέσα. Κύκλος κατά προσέγγιση, γι' αυτό «πιθανή» */
@@ -123,5 +127,5 @@ function bans(o){ var pl=G.plane(o.me.lat,o.me.lon), p={x:0,y:0}, g=o.gps?pl.toX
     else if(iv.length) out.near.push({z:z,d:0,w:'line'}); else if(dg===0) out.near.push({z:z,d:dm,w:'gps'}); else if(dm<=acc) out.near.push({z:z,d:dm,w:'me'}); else if(dc<=r) out.near.push({z:z,d:dc,w:'cast'}); });
   out.near.sort(function(x,y){ return x.d-y.d; }); return out; }
 function coastSide(C,w,b){ var v=G.vecOf(b,60); return coastDist(C,{x:w.p.x+v.x,y:w.p.y+v.y}); }
-return {CFG:CFG,stand:stand,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,edges:edges,axis:axis,along:along,stepD:stepD,hand:hand,limit:limit,bans:bans,grKind:grKind,grFix:grFix,coastDist:coastDist};
+return {CFG:CFG,stand:stand,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,edges:edges,axis:axis,along:along,stepD:stepD,hand:hand,limit:limit,lineLim:lineLim,lineNear:lineNear,lineR:lineR,bans:bans,grKind:grKind,grFix:grFix,coastDist:coastDist};
 });
