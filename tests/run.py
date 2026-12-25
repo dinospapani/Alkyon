@@ -11311,6 +11311,27 @@ with sync_playwright() as p:
     check('m-start-closed: 10/1/2027 εκτός ΚΥ / ΕΛ (χώρα de) → κανένας κανόνας, όπως πριν', r and r['a']['api'] is None and r['a']['grey']==[] and r['a']['on']==['Κυνηγός'] and r['a']['line']=='', r and r['a'])
     r=_sc_run('el',(2026,7,10),'gr',{'pairs':[{'name':'Ξιφίας','latin':'Xiphias gladius','tech':'troll'}],'techs':['troll']})
     check('m-start-closed: Ξιφίας (ΕΛ) μένει επιλέξιμος και επιλεγμένος· γραμμή ⚠ «απαγορεύεται η κράτηση (ερασιτεχνική αλιεία)» μαζί με τη γραμμή του Κυνηγού, χωρά στα 360', r and r['a']['on']==['Ξιφίας'] and r['a']['grey']==[] and '⚠ Ξιφίας: απαγορεύεται η κράτηση (ερασιτεχνική αλιεία).' in r['a']['line'] and 'Κυνηγός: κλειστός' in r['a']['line'] and r['fit'][0] is True and r['go'][1]['name']=='Ξιφίας', r and [r['a'],r['fit'],r['go']])
+    # m-start-closed (25/12/2026): τα δύο μονοπάτια που είχαν μόνο unit test: είδος με το χέρι («Άλλο είδος ›») και στόχος από το «Σχέδιο για αύριο»
+    def _sc_run2(_lg,_day,_mode):
+        _init="if(!sessionStorage.__sc2){sessionStorage.__sc2=1;localStorage.setItem('alkyon-boat',JSON.stringify({boat:{name:'CAPTAIN SOU',len:7.6}}));localStorage.setItem('alkyon-limits',JSON.stringify({wind:25,wave:2.2,gust:32}));localStorage.setItem('alkyon-country',JSON.stringify('cy'));localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));localStorage.setItem('alkyon-trip-last-boat',JSON.stringify({pairs:[],techs:[]}));}window.__sc2m=%s;"%json.dumps(_mode)
+        c=ctx(b,lang=_lg); c.add_init_script(_init); c.clock.install(time=_dsc.datetime(_day[0],_day[1],_day[2],10,0,0)); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), safe=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}'), KY={name:'Κυνηγός',latin:'Coryphaena hippurus'};
+          AK.closeSheet&&AK.closeSheet(); await W(400); AK.flags._set({}); AK.tripStart(window.__sc2m==='plan'?{plan:{tg:[KY,{name:'Παλαμίδα',latin:'Sarda sarda'}]}}:undefined); await W(1500); const s=top(), cl=()=>s.querySelector('.tclosed');
+          const snap=()=>({grey:[...s.querySelectorAll('.tpshut .tpn')].map(x=>x.textContent), on:[...s.querySelectorAll('.tpair[aria-pressed=true] b')].map(x=>x.textContent), line:cl()&&!cl().hidden?cl().textContent:'', chips:[...s.querySelectorAll('.tgchips .chip, .tgchips button')].map(x=>x.textContent)});
+          s.querySelector('.tsfish').click(); await W(500); o.a=snap();
+          if(window.__sc2m==='hand'){ AK.speciesPick=cb=>cb('Κυνηγός',{la:'Coryphaena hippurus'}); const ob=s.querySelector('.tpother'); o.other=!!ob; ob&&ob.click(); await W(500); o.b=snap(); }
+          s.querySelector('.tsp-fish .tsdone').click(); await W(400); o.c=snap();
+          s.querySelector('.tsfoot .tgo').click(); await W(500); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1500); AK.closeSheet&&AK.closeSheet();
+          const sf=safe(), tg=[].concat(sf.targets||[],sf.target?[sf.target]:[]).map(t=>t&&t.name); o.go=[!!sf.active,tg]; return o; }""")
+        c.close(); return r
+    r=_sc_run2('el',(2026,7,10),'hand')
+    check('m-start-closed: «Άλλο είδος ›» με το χέρι → ο Κυνηγός 10/7/2026 (ΚΥ) ΔΕΝ γίνεται επιλεγμένο ζευγάρι· μπαίνει γκρι «⛔ … κλειστός ως 14/8» με την κίτρινη γραμμή· το ▶ ξεκινά χωρίς αυτόν στους στόχους',
+          r and r.get('other') and r['a']['grey']==[] and r['b']['grey']==['⛔ Κυνηγός · κλειστός ως 14/8'] and 'Κυνηγός' not in r['b']['on'] and 'κλειστός για ερασιτέχνες ως 14/8' in r['c']['line'] and r['go'][0] is True and 'Κυνηγός' not in r['go'][1], r)
+    r=_sc_run2('el',(2026,7,10),'plan')
+    check('m-start-closed: στόχοι από το «Σχέδιο για αύριο» (Κυνηγός + Παλαμίδα) 10/7/2026 → ο Κυνηγός γκρι με την κίτρινη γραμμή, δεν είναι στους στόχους της εξόδου',
+          r and r['a']['grey']==['⛔ Κυνηγός · κλειστός ως 14/8'] and 'Κυνηγός' not in r['a']['on'] and 'κλειστός για ερασιτέχνες ως 14/8' in r['c']['line'] and r['go'][0] is True and 'Κυνηγός' not in r['go'][1], r)
+    r=_sc_run2('el',(2026,8,20),'plan')
+    check('m-start-closed: ίδιο Σχέδιο 20/8/2026 (ανοιχτός) → καμία γκρι γραμμή, καμία κίτρινη γραμμή', r and r['a']['grey']==[] and r['c']['line']=='', r and [r['a'],r['c']])
     print('# m-sect-rec2: κρυφή μπάρα καταγραφής στιγμάτων της Τομής, μόνο για διαχειριστή (Dinos 24/12/2026 16:48 «Ναι σε όλα»)')
     _sr2S="if(!sessionStorage.sr2){sessionStorage.sr2=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));} window.__sr2w=[]; try{ navigator.geolocation.watchPosition=function(ok){ window.__sr2w.push(ok); return 7; }; navigator.geolocation.clearWatch=function(){ window.__sr2c=1; }; }catch(e){}"
     _sr2ROW="()=>[...document.querySelectorAll('#main .li')].filter(x=>/Καταγραφή στιγμάτων Τομής|Section fix recorder/.test(x.textContent)).length"
