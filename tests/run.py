@@ -11823,6 +11823,8 @@ with sync_playwright() as p:
           const n0=S().stripN; fix(402); U.paint(); fix(405); U.paint(); const n1=S().stripN; for(let i=406;i<440;i++) fix(i); U.paint(); o.strip=[n1-n0,S().stripN-n1];
           /* πληκτρολόγιο / αναγνώστης οθόνης: το πρώτο κλικ χωρίς δάχτυλο μόνο οπλίζει */
           const nd=S().nD; K('newdrift').click(); const a1=S().nD-nd, tx=K('newdrift').textContent; K('newdrift').click(); o.kb=[a1,S().nD-nd,tx]; for(let i=440;i<800;i++) fix(i-0); U.paint();
+          /* βυθόμετρο ≠ χάρτης: η πρόβλεψη μένει του χάρτη και το λέει, ολόκληρο· στενή ζώνη που δεν προλαβαίνεις ποτέ «ρίξε εδώ» */
+          { const q=Math.round(U.chartZ().z); U.setZone({lo:q+10,hi:q+20}); U.setZ(q+3); U.paint(); o.dz=[Q('.sxl2').textContent,Q('.sxl2').scrollWidth<=Q('.sxl2').clientWidth+1]; U.setZ(null); const lb=[], fn=B.sectPic.draw; B.sectPic.draw=(c,w,h,m)=>{ lb.push(m.sec&&m.sec.lab); return fn(c,w,h,m); }; S().rig={kind:'jig',w:150}; U.setZone({lo:q+6,hi:q+34}); U.paint(); U.setZone({lo:q+10,hi:q+12}); U.paint(); B.sectPic.draw=fn; o.lab=lb; S().rig=null; U.setZone(null); U.paint(); }
           /* κανένα πάτημα και καμία ένδειξη δεν μετακινεί το «Έριξα» */
           for(const k of ['drop','bottom','bite','fish','up','motor','motor']){ K(k).click(); await until(()=>!S().busy,2000); await W(60); U.paint(); o.dropT.push(Math.round(r(K('drop')).top)); } o.marks=(S().marks||[]).length; o.cut.push(cut());
           /* νέο ντριφτ ΜΕΣΑ στη ζώνη: ήχος και τίτλος λένε το ίδιο, πριν ακόμη σταθεροποιηθεί η πορεία */
@@ -11839,6 +11841,8 @@ with sync_playwright() as p:
               (o.get('bg') or [9,0,0])[0]<200 and (o.get('bg') or [9,0,0])[1]>600 and (o.get('bg') or [9,0,0])[2]==(o.get('bg') or [9,0,0])[0] and o.get('sun')==['sun','true'] and (o.get('north') or [0,1,0])[0]!=0 and (o.get('north') or [0,1,0])[1:]==[0,True], [o.get('bg'),o.get('sun'),o.get('north')])
         check('m-sect-look (%s %d): κάτω από 3,5 m μετακίνηση ο χάρτης δεν ξαναϋπολογίζεται (μπαταρία), πάνω από αυτό ναι· «Νέο ντριφτ» χωρίς δάχτυλο θέλει δεύτερο πάτημα· χωρίς πορεία το κουμπί γράφει «Βορράς», όπως είναι ο χάρτης'%(_llg,_lvw),
               (o.get('strip') or [9,0])[0]<=1 and (o.get('strip') or [9,0])[1]>=1 and (o.get('kb') or [1])[:2]==[0,1] and re.search(_lT('πάτα ξανά','press again'),(o.get('kb') or [0,0,''])[2]) and re.search(_lT('Βορράς','North'),(o.get('stale') or [0,0,''])[2]), [o.get('strip'),o.get('kb'),o.get('stale')])
+        check('m-sect-look (%s %d): βυθόμετρο 3 m άλλο από τον χάρτη → «χάρτης · βυθόμ. +3 m» χωρίς να κόβεται· «ρίξε εδώ» μόνο όταν προλαβαίνει να πατώσει μέσα στη ζώνη'%(_llg,_lvw),
+              re.search(_lT(r'χάρτης · βυθόμ\. \+[23] m',r'chart · sounder \+[23] m'),(o.get('dz') or [''])[0]) and (o.get('dz') or ['',False])[1] and o.get('lab')==[_lT('ρίξε εδώ','drop here'),_lT('ζώνη από εδώ','zone from here')], [o.get('dz'),o.get('lab')])
         check('m-sect-look (%s %d): το «Έριξα» δεν μετακινείται ποτέ (πριν το στίγμα, μετά από κάθε πάτημα, με μοτέρ)· τσιμπιά και ψάρι μένουν σημάδια στην εικόνα'%(_llg,_lvw),
               len(set(o.get('dropT') or [0,1]))==1 and o.get('marks')==2, [o.get('dropT'),o.get('marks')])
         check('m-sect-look (%s %d): νέο ντριφτ μέσα στη ζώνη → ο τίτλος γράφει «ΡΙΞΕ» μαζί με τον ήχο, πριν σταθεροποιηθεί η πορεία· χωρίς ντριφτ ή με παλιό στίγμα η εικόνα γράφει μήνυμα και όχι τομή'%(_llg,_lvw),
