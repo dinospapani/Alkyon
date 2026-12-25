@@ -1,0 +1,25 @@
+# παρτίδα 15 · 24 έγγραφα 5–13/12
+bd276df74e26acc3789b8d99109b2324e57dd6ce0deca47bb46cd574a4ed4556  alkyon-ux-taps-audit-2026-12-13.md
+262571adc84f9a0e47c2f165532c995d0d604710b81ce4120791bdff072acb90  alkyon-quicklog-brief-2026-12-13.md
+dee074eaba4603a5bc5e210f133eaed782e8002db39186130f857c551f0d9f2f  alkyon-pin-drag-sect-loading-brief-2026-12-09.md
+fea95fb52a55838dfe155ef7622f7c85b3d6bb071ec47fac50f40d9d035c8c3d  alkyon-voice-auto-brief-2026-12-07.md
+922a04a032fbe4a6956a6a544efcc9a2a8bfa60b81a2978662c7dbb690464ca5  alkyon-batch-143-brief-2026-12-06.md
+fc9b1fb637ba6824f07ca22c022854fe76602582fe74de8dad4843e65c38ead2  alkyon-small-1203-brief-2026-12-05.md
+dc661186468342785807e0d9d953f985dcf6196397ba76ca2d8efc1f90594568  alkyon-home-action-brief-2026-12-07.md
+28200d00a595ecaf91c48e66af27f663e7b55a9d29538ddada06f701dbfeb48e  alkyon-section-handle-brief-2026-12-09.md
+2780bef780fe0b0a7e045e806d5188d5e52fdeec3a3d27319437b9a5de2e400f  alkyon-tackle-loss-brief-2026-12-06.md
+66c1aa83f5708596abd16419079db1fe8ceece26f8016ef4367787b54f6f1c89  alkyon-dead-rainbar-stale-bs-brief-2026-12-10.md
+4590745316fb34c18721307e5be0e78762a383ce40b35e1e20637c319618fa01  alkyon-alert-s2-brief-2026-12-06.md
+d23012db82b24720afbde15f16d9b9d9d0811a8785d67ecdf9f2b8cd9e980d21  alkyon-fc-layers-brief-2026-12-06.md
+e44b97fc56bbc4db8837e4eedb7354a09d88c7d4a4c0d00f4614e6c4e6c85989  alkyon-phase-i-fc-brief-2026-12-08.md
+1acef675204384bc6f7d478b29522396c684e9b85bc7806d0663457043654721  alkyon-auto-spot-brief-2026-12-05.md
+f9406e43ff2559dfa181387dcac547396ebb8d46c961598b20670c44d0416f2d  alkyon-light-field-review-2026-12-12.md
+17315a260743ac5dbc9069642446c2b9d6fe57bbfee658a59f223b419491758a  alkyon-gear-order-review-2026-12-12.md
+46c8acdea59a527194b7bfaed03962e86438c0fd6f5c22dc82ca3fd250f096ae  alkyon-priority-plan-2026-12-13.md
+3a5f154e7e617861f4b257aade6c627af45da867d91384ac5fda67dbd680af1e  alkyon-sect-aim-chatgpt-review-2026-12-09.md
+3d89d6c730bb531b8b4f91cc14f8c4e2d39b705e63cc981e0e6d2a4e20374c06  alkyon-favorites-cuttlefish-illex-review-2026-12-12.md
+d7baa96b12c5163b1de09985747cf986e0e991702c88697a15df35e39f5c6a6e  alkyon-sect-ux3-brief-2026-12-10.md
+1fec06d13917a81140b5532df32d4689b03ff16103f7efe29517a53e8376b5a0  alkyon-sect-ux3b-mockup-brief-2026-12-10.md
+0ef74c9296f1f9cbcdc7ebaeeac490eb18ebb891faf05a5b29beffee892193c8  alkyon-sect-chatgpt-review-1.14.244-2026-12-11.md
+b070f987386edcd72d7c7ff81da29d85317ab01f4848f2c1b4fd49acf401ffb0  alkyon-newcatch-checks-after-1.14.250-2026-12-12.md
+db0df8d41b7030e9a618b298d38627f2896dc0d22f1c675cce0edb4bb2b83d46  alkyon-ai-review-kit-2026-12-08.md

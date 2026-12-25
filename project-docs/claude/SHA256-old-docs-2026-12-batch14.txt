@@ -1,0 +1,15 @@
+# παρτίδα 14 · 14 έγγραφα 6–14/12
+f9915594e698492d356e5d4eb62fca82b6984a409b2c84e6ea5cc865194354ce  alkyon-part-k-addendum-c-2026-12-14-code.md
+205353cd0470ab2c3440074509be5455fbe5415bad204479723577791f028c26  alkyon-part-k-addendum-b-2026-12-14-code.md
+3c509b387aa8d4be09fc980cac2e1b63507856276bb9ecf677a3c0f2dfd9c774  alkyon-part-k-addendum-2026-12-14-code.md
+c53f3e4b771fc72916492a2b0e91236a2813dec0b3967fa74fa331a219ebe73e  alkyon-rod-button-app-brief-2026-12-08.md
+d73724561f2f488c4e4bbc5e3ffab80db6da922d390e70226a1973900843417a  alkyon-watch-pos-baro-brief-2026-12-09.md
+10eadd0e0ac0722ad82af24206286156470cc40ba01a6c8b0db7f0b336dad778  alkyon-sea-names-brief-addendum-2026-12-09.md
+13f900c0a6b8b7eb6c9d40eb15c64f7f2910243d236ecbcb90f5a43a6d266e53  alkyon-wx-phase2-brief-2026-12-06.md
+7d2e899acb4dd45e537b97f9264d9ab98bab06ec7a395d02b8c904c53391437d  alkyon-shallows-perf-brief-2026-12-09.md
+ebe05ce725061ed3e4d8752f20852cb265eaf2273aaebb007f1dad91bcd038bc  alkyon-fixes-dinos-2026-12-06.md
+64c5d280b6d94142ce5ea83113a22835e551bffff2672f00f7c6b68e66fd45d5  alkyon-resume-start-brief-2026-12-09.md
+5ce0971f09fc5469f14293c86bc882ee03742b9124a333e81fb60fc7e3f5b426  alkyon-habitat-unified-brief-2026-12-09.md
+a98b36ff40de01222f3eb41decfce277d9399616b5d5f2481bc3a17636964a50  alkyon-when-where-outside-review-2026-12-11.md
+59f2cb361b7b3a8e618fbaf63a8ef750c854523261f08d9dc04a0c639ce7a762  alkyon-sect-wind-current-brief-2026-12-09.md
+9b2c626dc7531a857bb3fc95f9a85a3a86dd4317c59d47c45673037d7d533439  alkyon-wx-proxy-scan-2026-12-07.md
