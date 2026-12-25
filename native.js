@@ -67,7 +67,7 @@ function sweep(){ var old=Date.now()-3600000;
 if(ShareP&&FS){
   var nshare=navigator.share&&navigator.share.bind(navigator), ncan=navigator.canShare&&navigator.canShare.bind(navigator);
   var mine=function(d){ d=d||{}; var fs=[].slice.call(d.files||[]), stamp=String(Date.now());
-    var files=(fs.length?sweep():Promise.resolve()).then(function(){ var seen={}; return Promise.all(fs.map(function(f,i){ var nm=safeName(f.name,i); if(seen[nm]) nm=i+'-'+nm; seen[nm]=1; /* δύο αρχεία με το ίδιο όνομα στην ίδια κοινοποίηση: το δεύτερο δεν γράφει πάνω στο πρώτο */ var path='share/'+stamp+'/'+nm; /* m-share-name (Μ12.33 δ, Dinos 25/12/2026): ο χρόνος πάει στον ΦΑΚΕΛΟ, όχι στο όνομα· ο παραλήπτης βλέπει «alkyon-backup.json», όχι «1766…-alkyon-backup.json» */
+    var files=(fs.length?sweep():Promise.resolve()).then(function(){ var seen={}; return Promise.all(fs.map(function(f,i){ var nm=safeName(f.name,i); while(seen[nm]) nm=i+'-'+nm; seen[nm]=1; /* δύο αρχεία με το ίδιο όνομα στην ίδια κοινοποίηση: το δεύτερο δεν γράφει πάνω στο πρώτο */ var path='share/'+stamp+'/'+nm; /* m-share-name (Μ12.33 δ, Dinos 25/12/2026): ο χρόνος πάει στον ΦΑΚΕΛΟ, όχι στο όνομα· ο παραλήπτης βλέπει «alkyon-backup.json», όχι «1766…-alkyon-backup.json» */
       return writeChunked(path,f); })); });
     return files.then(function(uris){ var o={dialogTitle:d.title||'Alkyon'}; if(d.title) o.title=d.title; if(d.text) o.text=d.text; if(d.url) o.url=d.url; if(uris.length) o.files=uris;
       return ShareP.share(o); }).then(function(){ return undefined; },function(e){ var m=String(e&&e.message||e); if(/cancel/i.test(m)){ var er=new Error('AbortError'); er.name='AbortError'; throw er; } throw e; }); };
