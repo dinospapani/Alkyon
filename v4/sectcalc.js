@@ -89,23 +89,23 @@ function make(opt){ opt=opt||{}; var c={}, k;
   /* Ένα «ντριφτ» = από ένα «Νέο ντριφτ» (next) ως το επόμενο· αλλαγή τρόπου ή μοτέρ ανοίγει επίσης νέο (άλλο πράγμα μετριέται).
      Μέτρηση ενός ντριφτ = η τελευταία τιμή ενός ΣΥΝΕΧΟΥΣ διαστήματος «σταθερό»· κάθε έξοδος από «σταθερό» μηδενίζει τη διάρκεια (ο εκτιμητής
      μπορεί να ξανάρχισε το παράθυρο: αλλαγή ντριφτ, κενό στιγμάτων). Μετρά από weakStableSec, επιβεβαιώνει από goodStableSec. */
-  function driftLog(init){ var S={v:1,seq:0,cur:null,done:[],dis:{since:null,last:null,latched:false},lock:null,prev:null};
+  function driftLog(init){ var S={v:1,seq:0,cur:null,done:[],dis:{since:null,last:null,latched:false},lock:null,prev:null,conf:null};
     if(init) load(init);
     function close(){ if(S.cur&&S.cur.meas){ S.done.push({seq:S.cur.seq,mode:S.cur.mode,meas:S.cur.meas}); while(S.done.length>c.doneKeep) S.done.shift(); } S.cur=null; }
     function open(g){ S.cur={seq:S.seq,mode:g.mode,motor:!!g.motor,run:null,meas:null,lastT:g.t}; }
     /* σε κάθε χτύπο: g = get(now) του εκτιμητή, p = {lat, lon} της βάρκας τώρα */
     function note(g,p){ if(!g||typeof g!=='object') return {ok:false,why:['bad-input']}; if(g.state==='none') return {ok:false,why:['nofix']}; if(!now(g)) return {ok:false,why:['no-now']};
-      if(S.cur&&g.t<S.cur.lastT){ S.cur=null; S.dis.since=null; S.dis.last=null; }   /* το ρολόι των στιγμάτων πήγε πίσω: ό,τι μετριόταν τώρα πετιέται */
-      if(S.cur&&(S.cur.mode!==g.mode||S.cur.motor!==!!g.motor)){ close(); S.seq++; S.dis={since:null,last:null,latched:false}; }   /* άλλος τρόπος: οι παλιές μετρήσεις δεν συγκρίνονται πια */
+      if(S.cur&&g.t<S.cur.lastT){ S.cur=null; S.dis.since=null; S.dis.last=null; S.conf=null; }   /* το ρολόι των στιγμάτων πήγε πίσω: ό,τι μετριόταν τώρα πετιέται */
+      if(S.cur&&(S.cur.mode!==g.mode||S.cur.motor!==!!g.motor)){ close(); S.seq++; S.dis={since:null,last:null,latched:false}; S.conf=null; }   /* άλλος τρόπος: οι παλιές μετρήσεις δεν συγκρίνονται πια */
       if(!S.cur) open(g);
       var u=S.cur, okStable=g.state==='stable'&&G.num(g.kn)&&G.num(g.dir)&&!g.motor&&FREE[g.mode];
       if(okStable){ var gap=u.run?g.t-u.run.last:Infinity;
-        if(!u.run||!(gap>=0&&gap<=CFG.drift.staleMs)) u.run={sec:0,last:g.t};
+        if(!u.run||!(gap>=0&&gap<=CFG.drift.staleMs)){ u.run={sec:0,last:g.t}; S.conf=null; }   /* νέο διάστημα «σταθερό» = νέα μέτρηση: η υστέρηση της παλιάς δεν τη βοηθά */
         else { u.run.sec+=gap/1000; u.run.last=g.t; }
         if(ll(p)) u.run.pos={lat:p.lat,lon:p.lon};   /* η τελευταία γνωστή θέση του διαστήματος: ένας χτύπος χωρίς θέση δεν αχρηστεύει τη μέτρηση */
         if(u.run.sec>=c.weakStableSec) u.meas={kn:g.kn,dir:g.dir,dirErr:G.num(g.dirErr)?g.dirErr:0,t:g.t,sec:Math.round(u.run.sec),pos:u.run.pos||null};   /* η νεότερη μέτρηση κερδίζει: αν ο εκτιμητής ξανάρχισε, το ντριφτ άλλαξε */
         S.dis.since=null; S.dis.last=null; if(u.run.sec>=c.weakStableSec) S.dis.latched=false; }   /* το μάνδαλο της διαφωνίας λύνεται μόνο όταν το νέο «σταθερό» γίνει μέτρηση (αλλιώς ένα σύντομο «σταθερό» θα άφηνε το απορριμμένο ντριφτ να ξαναχρησιμοποιηθεί) */
-      else u.run=null;
+      else { u.run=null; S.conf=null; }
       u.lastT=g.t; return {ok:true,why:[],seq:u.seq,stableSec:u.run?Math.round(u.run.sec):0}; }
     /* «Νέο ντριφτ». o (προαιρετικά): {target:{lat, lon}, sinkSec, sinkHiSec?} → κλειδώνει την αφετηρία του περάσματος από τις ΚΛΕΙΣΤΕΣ μετρήσεις (εκείνη τη
        στιγμή ο εκτιμητής μόλις ξανάρχισε, ζωντανό ντριφτ δεν υπάρχει). g, p: get(now) και θέση τώρα. Γυρίζει {ok, why, lock}· το ντριφτ αλλάζει
@@ -117,7 +117,7 @@ function make(opt){ opt=opt||{}; var c={}, k;
       S.lock={t:g.t,seq:S.seq,target:{lat:o.target.lat,lon:o.target.lon},from:a?{lat:a.lat,lon:a.lon}:null,start:st,drift:d};
       return {ok:st.ok,why:st.why.slice(),lock:copy(S.lock)}; }
     /* αναίρεση του τελευταίου «Νέο ντριφτ» (ένα βήμα): γυρίζουν πίσω μετρήσεις, μάνδαλο και κλείδωμα */
-    function undo(){ if(!S.prev) return false; S=S.prev; S.prev=null; S.dis.since=null; S.dis.last=null; return true; }   /* ο μετρητής 15 s ξαναρχίζει· το μάνδαλο γυρίζει όπως ήταν */
+    function undo(){ if(!S.prev) return false; S=S.prev; S.prev=null; S.dis.since=null; S.dis.last=null; S.conf=null; return true; }   /* ο μετρητής 15 s ξαναρχίζει· το μάνδαλο γυρίζει όπως ήταν */
     function cands(g,p,closedOnly){ var out=[], i, e;
       function add(seq,mode,m){ if(!m||mode!==g.mode) return; var age=(g.t-m.t)/60000; if(!(age>=0&&age<=c.prevMaxMin)) return;   /* αρνητική ηλικία = άλμα ρολογιού */
         if(!ll(p)||!m.pos||G.dist(p.lat,p.lon,m.pos.lat,m.pos.lon)>c.prevMaxM) return;                                             /* χωρίς θέση δεν αποδεικνύεται ότι είσαι κοντά */
@@ -125,7 +125,22 @@ function make(opt){ opt=opt||{}; var c={}, k;
       for(i=0;i<S.done.length;i++){ e=S.done[i]; add(e.seq,e.mode,e.meas); }
       if(!closedOnly&&S.cur&&!S.cur.run) add(S.cur.seq,S.cur.mode,S.cur.meas);   /* παλιότερη μέτρηση του ίδιου ντριφτ, όσο δεν είναι «σταθερό» τώρα */
       return out.sort(function(a,b){ return a.age-b.age; }); }
-    function agree(a,b){ return Math.abs(G.angDiff(a.dir,b.dir))<=c.confDeg&&Math.max(a.kn,b.kn)/Math.min(a.kn,b.kn)<=c.confRatio; }
+    /* m-sect-drift-a (25/12): δύο μετρήσεις «συμφωνούν» όταν διαφορά κατεύθυνσης + confErrK × √(ea² + eb²) ≤ confDeg (η αβεβαιότητα μετρά ΕΝΑΝΤΙΟΝ
+       της συμφωνίας) και λόγος ταχυτήτων ≤ confRatio. Ζεύγος που ήδη συμφώνησε (S.conf) κρίνεται με confDeg + confHystDeg πάνω στην ΙΔΙΑ ποσότητα,
+       για να μην τρεμοπαίζει η ετικέτα κοντά στο όριο. Monte Carlo 500 μετρήσεων ανά περίπτωση (υποθετικός θόρυβος), 0,3 / 0,5 / 0,8 kn, καλό GPS:
+       ίδιο ντριφτ → 20 / 88 / 96 % (πριν 31 / 96 / 96)· γυρισμένο 30° → 4,0 / 5,4 / 3,2 % (πριν 17 / 50 / 51)· 40° → 1,0 / 1,2 / 0 % (πριν 8,4 / 11,6 / 3,0).
+       Αυτά είναι επί ΟΛΩΝ των ζευγών (μαζί με όσα δεν έχουν δύο καλές μετρήσεις). Όταν υπάρχουν δύο καλές μετρήσεις, στα 0,3 kn: σωστή ~57–59 %, ψεύτικη στις 30° ~9–11 %·
+       κακό GPS 0,5 kn: ~70 % και ~7–9 % (λίγα ζεύγη). Στον πραγματικό κώδικα (300 ζεύγη ντριφτ), στο ΚΛΕΙΔΩΜΑ: ίδιο ντριφτ 19 / 87 / 95 %, 30° → 4,3 / 4,0 / 2,0 %, 40° → 1,0 / 0,3 / 0 %.
+       Με υστέρηση η ζωντανή ετικέτα στο τέλος του ντριφτ στις 30° ανεβαίνει ως ~3 μονάδες (0,5 kn: 4,0 → 7,3 %), γι' αυτό ισχύει μόνο στη ζωντανή ένδειξη· κερδίζει λίγο
+       (αλλαγές ετικέτας ανά πέρασμα 0,46 → 0,31 / 1,20 → 1,05 / 1,11 → 1,11). Για την οθόνη: στις 30° η ζωντανή ετικέτα γίνεται «confirmed» κάποια στιγμή στο 7 / 16 / 10 % των περασμάτων.
+       «Μόνο η νεότερη»: όταν η νεότερη άλλου ντριφτ ήταν πραγματικά άλλο ντριφτ (Α, Α, Β, τώρα Α) η επιβεβαίωση χάνεται (μακρύτερη αφετηρία, όχι λάθος αφετηρία). Το dirErr του εκτιμητή καλύπτει το
+       αληθινό σφάλμα στο ~90 % (≈1,9 σ), άρα το 0,5 είναι περίπου 1 σ της διαφοράς: υπόθεση ώσπου να υπάρξουν πραγματικές καταγραφές. */
+    function pairKey(a,b){ return a.seq<b.seq?a.seq+':'+b.seq:b.seq+':'+a.seq; }
+    function agree(a,b,hyst){ var q=Math.abs(G.angDiff(a.dir,b.dir))+c.confErrK*Math.sqrt((a.dirErr||0)*(a.dirErr||0)+(b.dirErr||0)*(b.dirErr||0)), k=pairKey(a,b);
+      if(!(Math.max(a.kn,b.kn)/Math.min(a.kn,b.kn)<=c.confRatio)||!(q<=c.confDeg+(hyst&&S.conf===k?c.confHystDeg:0))){ if(S.conf===k) S.conf=null; return false; }
+      if(hyst) S.conf=k; return true; }
+    /* η ΝΕΟΤΕΡΗ καλή μέτρηση άλλου ντριφτ, και μόνο αυτή: με «οποιαδήποτε από τις παλιές» η ψεύτικη συμφωνία στις 30° ανέβαινε 5,7 → 13 % με 3 παλιές (έλεγχος 25/12) */
+    function partner(L,from,m,hyst){ for(var i=from;i<L.length;i++) if(L[i].seq!==m.seq&&L[i].sec>=c.goodStableSec) return agree(m,L[i],hyst)?L[i]:null; return null; }
     function none(w,g){ return {ok:false,why:[w],src:null,trust:null,kn:null,dir:null,dirErr:null,ageMin:null,n:0,seq:S.seq,mode:g&&g.mode||null,calcV:CFG.calcV}; }
     function pick(g,p,closedOnly){ if(!g||typeof g!=='object') return none('bad-input',null); if(g.state==='none') return none('nofix',g); if(!now(g)) return none('no-now',g);
       if(g.state==='lost') return none('lost',g);                                /* χάθηκαν τα στίγματα: ΠΟΤΕ αυτόματα το προηγούμενο */
@@ -134,7 +149,7 @@ function make(opt){ opt=opt||{}; var c={}, k;
       var L=cands(g,p,closedOnly), u=S.cur, i, other, d;
       if(!closedOnly&&g.state==='stable'&&G.num(g.kn)&&G.num(g.dir)){ var cur=u&&u.run&&u.run.last===g.t&&u.mode===g.mode;   /* το διάστημα «σταθερό» μετρά μόνο αν το note είδε ΑΥΤΟΝ τον χτύπο (πρώτα note, μετά pick) */
         var live={seq:u?u.seq:S.seq,kn:g.kn,dir:g.dir,dirErr:G.num(g.dirErr)?g.dirErr:0,sec:cur?u.run.sec:0,age:0}; other=null;
-        if(live.sec>=c.goodStableSec) for(i=0;i<L.length;i++) if(L[i].seq!==live.seq&&L[i].sec>=c.goodStableSec&&agree(live,L[i])){ other=L[i]; break; }   /* η νεότερη (το ζωντανό) είναι τωρινή· η παλιά ως prevMaxMin */
+        if(live.sec>=c.goodStableSec) other=partner(L,0,live,true);   /* υστέρηση μόνο στη ζωντανή ένδειξη */   /* η νεότερη (το ζωντανό) είναι τωρινή· η παλιά ως prevMaxMin */
         d=other?Math.max(live.dirErr,Math.abs(G.angDiff(live.dir,other.dir))):live.dirErr;   /* η διαφορά των δύο μετρήσεων φαίνεται στην πλάγια αβεβαιότητα */
         return {ok:true,why:[],src:'live',trust:other?'confirmed':'single',kn:live.kn,dir:live.dir,dirErr:d,ageMin:0,n:1+L.length,seq:live.seq,mode:g.mode,calcV:CFG.calcV}; }
       if(S.dis.latched) return none('prev-disagree',g);
@@ -144,10 +159,10 @@ function make(opt){ opt=opt||{}; var c={}, k;
         var dd=Math.abs(G.angDiff(P.dir,g.raw.dir)), rr=Math.max(P.kn,g.raw.kn)/Math.min(P.kn,g.raw.kn);
         if(dd>Math.max(c.rejDeg,c.rejErrK*g.raw.dirErr)||rr>c.rejRatio){
           if(S.dis.since==null||S.dis.last==null||!(g.t-S.dis.last>=0&&g.t-S.dis.last<=CFG.drift.staleMs)) S.dis.since=g.t;   /* «συνεχώς»: χτύποι διαφωνίας χωρίς κενό ανάμεσα */
-          S.dis.last=g.t; if(g.t-S.dis.since>=c.rejHoldSec*1000){ S.dis.latched=true; return none('prev-disagree',g); } }
+          S.dis.last=g.t; if(g.t-S.dis.since>=c.rejHoldSec*1000){ S.dis.latched=true; S.conf=null; return none('prev-disagree',g); } }
         else { S.dis.since=null; S.dis.last=null; } }
       else if(!closedOnly){ S.dis.since=null; S.dis.last=null; }   /* το πρόχειρο ντριφτ έπεσε κάτω από την πύλη: ο μετρητής ξαναρχίζει */
-      other=null; if(P.sec>=c.goodStableSec&&P.age<=c.confMaxMin) for(i=1;i<L.length;i++) if(L[i].seq!==P.seq&&L[i].sec>=c.goodStableSec&&agree(P,L[i])){ other=L[i]; break; }
+      other=P.sec>=c.goodStableSec&&P.age<=c.confMaxMin?partner(L,1,P,false):null;   /* κλειστές μετρήσεις (και το κλείδωμα αφετηρίας): ο αυστηρός κανόνας, χωρίς υστέρηση */
       d=P.dirErr+P.age*c.ageDegPerMin; if(other) d=Math.max(d,Math.abs(G.angDiff(P.dir,other.dir)));
       return {ok:true,why:[],src:'prev',trust:other?'confirmed':'single',kn:P.kn,dir:P.dir,dirErr:r1(d),ageMin:r1(P.age),n:L.length,seq:P.seq,mode:g.mode,calcV:CFG.calcV}; }
     /* μέσα στο πέρασμα: με το ΖΩΝΤΑΝΟ «σταθερό» ντριφτ, πόσο πλάγια από τον στόχο θα περάσει η βάρκα. Η αφετηρία δεν αλλάζει· αποφασίζει ο ψαράς. */
@@ -165,6 +180,7 @@ function make(opt){ opt=opt||{}; var c={}, k;
     function meas(m){ return !!m&&G.num(m.kn)&&m.kn>0&&G.num(m.dir)&&G.num(m.dirErr)&&G.num(m.t)&&G.num(m.sec)&&(m.pos==null||ll(m.pos)); }
     function clean(x){ if(!x||x.v!==1||typeof x.seq!=='number'||!Array.isArray(x.done)) return null;   /* ό,τι δεν έχει το σχήμα πετιέται, δεν σκάει αργότερα */
       x.done=x.done.filter(function(e){ return !!e&&typeof e.seq==='number'&&typeof e.mode==='string'&&meas(e.meas); });
+      x.conf=null;   /* η υστέρηση της συμφωνίας δεν επιβιώνει από φόρτωμα */
       x.dis={since:null,last:null,latched:!!(x.dis&&x.dis.latched)};   /* ο μετρητής 15 s δεν επιβιώνει από κενό· το μάνδαλο ναι */
       if(x.cur){ if(typeof x.cur.seq!=='number'||typeof x.cur.mode!=='string'||!G.num(x.cur.lastT)) x.cur=null; else { x.cur.run=null; if(!meas(x.cur.meas)) x.cur.meas=null; } } else x.cur=null;   /* ούτε το διάστημα «σταθερό» */
       if(!(x.lock&&ll(x.lock.target)&&G.num(x.lock.t)&&x.lock.start&&typeof x.lock.start.ok==='boolean')) x.lock=null;
