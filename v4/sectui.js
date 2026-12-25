@@ -144,7 +144,7 @@ function wake(on){ if(!ses) return; if(on&&!ses.wl&&navigator.wakeLock&&!documen
 function relock(){ if(!ses||ses.lock||ses.locking) return Promise.resolve(); ses.locking=true;
   return B.sectDb.lock({locks:navigator.locks}).then(function(k){ if(!ses){ k.release(); return; } ses.locking=false; ses.weak=!!k.weak; ses.locked=!!k.ok&&!k.weak; ses.lock=k.ok?k:null; paint(); }); }   /* χωρίς κλειδώματα στον browser δεν ξέρουμε αν γράφει και άλλη καρτέλα: σε αμφιβολία δεν γράφουμε (κανόνας 5, 25/12) */
 function begin(){ if(ses) return Promise.resolve(ses); var A=B, u=uid();
-  var s={uid:u,est:A.sectDrift.estimator(),trk:A.sectTrack.tracker({}),fix:null,acc:null,gpsErr:'',motor:false,mode:'free',nD:1,d0:wall(),next:'drop',last:null,undoPrev:null,err:'',busy:'',locked:false,weak:false,lock:null,locking:false,wl:null,ready:false,dbErr:'',picMode:'sec',pic:null,z:null,rig:loadRig(),rod:0,bk:'',zone:loadZone(),zCue:'',zp:null};
+  var s={uid:u,est:A.sectDrift.estimator(),trk:A.sectTrack.tracker({}),fix:null,acc:null,gpsErr:'',motor:false,mode:'free',nD:1,d0:wall(),next:'drop',last:null,undoPrev:null,err:'',busy:'',locked:false,weak:false,lock:null,locking:false,wl:null,ready:false,dbErr:'',picMode:'sec',pic:null,z:null,rig:loadRig(),rod:0,bk:'',rs:null,zone:loadZone(),zCue:'',zp:null};
   try{ s.db=A.sectDb.make({idb:root.indexedDB,timer:root.setTimeout.bind(root)}); }catch(e){ s.dbErr='noidb'; }
   if(s.db) s.ev=A.sectEv.make({store:s.db,uid:uid,sess:'d'+Math.floor(wall()/1000).toString(36),app:String(B.VERSION||root.ALKYON_VERSION||'').slice(0,24)});
   try{ s.grid=A.sectGrid.make({load:loadDepth}); }catch(e){ s.grid=null; }
@@ -182,6 +182,24 @@ function backupSave(){ var f=ses&&ses.bkFile; if(!f) return; ses.bkFile=null;
   var info=T('Το αρχείο έχει ','The file holds ')+f.n+T(' συμβάντα',' events')+(f.n&&f.t0!=null?' · '+day(f.t0)+'–'+day(f.t1):'')+(f.miss?T(' · ΛΕΙΠΟΥΝ ',' · MISSING ')+f.miss:'')+T('. Έλεγξε ότι το βλέπεις εκεί που το έσωσες.','. Check that you can see it where you saved it.');
   var bad=function(){ if(ses){ ses.bk=T('Το αρχείο δεν σώθηκε.','The file was not saved.'); draw(); } };
   try{ B.saveFile('alkyon-backup.json',f.txt,'application/json','alkyon-backup.json').then(function(r){ if(!ses) return; ses.bk=r==='cancel'?T('Ακυρώθηκε: δεν σώθηκε αρχείο.','Cancelled: no file was saved.'):info; draw(); },bad); }catch(e){ bad(); } f.txt=null; }
+/* ---------- επαναφορά από αρχείο (m-sect-drift-b2d) ----------
+   Δύο βήματα: πρώτα ΜΕΤΡΗΜΑ χωρίς εγγραφή (τι θα μπει, τι υπάρχει ήδη, τι είναι άκυρο), μετά δεύτερο πάτημα που τα προσθέτει. Η επαναφορά δεν σβήνει και δεν αλλάζει κανένα υπάρχον
+   συμβάν (sectev.importFull)· ό,τι υπάρχει ήδη προσπερνιέται, άρα το ίδιο αρχείο δύο φορές δεν διπλασιάζει τίποτα. Το αρχείο δεν έχει ταυτότητα λογαριασμού: ό,τι μπει γίνεται δικό σου. */
+var RS_MAX=30e6;
+function rsWhy(w){ return w==='bad-file'?T('Αυτό δεν είναι αρχείο αντιγράφου του Alkyon.','This is not an Alkyon backup file.'):w==='too-big'?T('Το αρχείο έχει πάρα πολλά συμβάντα για αυτό το κινητό.','The file holds too many events for this phone.'):T('Δεν γίνεται τώρα: κλείσε και ξανάνοιξε την Τομή.','Not possible now: close and reopen the Section.'); }
+function rsNow(){ var g=gpsNow(); return g!=null?g:wall(); }
+function restoreRead(txt){ if(!ses||!ses.ev) return Promise.resolve(null); if(!canWrite()){ ses.rs={msg:why()}; draw(); return Promise.resolve(null); }
+  var d=null; try{ d=JSON.parse(txt); }catch(e){} ses.rs={st:'run'}; draw();
+  return ses.ev.importFull(d,{now:rsNow(),dry:true}).then(function(r){ if(!ses) return null; if(!r||(!r.ok&&!r.added)){ ses.rs={msg:rsWhy(r&&r.why&&r.why[0])}; draw(); return r; }
+    var n=d.events.length, t=d.events.map(function(e){ return e&&e.t; }).filter(function(x){ return typeof x==='number'&&isFinite(x); });
+    ses.rs={data:d,pre:r,msg:T('Το αρχείο έχει ','The file holds ')+n+T(' συμβάντα',' events')+(t.length?' · '+day(Math.min.apply(null,t))+'–'+day(Math.max.apply(null,t)):'')+T('. Νέα: ','. New: ')+r.added+T(' · τα έχεις ήδη: ',' · already here: ')+r.skipped+(r.bad?T(' · άκυρα: ',' · invalid: ')+r.bad:'')+(r.over?T(' · δεν χωρούν: ',' · no room: ')+r.over:'')+'.'+(r.why.indexOf('n-mismatch')>=0?T(' Το αρχείο ίσως είναι κομμένο.',' The file may be cut short.'):'')}; draw(); return r; },
+    function(){ if(ses){ ses.rs={msg:rsWhy('')}; draw(); } return null; }); }
+function restorePick(f){ if(!ses||!f) return Promise.resolve(null); if(f.size>RS_MAX){ ses.rs={msg:T('Το αρχείο είναι πολύ μεγάλο.','The file is too large.')}; draw(); return Promise.resolve(null); }
+  return new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){ res(restoreRead(String(fr.result||''))); }; fr.onerror=function(){ if(ses){ ses.rs={msg:T('Το αρχείο δεν διαβάστηκε.','The file could not be read.')}; draw(); } res(null); }; fr.readAsText(f); }); }
+function restoreGo(){ var q=ses&&ses.rs; if(!q||!q.data||q.st==='run') return Promise.resolve(null); if(!canWrite()){ ses.rs={msg:why()}; draw(); return Promise.resolve(null); } var d=q.data; ses.rs={st:'run'}; draw();
+  return ses.ev.importFull(d,{now:rsNow()}).then(function(r){ if(!ses) return null; var m=T('Προστέθηκαν ','Added ')+(r?r.added:0)+T(' συμβάντα',' events')+(r&&r.skipped?T(' · υπήρχαν ήδη ',' · already here ')+r.skipped:'')+(r&&r.bad?T(' · άκυρα ',' · invalid ')+r.bad:'')+(r&&r.over?T(' · δεν χώρεσαν ',' · no room for ')+r.over:'')+'.';
+    if(r&&r.failed) m+=T(' ΔΕΝ αποθηκεύτηκαν ',' NOT saved: ')+r.failed+T('. Δοκίμασε ξανά με το ίδιο αρχείο: όσα μπήκαν δεν μπαίνουν δεύτερη φορά.','. Try again with the same file: what went in is not added twice.');
+    if(r&&!r.ok&&!r.added&&!r.failed) m=rsWhy(r.why&&r.why[0]); ses.rs={msg:m,done:r&&r.added>0}; draw(); return r; },function(){ if(ses){ ses.rs={msg:rsWhy('')}; draw(); } return null; }); }
 function day(t){ var d=new Date(t); return d.getDate()+'/'+(d.getMonth()+1); }
 function why(){ if(!ses) return ''; if(!uid()||uid()!==ses.uid) return T('Άλλαξε ο λογαριασμός: κλείσε και ξανάνοιξε την Τομή.','Account changed: close and reopen.'); if(ses.dbErr) return T('Η αποθήκη του κινητού δεν άνοιξε: τα πατήματα δεν γράφονται.','Phone storage did not open: taps are not saved.');
   if(ses.weak) return T('Αυτός ο browser δεν προστατεύει από δεύτερη καρτέλα: εδώ δεν γράφονται συμβάντα.','This browser cannot guard against a second tab: nothing is saved here.');
@@ -217,7 +235,7 @@ function draw(){ if(!el||!ses) return; el.textContent='';
   var bot=h('div',{class:'sxbot'}); if(more) bot.append(h('div',{class:'sxr3'},btn('nobottom'),btn('lost'),btn('snag')));
   bot.append(h('div',{class:'sxr2'},btn('bottom'),btn('bite'),btn('fish'),btn('up')),btn('drop','sxmain'));
   el.append(top,bot);
-  var shut=function(){ sheet=''; if(ses) ses.bkFile=null; draw(); }, X=function(){ return h('button',{type:'button','data-k':'shut',text:T('Κλείσιμο','Close'),onclick:shut}); }, sh;
+  var shut=function(){ sheet=''; if(ses){ ses.bkFile=null; ses.rs=null; } draw(); }, X=function(){ return h('button',{type:'button','data-k':'shut',text:T('Κλείσιμο','Close'),onclick:shut}); }, sh;
   if(sheet==='mode'){ sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Τρόπος κίνησης','Movement mode')}); MODES.forEach(function(m){ sh.append(h('button',{type:'button','data-mode':m[0],class:ses.mode===m[0]?'sel':'',text:T(m[1],m[2]),onclick:function(){ setMode(m[0]); }})); });
     sh.append(h('button',{type:'button','data-k':'bk',text:T('Αντίγραφο σε αρχείο ›','Backup to a file ›'),onclick:function(){ sheet='bk'; if(ses.bk!=='run') ses.bk=''; draw(); }}),X(),u.info); }   /* η γραμμή διάγνωσης (δοκιμή διαχειριστή) ζει εδώ, για να μη τρώει ύψος από την τομή */
   else if(sheet==='z'){ sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Βάθος κάτω σου','Depth under you')},h('div',{class:'sxwarn',text:T('Το βάθος που βλέπεις στο βυθόμετρο, τώρα. Γράφεται στα πατήματά σου όσο μένεις κοντά (60 m, 5 λεπτά)· μετά πάτα το ξανά.','The depth your sounder shows now. It is saved with your taps while you stay close (60 m, 5 min); then set it again.')}),h('div',{class:'sxnum','data-k':'zval',text:ses.zEdit+' m'}));
@@ -234,6 +252,12 @@ function draw(){ if(!el||!ses) return; el.textContent='';
     if(ses.bk&&ses.bk!=='run') sh.append(h('div',{class:'sxwarn','data-k':'bkmsg',role:'status',text:ses.bk}));
     if(ses.bkFile) sh.append(h('button',{type:'button','data-k':'bksave',class:'next',text:T('Σώσε τώρα · ','Save now · ')+ses.bkFile.n+T(' συμβάντα',' events'),onclick:backupSave}));
     else sh.append(h('button',{type:'button','data-k':'bkgo',class:ses.bk==='run'?'wait':'',text:ses.bk==='run'?T('Ετοιμάζω…','Preparing…'):T('Κατάλαβα · ετοίμασε το αρχείο','I understand · prepare the file'),onclick:backup}));
+    sh.append(h('button',{type:'button','data-k':'rs',text:T('Επαναφορά από αρχείο ›','Restore from a file ›'),onclick:function(){ sheet='rs'; ses.rs=null; ses.bkFile=null; draw(); }}),X()); }
+  else if(sheet==='rs'){ var q=ses.rs||{}; sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Επαναφορά από αρχείο','Restore from a file')},h('div',{class:'sxwarn','data-k':'rswarn',text:T('Προσθέτει στο κινητό τα συμβάντα ενός αρχείου αντιγράφου. Δεν σβήνει και δεν αλλάζει κανένα από όσα έχεις ήδη. Διάλεξε μόνο αρχείο που έφτιαξες εσύ: ό,τι μπει γίνεται δικό σου.','Adds the events of a backup file to this phone. It does not delete or change any event you already have. Only pick a file you made yourself: whatever goes in becomes yours.')}));
+    if(q.msg) sh.append(h('div',{class:'sxwarn','data-k':'rsmsg',role:'status',text:q.msg}));
+    if(q.st==='run') sh.append(h('button',{type:'button',class:'wait','data-k':'rsrun',text:T('Διαβάζω…','Reading…')}));
+    else if(q.data&&q.pre&&q.pre.added>0) sh.append(h('button',{type:'button','data-k':'rsgo',class:'next',text:T('Πρόσθεσε ','Add ')+q.pre.added+T(' συμβάντα',' events'),onclick:restoreGo}));
+    if(q.st!=='run'){ var fi=h('input',{type:'file',accept:'.json,application/json','data-k':'rsfile',style:'display:none',onchange:function(e){ var f=e.target.files&&e.target.files[0]; if(f) restorePick(f); }}); sh.append(fi,h('button',{type:'button','data-k':'rspick',class:q.data||q.done?'':'next',text:q.data||q.done||q.msg?T('Διάλεξε άλλο αρχείο','Pick another file'):T('Διάλεξε αρχείο','Pick a file'),onclick:function(){ fi.click(); }})); }
     sh.append(X()); }
   if(sh) el.append(h('div',{class:'sxback','data-k':'back',onclick:shut}),sh);   /* ό,τι είναι κάτω από το φύλλο δεν πατιέται· πάτημα έξω το κλείνει */
   ses.ui=u; paint(); }
@@ -259,5 +283,5 @@ function paint(){ if(!el||!ses||!ses.ui) return; var u=ses.ui, v=view(), w=why()
   Array.prototype.forEach.call(el.querySelectorAll('.sxbot [data-k]'),function(b){ b.classList.toggle('next',b.getAttribute('data-k')===ses.next&&!w); }); }
 function open(){ css(); return B.loadScripts(DEPS).then(begin).then(function(){ if(!el){ el=h('section',{class:'sx','aria-label':T('Τομή · Ντριφτ','Section · Drift')}); document.body.appendChild(el); } more=false; sheet=''; wake(true); draw(); if(tick) clearInterval(tick); tick=setInterval(paint,1000); return true; }); }
 function close(){ if(tick){ clearInterval(tick); tick=null; } if(el){ el.remove(); el=null; } end(); }
-B.sectUI={open:open,close:close,on:function(){ return !!el; },_t:{zone:function(){ return ses&&ses.zone; },setZone:setZone,zonePlan:zonePlan,zoneTxt:zoneTxt,state:function(){ return ses; },press:press,undo:undo,setMotor:setMotor,setMode:setMode,newDrift:newDrift,setZ:setZ,zState:zState,chartZ:function(){ return ses?chartZ():null; },pic:function(){ return ses?ses.pic:null; },setLoad:function(fn){ testLoad=fn; },view:function(){ return ses?view():null; },fix:onFix,paint:paint,KIND:KIND}};
+B.sectUI={open:open,close:close,on:function(){ return !!el; },_t:{restoreRead:restoreRead,restoreGo:restoreGo,zone:function(){ return ses&&ses.zone; },setZone:setZone,zonePlan:zonePlan,zoneTxt:zoneTxt,state:function(){ return ses; },press:press,undo:undo,setMotor:setMotor,setMode:setMode,newDrift:newDrift,setZ:setZ,zState:zState,chartZ:function(){ return ses?chartZ():null; },pic:function(){ return ses?ses.pic:null; },setLoad:function(fn){ testLoad=fn; },view:function(){ return ses?view():null; },fix:onFix,paint:paint,KIND:KIND}};
 })(typeof globalThis!=='undefined'?globalThis:this);

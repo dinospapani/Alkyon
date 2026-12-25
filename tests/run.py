@@ -11543,6 +11543,40 @@ with sync_playwright() as p:
               _zc[0] is True and _zc[1]=='dist' and _zc[4] is None and re.search(_zT(r'περίπου \d+0 m',r'about \d+0 m'),_zc[5] or '') and not pg._errs, [_zc,pg._errs])
         c.close()
 
+    print('# m-sect-drift-b2d: επαναφορά συμβάντων από αρχείο αντιγράφου στην οθόνη «Ντριφτ» (Dinos 25/12/2026 08:46)')
+    for _rlg in ('el','en'):
+        c=ctx(b,lang=_rlg); c.add_init_script("if(!sessionStorage.rs9){sessionStorage.rs9=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));} try{ navigator.geolocation.watchPosition=function(){ return 1; }; navigator.geolocation.clearWatch=function(){}; }catch(e){}")
+        pg=page(c); pg.set_viewport_size({'width':360,'height':740}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(1500)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, B=window.AK, until=async(f,ms)=>{ const t0=Date.now(); while(Date.now()-t0<ms){ const r=f(); if(r) return r; await W(50); } return f(); };
+          await B.loadScripts(['sectgeo.js','sectrack.js','sectrec.js','sectui.js']); const U=B.sectUI._t; await B.sectUI.open(); const sx=()=>document.querySelector('.sx'), K=k=>sx().querySelector('[data-k="'+k+'"]'), S=()=>U.state(), r=e=>e.getBoundingClientRect(), vh=innerHeight; await until(()=>S()&&S().ready&&S().locked,4000);
+          const tap=async k=>{ K(k).click(); await until(()=>S().last&&S().last.kind===k&&!S().busy,3000); }; await tap('drop'); await tap('bottom'); await tap('fish'); const full=await S().ev.exportFull(), txt=JSON.stringify(full.data); o.n0=S().ev.count();
+          /* σβήνω το τελευταίο (Αναίρεση): το αρχείο έχει 3, το κινητό 2 */
+          K('undo').click(); await until(()=>S().ev.count()===2&&!S().busy,3000); o.n1=S().ev.count();
+          K('mode').click(); await W(60); K('bk').click(); await W(60); o.entry=!!K('rs'); K('rs').click(); await W(60); o.warn=K('rswarn').textContent; o.pick=[!!K('rsfile'),K('rsfile').getAttribute('accept'),!!K('rsgo')];
+          o.fits=[...sx().querySelectorAll('.sxsheet button')].every(b=>r(b).top>=0&&r(b).bottom<=vh+0.5&&r(b).height>=56);
+          /* άσχετο αρχείο: μήνυμα, τίποτα δεν γράφεται */
+          const give=async (t,name)=>{ const dt=new DataTransfer(); dt.items.add(new File([t],name||'alkyon-backup.json',{type:'application/json'})); const fi=K('rsfile'), prev=S().rs; fi.files=dt.files; fi.dispatchEvent(new Event('change',{bubbles:true})); await until(()=>S().rs&&S().rs!==prev&&S().rs.st!=='run'&&K('rsmsg'),4000); return [K('rsmsg').textContent,!!K('rsgo'),S().ev.count()]; };
+          o.junk=await give('{"hello":1}'); o.notJson=await give('αυτό δεν είναι json');
+          /* το πραγματικό αρχείο: πρώτα ΜΕΤΡΗΜΑ χωρίς εγγραφή, μετά δεύτερο πάτημα */
+          o.pre=await give(txt); o.goTxt=K('rsgo')?K('rsgo').textContent:''; if(!K('rsgo')) return o; K('rsgo').click(); await until(()=>S().rs&&S().rs.done!==undefined&&K('rsmsg'),4000); o.done=[K('rsmsg').textContent,S().ev.count()];
+          /* το ίδιο αρχείο ξανά: τίποτα νέο, κανένα κουμπί προσθήκης */
+          o.again=await give(txt);
+          /* κομμένο αρχείο (δηλώνει άλλο πλήθος) */
+          const cut=JSON.parse(txt); cut.n=99; cut.events=cut.events.slice(0,1); o.cut=await give(JSON.stringify(cut));
+          K('shut').click(); await W(60); o.shut=[!sx().querySelector('.sxsheet'),S().rs]; return o; }""")
+        print('   ',_rlg,json.dumps(o,ensure_ascii=False)[:1500])
+        _rT=lambda a,b: a if _rlg=='el' else b
+        _g=lambda k,n: (o.get(k) or [None]*n)
+        check('m-sect-drift-b2d (%s): η «Επαναφορά από αρχείο» ανοίγει από το «Αντίγραφο σε αρχείο», γράφει ότι δεν σβήνει τίποτα, δέχεται .json και τα κουμπιά της χωράνε'%_rlg,
+              o.get('n0')==3 and o.get('n1')==2 and o.get('entry') and re.search(_rT('Δεν σβήνει','does not delete'),o.get('warn') or '') and o.get('pick')==[True,'.json,application/json',False] and o.get('fits'), [o.get('n0'),o.get('n1'),o.get('entry'),o.get('warn'),o.get('pick'),o.get('fits')])
+        check('m-sect-drift-b2d (%s): άσχετο αρχείο ή κείμενο που δεν είναι JSON → μήνυμα «δεν είναι αρχείο αντιγράφου», κανένα κουμπί προσθήκης, τίποτα δεν γράφεται'%_rlg,
+              all(re.search(_rT('δεν είναι αρχείο αντιγράφου','not an Alkyon backup'),_g(k,3)[0] or '') and _g(k,3)[1] is False and _g(k,3)[2]==2 for k in ('junk','notJson')), [o.get('junk'),o.get('notJson')])
+        check('m-sect-drift-b2d (%s): το αρχείο πρώτα ΜΕΤΡΙΕΤΑΙ χωρίς εγγραφή («3 συμβάντα · Νέα: 1 · τα έχεις ήδη: 2») και μόνο το δεύτερο πάτημα προσθέτει το ένα που έλειπε'%_rlg,
+              re.search(_rT(r'έχει 3 συμβάντα.*Νέα: 1 · τα έχεις ήδη: 2',r'holds 3 events.*New: 1 · already here: 2'),_g('pre',3)[0] or '') and _g('pre',3)[1] is True and _g('pre',3)[2]==2 and re.search(r'1',o.get('goTxt') or '') and re.search(_rT('Προστέθηκαν 1','Added 1'),_g('done',2)[0] or '') and _g('done',2)[1]==3, [o.get('pre'),o.get('goTxt'),o.get('done')])
+        check('m-sect-drift-b2d (%s): το ίδιο αρχείο δεύτερη φορά δεν διπλασιάζει τίποτα· κομμένο αρχείο το λέει· το «Κλείσιμο» ξεχνά το αρχείο'%_rlg,
+              re.search(_rT('Νέα: 0 · τα έχεις ήδη: 3','New: 0 · already here: 3'),_g('again',3)[0] or '') and _g('again',3)[1] is False and _g('again',3)[2]==3 and re.search(_rT('ίσως είναι κομμένο','may be cut short'),_g('cut',3)[0] or '') and o.get('shut')==[True,None] and not pg._errs, [o.get('again'),o.get('cut'),o.get('shut'),pg._errs])
+        c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
