@@ -21,7 +21,7 @@ function fire(cnt){
   try{ navigator.vibrate&&navigator.vibrate(miss?[30,60,30]:40); }catch(e){}
   var S=B.store, r=S.get('bites',id); if(r){ r.src=miss?'rod-miss':'rod'; S.save('bites',r); }
   B.toast(miss?T('✕ Χάθηκε (κουμπί)','✕ Lost (button)'):T('🐟 Ψάρι (κουμπί) · είδος αργότερα','🐟 Fish (button) · species later'),6000,
-    {label:T('Αναίρεση','Undo'),fn:function(){ var x=S.get('bites',id); if(x){ if(B.tkFish){ if(!B.tkFish.del(x).ok) return; } else S.remove('bites',id); B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(T('Αναιρέθηκε.','Undone.')); } }});
+    {label:T('Αναίρεση','Undo'),fn:function un(){ var x=S.get('bites',id); if(x){ if(B.tkFish){ if(!B.tkFish.del(x,{retry:un}).ok) return; } else S.remove('bites',id); B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(T('Αναιρέθηκε.','Undone.')); } }});
 }
 /* κοινό σημείο εισόδου: πλήκτρα του browser, native, και αργότερα το Rod Button */
 function rk(){ n++; clearTimeout(tm); if(n>=2){ var c=n; n=0; fire(c); return; } tm=setTimeout(function(){ var c=n; n=0; if(c) fire(c); },GAP); }

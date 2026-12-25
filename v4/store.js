@@ -412,12 +412,13 @@ function recountTrip(sid){ if(!sid) return; var A=raw('trips'), W=A.filter(funct
 B.store.delUndo=function(k,rec,msg,onUndo){
   if(!rec||!rec.id) return; var undone=false, keys=k==='bites'?phKeys(rec):k==='tackle'&&rec.photo?['tk-'+rec.id]:[];
   /* nc262: ο χαμένος εξοπλισμός επιστρέφει στο απόθεμα · m-tk-fishloss: ακριβώς ό,τι αφαίρεσε αυτό το ψάρι, με μία γραμμή στο μήνυμα· αν η διαγραφή δεν γραφτεί, τίποτα δεν αλλάζει */
-  var F=k==='bites'?B.tkFish:null, D=null, again=function(){ B.store.delUndo(k,rec,msg,onUndo); };
-  if(F){ D=F.del(rec,{retry:again}); if(!D.ok) return; var tx=F.txt(D.info); if(tx) msg=(msg||T('Διαγράφηκε.','Deleted.'))+'\n'+tx; } else if(remove(k,rec.id,{retry:again})===false) return;
+  var F=k==='bites'?B.tkFish:null, D=null, tx='', again=function(){ B.store.delUndo(k,rec,msg,onUndo); };
+  if(F){ D=F.del(rec,{retry:again}); if(!D.ok) return; tx=F.txt(D.info); if(tx) msg=(msg||T('Διαγράφηκε.','Deleted.'))+'\n'+tx; } else if(remove(k,rec.id,{retry:again})===false) return;
   if(k==='bites') recountTrip(rec.trip);
   var t=setTimeout(function(){ if(!undone) keys.forEach(function(x){ Photos.del(x).catch(function(){}); }); },9000);
-  B.toast(msg||T('Διαγράφηκε.','Deleted.'),7000,{label:T('Αναίρεση','Undo'),fn:function back(){ undone=true; clearTimeout(t); var r=Object.assign({},rec); delete r.deleted; if(D&&D.rec?!F.back(D,{retry:back}).ok:!save(k,r,{retry:back})) return; /* δεν γράφτηκε → όχι «Επαναφέρθηκε» */
+  B.toast(msg||T('Διαγράφηκε.','Deleted.'),7000,{label:T('Αναίρεση','Undo'),fn:function back(){ undone=true; clearTimeout(t); var r=Object.assign({},rec); delete r.deleted; if(F?!(D.rec?F.back(D,{retry:back}).ok:F.put(r,r.tkLost||[],r.tkLost||[],{retry:back})):!save(k,r,{retry:back})) return; /* δεν γράφτηκε → όχι «Επαναφέρθηκε» */
     if(k==='bites'){ var pup=ls.get('alkyon-pup',{})||{}; keys.forEach(function(x){ delete pup[x]; }); ls.set('alkyon-pup',pup); recountTrip(rec.trip); } if(onUndo) onUndo(); B.toast(T('Επαναφέρθηκε.','Restored.')); }});
+  if(tx&&F.full) F.full();
 };
 /* 1.14.58: οι παλιές φωτογραφίες (~160 KB) ξανασυμπιέζονται σιγά σιγά στο κινητό με τη νέα ρύθμιση (στόχος 60–80 KB) και ξανανεβαίνουν στο cloud
    στον επόμενο συγχρονισμό. Έως 4 ανά άνοιγμα της εφαρμογής, μόνο όσες είναι πάνω από 110 KB, και η νέα αντικαθιστά την παλιά μόνο αν είναι

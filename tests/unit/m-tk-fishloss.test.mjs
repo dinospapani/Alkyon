@@ -129,6 +129,24 @@ test('διαγραφή με «Αναίρεση» (store.delUndo): μήνυμα +
   const ok = refuse(a, 'alkyon-bites'), n = a.toasts.length; undo(); assert.equal(a.toasts.slice(n).includes('Επαναφέρθηκε.'), false); ok(); a.F.sweep(); assert.equal(a.q(h), 6);
   undo(); assert.equal(a.toasts.at(-1), 'Επαναφέρθηκε.'); assert.equal(a.q(h), 5); assert.equal(a.f(id).species, 'Συναγρίδα');
 });
+test('Αναίρεση διαγραφής όταν η επιστροφή τελείωσε καθυστερημένα (γεμάτος χώρος ή συγχρονισμός μέσα στα 7″) → −1 ξανά', async () => {
+  const a = one(), h = a.item({ qty: 3 }), id = a.fish([h]), ok = refuse(a, 'alkyon-tackle'), D = a.del(id); ok(); a.F.sweep(); assert.equal(a.q(h), 3); assert.ok(a.F.back(D).ok); assert.equal(a.q(h), 2); assert.equal(a.lost(h), 1);
+  const { a: x, b } = await two(), g = x.item(); x.K.adj(x.t(g), 0); await sync(x, b); const f = x.fish([g]); b.store.save('bites', { ...x.f(f) }); const E = b.del(f); assert.equal(E.info[0].wait, true); await sync(x, b); assert.equal(b.q(g), 6);
+  assert.ok(b.F.back(E).ok); await sync(b, x); for (const d of [x, b]) { assert.equal(d.q(g), 5); assert.equal(d.f(f).tkLost.length, 1); }
+});
+test('Αναίρεση διαγραφής ενώ το αρχικό μέρος άδειασε με μετακίνηση → −1 από εκεί που έχει', () => {
+  const a = one(), h = a.item({ qty: 1 }), id = a.fish([h]), D = a.del(id); a.K.move(a.t(h), '-', 'pl:home', 1); a.F.back(D); assert.equal(a.q(h), 0); a.del(id); assert.equal(a.q(h), 1);
+});
+test('σκέτη διαγραφή (κουμπί καλαμιού) με άρνηση → «Δοκίμασε ξανά» επιστρέφει και τον εξοπλισμό', () => {
+  const a = one(), h = a.item(), id = a.fish([h]), L = a.store.remove; let rt; a.store.remove = (k, i, o) => { rt = o.retry; return false; }; assert.equal(a.del(id).ok, false); a.store.remove = L; rt(); assert.equal(a.f(id), null); assert.equal(a.q(h), 6); assert.equal(a.lost(h), 0);
+});
+test('ψάρι που είχε ήδη σβηστεί αλλού, διαγραφή από παλιά λίστα και Αναίρεση → −1 μία φορά', () => {
+  const a = one(), h = a.item(), id = a.fish([h]), old = { ...a.f(id) }; a.del(id); a.store.delUndo('bites', old, 'x'); a.last.fn(); assert.ok(a.f(id)); assert.equal(a.q(h), 5); assert.equal(a.lost(h), 1);
+});
+test('μισή αφαίρεση που δεν αναιρείται: το ψάρι δεν γράφεται χωρίς την απώλεια, μετά όλα κανονικά', () => {
+  const a = one(), h = a.item(), u = a.K.undo, ok = refuse(a, 'alkyon-bites'); a.K.undo = () => null; const put = () => a.F.put({ species: 'x', prof: 'boat' }, [], [h], { id: 'F1' }); assert.equal(put(), null); ok(); assert.equal(put(), null); assert.equal(a.f('F1'), null);
+  a.K.undo = u; assert.ok(put()); assert.equal(a.q(h), 5); assert.equal(a.lost(h), 1); assert.equal(a.live(h), 1);
+});
 test('παλιό ψάρι χωρίς tkLostEv: ο παλιός δρόμος (+1), και με «Αναίρεση»', () => {
   const a = one(), h = a.item({ qty: 5, lost: 1 }), id = a.store.save('bites', { species: 'x', tkLost: [h] }); const D = a.del(id); a.K.reconcile(); assert.equal(a.q(h), 6); assert.equal(a.lost(h), 0); a.F.back(D); a.K.reconcile(); assert.equal(a.q(h), 5); assert.equal(a.lost(h), 1); assert.equal(a.f(id).tkLostEv, undefined);
 });

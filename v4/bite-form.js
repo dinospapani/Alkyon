@@ -203,23 +203,23 @@ function fqSweep(){ var n=0; Object.keys(fqAll()).forEach(function(id){ try{ var
 function fishPut(rec,was,now,o){ o=o||{}; var S=st(), K=B.tkStock, id=rec.id||o.id||S.newId(), cur=S.get('bites',id), src=cur||(rec.id?rec:null), have=(src&&src.tkLost||[]).slice(), ev=Object.assign({},src&&src.tkLostEv), G=Object.assign({},src&&src.tkLostG), out={id:id,lost:[],info:[],wait:false};
   var add=now.filter(function(x){ return was.indexOf(x)<0&&have.indexOf(x)<0; }), rem=was.filter(function(x){ return now.indexOf(x)<0&&have.indexOf(x)>=0; });
   if(!cur&&src) have.forEach(function(tk){ if(now.indexOf(tk)>=0&&flNew(src,tk)&&ev[tk].length&&ev[tk].every(function(j){ return K&&K.reversed(j); })){ add.push(tk); have=have.filter(function(z){ return z!==tk; }); } }); /* σβήστηκε από άλλο κινητό όσο ήταν ανοιχτή η φόρμα */
-  if(!o.parts&&(add.length||rem.length)&&!fqRun(id).ok){ out.wait=true; add=[]; rem=[]; } /* μένει εκκρεμότητα: το ψάρι γράφεται, η αλλαγή της απώλειας όχι */
+  if(!o.parts&&(add.length||rem.length)&&!fqRun(id).ok){ if(Object.keys((fqAll()[id]||{add:{}}).add).length){ if(B.storeFail) B.storeFail('bites',{retry:o.retry}); return null; } /* μισή αφαίρεση που δεν αναιρείται ακόμη: γεμάτος χώρος */ out.wait=true; add=[]; rem=[]; } /* μένει εκκρεμότητα: το ψάρι γράφεται, η αλλαγή της απώλειας όχι */
   var P=fqAll()[id]||{add:{},ret:{}}, take={}, legacy=[]; P={add:Object.assign({},P.add),ret:Object.assign({},P.ret)};
   add.forEach(function(tk){ var x=tkRec(tk), g=flGen(id,tk,src); take[tk]=g; P.add[tk]={g:g.g,base:x?+x.lost||0:null}; if(g.adopt) P.add[tk].own=1; /* γεγονότα άλλου κινητού: δεν τα αναιρούμε */ });
   rem.forEach(function(tk){ if(flNew(src,tk)) P.ret[tk]={ev:ev[tk].slice(),g:G[tk]}; else legacy.push(tk); });
   var fail=function(quiet){ fqRun(id); if(!quiet&&B.storeFail) B.storeFail('bites',{retry:o.retry,obj:Object.assign({},rec,{id:id})}); return null; };
   if((add.length||rem.length)&&!fqPut(id,P)) return fail();
   for(var i=0;i<add.length;i++){ var tk=add[i], x=tkRec(tk), q=x&&x.qty!=null?(K?K.qty(x):+x.qty):null, ids=[], pr=o.parts?o.parts[tk]:null, g=take[tk];
-    if(g.adopt) ids=g.adopt; else if(x&&K&&q>0&&!(pr&&!pr.length)){ ids=K.adj(x,-(pr?pr.reduce(function(s,p){ return s+p[1]; },0):Math.min(1,q)),{why:'lost',all:true,lid:'b-'+id,eid:'bl-'+id+'-'+tk+'-'+g.g,parts:pr||null}); if(!ids&&pr) ids=[]; if(!ids) return fail(); }
+    if(g.adopt) ids=g.adopt; else if(x&&K&&q>0&&!(pr&&!pr.length)){ ids=K.adj(x,-(pr?pr.reduce(function(s,p){ return s+p[1]; },0):Math.min(1,q)),{why:'lost',all:true,lid:'b-'+id,eid:'bl-'+id+'-'+tk+'-'+g.g,parts:pr||null}); if(!ids&&pr) ids=K.adj(x,-Math.min(pr.reduce(function(s,p){ return s+p[1]; },0),q),{why:'lost',all:true,lid:'b-'+id,eid:'bl-'+id+'-'+tk+'-'+g.g}); /* το κουτί άδειασε με μετακίνηση: από όπου έχει */ if(!ids) return fail(); }
     if(x&&!g.adopt&&!lostBump(tk,1)) return fail();
-    ev[tk]=ids; G[tk]=g.g; if(x){ var y=tkRec(tk), l=y.qty==null?null:K?K.qty(y):+y.qty; out.lost.push(ids.length?'−1 '+(x.name||'')+T(' (μένουν ',' (')+l+T(')',' left)'):(x.name||'')+(q===0?T(': μόνο καταγραφή, είχες 0',': record only, you had 0'):T(': καταγράφηκε η απώλεια',': loss recorded'))); } }
+    ev[tk]=ids; G[tk]=g.g; if(x){ var y=tkRec(tk), l=y.qty==null?null:K?K.qty(y):+y.qty; out.lost.push(lossFull(x)+(ids.length?': −1'+T(l===1?' (μένει ':' (μένουν ',' (')+l+T(')',' left)'):q===0?T(': μόνο καταγραφή, είχες 0',': record only, you had 0'):T(': καταγράφηκε η απώλεια',': loss recorded'))); } }
   var L=have.filter(function(z){ return rem.indexOf(z)<0; }).concat(add), r=Object.assign({},rec,{id:id}); Object.keys(ev).forEach(function(k){ if(L.indexOf(k)<0) delete ev[k]; });
   ['tkLost','tkLostEv','tkLostG'].forEach(function(k){ delete r[k]; }); if(L.length) r.tkLost=L; if(Object.keys(ev).length) r.tkLostEv=ev; if(Object.keys(G).length) r.tkLostG=G; if(!rec.id&&!add.length) delete r.id; /* χωρίς απώλεια: όπως πάντα */
   var ok=S.save('bites',r,{retry:o.retry}); if(!ok) return fail(true);
   out.id=ok; out.rec=S.get('bites',ok); if(add.length||rem.length) out.info=fqRun(id).info; if(legacy.length) out.info=out.info.concat(flOld(legacy)); return out; }
 function flOld(ids){ var L=ids.filter(function(k){ return tkRec(k); }); adjLost(L,1,null); return L.map(function(k){ var y=tkRec(k); return {tk:k,want:y.qty!=null?1:0,back:y.qty!=null?1:0,parts:[]}; }); }
 /* Σβήνει ψάρι και επιστρέφει τον εξοπλισμό του. {ok:false} = δεν σβήστηκε (τίποτα άλλο δεν άλλαξε) */
-function fishDel(b,o){ o=o||{}; var S=st(), K=B.tkStock, id=b.id, cur=S.get('bites',id); if(!cur) return {ok:true,info:[],gone:true}; fqRun(id); var P=fqAll()[id]||{add:{},ret:{}}, legacy=[], n=0, cn={}; P={add:P.add,ret:Object.assign({},P.ret)};
+function fishDel(b,o){ o=o||{}; if(!o.retry) o.retry=function(){ fishDel(b,o); }; var S=st(), K=B.tkStock, id=b.id, cur=S.get('bites',id); if(!cur) return {ok:true,info:[],gone:true}; fqRun(id); var P=fqAll()[id]||{add:{},ret:{}}, legacy=[], n=0, cn={}; P={add:P.add,ret:Object.assign({},P.ret)};
   (cur.tkLost||[]).forEach(function(tk){ if(flNew(cur,tk)){ n++; P.ret[tk]={ev:(P.ret[tk]&&P.ret[tk].ev||[]).concat(cur.tkLostEv[tk]),g:cur.tkLostG&&cur.tkLostG[tk]}; } else legacy.push(tk); });
   if(n) fqPut(id,P); /* αν το κινητό αρνηθεί την ουρά, η διαγραφή προχωρά (ελευθερώνει χώρο) και η επιστροφή γίνεται αμέσως από τη μνήμη */
   if(S.remove('bites',id,{retry:o.retry})===false){ if(n) fqRun(id); return {ok:false,info:[]}; }
@@ -227,16 +227,19 @@ function fishDel(b,o){ o=o||{}; var S=st(), K=B.tkStock, id=b.id, cur=S.get('bit
 function flCnt(tk){ var m={}; if(B.tkStock) (B.tkStock.index()[tk]||[]).forEach(function(e){ if(e.k==='cnt') m[e.id]=e.box||'-'; }); return m; }
 /* «Αναίρεση» μετά τη διαγραφή: ξανααφαιρεί μόνο όσα πρόσθεσε η διαγραφή, από το ίδιο κουτί / μέρος, και τίποτα από κουτί που μετρήθηκε στο μεταξύ. Επιστροφή που περιμένει ακόμη ακυρώνεται: το ψάρι κρατά τα αρχικά γεγονότα. */
 function fishBack(D,o){ o=o||{}; var S=st(), cur=D.rec, r=Object.assign({},cur), parts={}, again=[], keep=[], up=[]; delete r.deleted; if(S.get('bites',cur.id)) return {ok:true};
-  (cur.tkLost||[]).forEach(function(tk){ if(D.legacy.indexOf(tk)>=0){ keep.push(tk); return; } var z=D.info.filter(function(q){ return q.tk===tk; })[0], w=fqAll()[cur.id]; if(!z||z.wait||z.fail){ if(w&&w.ret[tk]){ keep.push(tk); if(w.ret[tk].dn) up.push(tk); return; } z={parts:[]}; }
+  (cur.tkLost||[]).forEach(function(tk){ if(D.legacy.indexOf(tk)>=0){ keep.push(tk); return; } var z=D.info.filter(function(q){ return q.tk===tk; })[0], w=fqAll()[cur.id]; if(!z||z.wait||z.fail){ if(w&&w.ret[tk]){ keep.push(tk); if(w.ret[tk].dn) up.push(tk); return; } z={parts:flBack(tk,(cur.tkLostEv||{})[tk]||[]).parts}; } /* η επιστροφή τελείωσε στο μεταξύ (συγχρονισμός, δεύτερη προσπάθεια): ό,τι γύρισε ξαναφεύγει (agent δεδομένων P1) */
     var c0=D.cn[tk]||{}, c1=flCnt(tk), nb={}; Object.keys(c1).forEach(function(j){ if(!c0[j]) nb[c1[j]]=1; }); parts[tk]=(z.parts||[]).filter(function(p){ return !nb[p[0]]; }); again.push(tk); });
   if(keep.length) r.tkLost=keep; else delete r.tkLost; var E=Object.assign({},r.tkLostEv); again.forEach(function(tk){ delete E[tk]; }); r.tkLostEv=E;
   var u=fishPut(r,keep,keep.concat(again),{parts:parts,retry:o.retry}); if(!u) return {ok:false}; if(D.legacy.length) adjLost(D.legacy,-1,null); up.forEach(function(tk){ lostBump(tk,1); }); fqRun(cur.id); return {ok:true}; }
 /* μία γραμμή ανά κομμάτι: «Rapala: +1 στον Εξοπλισμό» · μέτρησες μετά → «η ποσότητα μένει 5» · περιμένει συγχρονισμό. ×0 → τίποτα */
 function fishTxt(info,quiet){ return (info||[]).map(function(z){ var x=tkRec(z.tk), n=x?lossFull(x)+': ':''; if(!x) return ''; if(z.wait||z.fail) return n+(z.wait?T('θα γυρίσει στον Εξοπλισμό μετά τον συγχρονισμό.','goes back to Tackle after the next sync.'):T('δεν γύρισε ακόμη στον Εξοπλισμό. Θα ξαναδοκιμαστεί.','not back in Tackle yet. It will be retried.'));
   if(!(z.want>0)) return ''; if(z.back>=z.want) return quiet?'':n+'+'+z.back+T(' στον Εξοπλισμό.',' back in Tackle.'); return n+T('η ποσότητα μένει '+z.qty+', γιατί μέτρησες μετά.','the quantity stays '+z.qty+' because you counted afterwards.'); }).filter(Boolean).join('\n'); }
-var FQWAIT=T('Η αλλαγή στον χαμένο εξοπλισμό δεν γράφτηκε: περιμένει τον συγχρονισμό. Δοκίμασε ξανά μετά.','The lost-tackle change was not saved: it is waiting for sync. Try again later.');
+var FQWAIT=T('Αποθηκεύτηκαν όλα εκτός από τον χαμένο εξοπλισμό. Δοκίμασε ξανά σε λίγο.','All saved except the lost tackle. Try again shortly.');
+/* μήνυμα με γραμμές εξοπλισμού: φαίνεται ολόκληρο, όχι κομμένο στις 2 γραμμές */
+function flToast(m,x,ms){ B.toast(m+(x?'\n'+x:''),x?(ms||6000):0); if(x) flFull(); }
+function flFull(){ try{ var L=document.querySelectorAll('.toast.long'); if(L.length){ var t=L[L.length-1], q=t.querySelector('.tmore'); t.classList.add('full'); if(q) q.remove(); } }catch(e){} }
 function tkNow(x){ return B.tkStock?+B.tkStock.qty(x)||0:+x.qty||0; }
-B.tkFish={put:fishPut,del:fishDel,back:fishBack,txt:fishTxt,run:fqRun,sweep:fqSweep,all:fqAll,PEND:FQK};
+B.tkFish={full:flFull,put:fishPut,del:fishDel,back:fishBack,txt:fishTxt,run:fqRun,sweep:fqSweep,all:fqAll,PEND:FQK};
 /* στο άνοιγμα, και κάθε φορά που έρχονται γεγονότα αποθέματος (συγχρονισμός) */
 try{ var fqT=0; var fqLater=function(ms){ if(fqT||!Object.keys(fqAll()).length) return; fqT=setTimeout(function(){ fqT=0; try{ fqSweep(); }catch(e){} },ms); }; setTimeout(function(){ fqLater(0); },1600); if(B.on) B.on('store',function(k){ if(k==='alkyon-stock') fqLater(300); }); }catch(e){}
 /* <<< m-tk-fishloss */
@@ -846,7 +849,7 @@ B.biteForm=function(edit,opt){
   function wiOrder(){ if(!wiUse){ wiUse={}; st().raw('bites').forEach(function(b){ if(b.deleted) return; (b.tk||[]).forEach(function(id){ var t=(b._u||0); if(!wiUse[id]||wiUse[id]<t) wiUse[id]=t; }); }); }
     return wiLures.slice().sort(function(a,b){ return (wiUse[b.id]||0)-(wiUse[a.id]||0); }); } /* a2b: πρόσφατα πρώτα (η σειρά δεν αλλάζει όταν πατάς) */
   function wiLost(x){ var i=tkLost.indexOf(x.id), was=i>=0; if(was) tkLost.splice(i,1); else tkLost.push(x.id); drawLost(); wiDraw(); gPaint();
-    B.toast(was?T('Δεν χάθηκε: ','Not lost: ')+(x.name||''):T('Το έχασες: ','Lost: ')+(x.name||'')+(x.qty!=null&&!(tkNow(x)>0)?T(' (μόνο καταγραφή, είχες 0)',' (record only, you had 0)'):T(' (−1 στην αποθήκευση)',' (−1 when saved)')),4000,{label:T('Αναίρεση','Undo'),fn:function(){ var j=tkLost.indexOf(x.id); if(was&&j<0) tkLost.push(x.id); if(!was&&j>=0) tkLost.splice(j,1); drawLost(); wiDraw(); gPaint(); }}); }
+    B.toast(was?T('Δεν χάθηκε: ','Not lost: ')+lossFull(x):T('Το έχασες: ','Lost: ')+lossFull(x)+(x.qty!=null&&!(tkNow(x)>0)?T(' (μόνο καταγραφή, είχες 0)',' (record only, you had 0)'):T(' (−1 στην αποθήκευση)',' (−1 when saved)')),4000,{label:T('Αναίρεση','Undo'),fn:function(){ var j=tkLost.indexOf(x.id); if(was&&j<0) tkLost.push(x.id); if(!was&&j>=0) tkLost.splice(j,1); drawLost(); wiDraw(); gPaint(); }}); }
   function wiDraw(){ wiGrid.replaceChildren(); wiOrder().forEach(function(x){ var on=tkSel.indexOf(x.id)>=0;
       var bt=h('button',{type:'button',class:'wic'+(tkLost.indexOf(x.id)>=0?' wilost':''),data:{id:x.id},'aria-pressed':String(on),title:x.name||'',onclick:function(){ wiPick(x); }},wiArt(x),h('b',{text:x.name||''}),h('small',{text:B.tackleKindShort?B.tackleKindShort(x.kind||'other'):(x.kind||'')}));
       var lpX=0,lpY=0; bt.addEventListener('pointerdown',function(ev){ lpDone=false; lpX=ev.clientX; lpY=ev.clientY; clearTimeout(lpT); lpT=setTimeout(function(){ lpDone=true; setTimeout(function(){ lpDone=false; },700); wiLost(x); },650); });
@@ -1506,7 +1509,7 @@ B.biteForm=function(edit,opt){
   var moreP=h('div',{class:'ncpane',data:{p:'more'},hidden:true},h('section',{class:'bfcard bfmorec'},more),
     e?h('button',{class:'btn full del',type:'button',text:T('Διαγραφή ψαριού','Delete catch'),onclick:function(){ B.ask(T('Να διαγραφεί αυτό το ψάρι;','Delete this catch?'),T('Διαγραφή','Delete'),true,true).then(function(y){ if(!y) return;
       delNow(); }); }}):null);
-  function delNow(){ B.biteDel(e,function(m){ var D=fishDel(e,{retry:delNow}), x; if(!D.ok) return; S.phKeys(e).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); recount(e.trip); sh.close(); x=fishTxt(D.info); B.toast(m+(x?'\n'+x:''),x?6000:0); }); }
+  function delNow(){ B.biteDel(e,function(m){ var D=fishDel(e,{retry:delNow}), x; if(!D.ok) return; S.phKeys(e).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); recount(e.trip); sh.close(); x=fishTxt(D.info); flToast(m,x); }); }
   panes={catch:catchP,gear:gearP,more:moreP}; Object.keys(panes).forEach(function(k){ var pid='ncp'+k+Math.random().toString(36).slice(2,7); panes[k].id=pid; panes[k].setAttribute('role','tabpanel'); tabBtns[k].setAttribute('aria-controls',pid); });
   var form=h('form',{class:'bform bf2 bf3',novalidate:true},
     datalist('bfBait',uniq(all.map(function(b){ return b.bait; }).concat(commonBaits(famOf(prof))))),techList(prof,uniq(all.map(function(b){ return b.tech; }))),
@@ -1685,7 +1688,7 @@ B.biteForm=function(edit,opt){
       else { if(gUser.pick||gUser.set) aSet('tk',false); if(gUser.meth) aSet('tech',false); if(String(dep.value)!==dep0) aSet('depth',false); }
       if(!rec.tech) aSet('tech',false); if(!(rec.tk&&rec.tk.length)) aSet('tk',false); if(rec.depth==null) aSet('depth',false); /* nc251 */
       if(au.length) rec.auto=au; else delete rec.auto; }catch(x){}
-    saving=true; var was=e&&B.tripFish?B.tripFish.trips(e):[] /* m-log-short */, oldKeys=e?S.phKeys(e):[], fp=fishPut(rec,prevL,tkLost.slice(),{id:lossId||(lossId=S.newId()),retry:function(){ store(); }}), id=fp&&fp.id; if(!id){ saving=false; failOnce=true; return; } lossId=null; lostMsg=fp.lost.concat(fp.wait?[FQWAIT]:[]); { var bk=fishTxt(fp.info); if(bk) lostMsg.push(bk); } /* m-store-guard: δεν γράφτηκε → η φόρμα μένει ανοιχτή με ό,τι έγραψες, όχι «Αποθηκεύτηκε» */ if(!e) mineAsk(rec);
+    saving=true; var was=e&&B.tripFish?B.tripFish.trips(e):[] /* m-log-short */, oldKeys=e?S.phKeys(e):[], fp=fishPut(rec,prevL,tkLost.slice(),{id:lossId||(lossId=S.newId()),retry:function(){ store(); }}), id=fp&&fp.id; if(!id){ saving=false; failOnce=true; return; } lossId=null; lostMsg=fp.lost; { var bk=fishTxt(fp.info); if(bk) lostMsg.push(bk); } /* m-store-guard: δεν γράφτηκε → η φόρμα μένει ανοιχτή με ό,τι έγραψες, όχι «Αποθηκεύτηκε» */ if(!e) mineAsk(rec);
     try{ if(window.AlkyonBiteWx&&!rec.gear) AlkyonBiteWx.ensure(Object.assign({},rec,{id:id})); }catch(e2){}
     var p=Promise.resolve();
     if(phDirty){ photos.forEach(function(b,i){ p=p.then(function(){ return S.Photos.put(i===0?id:id+'~'+i,b); }); }); oldKeys.forEach(function(k){ var m=k.indexOf('~'), ix=m<0?0:+k.slice(m+1); if(ix>=photos.length) p=p.then(function(){ return S.Photos.del(k); }); });
@@ -1693,7 +1696,7 @@ B.biteForm=function(edit,opt){
       var pup=ls.get('alkyon-pup',{})||{}; photos.map(function(_,i){ return i===0?id:id+'~'+i; }).forEach(function(k){ delete pup[k]; }); ls.set('alkyon-pup',pup); }
     p.catch(function(){}).then(function(){ recount(rec.trip); if(e&&e.trip!==rec.trip) recount(e.trip); was.forEach(function(t){ if(!B.tripFish.has(t,{id:id})) recount(B.tripFish.key(t)); }); /* παλιό ψάρι χωρίς δεσμό που πήγε σε άλλη έξοδο ή ώρα */ saved=true; if(!e) ls.set(DRAFT,null); var nx=nextMode&&!e; if(!nx){ try{ if(gSh) gSh.close(true,'user'); if(measSh) measSh.close(true,'user'); }catch(x){} sh.close(); } B.emit('store','alkyon-bites');
       /* newcatch-a: νέο ψάρι → μήνυμα 5″ με τον εξοπλισμό, «Αλλαγή» και «Αναίρεση»· «ίδιος εξοπλ.» → η φόρμα μένει ανοιχτή για το επόμενο */
-      if(e) B.toast(T('Οι αλλαγές αποθηκεύτηκαν.','Changes saved.')+(lostMsg.length?' '+lostMsg.join(' · '):''),lostMsg.length?5000:0); else savedToast(rec,id,lostMsg,seaAsk);
+      if(e) fp.wait?B.toast(FQWAIT,7000):flToast(T('Οι αλλαγές αποθηκεύτηκαν.','Changes saved.'),lostMsg.join('\n')); else savedToast(rec,id,lostMsg,seaAsk);
       if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
       if(!e&&!rec.miss&&B.autoSpot) B.autoSpot.offer(id); /* auto-spot 1.14.127: «Να γίνει σημείο;» όταν το ψάρι κλείνει τον κανόνα */
       if(nx) resetNext(); /* newcatch-a: μετά το auto-spot (χρειάζεται το rec) */ });
@@ -1796,7 +1799,7 @@ B.quickUndo=function(miss){
   var b=S.raw('bites').filter(function(x){ return !x.deleted&&!!x.miss===!!miss&&(sf.id?x.trip===sf.id:(x._u||0)>=(sf.start||0)); }).sort(function(a,c){ return (c._u||0)-(a._u||0); })[0];
   if(!b){ B.toast(T('Δεν υπάρχει καταγραφή σε αυτή την έξοδο.','Nothing logged on this trip yet.')); return; }
   B.ask(miss?T('Να διαγραφεί το τελευταίο χαμένο τσίμπημα;','Delete the last miss?'):T('Να διαγραφεί το τελευταίο ψάρι','Delete the last catch')+(b.species?' ('+(window.dataName?window.dataName(b.species,b.prof):b.species)+(b.kg?' '+b.kg+' kg':'')+')':'')+'?',T('Διαγραφή','Delete'),true).then(function(y){ if(!y) return;
-    (function go(){ B.biteDel(b,function(m){ var D=fishDel(b,{retry:go}), x; if(!D.ok) return; x=fishTxt(D.info); S.phKeys(b).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); try{ if(S.recountTrip) S.recountTrip(b.trip); }catch(x){} /* nc263: σωστό πλήθος/κιλά της εξόδου */ B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(m+(x?'\n'+x:''),x?6000:0); }); })(); });
+    (function go(){ B.biteDel(b,function(m){ var D=fishDel(b,{retry:go}), x; if(!D.ok) return; x=fishTxt(D.info); S.phKeys(b).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); try{ if(S.recountTrip) S.recountTrip(b.trip); }catch(x){} /* nc263: σωστό πλήθος/κιλά της εξόδου */ B.emit('store','alkyon-bites'); B.emit('trip'); flToast(m,x); }); })(); });
 };
 /* 1.6.1: στο τέλος της εξόδου: τα ψάρια χωρίς είδος, με τα είδη που πιάνεις συχνότερα σαν κουμπιά.
    quicklog (1.14.271): και τα κρατημένα ψάρια χωρίς βάρος, με πεδίο «kg». Τα κουμπιά ειδών: πρώτα αυτά του φύλλου «Ποιο ψάρι;» (στόχοι, Πρόγνωση, συχνά). Κενό βάρος μένει κενό, ποτέ 0. */

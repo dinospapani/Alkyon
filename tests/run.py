@@ -11746,16 +11746,19 @@ with sync_playwright() as p:
           for(let i=0;i<4&&top();i++){ AK.closeSheet(); await W(400); }
           /* λαγοκέφαλος που έκοψε */
           const pid=AK.quickPest('stolen','H6'); await W(300); o.p=[!!pid,q('H6'),(S.get('bites',pid)||{}).pest,((S.get('bites',pid)||{}).tkLost||[]).join()]; AK.tkFish.del({id:pid}); o.pu=q('H6');
+          /* τρία κομμάτια: το μήνυμα φαίνεται ολόκληρο */
+          S.save('tackle',Object.assign({},G('H0'),{name:'Owner Cutting Point 2/0 BLN',qty:4})); K.count(G('H0'),'-',4); await W(200); const z=AK.tkFish.put({species:'Συναγρίδα',latin:'Dentex dentex',date:'2026-11-07',time:'08:00',prof:'boat',lat:34.7,lon:33.1},[],['H6','H0','LU']); AK.biteDel(S.get('bites',z.id)); await W(500); { const t3=document.querySelector('.toast'), sp3=t3.querySelector('span'), rc=t3.getBoundingClientRect(); o.t3=[(sp3.textContent.match(/\\+1/g)||[]).length,sp3.scrollHeight<=sp3.clientHeight+1,rc.left>=0&&rc.right<=innerWidth&&rc.top>=0,!!t3.querySelector('.tact')]; }
           AK.pestSheet(); await W(500); const ps=top(), cb=ps.querySelector('input[type=checkbox]'), n0=ps.querySelector('small.sub'); o.n0=n0.hidden; cb.click(); await W(100); o.n1=[n0.hidden,n0.textContent,ps.scrollWidth<=ps.clientWidth+1]; o.pend=localStorage.getItem(AK.tkFish.PEND);
           }catch(e){ o.err=String(e&&e.stack||e).slice(0,400); } return o; }""")
         E=_lg=='en'
-        check('m-tk-fishloss (%s %d): επεξεργασία, δύο απώλειες: ×6 → 5 και ×0 μόνο καταγραφή, με μήνυμα'%(_lg,_w), r.get('chips')==3 and '×5' in r.get('lbl','') and r.get('a')==[5,1,0,1,'H0,H6',1,0] and ('record only, you had 0' if E else 'μόνο καταγραφή, είχες 0') in r.get('at','') and '−1 Decoy' in r.get('at',''), r)
+        check('m-tk-fishloss (%s %d): επεξεργασία, δύο απώλειες: ×6 → 5 και ×0 μόνο καταγραφή, με μήνυμα'%(_lg,_w), r.get('chips')==3 and '×5' in r.get('lbl','') and r.get('a')==[5,1,0,1,'H0,H6',1,0] and ('record only, you had 0' if E else 'μόνο καταγραφή, είχες 0') in r.get('at','') and ('Decoy 2/0: −1 (5 left)' if E else 'Decoy 2/0: −1 (μένουν 5)') in r.get('at',''), r)
         check('m-tk-fishloss (%s %d): αλλαγή μόνο στις σημειώσεις δεν αγγίζει το απόθεμα· το κουμπί δείχνει το σωστό ×N'%(_lg,_w), r.get('b')==[5,1,'n1'] and '×5' in r.get('lbl2',''), r)
-        check('m-tk-fishloss (%s %d): αλλαγή κομματιού: το ένα γυρίζει (+1), το άλλο φεύγει (−1), με μήνυμα'%(_lg,_w), r.get('c')==[6,0,2,1,'H0,LU'] and ('+1 back in Tackle' if E else '+1 στον Εξοπλισμό') in r.get('ct','') and '−1 Jig A' in r.get('ct',''), r)
+        check('m-tk-fishloss (%s %d): αλλαγή κομματιού: το ένα γυρίζει (+1), το άλλο φεύγει (−1), με μήνυμα'%(_lg,_w), r.get('c')==[6,0,2,1,'H0,LU'] and ('+1 back in Tackle' if E else '+1 στον Εξοπλισμό') in r.get('ct','') and 'Jig A: −1' in r.get('ct',''), r)
         check('m-tk-fishloss (%s %d): διαγραφή από το Ημερολόγιο → «+1 στον Εξοπλισμό», Αναίρεση → ξανά −1'%(_lg,_w), r.get('d')==[False,3,0] and ('+1 back in Tackle' if E else '+1 στον Εξοπλισμό') in r.get('dt','') and r.get('e')==[True,2,1], r)
         check('m-tk-fishloss (%s %d): μέτρησες μετά → «Διαγραφή ψαριού» αφήνει την ποσότητα, με εξήγηση'%(_lg,_w), r.get('f')==[False,2,0] and ('stays 2 because you counted' if E else 'μένει 2, γιατί μέτρησες μετά') in r.get('ft',''), r)
         check('m-tk-fishloss (%s %d): γεμάτος χώρος → τίποτα δεν αφαιρείται, «Δοκίμασε ξανά» = −1 μία φορά, Αναίρεση → πίσω'%(_lg,_w), r.get('same') and r.get('g')==[True,6,0] and r.get('h')==[5,1,1] and r.get('i')==[6,0,0], r)
         check('m-tk-fishloss (%s %d): λαγοκέφαλος που έκοψε: −1 και πίσω· υπόδειξη «1 κομμάτι» μόνο με το τικ, χωρίς οριζόντια κύλιση· καμία εκκρεμότητα'%(_lg,_w), r.get('p')==[True,5,'stolen','H6'] and r.get('pu')==6 and r.get('n0') is True and r.get('n1',[1])[0] is False and r['n1'][2] and r.get('pend') is None, r)
+        check('m-tk-fishloss (%s %d): διαγραφή με τρία κομμάτια: και οι τρεις γραμμές «+1» φαίνονται, μαζί με την «Αναίρεση»'%(_lg,_w), r.get('t3')==[3,True,True,True], r)
         check('m-tk-fishloss (%s %d): χωρίς σφάλματα JS'%(_lg,_w), not pg._errs and not r.get('err'), [pg._errs,r.get('err')]); c.close()
 
     print('# m-tk-acccol')
