@@ -131,13 +131,16 @@ B.on('store',function(k){ if(k!=='alkyon-bites'||logged()||ls.get(ASK,0)) return
       h('button',{class:'btn pri full',type:'button',text:T('Δημιουργία λογαριασμού','Create account'),onclick:function(){ sh.close(); B.authSheet({mode:'up'}); }}),
       h('button',{class:'btn full',type:'button',text:T('Όχι τώρα','Not now'),onclick:function(){ sh.close(); }}))}); },1800); });
 
+/* m-profile-acc: κουμπί που σβήνει για πάντα: ξεκλειδώνει 1″ μετά, για να μην πατηθεί δύο φορές κατά λάθος */
+B.arm=function(b,ms){ b.disabled=true; clearTimeout(b._arm); b._arm=setTimeout(function(){ b.disabled=false; },ms||1000); };
 /* ---------- 1.4.5: δεδομένα άλλου λογαριασμού στο κινητό ---------- */
 var askOpen=false;
-B.on('owner-ask',function(ow){ if(askOpen) return; askOpen=true; var s=C().session()||{}, n=C().localCount(), old=(ow&&ow.email)||T('άλλο λογαριασμό','another account'), sh;
+B.on('owner-ask',function(ow){ if(askOpen) return; askOpen=true; var s=C().session()||{}, n=C().localCount(), old=(ow&&ow.email)||T('άλλο λογαριασμό','another account'), sh, pn=C().pending?C().pending():0, sure=false;
   function go(ch){ sh.close(); C().ownerChoice(ch).then(function(){ B.toast(ch==='separate'?T('Φορτώθηκαν τα δεδομένα του ','Loaded the data of ')+(s.email||''):T('Τα δεδομένα μπήκαν και σε αυτόν τον λογαριασμό.','The data was added to this account too.'),5000); remount(); }); }
   setTimeout(function(){ sh=B.sheet({title:T('Δεδομένα άλλου λογαριασμού','Data from another account'),body:h('div',{class:'bform'},
     h('p',{class:'sub',text:T('Σε αυτό το κινητό υπάρχουν '+n+' εγγραφές (ψάρια, έξοδοι, σημεία, εξοπλισμός) του λογαριασμού ','This phone has '+n+' records (catches, trips, spots, tackle) from the account ')+old+T('. Τώρα συνδέθηκες ως ','. You are now signed in as ')+(s.email||'')+'.'}),
-    h('button',{class:'btn pri full',type:'button',text:T('Κράτα τα χωριστά','Keep them separate'),onclick:function(){ go('separate'); }}),
+    pn?h('p',{class:'accwarn',role:'alert',text:pn===1?T('1 καταχώριση δεν ανέβηκε. Αν τα κρατήσεις χωριστά, σβήνεται.','1 entry has not been uploaded. If you keep them separate, it is deleted.'):pn+T(' καταχωρίσεις δεν ανέβηκαν. Αν τα κρατήσεις χωριστά, σβήνονται.',' entries have not been uploaded. If you keep them separate, they are deleted.')}):null,
+    h('button',{class:'btn full'+(pn?'':' pri'),type:'button',text:T('Κράτα τα χωριστά','Keep them separate'),onclick:function(ev){ if(!pn||sure){ go('separate'); return; } sure=true; var b=ev.currentTarget; b.classList.add('del'); b.textContent=pn===1?T('Σβήσε τη 1 που δεν ανέβηκε','Delete the 1 not uploaded'):T('Σβήσε τις ','Delete the ')+pn+T(' που δεν ανέβηκαν',' not uploaded'); B.arm(b); }}),
     h('p',{class:'foot',text:T('Σβήνονται από το κινητό και φορτώνονται τα δεδομένα του ','They are removed from this phone and the data of ')+(s.email||'')+T('. Μένουν στον λογαριασμό ',' is loaded. They stay in the account ')+old+T(' και επιστρέφουν αν ξανασυνδεθείς με αυτόν.',' and come back if you sign in with it again.')}),
     h('button',{class:'btn full',type:'button',text:T('Πρόσθεσέ τα και σε αυτόν τον λογαριασμό','Add them to this account too'),onclick:function(){ go('merge'); }}),
     h('p',{class:'foot',text:T('Π.χ. αν είναι δικά σου και άλλαξες λογαριασμό.','E.g. if they are yours and you changed account.')}),

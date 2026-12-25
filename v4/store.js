@@ -158,6 +158,7 @@ function photosUnsent(){ var pup=ls.get('alkyon-pup',{})||{}, n=0, p=Promise.res
 /* σχέδια και στόχοι: τα διαβάζει από τον λογαριασμό πριν σβηστούν. Το σημάδι των ρυθμίσεων δεν αρκεί: αν ο λογαριασμός δεν τα είχε ποτέ (π.χ. ρυθμίσεις από άλλο κινητό χωρίς σχέδια),
    το κινητό τα θεωρούσε ανεβασμένα. Λείπουν από εκεί → ανεβαίνουν και ξαναδιαβάζονται. Σύγκριση χωρίς σειρά κλειδιών (η βάση την αλλάζει). */
 function canon(v){ return Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().filter(function(k){ return v[k]!==undefined; }).map(function(k){ return JSON.stringify(k)+':'+canon(v[k]); }).join(',')+'}':JSON.stringify(v===undefined?null:v); }
+function pending(){ return KINDS.reduce(function(n,k){ return n+raw(k).filter(function(o){ return !o.deleted&&SM.dirtyRec&&SM.dirtyRec(o); }).length; },0); }   /* m-profile-acc: πόσες καταχωρίσεις δεν ανέβηκαν (για την οθόνη· χωρίς τις διαγραφές) */
 function setsProof(again){ var K=['alkyon-v4-plans','alkyon-v4-goals'].filter(function(k){ var v=ls.get(k,null); return v!==null&&canon(v)!=='[]'&&canon(v)!=='{}'; }); if(!K.length) return Promise.resolve(true);
   return rest('records?select=data,deleted&user_id=eq.'+encodeURIComponent(S().uid)+'&kind=eq.settings&id=in.('+encodeURIComponent('"main"')+')').then(function(r){ return r.json(); }).then(function(a){
     var d=a&&a[0]&&!a[0].deleted&&a[0].data||{}, bad=K.filter(function(k){ return canon(d[k])!==canon(ls.get(k,null)); }); if(!bad.length) return true; if(again) return false;
@@ -166,13 +167,24 @@ function setsProof(again){ var K=['alkyon-v4-plans','alkyon-v4-goals'].filter(fu
 /* ένας ΝΕΟΣ συγχρονισμός που ολοκληρώθηκε (όχι αυτός που έτρεχε ήδη: δεν έχει ό,τι γράφτηκε αφού ξεκίνησε)· αν κάτι γράφτηκε στο μεταξύ, άλλος ένας */
 function syncAll(){ var n0=0, ran=function(){ return syncOk>n0&&!state.err; }, go=function(){ n0=syncOk; return sync(true); };
   return Promise.resolve(busy).then(go).then(function(){ return ran()&&unsent()?go():null; }).then(function(){ return ran()&&!unsent(); }); }
+/* m-profile-acc: όλα στον λογαριασμό; → {ok, n: καταχωρίσεις που δεν ανέβηκαν, photos}. Το ρωτά και η οθόνη πριν δείξει «σβήσε τα από αυτό το κινητό». */
+function checkUp(wipe){ var ph=0; return within(syncAll().then(function(y){ return y&&wipe?photosUnsent().then(function(n){ ph=n; return n?false:setsProof(); }):y; }),12000).then(function(y){ return !!y; },function(){ return false; }).then(function(y){ return {ok:y,n:pending(),photos:ph}; }); }
+/* scope: η απλή αποσύνδεση αφορά ΑΥΤΟ το κινητό (local)· χωρίς scope το Supabase βγάζει όλες τις συσκευές. opt.all = από όλες (global): αν ο server δεν απαντήσει «έγινε», δεν αλλάζει τίποτα εδώ και απορρίπτεται. */
 function signOut(opt){ opt=opt||{}; var s=S(), ok=false, ph=0;
   var done=function(){ outing=true; clearTimeout(timer);
     var wiped=false; if(opt.wipe&&ok&&!ph&&!busy&&!unsent()){ try{ KINDS.forEach(function(k){ localStorage.removeItem(lk(k)); }); ['alkyon-tomb','alkyon-v4-plans','alkyon-v4-goals','alkyon-sync-cur'].forEach(function(k){ localStorage.removeItem(k); }); /* το alkyon-pup μένει: οι φωτογραφίες μένουν στο κινητό, και μόνο αυτό ξέρει ποιες έχουν ανέβει */ setsFresh(); wiped=true; }catch(e){} }
     ls.set('alkyon-sess',null); try{ localStorage.removeItem('alkyon-sess'); localStorage.removeItem('alkyon-last'); }catch(e){}
     state={t:0,msg:'',err:false}; B.emit('store','alkyon-sess'); B.emit('sync',state); setTimeout(function(){ outing=false; },15000); return {wiped:wiped,synced:ok,photos:ph}; };
-  return within(syncAll().then(function(y){ return y&&opt.wipe?photosUnsent().then(function(n){ ph=n; return n?y:setsProof(); }):y; }),12000).then(function(y){ ok=!!y; },function(){ ok=false; })
-    .then(function(){ clearTimeout(timer); if(!s) return; return within(fetch(URL_+'/auth/v1/logout',{method:'POST',headers:H(s)}),5000).catch(function(){}); }).then(done,done); }
+  var out=function(sc,ss){ return fetch(URL_+'/auth/v1/logout?scope='+sc,{method:'POST',headers:H(ss)}); };
+  return checkUp(opt.wipe).then(function(r){ ok=r.ok||r.photos!==0; ph=r.photos; clearTimeout(timer);
+    if(opt.all) return within(ensure().then(function(s2){ return out('global',s2); }),8000).then(function(x){ if(!x.ok) throw new Error('logout '+x.status); return done(); });
+    if(!s) return done(); return within(out('local',S()||s),5000).catch(function(){}).then(done); }); }
+/* m-profile-acc: σβήσιμο όσων έστειλε μια συγκατάθεση (πίνακας με user_id). Γράφεται πρώτα ότι εκκρεμεί, ανά λογαριασμό, και φεύγει μόνο όταν ο server απαντήσει· ξαναδοκιμάζει μετά από συγχρονισμό. → true αν σβήστηκαν τώρα */
+var WQ='alkyon-wipeq';
+function wipeRows(tb){ var s=S(), q=ls.get(WQ,{})||{}; if(!s) return Promise.resolve(true); q[tb]=s.uid; ls.set(WQ,q); return wipeTry(tb); }
+function wipeKeep(tb){ var q=ls.get(WQ,{})||{}; if(q[tb]){ delete q[tb]; ls.set(WQ,q); } }
+function wipeTry(tb){ var s=S(), q=ls.get(WQ,{})||{}, u=q[tb]; if(!u||!s||s.uid!==u) return Promise.resolve(false);
+  return rest(tb+'?user_id=eq.'+encodeURIComponent(u),{method:'DELETE',headers:{Prefer:'return=minimal'}}).then(function(){ var c=ls.get(WQ,{})||{}; if(c[tb]===u) wipeKeep(tb); return true; },function(){ return false; }); }
 function setName(n){ return ensure().then(function(s){ return fetch(URL_+'/auth/v1/user',{method:'PUT',headers:H(s),body:JSON.stringify({data:{name:n}})}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); var c=S(); if(!c||c.uid!==s.uid) return; c.name=n; ls.set('alkyon-sess',c); B.emit('store','alkyon-sess'); }); }); }   /* m-sync-fix: πάνω στην ΤΩΡΙΝΗ συνεδρία του ίδιου λογαριασμού· μετά από αποσύνδεση ή άλλον λογαριασμό δεν γράφεται τίποτα */
 
 /* ---------- συγχρονισμός ---------- */
@@ -181,13 +193,15 @@ function iso(ms){ return new Date(ms).toISOString(); }
 /* 1.4.5: σε ποιον λογαριασμό ανήκουν τα δεδομένα του κινητού. Αν συνδεθείς με άλλον λογαριασμό και υπάρχουν δεδομένα του προηγούμενου,
    ο συγχρονισμός σταματά και ρωτά: χωριστά (σβήνονται από το κινητό, μένουν στον παλιό λογαριασμό) ή μαζί (μπαίνουν και στον νέο). */
 var OWN='alkyon-owner', CUR='alkyon-sync-cur';
-function localCount(){ return DATA4.reduce(function(n,k){ return n+raw(k).filter(function(o){ return !o.deleted; }).length; },0); }
+function localCount(){ return KINDS.reduce(function(n,k){ return n+raw(k).filter(function(o){ return !o.deleted; }).length; },0); }
 function owner(){ return ls.get(OWN,null); }
 function ownerCheck(s){ var o=owner(); if(!o||!o.uid||o.uid===s.uid) return 'ok'; if(!localCount()){ setsFresh(); ls.set(OWN,{uid:s.uid,email:s.email||''}); return 'ok'; } return 'ask'; }
 function wipeLocal(){ try{ KINDS.forEach(function(k){ localStorage.removeItem(lk(k)); }); ['alkyon-tomb','alkyon-pup','alkyon-v4-plans','alkyon-v4-goals','alkyon-last',CUR,'alkyon-sync-full'].forEach(function(k){ localStorage.removeItem(k); }); setsFresh(); }catch(e){} }
 /* 1.14.83: τα δεδομένα του κινητού πάνε σε άλλον λογαριασμό: ξεχνά τι ήταν συγχρονισμένο (θα ανέβουν όλα) και ξεκινά πλήρη λήψη */
 function resetSyncMarks(){ try{ KINDS.forEach(function(k){ put(k,raw(k).map(function(o){ var c=SM.strip(o); return c; })); });
-  ls.set('alkyon-tomb',tombs().map(function(t){ return {k:t.k,id:t.id,u:t.u}; })); localStorage.removeItem(CUR); localStorage.removeItem('alkyon-sync-full'); }catch(e){} }
+  ls.set('alkyon-tomb',tombs().map(function(t){ return {k:t.k,id:t.id,u:t.u}; })); ['alkyon-pup',CUR,'alkyon-sync-full'].forEach(function(k){ localStorage.removeItem(k); }); /* m-profile-acc: και οι φωτογραφίες ξανανεβαίνουν (ο άλλος λογαριασμός δεν τις έχει) */ }catch(e){} }
+/* m-profile-acc: ο λογαριασμός διαγράφηκε, τα δεδομένα μένουν μόνο εδώ: το κινητό τον ξεχνά, ώστε η επόμενη σύνδεση να μη ρωτήσει «χωριστά» και τα σβήσει */
+function forget(){ resetSyncMarks(); [OWN,SETST,WQ,'alkyon-v4-cbk'].forEach(function(k){ localStorage.removeItem(k); }); }
 function ownerChoice(ch){ var s=S(); if(!s) return Promise.resolve();
   if(ch==='separate') wipeLocal(); else { resetSyncMarks(); localStorage.removeItem(SETST); /* «μαζί»: κερδίζουν οι ρυθμίσεις του νέου λογαριασμού, αν έχει */ }
   ls.set(OWN,{uid:s.uid,email:s.email||''}); state.ask=false; KINDS.forEach(function(k){ B.emit('store',lk(k)); }); return sync(true); }
@@ -320,7 +334,7 @@ function sync(manual){
     });
   }).then(function(){ same();
     retryN=0; syncOk++; clearTimeout(retryT);
-    ls.set('alkyon-pup',pup); state.t=Date.now(); ls.set('alkyon-last',state.t); state.err=false; ls.set(OWN,{uid:s0.uid,email:s0.email||''}); langMeta(s0);
+    ls.set('alkyon-pup',pup); Object.keys(ls.get(WQ,{})||{}).forEach(wipeTry); state.t=Date.now(); ls.set('alkyon-last',state.t); state.err=false; ls.set(OWN,{uid:s0.uid,email:s0.email||''}); langMeta(s0);
     state.msg=T('Συγχρονίστηκε ','Synced ')+new Date().toLocaleTimeString(B.EN?'en-GB':'el-GR',{hour:'2-digit',minute:'2-digit'})+(got?T(', ήρθαν ',', received ')+got:'')+(sent?T(', στάλθηκαν ',', sent ')+sent:'');
     tell(); if(got&&!liveKey) liveGot();
   }).catch(function(e){
@@ -414,5 +428,5 @@ function shrinkOld(){ try{
   return q.then(function(){ ls.set('alkyon-v4-phz',done); return n; });
 }catch(e){ return Promise.resolve(0); } }
 setTimeout(function(){ if(!document.hidden) shrinkOld(); },25000);
-B.cloud={live:{peek:livePeek,tick:liveTick,nav:liveNav,gap:liveGap,ok:liveOk,n:function(){ return liveN; }},ensure:ensure,resetSyncMarks:function(){ resetSyncMarks(); },pub:function(path){ return fetch(URL_+'/rest/v1/'+path,{headers:H(null)}); }, /* 1.14.21: ανάγνωση δημόσιων πινάκων χωρίς λογαριασμό */ providers:providers,oauthUrl:oauthUrl,owner:owner,ownerChoice:ownerChoice,localCount:localCount,rest:rest,storage:storage,session:S,signIn:signIn,signUp:signUp,signOut:signOut,setName:setName,sync:sync,verify:verify,recover:recover,resend:resend,fromLink:fromLink,setPassword:setPassword,state:function(){ return state; },errText:errText};
+B.cloud={live:{peek:livePeek,tick:liveTick,nav:liveNav,gap:liveGap,ok:liveOk,n:function(){ return liveN; }},ensure:ensure,resetSyncMarks:function(){ resetSyncMarks(); },pub:function(path){ return fetch(URL_+'/rest/v1/'+path,{headers:H(null)}); }, /* 1.14.21: ανάγνωση δημόσιων πινάκων χωρίς λογαριασμό */ providers:providers,oauthUrl:oauthUrl,owner:owner,ownerChoice:ownerChoice,localCount:localCount,rest:rest,storage:storage,session:S,signIn:signIn,signUp:signUp,signOut:signOut,checkUp:checkUp,pending:pending,forget:forget,wipeRows:wipeRows,wipeKeep:wipeKeep,setName:setName,sync:sync,verify:verify,recover:recover,resend:resend,fromLink:fromLink,setPassword:setPassword,state:function(){ return state; },errText:errText};
 })();

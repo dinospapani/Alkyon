@@ -1995,3 +1995,25 @@ button.li.altrip{width:100%;margin:12px 0 0;background:var(--surface);border:0;b
 .alclosed .btn{min-height:44px}
 .alclosed details>summary{padding:12px 0;line-height:20px;cursor:pointer;text-decoration:underline}
 .alclosed details>p{margin:0 0 4px}
+/* m-profile-acc: Προφίλ › Λογαριασμός (κάρτα με γραμμές, διακόπτες, αντίγραφο, αποσύνδεση, διαγραφή) */
+.acc .acclist{margin:0 -14px 14px;border-bottom:1px solid var(--line)}
+.card.accout .linkbtn.outall{color:var(--ink);font-weight:550;text-decoration:underline;text-underline-offset:3px}
+.bkpg .cbk{border-top:0;margin-top:0;padding-top:0}
+.accrow{padding-top:11px;padding-bottom:11px}
+.acclist .li .tx b,.accrow .tx b,.swrow .tx b,.bkrow .tx b{white-space:normal;overflow:visible}
+.acc .acclist .li .tx small,.list .li.accrow .tx small,.list .li.swrow .tx small,.list .li.bkrow .tx small{display:block;-webkit-line-clamp:none;line-clamp:none;white-space:normal;overflow:visible;margin:2px 0 0;font-weight:450;overflow-wrap:anywhere;line-height:1.35}
+.coderow{flex-wrap:wrap}.coderow .tx{flex:1 1 170px}.coderow .btn.btn{flex:none;min-height:48px}
+.card.acc>.btn.btn,.card.accout .btn.btn,.card.accout .linkbtn.linkbtn,.card.accdel .linkbtn.linkbtn{min-height:48px}
+.phead.pend .tx small{white-space:normal}
+.accid{font-weight:650;letter-spacing:.03em;color:var(--ink)}
+.li.swrow{min-height:64px;margin:0;justify-content:space-between}
+.li.swrow input{margin-left:auto}
+.accwarn,.phead.pend .tx small{color:var(--fair-ink);font-weight:600}
+.accwarn{margin:0}
+.list .li.bkrow.warn .tx small{color:var(--fair-ink);font-weight:600}
+.bkbang{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--fair);color:#201600;font-weight:900;font-size:15px}
+.delpg p{margin:0}.delpg .delml{font-weight:650;overflow-wrap:anywhere}
+.delgo.on{background:var(--poor);border-color:var(--poor);color:#fff}
+.whatpg,.bkpg>div{display:flex;flex-direction:column;gap:12px}
+.whatc ul{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.45}
+.bkinc summary{min-height:48px;display:flex;align-items:center;font-weight:650;cursor:pointer}.bkinc p{margin:0 0 8px;line-height:1.45}

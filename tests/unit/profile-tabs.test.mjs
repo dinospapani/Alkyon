@@ -16,7 +16,7 @@ test('profile-tabs: Import + A friend\'s catches are in My stuff › Gear and de
   assert.match(P, /B\.sounder\.sheet\(\); \}\):null\]\.concat\(importRows\(\)\)\.filter\(Boolean\)\)\);/);
   const acc = P.slice(P.indexOf('function accountTab('), P.indexOf('function privGroup('));
   assert.doesNotMatch(acc, /Import from a plotter|A friend’s catches \(CSV\)/);
-  assert.match(acc, /drow\('bk',/); assert.match(acc, /drow\('gx',/); assert.match(acc, /drow\('xl',/); assert.match(acc, /drow\('ck',/);
+  assert.match(acc, /bkRow\(\),/); /* m-profile-acc: δηλωμένη αλλαγή, η γραμμή αντιγράφου έχει δική της συνάρτηση */ assert.match(acc, /drow\('gx',/); assert.match(acc, /drow\('xl',/); assert.match(acc, /drow\('ck',/);
 });
 test('profile-tabs: Account order 1 account → 2 privacy → 3 data → 4 Sign out → 5 Delete (separate card)', () => {
   const acc = P.slice(P.indexOf('function accountTab('), P.indexOf('function privGroup('));

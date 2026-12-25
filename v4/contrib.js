@@ -1,5 +1,5 @@
 /* Alkyon 1.14.21 · «Βοήθησε να γίνει πιο σωστή η πρόγνωση»
-   Με τη συγκατάθεση του χρήστη (alkyon-contrib = true), στέλνει ανώνυμα στον πίνακα catch_obs:
+   Με τη συγκατάθεση του χρήστη (alkyon-contrib = true), στέλνει (με το user_id του λογαριασμού, χωρίς όνομα ή σημείο) στον πίνακα catch_obs:
    - κάθε ψάρι / χαμένο ψάρι: είδος, ώρα, περιοχή στρογγυλεμένη στο 0,1° (~10 km), τεχνική, πόσα, συνθήκες (άνεμος, κύμα, πίεση, τάση, νέφωση, θερμοκρασία, νερό, παλίρροια)
    - κάθε έξοδο: αρχή–τέλος, περιοχή, πόσα ψάρια (για να φαίνεται πότε ΔΕΝ τσιμπάνε)
    Ποτέ όνομα, σημειώσεις, φωτογραφίες ή ακριβές σημείο. Κλείνοντας τον διακόπτη σβήνονται όλα από τον server.
@@ -50,14 +50,14 @@ function sync(){ if(busy||!on()) return Promise.resolve(); var s=sess(); if(!s) 
   return p.then(function(){ if(!dels.length) return; var q=dels.slice(0,100).map(function(k){ return '"'+k.replace(/"/g,'')+'"'; }).join(',');
       return C().rest('catch_obs?ref=in.('+encodeURIComponent(q)+')',{method:'DELETE',headers:{Prefer:'return=minimal'}}).then(function(r){ if(r.ok) dels.slice(0,100).forEach(function(k){ delete sent[k]; }); }); })
     .then(function(){ ls.set(SENT,sent); }).catch(function(){}).then(function(){ busy=false; }); }
-function wipe(){ var s=sess(); ls.set(SENT,{}); if(!s) return Promise.resolve(); return C().rest('catch_obs?user_id=eq.'+encodeURIComponent(s.uid),{method:'DELETE',headers:{Prefer:'return=minimal'}}).catch(function(){}); }
-function set(v){ ls.set(K,!!v); ls.set(ASKED,1); if(v) sync(); else wipe(); }
+function wipe(){ ls.set(SENT,{}); return sess()?C().wipeRows('catch_obs'):Promise.resolve(true); }   /* → true αν ο server απάντησε ότι σβήστηκαν· αλλιώς ξαναδοκιμάζει (store.js) */
+function set(v){ ls.set(K,!!v); ls.set(ASKED,1); if(v){ C().wipeKeep('catch_obs'); sync(); return Promise.resolve(true); } return wipe(); }
 function explain(){ return h('div',null,
   h('p',{text:T('Τα ψάρια σου (και οι έξοδοι χωρίς ψάρι) βοηθούν να μάθει η εφαρμογή πότε τσιμπάνε πραγματικά, ανά είδος και περιοχή. Όσο περισσότεροι συμμετέχουν, τόσο πιο σωστή γίνεται η πρόγνωση για όλους.','Your catches (and trips with no fish) help the app learn when fish really bite, by species and area. The more people take part, the better the forecast gets for everyone.')}),
   h('ul',{class:'sub',style:'margin:6px 0 0;padding-left:18px'},
     h('li',{text:T('Στέλνεται: είδος, ώρα, καιρός εκείνη την ώρα, τεχνική, πόσα ψάρια, και περιοχή στρογγυλεμένη στα ~10 km.','Sent: species, time, the weather at that time, technique, how many fish, and an area rounded to ~10 km.')}),
     h('li',{text:T('Ποτέ: όνομα, ακριβές σημείο, σημειώσεις, φωτογραφίες. Κανείς άλλος δεν βλέπει τα δικά σου.','Never: your name, exact spot, notes or photos. Nobody else sees yours.')}),
-    h('li',{text:T('Το κλείνεις όποτε θέλεις από Προφίλ › Ρυθμίσεις· τότε σβήνονται όλα από τον server.','Turn it off any time in Profile › Settings; everything is then deleted from the server.')}))); }
+    h('li',{text:T('Το κλείνεις όποτε θέλεις από Προφίλ › Λογαριασμός· τότε σβήνονται όλα από τον server.','Turn it off any time in Profile › Account; everything is then deleted from the server.')}))); }
 /* 1.14.29: αν είπες «Όχι τώρα», ξαναρωτά ΜΙΑ φορά, όταν έχεις ≥ 5 ψάρια και έχει περάσει μήνας */
 function again(){ var a=ls.get(ASKED,0); if(ls.get(K,null)!==false||ls.get(ASKED+'2',0)||!(a>1)||Date.now()-a<30*864e5) return false; var n=0; try{ n=B.store.raw('bites').filter(function(b){ return !b.deleted; }).length; }catch(e){} return n>=5; }
 function ask(){ var re=again(); if(!re&&(ls.get(ASKED,0)||ls.get(K,null)!==null||!sess())) return; if(re&&!sess()) return; if(document.querySelector('.sheet.on,.sppage,.camov')||document.hidden){ setTimeout(ask,60000); return; } /* όχι πάνω σε άλλο φύλλο */ var n=0; try{ n=B.store.raw('bites').filter(function(b){ return !b.deleted; }).length; }catch(e){} if(n<1) return;
@@ -66,8 +66,9 @@ function ask(){ var re=again(); if(!re&&(ls.get(ASKED,0)||ls.get(K,null)!==null|
   var sh=B.sheet({title:'🎣 '+T('Βοήθησε να γίνει πιο σωστή η πρόγνωση','Help make the forecast better'),body:h('div',{class:'bform'},explain(),imp,
     h('button',{class:'btn pri full',type:'button',text:T('Ναι, συμμετέχω','Yes, count me in'),onclick:function(){ set(true); sh.close(); B.toast(T('Ευχαριστούμε! 🐟','Thank you! 🐟')); }}),
     h('button',{class:'btn full',type:'button',text:T('Όχι τώρα','Not now'),onclick:function(){ set(false); sh.close(); }}))}); }
-function sheet(){ var cb=h('input',{type:'checkbox',checked:on()}); cb.addEventListener('change',function(){ set(cb.checked); B.toast(cb.checked?T('Συμμετέχεις · ευχαριστούμε','You are taking part · thank you'):T('Σβήστηκαν τα στοιχεία σου από τον server','Your data was deleted from the server')); });
-  B.sheet({title:T('Βοήθησε την πρόγνωση','Help the forecast'),body:h('div',{class:'bform'},explain(),h('label',{class:'tg',style:'padding:10px 4px'},cb,h('span',null,h('b',{text:T('Ανώνυμη συμμετοχή','Anonymous participation')}))))}); }
+function sheet(){ var cb=h('input',{type:'checkbox',checked:on()}); cb.addEventListener('change',function(){ var v=cb.checked; set(v).then(function(y){ B.toast(v?T('Συμμετέχεις · ευχαριστούμε','You are taking part · thank you'):B.optOutText(y)); }); });
+  B.sheet({title:T('Βοήθησε την πρόγνωση','Help the forecast'),body:h('div',{class:'bform'},explain(),h('label',{class:'tg',style:'padding:10px 4px'},cb,h('span',null,h('b',{text:T('Συμμετέχω','Take part')}))))}); }
+B.optOutText=function(ok){ return ok?T('Κλειστό. Σβήστηκαν όσα είχες στείλει.','Off. What you had sent was deleted.'):T('Κλειστό. Δεν σβήστηκαν ακόμα όσα είχες στείλει. Θα ξαναδοκιμάσουμε.','Off. What you had sent is not deleted yet. We will try again.'); };
 B.contrib={on:on,set:set,sync:sync,ask:ask,sheet:sheet,_rowOf:rowOf};
 /* 1.14.60: ο σύνδεσμος της πρόσκλησης (?join=1) ανοίγει κατευθείαν το «Βοήθησε την πρόγνωση», μόλις τελειώσει η πρώτη ρύθμιση και δεν υπάρχει άλλο φύλλο ανοιχτό */
 (function(){ var JK='alkyon-v4-joinlink'; try{ if(/[?&]join=1(&|$)/.test(location.search)){ ls.set(JK,Date.now()); history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])join=1(&|$)/,function(m,a,b){ return b?a:''; })+location.hash); } }catch(e){}
@@ -144,7 +145,7 @@ function card(sp0){ var box=h('section',{class:'card bscard'},h('h3',{text:T('Π
     function draw(){ body.replaceChildren(); chips.replaceChildren();
       if(mode==='crew'){ var cr=M&&M.data&&M.data.crew; if(!cr){ body.append(h('p',{class:'sub',text:T('«Η παρέα μου»: εσύ και οι φίλοι που μοιράζονται τα ψάρια τους μαζί σου (και συμμετέχουν). Θα φανεί όταν υπάρχουν τουλάχιστον 20 ψάρια από 2+ άτομα.','«My crew»: you and the friends who share their catches with you (and take part). Shows once there are at least 20 catches from 2+ people.')})); return; }
         render(cr.data,cr.n,cr.users,false); return; }
-      if(mode==='me'){ if(!M||!M.data){ body.append(h('p',{class:'sub',text:on()?T('Θα φανεί όταν έχεις τουλάχιστον 10 ψάρια με θέση (ενημερώνεται κάθε βράδυ).','Shows once you have at least 10 catches with a position (updated every night).'):T('Τα προσωπικά ευρήματα βγαίνουν από τα στοιχεία που στέλνεις ανώνυμα.','Personal findings come from the data you share anonymously.')}));
+      if(mode==='me'){ if(!M||!M.data){ body.append(h('p',{class:'sub',text:on()?T('Θα φανεί όταν έχεις τουλάχιστον 10 ψάρια με θέση (ενημερώνεται κάθε βράδυ).','Shows once you have at least 10 catches with a position (updated every night).'):T('Τα προσωπικά ευρήματα βγαίνουν από τα στοιχεία που στέλνεις.','Personal findings come from the data you share.')}));
           if(!on()) body.append(h('button',{class:'linkbtn',type:'button',text:T('Ενεργοποίηση ›','Turn on ›'),onclick:sheet})); return; }
         var g2=grp(), md=(M.data.by&&M.data.by[g2])?M.data.by[g2]:(!M.data.by||M.data.grp===g2||(!M.data.grp&&g2==='sea')?{n:M.n,data:M.data}:null);
         if(!md){ body.append(h('p',{class:'sub',text:T('Δεν έχεις ακόμα 10 ψάρια σε «','You do not have 10 catches yet in «')+GLAB[g2]+T('».','».')})); return; }

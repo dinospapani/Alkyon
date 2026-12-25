@@ -33,7 +33,7 @@ test('εφαρμογή: διακόπτης «Αναφορές καταρρεύσ
   assert.match(R('native.js'), /crash:reg\('AlkCrash'\)/);
   const v = R('v4/profile-view.js');
   assert.match(v, /\(window\.AKN&&window\.AKN\.crash\)\?crashRow\(\):null/);
-  assert.match(v, /T\('Αναφορές καταρρεύσεων','Crash reports'\)/);
+  assert.match(v, /T\('Αναφορές όταν η εφαρμογή κλείνει μόνη της','Reports when the app closes by itself'\)/); /* m-profile-acc: δηλωμένη αλλαγή κειμένου */
   const p = R('privacy.html');
   assert.match(p, /id="crash-reports"[\s\S]*Sentry[\s\S]*EU \(Frankfurt, Germany\)[\s\S]*does not contain your IP address/);
   assert.match(p, /id="el-crash"[\s\S]*Sentry[\s\S]*ΕΕ \(Φρανκφούρτη, Γερμανία\)[\s\S]*90 μέρες/);

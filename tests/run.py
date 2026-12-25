@@ -11568,6 +11568,60 @@ with sync_playwright() as p:
         pg.evaluate("()=>{ document.body.classList.add('ontrip'); AK.wxTop.check(); AK.wxCard.sync(); }"); pg.wait_for_timeout(900); q9=pg.evaluate(_wbQ); pg.evaluate("()=>{ document.body.classList.remove('ontrip'); }")
         check('m-map-wxcard β (%s %d): σε έξοδο η κάτω κάρτα δεν φαίνεται και η πάνω κάρτα δεν κρύβεται'%(_wblg,_wbvw), q9 and not q9.get('vis') and not q9['on'], q9 and [q9.get('vis'),q9['on'],q9['top']])
         c.close()
+    print('# m-profile-acc (Dinos 25/12, Πακέτο 1): Λογαριασμός — κάρτα, διακόπτες, «Τι στέλνεται», αντίγραφο, αποσύνδεση, διαγραφή')
+    for _lg,_vw,_fs in (('el',390,100),('el',360,130),('en',360,130)):
+        _t='m-profile-acc ('+_lg+' '+str(_vw)+(' ×1,3' if _fs>100 else '')+')'; _EL=_lg=='el'; _sv={'post':True,'del':True,'glob':True,'log':[],'db':{}}
+        def _sup(route):
+            u=route.request.url; m=route.request.method
+            if '/auth/v1/logout' in u: _sv['log'].append(u.split('?')[-1]); return route.fulfill(status=204,body='') if _sv['glob'] else route.abort()
+            if m=='DELETE' and '/rest/v1/' in u: _sv['log'].append('DEL '+u.split('/rest/v1/')[1].split('?')[0]); return route.fulfill(status=204,body='') if _sv['del'] else route.abort()
+            if '/rest/v1/records' in u:   # θυμάται ό,τι ανέβηκε (αλλιώς ο πλήρης έλεγχος τα ξαναθεωρεί «δεν ανέβηκαν»)
+                if m=='POST':
+                    if not _sv['post']: return route.abort()
+                    for x in json.loads(route.request.post_data or '[]'): _sv['db'][x['kind']+'/'+x['id']]={'kind':x['kind'],'id':x['id'],'data':x.get('data') or {},'deleted':bool(x.get('deleted')),'updated_at':'2026-12-25T08:00:%02d.%06d+00:00'%(len(_sv['db'])%60,len(_sv['db']))}
+                    return route.fulfill(status=201,body='')
+                return route.fulfill(json=[x for x in _sv['db'].values() if 'kind=eq.' not in u or 'kind=eq.'+x['kind'] in u])
+            if '/list/' in u: return route.fulfill(json=[])
+            return route.fulfill(json=2 if 'sync_version' in u else [])
+        c=b.new_context(viewport={'width':_vw,'height':780},service_workers='block'); c.add_init_script(init(lang=_lg)); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',_sup); c.route(not_local('supabase.co'), lambda r: r.abort())
+        c.add_init_script("if(!sessionStorage.__pa){sessionStorage.__pa=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'a1b2c3d4-0000',email:'onoma.poly.makry@example.com',name:'Constantinos'}));localStorage.setItem('alkyon-v4-ptab',JSON.stringify('acc'));localStorage.setItem('alkyon-lastbackup',String(Date.now()-35*864e5));localStorage.setItem('alkyon-contrib','true');localStorage.setItem('alkyon-snapok','true');localStorage.setItem('alkyon-v4-acctask','1');}")
+        if _fs>100: c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{document.documentElement.style.fontSize='%d%%';const s=document.createElement('style');s.textContent='.li .tx b{font-size:21px!important}.li .tx small,.card p,.sheet p,.sheet li{font-size:17.5px!important}.btn,.linkbtn{font-size:20px!important}';document.head.append(s)})"%_fs)
+        pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2600); pg.evaluate("()=>{ AK.store.save('spots',{name:'Μ',lat:34.7,lon:33}); }"); pg.wait_for_timeout(200); pg.evaluate("()=>AK.cloud.sync(true)"); pg.evaluate("()=>{ location.hash='#profile'; }"); pg.wait_for_timeout(1500)
+        FIT="(el)=>[...el.querySelectorAll('b,small,p,li,button,h2')].filter(e=>e.offsetParent&&!e.closest('.seg')&&(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'||e.getBoundingClientRect().right>innerWidth+1)).map(e=>e.className+'|'+e.textContent.slice(0,40))"
+        r=pg.evaluate("""()=>{ const FIT=%s, m=document.querySelector('main'), q=s=>m.querySelector(s); const sw=[...m.querySelectorAll('.swrow input')];
+          return {rows:[...m.querySelectorAll('.acclist .li b')].map(x=>x.textContent), code:q('.accid').textContent, sw:sw.map(x=>[x.getAttribute('role'),x.checked]), bk:q('.bkrow small').textContent, bang:!!q('.bkbang'), txt:m.textContent, fit:FIT(m), ov:document.documentElement.scrollWidth-innerWidth,
+            small:[...m.querySelectorAll('.acc .li,.acc button,.swrow,.accrow,.bkrow,.accout button,.accdel button')].filter(e=>e.offsetParent&&!e.classList.contains('li')||e.matches('button.li,label.li')).map(e=>[e.textContent.slice(0,24),Math.round(e.getBoundingClientRect().height)]).filter(x=>x[1]<48)}; }"""%FIT)
+        check(_t+': κάρτα με Email, όνομα, φωτογραφία, κωδικό υποστήριξης· δύο διακόπτες ανοιχτοί (τρίτος μόνο στην εφαρμογή)', len(r['rows'])==4 and r['code']=='a1b2c3d4' and r['sw']==[['switch',True],['switch',True]], str([r['rows'],r['code'],r['sw']]))
+        check(_t+': παλιό αρχείο 35 ημερών με νέες καταχωρίσεις → «!» και λέξεις· χωρίς «ανώνυμα»', r['bang'] and '35' in r['bk'] and ('ανώνυμ' not in r['txt'].lower()) and 'anonym' not in r['txt'].lower(), r['bk'])
+        check(_t+': τίποτα κομμένο, στόχοι ≥ 48', not r['fit'] and r['ov']<=0 and not r['small'], str([r['fit'],r['ov'],r['small']]))
+        # διακόπτης: Άκυρο δεν αλλάζει, αποτυχία server το λέει, επιτυχία το λέει
+        SW="document.querySelector('.swrow[data-k=contrib] input')"
+        pg.evaluate(SW+".click()"); pg.wait_for_timeout(600); a1=pg.evaluate("()=>[...document.querySelectorAll('.sheet.on .btn')].map(x=>x.textContent)"); pg.evaluate("()=>[...document.querySelectorAll('.sheet.on .btn')].pop().click()"); pg.wait_for_timeout(500); a2=pg.evaluate("()=>["+SW+".checked,localStorage.getItem('alkyon-contrib')]")
+        _sv['del']=False; pg.evaluate(SW+".click()"); pg.wait_for_timeout(600); pg.evaluate("()=>document.querySelector('.sheet.on .btn').click()"); pg.wait_for_timeout(900); a3=pg.evaluate("()=>["+SW+".checked,localStorage.getItem('alkyon-contrib'),(JSON.parse(localStorage.getItem('alkyon-wipeq'))||{}).catch_obs,document.body.textContent.includes("+json.dumps('Δεν σβήστηκαν ακόμα' if _EL else 'is not deleted yet')+")]")
+        _sv['del']=True; pg.evaluate("()=>AK.cloud.sync(true)"); pg.wait_for_timeout(900); a4=pg.evaluate("()=>(JSON.parse(localStorage.getItem('alkyon-wipeq'))||{}).catch_obs||null")
+        check(_t+': κλείσιμο διακόπτη ρωτά· «Άκυρο» δεν αλλάζει· χωρίς απάντηση server λέει ότι δεν σβήστηκαν και ξαναδοκιμάζει στον συγχρονισμό', len(a1)==2 and a2==[True,'true'] and a3==[False,'false','a1b2c3d4-0000',True] and a4 is None and 'DEL catch_obs' in _sv['log'], str([a1,a2,a3,a4]))
+        def _open(rx):
+            pg.evaluate("rx=>[...document.querySelectorAll('main .li,main button')].filter(x=>x.offsetParent).find(x=>new RegExp(rx).test(x.textContent)).click()",rx); pg.wait_for_timeout(900)
+            return pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), FIT=%s; return {t:s.textContent,b:[...s.querySelectorAll('.bform button,.bkpg button')].map(x=>x.textContent),fit:FIT(s)}; }"%FIT)
+        def _shut(): pg.evaluate("()=>AK.closeSheet()"); pg.wait_for_timeout(700)
+        w=_open('Τι στέλνεται|What is sent'); _shut(); bk=_open('Αντίγραφο ασφαλείας|Backup'); _shut()
+        check(_t+': «Τι στέλνεται» γράφει ότι συνδέονται με τον λογαριασμό και τι στέλνεται πάντα· αντίγραφο με δύο είδη, χωρίς κόψιμο', (('Συνδέονται με τον λογαριασμό σου' in w['t'] and 'Στέλνεται πάντα' in w['t']) if _EL else ('linked to your account' in w['t'] and 'Always sent' in w['t'])) and not w['fit'] and not bk['fit'] and (('Αρχείο που κρατάς εσύ' if _EL else 'A file you keep') in bk['t']), str([w['fit'],bk['fit'],bk['b']]))
+        # αποσύνδεση: όλα ανέβηκαν → και «Σβήσε τα»· κάτι δεν ανέβηκε → χωρίς
+        o1=_open('^(Αποσύνδεση|Sign out)$'); _shut(); _sv['post']=False; pg.evaluate("()=>{ AK.store.save('spots',{name:'Ν',lat:34.7,lon:33}); }"); pg.wait_for_timeout(200)
+        o2=_open('^(Αποσύνδεση|Sign out)$'); pg.wait_for_timeout(600); o2=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), FIT=%s; return {t:s.textContent,b:[...s.querySelectorAll('.bform button')].map(x=>x.textContent),fit:FIT(s)}; }"%FIT); _shut()
+        WP='Σβήσε τα από αυτό το κινητό' if _EL else 'Remove it from this phone'
+        check(_t+': αποσύνδεση — όλα ανέβηκαν: «Σβήσε τα» υπάρχει· 1 δεν ανέβηκε: το λέει και το «Σβήσε τα» λείπει', WP in o1['b'] and WP not in o2['b'] and len(o2['b'])==3 and (('1 καταχώριση δεν ανέβηκε' if _EL else '1 entry has not been uploaded') in o2['t']) and not o1['fit'] and not o2['fit'], str([o1,o2]))
+        h1=pg.evaluate("()=>[document.querySelector('.phead').classList.contains('pend'),document.querySelector('.phead').textContent]")
+        # διαγραφή
+        d1=_open('^(Διαγραφή λογαριασμού|Delete account)$'); d2=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), g=()=>document.querySelector('.delgo'), i=document.getElementById('delw'), o=[g().disabled]; i.value='διαγραφή'; i.dispatchEvent(new Event('input')); o.push(g().disabled); await W(1150); o.push(g().disabled,g().textContent); i.value='δια'; i.dispatchEvent(new Event('input')); o.push(g().disabled); return o; }"""); _shut()
+        tr=pg.evaluate("""async()=>{ const s=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); const a=AK.trip.active; AK.trip.active=()=>true; [...document.querySelectorAll('.accdel button')][0].click(); await new Promise(r=>setTimeout(r,500)); AK.trip.active=a; return [!!document.querySelector('.delpg'),/Τέλειωσε πρώτα την έξοδο|Finish the trip first/.test(document.body.textContent)]; }""")
+        check(_t+': διαγραφή — email, τρεις γραμμές, η λέξη με τόνο και πεζά περνά, το κουμπί ανάβει 1″ μετά, με έξοδο σε εξέλιξη δεν ανοίγει', 'onoma.poly.makry@example.com' in d1['t'] and d2[0] and d2[1] and d2[2]==False and d2[3] in ('Οριστική διαγραφή','Delete permanently') and d2[4] and tr==[False,True] and not d1['fit'], str([d2,tr,d1['fit']]))
+        # από όλες: αποτυχία μένεις μέσα, επιτυχία βγαίνεις
+        _sv['post']=True; pg.evaluate("()=>AK.cloud.sync(true)"); pg.wait_for_timeout(900); _sv['glob']=False; g1=_open('Έχασες συσκευή|Lost a device'); GO="()=>[...document.querySelectorAll('.outsh button')].find(x=>/^(Αποσύνδεση από όλες|Sign out everywhere)$/.test(x.textContent)).click()"
+        pg.evaluate(GO); pg.wait_for_timeout(900); g2=pg.evaluate("()=>[!!AK.cloud.session(),/Δεν έγινε|did not work/.test((document.querySelector('.outsh')||{}).textContent||'')]"); _sv['glob']=True; pg.evaluate(GO); pg.wait_for_timeout(1200); g3=pg.evaluate("()=>[!!AK.cloud.session(),AK.store.raw('spots').length>0]")
+        check(_t+': «από όλες» — χωρίς απάντηση μένεις συνδεδεμένος και το λέει· μετά βγαίνεις (scope=global) και τα δεδομένα μένουν· κεφαλίδα έγραφε τι δεν ανέβηκε', g2==[True,True] and g3==[False,True] and _sv['log'].count('scope=global')==2 and h1[0] and '1 ' in h1[1] and not g1['fit'], str([g1,g2,g3,_sv['log'],h1]))
+        check(_t+': χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# m-small-378 (Dinos 25/12 06:24): «Έλεγχος για ενημέρωση» στο Προφίλ › Σχετικά· παλιά πρόγνωση και νύχτα στην Έναρξη εξόδου σε χρώμα προειδοποίησης')
     for _s3v,_s3exp in (('same','latest'),('newer','bar')):
         c=ctx(b,lang='el'); pg=page(c)
