@@ -67,13 +67,17 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
   function retryDead(){ return Object.keys(dead).reduce(function(p,key){ return p.then(function(){ return del(key); }); },Promise.resolve()); }
   function rnd6(){ var s=''; for(var i=0;i<6;i++) s+='abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(R()*36)%36); return s; }
   /* μία φορά· το add μπορεί να κληθεί αμέσως μετά (η εγγραφή του μπαίνει στην ουρά πίσω από το διάβασμα) */
-  function open(){ if(opening) return opening; opening=chain(function(){ skipped=0; return retryDead().then(function(){ return store.keys(); }).then(function(ks){ ks=ks.filter(function(x){ return typeof x==='string'&&x.indexOf(PRE)===0&&!dead[x]; });
-      return ks.reduce(function(p,key){ return p.then(function(){ return store.get(key).then(function(r){
-        var okv=r&&typeof r==='object'&&G.num(r.v)&&r.v<=V&&typeof r.id==='string'&&PRE+r.id===key&&IN(KINDS,r.kind)&&G.num(r.t)&&typeof r.uid==='string'&&!!r.uid;
+  function open(){ if(opening) return opening; opening=chain(function(){ skipped=0;
+      function take(key,r){ var okv=r&&typeof r==='object'&&G.num(r.v)&&r.v<=V&&typeof r.id==='string'&&PRE+r.id===key&&IN(KINDS,r.kind)&&G.num(r.t)&&typeof r.uid==='string'&&!!r.uid;
         if(!okv){ skipped++; skip[key]=r&&typeof r==='object'&&typeof r.uid==='string'?r.uid:''; return; }   /* νεότερο ή άγνωστο σχήμα: δεν φαίνεται και δεν σβήνεται μόνο του· το «σβήσε όλα» του ίδιου λογαριασμού το σβήνει */
         if(!idx[r.id]) idx[r.id]=meta(r);
-        if(r.kind==='drop'&&r.sess===sess&&r.uid===me()&&typeof r.cast==='string'){ var rd=r.rod||0; if(!rods[rd]||rods[rd].t<r.t) rods[rd]={cast:r.cast,t:r.t,prev:null}; }   /* μετά από επανεκκίνηση στην ίδια έξοδο, η τελευταία ριξιά κάθε καλαμιού συνεχίζει */
-        },function(){ skipped++; skip[key]=null; }); }); },Promise.resolve()); }).then(function(){ var u=me();
+        if(r.kind==='drop'&&r.sess===sess&&r.uid===me()&&typeof r.cast==='string'){ var rd=r.rod||0; if(!rods[rd]||rods[rd].t<r.t) rods[rd]={cast:r.cast,t:r.t,prev:null}; } }   /* μετά από επανεκκίνηση στην ίδια έξοδο, η τελευταία ριξιά κάθε καλαμιού συνεχίζει */
+      function mineKey(x){ return typeof x==='string'&&x.indexOf(PRE)===0&&!dead[x]; }
+      /* αποθήκη με all(): ΜΙΑ ανάγνωση, μόνο τα μικρά στοιχεία κάθε εγγραφής ([κλειδί, {v,id,kind,t,uid,sess,cast,rod}]), χωρίς τα ίχνη· αλλιώς κλειδί-κλειδί */
+      var read=typeof store.all==='function'
+        ?function(){ return Promise.resolve().then(function(){ return store.all(); }).then(function(L){ (Array.isArray(L)?L:[]).forEach(function(e){ if(Array.isArray(e)&&mineKey(e[0])) take(e[0],e[1]); }); }); }
+        :function(){ return store.keys().then(function(ks){ return ks.filter(mineKey).reduce(function(p,key){ return p.then(function(){ return store.get(key).then(function(r){ take(key,r); },function(){ skipped++; skip[key]=null; }); }); },Promise.resolve()); }); };
+      return retryDead().then(read).then(function(){ var u=me();
       return {ok:true,why:[],n:mine().length,hidden:all().filter(function(m){ return m.uid!==u; }).length,skipped:skipped}; },function(){ opening=null; return {ok:false,why:['store'],n:0,hidden:0,skipped:0}; }); }); return opening; }   /* αποτυχία: το επόμενο open() ξαναδιαβάζει, και ως τότε το add γυρίζει not-open */
   function cap(keep){ var M=mine().filter(function(m){ return m.id!==keep; }).sort(function(a,b){ return a.t-b.t; }), out=[], keyN=M.filter(function(m){ return m.key; }).length+(keep&&idx[keep]&&idx[keep].key?1:0), n=M.length+(keep&&idx[keep]?1:0), i;   /* keep: η εγγραφή που μόλις γράφτηκε δεν σβήνεται ποτέ από το όριο (αλλιώς το add θα έλεγε «εντάξει» για κάτι που χάθηκε) */
     for(i=0;i<M.length&&n>c.maxEvents;i++) if(!M[i].key){ out.push(M[i].id); n--; }
