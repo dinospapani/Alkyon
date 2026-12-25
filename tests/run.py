@@ -11797,6 +11797,27 @@ with sync_playwright() as p:
               (o.get('rearm') or [0,0,''])[:2]==[1,2] and (o.get('rearm') or [0,0,''])[2]=='in', o.get('rearm'))
         c.close()
 
+    # ΠΡΑΓΜΑΤΙΚΟΣ φορτωτής βάθους μέσα από την οθόνη, με το πραγματικό πακέτο ΤΚΧ του repo (v4/data/dlsd), χωρίς ανοιγμένο Χάρτη και χωρίς EMODnet
+    c=ctx(b); c.add_init_script("if(!sessionStorage.rl9){sessionStorage.rl9=1;localStorage.setItem('alkyon-dls-test','1');localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));} window.__rlw=[]; try{ navigator.geolocation.watchPosition=function(ok){ window.__rlw.push(ok); return window.__rlw.length; }; navigator.geolocation.clearWatch=function(){}; }catch(e){}")
+    c.route('**/depth/depthpacks/**', lambda r: r.fulfill(status=404,body=''))   # τα απομακρυσμένα πακέτα έξω από το test: μόνο ό,τι έχει το repo
+    pg=page(c); pg.set_viewport_size({'width':360,'height':740}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(1500)
+    o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, B=window.AK, until=async(f,ms)=>{ const t0=Date.now(); while(Date.now()-t0<ms){ const r=f(); if(r) return r; await W(100); } return f(); };
+      await B.loadScripts(['dlsnames.js','sectgeo.js','sectrack.js','sectrec.js','sectui.js']); const U=B.sectUI._t, S=()=>U.state(), sx=()=>document.querySelector('.sx'), K=k=>sx().querySelector('[data-k="'+k+'"]'); o.gate=[!!window.AlkyonBathy,!!(B.dlsNames&&B.dlsNames.ok())];
+      const run=async(LAT,LON)=>{ await B.sectUI.open(); await until(()=>S()&&S().ready,4000); const KX=111320*Math.cos(LAT*Math.PI/180), fix=i=>{ const m=i*0.31, dn=-m*Math.SQRT1_2, de=m*Math.SQRT1_2; window.__rlw[window.__rlw.length-1]({coords:{latitude:LAT+dn/111320,longitude:LON+de/KX,accuracy:4,speed:null,heading:null},timestamp:Date.now()-400000+i*1000}); };
+        for(let i=0;i<400;i++) fix(i); await until(()=>{ fix(399); return S().gridSt&&!S().gridSt.loading&&(S().gridSt.state==='ok'||S().gridSt.state==='failed'); },15000); fix(399); U.paint(); const f=S().trk.last(), g=S().rawG, cz=U.chartZ(), r={st:S().gridSt&&S().gridSt.state,cz:cz,cell:K('z').textContent,fine:g?U.fineAt(f.lat,f.lon):null,raw:g?[g.w,g.h,g.dy<0,!!g.src,g.dls,g.blank]:null,pic:U.pic()};
+        if(cz.z!=null){ const z0=Math.round(cz.z); r.scan=[]; for(const dz of [2,4,8]){ U.setZone({lo:z0+dz,hi:z0+dz+6}); U.paint(); const p=U.zonePlan(); r.scan.push([p.cue,p.coarse,p.inM==null?null:Math.round(p.inM),K('zone').querySelector('b').textContent]); } U.setZone({lo:z0-3,hi:z0+3}); U.paint(); r.inz=[U.zonePlan().cue,(U.pic()||{}).zone]; U.setZone(null); }
+        B.sectUI.close(); await W(250); return r; };
+      o.deep=await run(34.60,33.05); o.edge=await run(34.62,33.20); return o; }""")
+    print('   real',json.dumps(o,ensure_ascii=False)[:1400])
+    _rd=o.get('deep') or {}; _re=o.get('edge') or {}; _rz=(_rd.get('cz') or {})
+    check('m-sect-drift-b2c: ΠΡΑΓΜΑΤΙΚΟΣ φορτωτής, πραγματικό πακέτο ΤΚΧ, χωρίς Χάρτη (νότια της Λεμεσού): πλέγμα ~46 m με πηγή ανά κελί, βάθος 100–170 m κάτω από τη βάρκα, τομή με 50+ δείγματα, λεπτό κελί → το κελί γράφει «~N m» χωρίς «αδρός»',
+          o.get('gate')==[False,True] and _rd.get('st')=='ok' and 100<=(_rz.get('z') or 0)<=170 and (_rz.get('resM') or 999)<=60 and _rd.get('fine') is True and (_rd.get('raw') or [0]*6)[2:5]==[True,True,True] and (_rd.get('pic') or {}).get('kind')=='sec' and (_rd.get('pic') or {}).get('n',0)>=50 and re.search(r'ΧΑΡΤΗΣ ›~\d+ m$',_rd.get('cell') or ''), [o.get('gate'),_rd.get('st'),_rz,_rd.get('fine'),_rd.get('raw'),_rd.get('pic'),_rd.get('cell')])
+    check('m-sect-drift-b2c: πάνω στο πραγματικό πακέτο η ζώνη δίνει αντίστροφη μέτρηση («Ζώνη σε ~N λεπ.», όχι «αδρός χάρτης») ή «Καμία ζώνη», και μέσα στη ζώνη τονίζει τον βυθό της τομής',
+          len(_rd.get('scan') or [])==3 and all(x[1] is False and x[0] in ('drop','reel','ready','far') for x in _rd.get('scan')) and any(x[0] in ('drop','reel','ready') and re.search(r'~\d',x[3] or '') for x in _rd.get('scan')) and (_rd.get('inz') or ['',0])[0] in ('in','leave') and ((_rd.get('inz') or ['',0])[1] or 0)>=1, [_rd.get('scan'),_rd.get('inz')])
+    check('m-sect-drift-b2c: έξω από την κάλυψη του πακέτου (και χωρίς EMODnet) το κελί ΔΕΝ γράφει «στεριά»: γράφει «χωρίς κάλυψη» / «βάλε βάθος»',
+          not re.search('στεριά|land',_re.get('cell') or 'στεριά') and (_re.get('cz') or {}).get('why') in ('no-data','no-grid','outside') and not pg._errs, [_re.get('st'),_re.get('cz'),_re.get('cell'),pg._errs])
+    c.close()
+
     print('# m-sect-drift-b2d: επαναφορά συμβάντων από αρχείο αντιγράφου στην οθόνη «Ντριφτ» (Dinos 25/12/2026 08:46)')
     for _rlg in ('el','en'):
         c=ctx(b,lang=_rlg); c.add_init_script("if(!sessionStorage.rs9){sessionStorage.rs9=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));} try{ navigator.geolocation.watchPosition=function(){ return 1; }; navigator.geolocation.clearWatch=function(){}; }catch(e){}")

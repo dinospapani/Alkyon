@@ -57,7 +57,8 @@ function css(){ if(document.getElementById('sxCss')) return; var s=document.crea
 
 /* Βάθος χάρτη (m-sect-drift-b2a): ο ίδιος φορτωτής με την παλιά Τομή (EMODnet + πακέτα ΤΚΧ / δορυφόρου / Copernicus όπου υπάρχουν), μέσα από το sectgrid
    που ακολουθεί τη βάρκα. ΔΕΝ δοκιμάστηκε με πραγματικό δίκτυο (στα tests μπαίνει ψεύτικος φορτωτής). Αποτυχία ή «χωρίς κάλυψη» = καμία τιμή, ποτέ 0. */
-function keepRaw(g){ if(ses&&g&&g.data) ses.rawG=g; return g; }
+function keepRaw(g){ if(g&&g.blank&&g.land) g.land=null;   /* πλέγμα μόνο από πακέτα (χωρίς EMODnet από κάτω): όπου το πακέτο δεν έχει τιμή ΔΕΝ ξέρουμε αν είναι στεριά· το depthbest το σημαδεύει «στεριά», εδώ γίνεται «χωρίς κάλυψη» (βρέθηκε με τον πραγματικό φορτωτή 25/12) */
+  if(ses&&g&&g.data) ses.rawG=g; return g; }
 function loadDepth(b){ return loadDepth0(b).then(keepRaw); }
 function loadDepth0(b){ if(testLoad) return Promise.resolve().then(function(){ return testLoad(b); });
   /* ΓΝΩΣΤΟ ΟΡΙΟ (έλεγχος 25/12): το bathy-lines.js ορίζει το AlkyonBathy (EMODnet) μόνο όταν υπάρχει ανοιχτός χάρτης. Αν ο Χάρτης δεν άνοιξε σε αυτή τη συνεδρία, εδώ υπάρχουν
@@ -112,7 +113,7 @@ function drawPic(){ if(!ses||!ses.ui||!ses.ui.cv) return; var cv=ses.ui.cv, r=cv
    Η γραμμή «ΖΩΝΗ» γράφει πότε να ρίξεις: χρόνος ώσπου η βάρκα να μπει στη ζώνη μείον τον χρόνο βύθισης της αρματωσιάς (πίνακας ανά είδος, εκτίμηση −15 / +40 %).
    Ο βυθός μπροστά είναι του ΧΑΡΤΗ· σε αδρό χάρτη (κελί πάνω από 60 m) δεν βγαίνει αντίστροφη μέτρηση, μόνο «περίπου». Δεν λέει πού θα πατώσει το τεχνητό. Τίποτα δεν δοκιμάστηκε στη θάλασσα. */
 function loadZone(){ try{ return B.sectZone.clean(JSON.parse(root.localStorage.getItem(ZONEKEY)||'null')); }catch(e){ return null; } }
-function setZone(z){ if(!ses) return; ses.zone=z?B.sectZone.clean(z):null; ses.zCue=''; ses.zBeep={}; ses.zOutT=null; ses.zGoT=null; ses.zHold=null; try{ if(ses.zone) root.localStorage.setItem(ZONEKEY,JSON.stringify(ses.zone)); else root.localStorage.removeItem(ZONEKEY); }catch(e){} }
+function setZone(z){ if(!ses) return; ses.zone=z?B.sectZone.clean(z):null; ses.zCue=''; ses.zShowK=null; ses.zBeep={}; ses.zOutT=null; ses.zGoT=null; ses.zHold=null; try{ if(ses.zone) root.localStorage.setItem(ZONEKEY,JSON.stringify(ses.zone)); else root.localStorage.removeItem(ZONEKEY); }catch(e){} }
 function sinkSec(z){ if(!ses.rig||!CAST[ses.rig.kind]||!B.sectCalc) return null; if(!ses.calc) ses.calc=B.sectCalc.make({}); var r=ses.calc.sink({rig:{kind:CAST[ses.rig.kind],w:ses.rig.w},depthM:z}); return r.ok?r.sec:null; }
 /* το κελί του χάρτη σε αυτό το σημείο είναι από λεπτή πηγή (ΤΚΧ ή δορυφόρος); Το depthbest πυκνώνει ΟΛΟ το πλέγμα όταν έχει έστω ένα τέτοιο κελί, άρα το μέγεθος κελιού μόνο του δεν αρκεί:
    κελί EMODnet (src 0) ή Copernicus (src 3) μέσα σε πυκνό πλέγμα μένει αδρό. Πλέγμα χωρίς πίνακα src κρίνεται μόνο από το μέγεθος του κελιού. */
@@ -185,7 +186,7 @@ function undo(){ if(!ses||!ses.last||ses.busy||wall()-ses.last.wall>UNDO_MS) ret
   ses.ev.undo(g!=null?g:wall()).then(function(ok){ if(!ses) return; ses.busy=''; if(ok){ ses.err=T('Αναιρέθηκε: ','Undone: ')+L(KIND[k]); if(ses.undoPrev){ ses.next=ses.undoPrev.next; ses.last=ses.undoPrev.last; } else ses.last=null; ses.undoPrev=null; beep(440); } else ses.err=T('Η αναίρεση δεν έγινε.','Undo failed.'); paint(); },function(){ if(ses){ ses.busy=''; ses.err=T('Η αναίρεση δεν έγινε.','Undo failed.'); paint(); } }); }
 function setMotor(on){ if(!ses) return; ses.motor=on; var g=gpsNow(); ses.est.mark(on?'motor_on':'motor_off',g!=null?g:undefined); beep(on?660:520); paint(); }
 function setMode(m){ if(!ses) return; ses.mode=ses.est.setMode(m); sheet=''; draw(); }
-function newDrift(){ if(!ses) return; var g=gpsNow(); ses.est.mark('off',g!=null?g:undefined); ses.nD++; ses.zBeep={}; ses.zCue=''; ses.zOutT=null; ses.zGoT=null; ses.zHold=null; ses.d0=wall(); ses.next='drop'; ses.err=''; beep(990); paint(); }
+function newDrift(){ if(!ses) return; var g=gpsNow(); ses.est.mark('off',g!=null?g:undefined); ses.nD++; ses.zBeep={}; ses.zCue=''; ses.zShowK=null; ses.zOutT=null; ses.zGoT=null; ses.zHold=null; ses.d0=wall(); ses.next='drop'; ses.err=''; beep(990); paint(); }
 /* Αντίγραφο σε αρχείο (Ε6.14): μόνο με ρητό πάτημα, μετά την προειδοποίηση. Ουδέτερο όνομα αρχείου· ο χρήστης διαλέγει πού θα σωθεί (φύλλο κοινοποίησης / αποθήκευσης του συστήματος). */
 function backup(){ if(!ses||!ses.ev||ses.bk==='run') return; ses.bk='run'; ses.bkFile=null; draw();
   ses.ev.exportFull().then(function(x){ if(!ses) return; if(!x||!x.data){ ses.bk=T('Το αντίγραφο δεν έγινε.','Backup failed.'); draw(); return; }
@@ -291,10 +292,14 @@ function paint(){ if(!el||!ses||!ses.ui) return; ses.pf=null; var u=ses.ui, v=vi
   u.rc.textContent=''; u.rc.append(h('small',{text:T('ΑΡΜΑΤΩΣΙΑ','RIG')+(ses.rod?' · '+T('καλάμι ','rod ')+ses.rod:'')+' ›'}),h('b',{text:ses.rig?rigName(ses.rig):T('δεν δηλώθηκε','not stated')}));
   if(root.AlkyonBathy&&!ses.hadBathy&&ses.grid){ ses.hadBathy=true; try{ ses.grid.clear(); }catch(e){} }   /* ο Χάρτης άνοιξε μέσα στη συνεδρία: ξαναφόρτωσε, τώρα και με EMODnet */
   var zp=zonePlan(), act=!!zp.go||zp.cue==='reel'||zp.cue==='ready', wr=zp.cue==='leave'&&!zp.cast||zp.cue==='mismatch'||zp.cue==='unknown'; ses.zp=zp;
+  /* σταθεροποίηση: αλλαγή ανάμεσα σε ΜΗ κρίσιμες ενδείξεις (ζώνη σε / κοντά / περίμενε / απέχει / καμία / άγνωστος…) φαίνεται μόνο αν κρατήσει 3 χτύπους· το «ΡΙΞΕ», το «Μέσα», το σβήσιμό τους και κάθε νέα ζώνη φαίνονται αμέσως */
+  var real=zp, dk=zp.cue+(zp.cast?'c':''), soft=!zp.go&&zp.cue!=='in'&&zp.cue!=='leave'&&zp.cue!==''; if(ses.zShowK==null||!soft||!ses.zShowSoft||dk===ses.zShowK){ ses.zShowK=dk; ses.zShowSoft=soft; ses.zPend=null; ses.zShowP=zp; }
+  else { if(ses.zPend!==dk){ ses.zPend=dk; ses.zPendN=1; } else ses.zPendN++; if(ses.zPendN>=3){ ses.zShowK=dk; ses.zPend=null; ses.zShowP=zp; } else zp=ses.zShowP||zp; }
+  act=!!zp.go||zp.cue==='reel'||zp.cue==='ready'; wr=zp.cue==='leave'&&!zp.cast||zp.cue==='mismatch'||zp.cue==='unknown';
   var zl=(ses.zone?T('ΖΩΝΗ ','ZONE ')+ses.zone.lo+'–'+ses.zone.hi+' m':T('ΖΩΝΗ ΣΤΟΧΟΥ','TARGET ZONE'))+(zp.go?'':' ✎'), zt=zoneTxt(zp); if(u.zn._k!==zl+'|'+zt){ u.zn._k=zl+'|'+zt; u.zn.textContent=''; u.zn.append(h('small',{text:zl}),h('b',{text:zt})); }   /* το κείμενο αλλάζει στο DOM μόνο όταν αλλάζει: ο αναγνώστης οθόνης δεν το επαναλαμβάνει κάθε δευτερόλεπτο */
   u.zn.classList.toggle('big',act); u.zn.classList.toggle('go',!!zp.go&&zp.cue==='in'); u.zn.classList.toggle('in',(zp.cue==='in'||zp.cue==='leave'&&zp.cast)&&!zp.go); u.zn.classList.toggle('warn',wr);
   /* ήχος ΜΙΑ φορά ανά πέρασμα: «ετοιμάσου» ένα μπιπ, «ρίξε» διπλό μπιπ και δόνηση. Οι σημαίες ξαναγεμίζουν μόνο όταν η ζώνη δεν είναι πια μπροστά, με νέο ντριφτ ή νέα ζώνη· απώλεια στίγματος δεν τις μηδενίζει */
-  var zb=ses.zBeep||(ses.zBeep={}), gz=gpsNow(), inz=zp.cue==='in'||zp.cue==='leave';
+  zp=real; var zb=ses.zBeep||(ses.zBeep={}), gz=gpsNow(), inz=zp.cue==='in'||zp.cue==='leave';
   if(zb.go&&!zp.go) zb.off=1;   /* το «ΡΙΞΕ» ανάβει ΜΙΑ φορά ανά πέρασμα: αν σβήσει (βγαίνεις, χάθηκε το στίγμα, θόρυβος στο όριο) δεν ξανανάβει ώσπου να ξαναοπλιστεί */
   if(inz) ses.zOutT=null; else if(zb.go&&gz!=null){ if(ses.zOutT==null) ses.zOutT=gz; else if(gz-ses.zOutT>ZHOLD_MS){ ses.zBeep=zb={}; ses.zOutT=null; ses.zGoT=null; ses.zCue=''; } }   /* βγήκες από τη ζώνη για πάνω από 20 s: η επόμενη είσοδος (δεύτερη ζώνη στο ίδιο ντριφτ) ειδοποιεί ξανά */
   if(zp.cue===''||((zp.cue==='far'||zp.cue==='drop')&&!zb.go)){ ses.zBeep=zb={}; ses.zGoT=null; }   /* μετά το «ΡΙΞΕ» η επανόπλιση γίνεται ΜΟΝΟ με τον κανόνα των 20 s έξω: ένα άλμα στίγματος δεν ξαναχτυπά */
