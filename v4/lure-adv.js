@@ -116,9 +116,9 @@ B.lureFishSizeText=function(o){ var b=o.big, SZW={s:T('μικρά','small'),m:T(
   return T('τα μεγαλύτερα σε ','biggest on ')+b.k+(b.len?' · '+Math.round(b.len)+' cm':b.kg?' · '+n1(b.kg)+' kg':'')+' ('+o.rows.map(function(r){ return r.k+': '+r.n; }).join(', ')+')'; };
 B.lureLostSpots=function(){ var cells={};
   /* tackle-loss (1.14.150): και οι απώλειες χωρίς ψάρι, που κρατιούνται στις εξόδους (tkLoss, μόνο όσες έχουν θέση) */
-  var src=raw('bites').slice(); raw('trips').forEach(function(t){ if(t.deleted||!Array.isArray(t.tkLoss)) return; t.tkLoss.forEach(function(e){ if(e&&e.lat!=null&&!e.posOld) src.push({tkLost:e.tk||[],lat:e.lat,lon:e.lon,place:t.spot||''}); }); });
+  var src=raw('bites').slice(); raw('trips').forEach(function(t){ if(t.deleted||!Array.isArray(t.tkLoss)) return; t.tkLoss.forEach(function(e){ if(e&&e.lat!=null&&!e.posOld) src.push({tkLost:e.tk||[],lat:e.lat,lon:e.lon,place:t.spot||'',tkN:e.n||null}); }); /* m-tk-lossn: «Πού χάνω τεχνητά» μετρά τεμάχια */ });
   src.forEach(function(b){ if(!(b.tkLost&&b.tkLost.length)||b.lat==null) return; var lures=b.tkLost.filter(function(x){ var y=tk(x)||B.store.get('tackle',x); return y&&y.type==='lure'; }); if(!lures.length) return;
-    var la=Math.round(b.lat*500)/500, lo=Math.round(b.lon*500)/500, k=la+','+lo, o=cells[k]||(cells[k]={lat:0,lon:0,n:0,pts:0,place:b.place||''}); o.lat+=b.lat; o.lon+=b.lon; o.pts++; o.n+=lures.length; if(b.place&&!o.place) o.place=b.place; });
+    var la=Math.round(b.lat*500)/500, lo=Math.round(b.lon*500)/500, k=la+','+lo, o=cells[k]||(cells[k]={lat:0,lon:0,n:0,pts:0,place:b.place||''}); o.lat+=b.lat; o.lon+=b.lon; o.pts++; o.n+=lures.reduce(function(q,x){ var n=b.tkN&&+b.tkN[x]>1?Math.round(+b.tkN[x]):1; return q+n; },0); if(b.place&&!o.place) o.place=b.place; });
   return Object.keys(cells).map(function(k){ var o=cells[k]; o.lat/=o.pts; o.lon/=o.pts; return o; }).sort(function(a,b){ return b.n-a.n; }); };
 /* ---------- 6) «Ήρθαν τα καλαμάρια» από τη θερμοκρασία νερού ---------- */
 var SQ_LA=/^(loligo|sepioteuthis|illex|todarodes|ommastrephidae|alloteuthis)\b/i, SQ_NM=/καλαμ|squid/i;

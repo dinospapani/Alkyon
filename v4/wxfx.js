@@ -226,16 +226,18 @@ B.crossFc.peek=function(lat,lng){ try{ cfLoad(); var best=null; Object.keys(CF.m
 B.crossFc.cell=cfCell;
 B.crossFc._st=function(){ return {keys:Object.keys(CF.m),want:CF.want&&CF.want.k,busy:CF.busy&&CF.busy.k,pause:Math.max(0,CF.pause-Date.now())}; }; /* για τα tests */
 B.crossFc._reset=function(){ CF.m={}; CF.want=null; CF.busy=null; CF.pause=0; CF.err=0; clearTimeout(CF.tm); clearTimeout(CF.rt); CF.tm=0; try{ localStorage.removeItem(CFK); }catch(x){} };
-function crossAt(mc){ if(roMoving&&roXY){ var ll0; try{ ll0=roXY.rot?map.getCenter():map.containerPointToLatLng([roXY.x,roXY.y]); }catch(e){ ll0=map.getCenter(); } B.crossLL=ll0; return ll0; }
+/* m-map-wxcard-d: σημείο του πλαισίου → συντεταγμένες, και με γυρισμένο χάρτη */
+B.crossToLL=function(x,y,rot){ try{ if(!rot) return map.containerPointToLatLng([x,y]); var mc=map.getContainer(), bx=mc.parentNode&&mc.parentNode.classList.contains('mapbox')?mc.parentNode:mc, R=bx.getBoundingClientRect(), O=window.AlkyonOrient, p=O&&O.local?O.local(R.left+x,R.top+y):null; return p?map.containerPointToLatLng([p.x,p.y]):map.getCenter(); }catch(e){ return map.getCenter(); } };
+function crossAt(mc){ if(roMoving&&roXY){ var ll0=B.crossToLL(roXY.x,roXY.y,roXY.rot); B.crossLL=ll0; return ll0; }
   var R=mc.getBoundingClientRect(), top=R.top, bot=R.bottom;
   function vis(e){ if(!e||e.hidden) return null; var cs=getComputedStyle(e); if(cs.display==='none'||cs.visibility==='hidden') return null; var r=e.getBoundingClientRect(); return r.width&&r.height?r:null; }
   if(document.body.classList.contains('mapclean')) ['.mcbar','.mcpanel','.mcmode','.wxtop'].forEach(function(s2){ var r=vis(document.querySelector(s2)); if(r&&r.bottom>top&&r.bottom<R.top+R.height*0.5) top=r.bottom; });
   var dk=vis(document.getElementById('ndMapDock')), nv=vis(document.querySelector('.nav')); if(dk&&dk.top<bot) bot=dk.top; else if(nv&&nv.top<bot) bot=nv.top;
   var wc=vis(document.querySelector('.wxcard')); if(wc&&wc.bottom-70<bot) bot=wc.bottom-70; /* m-map-wxcard β: η κάτω κάρτα καιρού. Μετρά πάντα το ΜΑΖΕΜΕΝΟ ύψος της (70 px), ώστε ο σταυρός να μη μετακινείται όταν ανοίγει ή κλείνει */
-  var rot=mc.classList.contains('mrot'), x=R.width/2, y=(top+bot)/2-R.top; if(rot||bot-top<120){ x=R.width/2; y=R.height/2; }
+  var rot=mc.classList.contains('mrot'), x=R.width/2, y=(top+bot)/2-R.top; if((rot&&!document.body.classList.contains('wxcardon'))||bot-top<120){ /* m-map-wxcard-d: με την κάτω κάρτα ο σταυρός μένει στο κέντρο του ΟΡΑΤΟΥ χάρτη και όταν γυρίζει (πριν έπεφτε κάτω από την κάρτα) */ x=R.width/2; y=R.height/2; }
   if(crEl){ crEl.style.left=Math.round(x)+'px'; crEl.style.top=Math.round(y)+'px'; } if(roMoving) roXY={x:x,y:y,rot:rot};
   B.crossXY={x:x,y:y,rot:rot}; /* 1.14.115: η θέση του σταυρού στο πλαίσιο του χάρτη, για τον μόνιμο σταυρό (.cross) του map-view.js */
-  var ll; try{ ll=rot?map.getCenter():map.containerPointToLatLng([x,y]); }catch(e){ ll=map.getCenter(); } B.crossLL=ll; return ll; }
+  var ll=B.crossToLL(x,y,rot); B.crossLL=ll; return ll; }
 /* 1.14.115: ο σταυρός υπολογίζεται και χωρίς στρώμα καιρού (μόνιμος σταυρός, «Σημείο στον σταυρό») */
 B.crossAt=function(){ if(!map){ try{ ensure(); }catch(e){} } if(!map) return null; var mc=map.getContainer(); mc=mc.parentNode&&mc.parentNode.classList.contains('mapbox')?mc.parentNode:mc; try{ return crossAt(mc); }catch(e){ return null; } };
 /* 1.14.1: στο σύρσιμο η ένδειξη του σταυρού ανανεώνεται το πολύ ~6 φορές το δευτερόλεπτο και χωρίς να ξαναμετρά τη σελίδα (πριν σε κάθε καρέ: «κολλούσε» ο χάρτης στο κινητό) */

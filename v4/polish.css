@@ -297,7 +297,7 @@ form.bf2 .depnote[hidden]{display:none}
 
 /* ===== 1.14.59: Χάρτης ===== */
 /* μενού στρωμάτων: η πάνω μπάρα και η κάτω μπάρα δεν ξεπροβάλλουν δίπλα του */
-body:has(.mcdrw.open:not(.mcb)) .nav,body:has(.mcdrw.open:not(.mcb)) .mapwx,body:has(.mcdrw.open:not(.mcb)) .mcbar{opacity:0!important;pointer-events:none!important}
+/* m-map-wxcard-d: το .nav ΔΕΝ κρύβεται πια */ body:has(.mcdrw.open:not(.mcb)) .mapwx,body:has(.mcdrw.open:not(.mcb)) .mcbar{opacity:0!important;pointer-events:none!important}
 .mcdrw:not(.mcb) .mcdim{background:rgba(6,16,22,.38)!important}
 /* όχι διπλή γραμμή στο τέλος κάθε ομάδας */
 .mcpan .mcacc>.lgrid:last-child>.ltile:last-child{border-bottom:0}

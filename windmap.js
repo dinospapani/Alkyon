@@ -40,7 +40,7 @@ function ensure(){
     cv=document.createElement('canvas'); cv.id='ndWindCv'; cv.setAttribute('aria-hidden','true');
     cv.style.cssText='position:absolute;left:0;top:0;pointer-events:none';
     wxPane('ndWindPane',360).appendChild(cv); ctx=cv.getContext('2d'); fit();
-    map.on('move zoomend viewreset resize',function(){ if(cv) pin(cv); });
+    map.on('move zoomend viewreset resize',function(){ if(cv) pin(cv); }); map.on('resize',refit); /* m-map-wxcard-d */
   }
   if(panel&&panel.isConnected) return;
   panel=document.createElement('div'); panel.id='ndWindPanel'; panel.setAttribute('role','group'); panel.setAttribute('aria-label',T('Άνεμος','Wind'));
@@ -48,6 +48,9 @@ function ensure(){
   var D=dock(); D.appendChild(panel); if(D._sync) D._sync();
 }
 function fit(){ var s=map.getSize(), r=Math.min(window.devicePixelRatio||1,2); cv.width=s.x*r; cv.height=s.y*r; cv.style.width=s.x+'px'; cv.style.height=s.y+'px'; ctx.setTransform(r,0,0,r,0,0); pin(cv); }
+/* m-map-wxcard-d (Dinos 21/12 16:09, 25/12 17:52 «φορτώνει τον αέρα μόνο στη μισή μεριά»): ο καμβάς ακολουθεί ΠΑΝΤΑ το μέγεθος του χάρτη (γύρισμα με δύο δάχτυλα, στροφή οθόνης, επιστροφή στην εφαρμογή).
+   Πριν το fit() έτρεχε μόνο στο start() και στο window resize, όπου το Leaflet έδινε ακόμη το παλιό μέγεθος */
+function refit(){ if(!cv||!ctx) return; var s=map.getSize(), r=Math.min(window.devicePixelRatio||1,2); if(!s.x||!s.y) return; if(cv.width===Math.floor(s.x*r)&&cv.height===Math.floor(s.y*r)&&cv.style.width===s.x+'px') { pin(cv); return; } fit(); if(on&&grid&&shown) seed(); }
 function clear(){ if(ctx){ var s=map.getSize(); ctx.clearRect(0,0,s.x,s.y); } }
 var detOpen=false, tapLL=null, tapPop=null;
 function pu(){ return window.AlkyonUnits; }
@@ -378,7 +381,7 @@ function start(opt){ if(on) return; on=true; shown=!(opt&&opt.hidden); document.
 function stop(){ pause(); on=false; slowOff(); if(curAC) try{ curAC.abort(); }catch(e){} try{ window.dispatchEvent(new Event('alkyon-windstop')); }catch(e){} document.body.classList.remove('ndwind'); document.documentElement.style.removeProperty('--ndwh'); loadId++; btn.setAttribute('aria-pressed','false'); btn.classList.remove('on'); map.off('moveend zoomend resize',moved); try{ map.getContainer().removeEventListener('click',onTap,true); }catch(e){} window.removeEventListener('alkyon-units',onUnits); clearTap(); if(raf){ cancelAnimationFrame(raf); raf=0; } if(cv) cv.style.display='none'; if(panel){ panel.remove(); panel=null; } shown=false; clear(); parts=[]; var D=document.getElementById('ndMapDock'); if(D&&D._sync) D._sync(); }
 /* Κουμπί «Άνεμος στον χάρτη»: ανοίγει/κλείνει τα βελάκια. Αν είναι ανοιχτή η κατάσταση θάλασσας, ο άνεμος συνεχίζει να υπολογίζεται για αυτήν. */
 function seaOn(){ return document.body.classList.contains('ndsea'); }
-function show(v){ if(!on) return; shown=!!v; if(cv){ cv.style.display=shown?'block':'none'; if(!shown) clear(); } btn.setAttribute('aria-pressed',String(shown)); btn.classList.toggle('on',shown); if(!shown) clearTap(); if(shown){ seed(); if(!raf) loop(0); } drawPanel(); }
+function show(v){ if(!on) return; shown=!!v; if(shown) refit(); if(cv){ cv.style.display=shown?'block':'none'; if(!shown) clear(); } btn.setAttribute('aria-pressed',String(shown)); btn.classList.toggle('on',shown); if(!shown) clearTap(); if(shown){ seed(); if(!raf) loop(0); } drawPanel(); }
 btn.addEventListener('click',function(){ if(!on) start(); else if(!shown) show(true); else if(seaOn()) show(false); else stop(); });
 /* Σταθμοί με μετρήσεις ανέμου (ανεμούρια): δικό τους κουμπί, ανεξάρτητα από τα βελάκια */
 var stBtn=document.createElement('button'); stBtn.type='button'; stBtn.id='bWindSt'; stBtn.className='mbtn';
@@ -401,6 +404,6 @@ setTimeout(function(){ if(on||grid) return; try{ if(navigator.onLine===false||(n
 window.addEventListener('online',function(){ if(on&&!grid&&window.AlkyonWindErr){ clearTimeout(window._wRetry); loadId++; load(); } });
 /* m-topcard (16/12/2026): η ταινία ώρας της πάνω κάρτας (v4/wxtop.js) οδηγεί την ώρα του χάρτη· ο κρυφός #ndWindSl μένει για days()/jump() */
 function goto(i){ if(!hours.length) return; i=Math.max(0,Math.min(hours.length-1,Math.round(i))); if(i===hi) return; hi=i; if(playing) pause(); sync(); label(); seed(); }
-window.AlkyonWindMap={stFetch:function(sig){ stMem=null; return stFetch(sig); },   /* m-protect-data: για τις δοκιμές (R2 → GitHub) */
+window.AlkyonWindMap={refit:refit,stFetch:function(sig){ stMem=null; return stFetch(sig); },   /* m-protect-data: για τις δοκιμές (R2 → GitHub) */
   start:start,stop:stop,show:show,shown:function(){ return on&&shown; },on:function(){ return on; },sample:sample,sampleNear:sampleNear,sampleAll:sampleAll,obs:function(lat,lon){ return obsAdj(lat,lon,hi); },clearTap:function(){ clearTap(true); },col:col,hour:function(){ return hours[hi]||null; },hours:function(){ return hours; },idx:function(){ return hi; },modelFetch:modelFetch,diffTxt:diffTxt,goto:goto,nowIdx:function(){ return nowIdx; },sampleAt:function(lat,lon,i){ return sample(lat,lon,i); },play:function(){ if(!playing) play(); },pause:pause,playing:function(){ return !!playing; },meta:function(){ return {src:wxSrc,at:wxAt}; }};
 })();

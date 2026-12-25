@@ -184,7 +184,7 @@ def parse_fc(body, model, run):
         data = [data]
     if not isinstance(data, list) or len(data) != len(POINTS):
         raise Retry('άλλο πλήθος σημείων από όσα ζητήθηκαν')
-    pts, n0, want0 = {}, None, run_iso(run)
+    pts, n0, want0, blank = {}, None, run_iso(run), 0
     for i_pt, ((code, _lat, _lon), d) in enumerate(zip(POINTS, data)):
         # Το API γράφει location_id = θέση στο αίτημα (λείπει στο πρώτο· ζωντανός έλεγχος 25/12/2026). Όπου υπάρχει, πρέπει να ταιριάζει.
         if (d or {}).get('location_id', i_pt) != i_pt:
@@ -214,12 +214,18 @@ def parse_fc(body, model, run):
             a = h.get(k)
             if not isinstance(a, list) or len(a) != n0:
                 raise Retry('λείπει μεταβλητή ή έχει άλλο μήκος')
-            if u.get(k) != unit:
+            # Έκδοση που υπάρχει αλλά είναι άδεια: ο πάροχος γράφει μονάδα «undefined» και ΟΛΕΣ τις τιμές null (ζωντανό παράδειγμα 25/12/2026:
+            # icon_global 13/12 00Z και 14/12 12Z). Περνά ως «χωρίς τιμές» (empty) ΜΟΝΟ αν ισχύει για όλες τις μεταβλητές όλων των σημείων·
+            # αλλιώς (ένα σημείο, μία μεταβλητή, έστω μία τιμή) μένει σφάλμα και ξαναδοκιμάζεται.
+            blank += u.get(k) == 'undefined' and all(x is None for x in a)
+            if u.get(k) != unit and not (u.get(k) == 'undefined' and all(x is None for x in a)):
                 raise Retry('άλλη μονάδα από την αναμενόμενη')
             if any(not (x is None or (isinstance(x, (int, float)) and not isinstance(x, bool))) for x in a):
                 raise Retry('τιμή που δεν είναι αριθμός ή null')
             row[short] = a
         pts[code] = row
+    if blank not in (0, len(POINTS) * len(VARS)):
+        raise Retry('μερικώς άδεια απάντηση')
     return {'run': want0, 'n': n0, 'pts': pts}
 
 
@@ -437,9 +443,9 @@ def fetch_month(net, model, month, end):
         except NoData as e:
             res[run_iso(r)] = ('nodata', str(e))
         net.sleep(PAUSE_S)
-    # Κάθε «δεν υπάρχει» ξαναρωτιέται ΜΙΑ φορά στο τέλος του μήνα: μόνο αν το ξαναπεί γράφεται ως κενό.
+    # Κάθε «δεν υπάρχει» ΚΑΙ κάθε «χωρίς τιμές» ξαναρωτιέται ΜΙΑ φορά στο τέλος του μήνα: μόνο αν το ξαναπεί γράφεται ως κενό.
     for r in runs_of(model, month, end):
-        if not isinstance(res[run_iso(r)], dict):
+        if not isinstance(res[run_iso(r)], dict) or line_stats(res[run_iso(r)])['status'] == 'empty':
             try:
                 res[run_iso(r)] = net.fc(model, r)
             except NoData as e:
