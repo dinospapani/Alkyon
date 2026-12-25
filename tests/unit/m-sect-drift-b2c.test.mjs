@@ -58,8 +58,8 @@ test('sectzone: το «μέσα στη ζώνη» κρίνεται από το �
   assert.equal(Z.plan({ zone, under: 65.8, P: null, kn: 0, prev: 'in' }).cue, 'in');
   assert.notEqual(Z.plan({ zone, under: 65.8, P: null, kn: 0 }).cue, 'in');
   assert.notEqual(Z.plan({ zone, under: 68, P: null, kn: 0, prev: 'in' }).cue, 'in');
-  assert.equal(Z.plan({ zone, under: 68, P: null, kn: 0, prev: 'in', hold: true }).cue, 'in');   /* αμέσως μετά το «ρίξε»: ως 7,5 m */
-  assert.notEqual(Z.plan({ zone, under: 73, P: null, kn: 0, prev: 'in', hold: true }).cue, 'in');
+  assert.equal(Z.plan({ zone, under: 68, P: null, kn: 0, prev: 'in', hold: true }).cue, 'in');   /* αμέσως μετά το «ρίξε»: ως 5 m */
+  assert.notEqual(Z.plan({ zone, under: 71, P: null, kn: 0, prev: 'in', hold: true }).cue, 'in');
   assert.notEqual(Z.plan({ zone, under: 68, P: null, kn: 0, hold: true }).cue, 'in');
 });
 test('sectzone: «μη ρίξεις, βγαίνεις» όταν η έξοδος έρχεται πριν από βύθιση × 1,4· ποτέ όταν η ζώνη συνεχίζει', () => {
@@ -99,4 +99,10 @@ test('sectzone: ο χρόνος γράφεται με λέξεις και χωρ
 });
 test('sectzone: τα δείγματα της τομής μπορούν να έρθουν ανακατεμένα ή με σκουπίδια', () => {
   const P = prof(slope(0.2)).reverse(); P.push(null, { d: 'x', z: 60 }); near(Z.plan({ zone, under: 40, P, kn: KN1 }).inM, 75);
+});
+test('sectev: το συμβάν κρατά τη ζώνη στόχου, την ένδειξη και τα δευτερόλεπτα από το «ρίξε»· άκυρες τιμές πετιούνται', async () => {
+  const E = require(path.join(ROOT, 'v4', 'sectev.js')); const st = E.memStore ? E.memStore() : null; if (!st) return;
+  const ev = E.make({ store: st, uid: () => 'u1', sess: 's1', app: '1.0' }); await ev.open();
+  const a = await ev.add({ kind: 'drop', t: 1e12, zone: { lo: 80, hi: 90 }, cue: 'in', cueAgo: 4 }); const ra = await ev.get(a.id); assert.deepEqual([ra.zone, ra.cue, ra.cueAgo], [{ lo: 80, hi: 90 }, 'in', 4]);
+  const b = await ev.add({ kind: 'bite', t: 1e12 + 5000, zone: { lo: 90, hi: 80 }, cue: { x: 1 }, cueAgo: -3 }); const rb = await ev.get(b.id); assert.deepEqual([rb.zone, rb.cue, rb.cueAgo], [undefined, undefined, undefined]);
 });

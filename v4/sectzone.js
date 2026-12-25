@@ -19,7 +19,7 @@
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), X=factory();
   if(node) module.exports=X; else { root.AKSectZone=X; if(root.AK) root.AK.sectZone=X; } })(this,function(){
 'use strict';
-var KN=0.514444, CFG={readySec:30,reelSec:90,readyHold:45,reelHold:110,minKn:0.15,cueKn:0.3,leaveK:1.4,inSlackM:2.5,holdK:3,zMin:1,zMax:1500,minSpan:2};
+var KN=0.514444, CFG={readySec:30,reelSec:90,readyHold:45,reelHold:110,minKn:0.15,cueKn:0.3,leaveK:1.4,inSlackM:2.5,holdK:2,zMin:1,zMax:1500,minSpan:2};
 function num(x){ return typeof x==='number'&&isFinite(x); }
 function clean(z){ if(!z||!num(z.lo)||!num(z.hi)) return null; var lo=Math.round(Math.min(z.lo,z.hi)), hi=Math.round(Math.max(z.lo,z.hi));
   lo=Math.max(CFG.zMin,Math.min(CFG.zMax-CFG.minSpan,lo)); hi=Math.max(lo+CFG.minSpan,Math.min(CFG.zMax,hi)); return {lo:lo,hi:hi}; }

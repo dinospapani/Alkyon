@@ -40,6 +40,8 @@ function sanExtra(x){ var o={}, v; if(!x||typeof x!=='object') return o;
   if((v=word(x.sp))) o.sp=v; if((v=numIn(x.lenCm,1,500,0))!=null) o.lenCm=v; if((v=numIn(x.kg,0.01,800,2))!=null) o.kg=v;
   if(x.lure&&typeof x.lure==='object'){ var t=word(x.lure.type), c=word(x.lure.color); if(t||c){ o.lure={}; if(t) o.lure.type=t; if(c) o.lure.color=c; } }
   if(x.wind&&typeof x.wind==='object'){ var wk=numIn(x.wind.kn,0,80,0), wd=numIn(x.wind.dir,0,360,0); if(wk!=null){ o.wind={kn:wk}; if(wd!=null) o.wind.dir=wd%360; } }
+  if(x.zone&&typeof x.zone==='object'){ var zl=numIn(x.zone.lo,1,1500,0), zh=numIn(x.zone.hi,1,1500,0); if(zl!=null&&zh!=null&&zh>zl) o.zone={lo:zl,hi:zh}; }   /* m-sect-drift-b2c: η ζώνη στόχου, τι έγραφε η γραμμή της τη στιγμή του πατήματος, και πόσα s πριν δόθηκε το «ρίξε» */
+  if((v=word(x.cue))) o.cue=v; if((v=numIn(x.cueAgo,0,3600,0))!=null) o.cueAgo=v;
   return o; }
 /* ίχνος: στίγματα [{t, lat, lon, acc, gap}] → γραμμές [dt σε δέκατα s, x σε μισά m, y σε μισά m, ακρίβεια m ή null, 1 αν πριν από το στίγμα υπήρχε κενό] ως προς το συμβάν */
 function rows(fixes,t,pos){ var pl=G.plane(pos.lat,pos.lon); return fixes.map(function(f){ var q=pl.toXY(f.lat,f.lon); return [Math.round((f.t-t)/100),Math.round(q.x*2),Math.round(q.y*2),G.num(f.acc)?Math.round(f.acc):null,f.gap?1:0]; }); }
