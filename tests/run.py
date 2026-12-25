@@ -11465,6 +11465,15 @@ with sync_playwright() as p:
         check('m-sect-drift-b1b (%s %d): «Αντίγραφο σε αρχείο»: πρώτα η προειδοποίηση για τις συντεταγμένες και τίποτα δεν σώζεται· μετά το πάτημα ένα αρχείο με ουδέτερο όνομα, όλα τα συμβάντα με θέση, χωρίς ταυτότητα λογαριασμού, και μήνυμα «Σώθηκαν N συμβάντα»'%(_uilg,_uivw),
               re.search(_uiT('συντεταγμένες','coordinates'),o.get('bkwarn','')) and o.get('bk0')==0 and _uib[:5]==[1,'alkyon-backup.json','alkyon-sect-backup',True,True] and _uib[5] is False and _uib[6] is True and re.search(_uiT(r'Σώθηκαν \d+ συμβάντα',r'Saved \d+ events'),o.get('bkmsg') or '') and not pg._errs, [o.get('bkwarn'),o.get('bk0'),_uib,o.get('bkmsg'),pg._errs])
         c.close()
+    # δεύτερη καρτέλα και browser χωρίς κλειδώματα: η οθόνη ανοίγει αλλά ΔΕΝ γράφει, και το λέει
+    for _uik,_uiinit in (('locked',"navigator.locks.request('alkyon-sect-ui',()=>new Promise(()=>{}));"),('nolocks',"try{ Object.defineProperty(Navigator.prototype,'locks',{get(){ return undefined; },configurable:true}); }catch(e){}")):
+        c=ctx(b); c.add_init_script("if(!sessionStorage.ui9){sessionStorage.ui9=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));} try{ navigator.geolocation.watchPosition=function(){ return 1; }; navigator.geolocation.clearWatch=function(){}; }catch(e){}")
+        pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(1500)
+        o=pg.evaluate("async()=>{ "+_uiinit+r""" const W=ms=>new Promise(z=>setTimeout(z,ms)), B=window.AK, o={}; await B.loadScripts(['sectgeo.js','sectrack.js','sectrec.js','sectui.js']); await B.sectUI.open(); await W(600); const S=B.sectUI._t.state(), sx=document.querySelector('.sx');
+          o.st=[S.ready,S.locked,S.weak]; sx.querySelector('[data-k="drop"]').click(); await W(500); o.count=S.ev.count(); o.line=sx.querySelector('.sxlast span').textContent; o.err=sx.querySelector('.sxlast').classList.contains('err'); o.next=!!sx.querySelector('.sxbot .next'); return o; }""")
+        check('m-sect-drift-b1b: %s → η οθόνη ανοίγει, το πάτημα ΔΕΝ γράφει συμβάν, κόκκινη γραμμή το λέει, κανένα πορτοκαλί κουμπί'%('Τομή ανοιχτή σε άλλη καρτέλα' if _uik=='locked' else 'browser χωρίς κλειδώματα'),
+              o.get('st')==([True,False,False] if _uik=='locked' else [True,False,True]) and o.get('count')==0 and re.search('άλλη καρτέλα' if _uik=='locked' else 'δεύτερη καρτέλα',o.get('line','')) and o.get('err') and o.get('next') is False and not pg._errs, [o,pg._errs])
+        c.close()
 
     b.close()
 

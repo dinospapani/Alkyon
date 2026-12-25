@@ -11,7 +11,7 @@
    - ΕΝΑ GPS για όλη την Τομή: τα στίγματα έρχονται από το B.sectRec.onFix.
    Χρόνος συμβάντος: χρόνος GPS του τελευταίου στίγματος + ρολόι τοίχου από τότε· η βάση αυτή ακυρώνεται όταν η εφαρμογή πάει στο παρασκήνιο. Χωρίς κανένα στίγμα: ρολόι τοίχου, χωρίς θέση.
    ΔΕΝ έχει ακόμη (επόμενα κομμάτια): βάθος με το χέρι, αρματωσιά, καλάμια, «Αντίγραφο σε αρχείο», χάρτης και τομή, ακολουθία ρίψης, «όπως το προηγούμενο ντριφτ» (sectcalc),
-   εφεδρεία όταν ο browser δεν έχει κλειδώματα (τότε η οθόνη γράφει «χωρίς προστασία από δεύτερη καρτέλα»). Μετά από επαναφόρτωση ο εκτιμητής ξαναρχίζει από «Υπολογίζω». */
+   εφεδρεία όταν ο browser δεν έχει κλειδώματα (τότε η οθόνη ΔΕΝ γράφει συμβάντα και το λέει). Μετά από επαναφόρτωση ο εκτιμητής ξαναρχίζει από «Υπολογίζω». */
 (function(root){ 'use strict';
 var B=root.AK; if(!B||!B.h) return; var T=B.T, h=B.h;
 var DEPS=['sectgeo.js','sectcfg.js','sectrack.js','sectdrift.js','sectdb.js','sectev.js'];
@@ -68,7 +68,7 @@ function onHide(){ if(ses&&ses.lock){ ses.lock.release(); ses.lock=null; ses.loc
 function wake(on){ if(!ses) return; if(on&&!ses.wl&&navigator.wakeLock&&!document.hidden){ try{ navigator.wakeLock.request('screen').then(function(l){ if(!ses||!el){ try{ l.release(); }catch(e){} return; } ses.wl=l; l.addEventListener('release',function(){ if(ses&&ses.wl===l) ses.wl=null; }); }).catch(function(){}); }catch(e){} }
   if(!on&&ses.wl){ try{ ses.wl.release(); }catch(e){} ses.wl=null; } }
 function relock(){ if(!ses||ses.lock||ses.locking) return Promise.resolve(); ses.locking=true;
-  return B.sectDb.lock({locks:navigator.locks}).then(function(k){ if(!ses){ k.release(); return; } ses.locking=false; ses.locked=!!k.ok; ses.weak=!!k.weak; ses.lock=k.ok?k:null; paint(); }); }
+  return B.sectDb.lock({locks:navigator.locks}).then(function(k){ if(!ses){ k.release(); return; } ses.locking=false; ses.weak=!!k.weak; ses.locked=!!k.ok&&!k.weak; ses.lock=k.ok?k:null; paint(); }); }   /* χωρίς κλειδώματα στον browser δεν ξέρουμε αν γράφει και άλλη καρτέλα: σε αμφιβολία δεν γράφουμε (κανόνας 5, 25/12) */
 function begin(){ if(ses) return Promise.resolve(ses); var A=B, u=uid();
   var s={uid:u,est:A.sectDrift.estimator(),trk:A.sectTrack.tracker({}),fix:null,acc:null,gpsErr:'',motor:false,mode:'free',nD:1,d0:wall(),next:'drop',last:null,undoPrev:null,err:'',busy:'',locked:false,weak:false,lock:null,locking:false,wl:null,ready:false,dbErr:'',z:null,rig:loadRig(),rod:0,bk:''};
   try{ s.db=A.sectDb.make({idb:root.indexedDB,timer:root.setTimeout.bind(root)}); }catch(e){ s.dbErr='noidb'; }
@@ -105,6 +105,7 @@ function backup(){ if(!ses||!ses.ev||ses.bk==='run') return; ses.bk='run'; draw(
     function(){ if(ses){ ses.bk=T('Το αντίγραφο δεν έγινε.','Backup failed.'); draw(); } }); }
 function day(t){ var d=new Date(t); return d.getDate()+'/'+(d.getMonth()+1); }
 function why(){ if(!ses) return ''; if(!uid()||uid()!==ses.uid) return T('Άλλαξε ο λογαριασμός: κλείσε και ξανάνοιξε την Τομή.','Account changed: close and reopen.'); if(ses.dbErr) return T('Η αποθήκη του κινητού δεν άνοιξε: τα πατήματα δεν γράφονται.','Phone storage did not open: taps are not saved.');
+  if(ses.weak) return T('Αυτός ο browser δεν προστατεύει από δεύτερη καρτέλα: εδώ δεν γράφονται συμβάντα.','This browser cannot guard against a second tab: nothing is saved here.');
   if(!ses.locked) return T('Η Τομή είναι ανοιχτή σε άλλη καρτέλα: εδώ δεν γράφονται συμβάντα.','Section is open in another tab: nothing is saved here.'); if(!ses.ready) return T('Ανοίγω την αποθήκη…','Opening storage…'); return ''; }
 
 /* ---------- οθόνη ---------- */
@@ -157,7 +158,7 @@ function paint(){ if(!el||!ses||!ses.ui) return; var u=ses.ui, v=view(), w=why()
   var d=ses.est.get(gpsNow()!=null?gpsNow():undefined), st=ses.trk.stats?ses.trk.stats():null;
   var zs=zState(); u.zc.textContent=''; u.zc.append(h('small',{text:(zs==='none'?T('ΚΑΤΩ ΣΟΥ','UNDER YOU'):T('ΚΑΤΩ ΣΟΥ · ΔΙΚΟ ΜΟΥ','UNDER YOU · MINE'))+' ›'}),h('b',{text:zs==='none'?T('βάλε βάθος','set depth'):ses.z.v+' m'+(zs==='old'?T(' · παλιό',' · old'):'')})); u.zc.classList.toggle('old',zs==='old');
   u.rc.textContent=''; u.rc.append(h('small',{text:T('ΑΡΜΑΤΩΣΙΑ','RIG')+(ses.rod?' · '+T('καλάμι ','rod ')+ses.rod:'')+' ›'}),h('b',{text:ses.rig?rigName(ses.rig):T('δεν δηλώθηκε','not stated')}));
-  u.info.textContent=(w||T('Δοκιμαστική οθόνη διαχειριστή. ','Admin test screen. '))+(ses.weak?T(' Χωρίς προστασία από δεύτερη καρτέλα.',' No protection against a second tab.'):'')+' · '+T('στίγματα ','fixes ')+(st&&st.ok!=null?st.ok:'–')+' · '+T('παράθυρο ','window ')+(d.winSec||0)+' s · '+(d.why||[]).join(',');
+  u.info.textContent=(w||T('Δοκιμαστική οθόνη διαχειριστή. ','Admin test screen. '))+' · '+T('στίγματα ','fixes ')+(st&&st.ok!=null?st.ok:'–')+' · '+T('παράθυρο ','window ')+(d.winSec||0)+' s · '+(d.why||[]).join(',');
   var ok=!ses.err||/^(Αναιρέθηκε|Undone)/.test(ses.err); u.last.classList.toggle('err',!!ses.err&&!ok||!!w);
   u.lastT.textContent=w?w:ses.err?ses.err:ses.last?'✓ '+L(KIND[ses.last.kind])+' · '+hm(ses.last.wall)+(ses.last.pos?(ses.last.stale?T(' · παλιά θέση',' · old position'):''):T(' · χωρίς θέση',' · no position')):T('Κανένα συμβάν ακόμη','No event yet');
   u.un.classList.toggle('off',!(ses.last&&wall()-ses.last.wall<=UNDO_MS));
