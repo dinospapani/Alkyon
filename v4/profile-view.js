@@ -171,6 +171,21 @@ function srcSheet(){ var L=function(t,u){ return h('a',{href:u,target:'_blank',r
     h('h3',{class:'h3',text:'ProtectedSeas'}),
     h('p',{class:'sub',text:T('Περιοχές προστασίας: ProtectedSeas Navigator (protectedseas.net), άδεια CC BY 4.0. Πληροφορία, όχι νομική βεβαίωση· ισχύει η επίσημη νομοθεσία.','Protected areas: ProtectedSeas Navigator (protectedseas.net), CC BY 4.0 licence. Information, not legal confirmation; the official law applies.')}));
   B.sheet({title:T('Πηγές δεδομένων','Data sources'),body:body}); }
+var updBusy=false;
+/* m-update-check (Μ13.07): το αποτέλεσμα γράφεται ΚΑΙ πάνω στη γραμμή (μένει), όχι μόνο σε περαστικό μήνυμα· όσο τρέχει ο έλεγχος η γραμμή είναι aria-busy */
+function updNow(ev){ if(updBusy||!B.updCheck) return; updBusy=true; var li=ev&&ev.currentTarget, sm=li&&li.querySelector?li.querySelector('small'):null, V=window.ALKYON_VERSION||'';
+  var say=function(t,toast){ if(sm) sm.textContent=t; if(li&&li.removeAttribute) li.removeAttribute('aria-busy'); if(toast!==false) B.toast(typeof toast==='string'?toast:t,6000); };
+  if(sm) sm.textContent=T('Γίνεται έλεγχος…','Checking…'); if(li&&li.setAttribute) li.setAttribute('aria-busy','true');
+  var nat=!!(window.AKN&&window.AKN.site), hm=function(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); };
+  B.updCheck().then(function(r){ updBusy=false;
+    if(r==='bar'){ say(T('Υπάρχει νέα έκδοση','A new version is available'),false); if(li&&li.isConnected) B.closeSheet(); /* μόνο αν είναι ακόμα ανοιχτό το «Σχετικά»: δεν κλείνουμε άλλο φύλλο που άνοιξε στο μεταξύ */ B.toast(nat?T('Υπάρχει νέα έκδοση. Πάτα «Ενημέρωση» κάτω.','A new version is available. Tap “Update” below.'):T('Υπάρχει νέα έκδοση. Πάτα «Ανανέωση» κάτω.','A new version is available. Tap “Update” below.'),7000); try{ var ub=document.querySelector('.updbar .btn'); if(ub) ub.focus(); }catch(e){} }
+    else if(r==='updating') say(T('Η ενημέρωση κατεβαίνει ήδη από το Google Play.','The update is already downloading from Google Play.'));
+    else if(r==='latest'){ var play=!!(B.updCheck.viaPlay&&B.updCheck.viaPlay()), at=hm(); /* «Google Play» μόνο όταν απάντησε το ίδιο το Play· στη γραμμή το σύντομο, στο μήνυμα το πλήρες */
+      if(play) say(T('Καμία νεότερη στο Google Play · ','Nothing newer on Google Play · ')+V+' · '+at,T('Το Google Play δεν έχει νεότερη έκδοση για σένα · έχεις την ','Google Play has no newer version for you · you have ')+V+T(' · έλεγχος ',' · checked ')+at);
+      else say(T('Έχεις την τελευταία έκδοση · ','You have the latest version · ')+V+T(' · έλεγχος ',' · checked ')+at); }
+    else if(r==='offline') say(T('Χωρίς σύνδεση: ο έλεγχος δεν έγινε.','No connection: couldn’t check.'));
+    else if(r==='trip') say(T('Σε έξοδο δεν γίνεται έλεγχος για ενημέρωση. Δοκίμασε όταν τελειώσει η έξοδος.','No update check during a trip. Try when the trip ends.'));
+    else say(T('Ο έλεγχος δεν ολοκληρώθηκε. Δοκίμασε ξανά σε λίγο.','The check did not finish. Try again shortly.')); },function(){ updBusy=false; say(T('Ο έλεγχος δεν ολοκληρώθηκε. Δοκίμασε ξανά σε λίγο.','The check did not finish. Try again shortly.')); }); }
 function aboutSheet(){ var body=h('div',{class:'bform about'},
     h('div',{class:'abhd'},h('img',{src:'../icon-192.png',alt:'',width:56,height:56}),h('div',null,h('b',{text:'Alkyon'}),h('small',{text:T('Έκδοση ','Version ')+(window.ALKYON_VERSION||'')}))),
     h('p',{class:'sub',text:T('Πρόγνωση, χάρτης και ημερολόγιο για ψάρεμα στη θάλασσα. Οι προγνώσεις είναι εκτιμήσεις μοντέλων: η ευθύνη για την ασφάλεια και για τους κανονισμούς είναι πάντα του ψαρά.','Forecast, map and logbook for sea fishing. Forecasts are model estimates: safety and the fishing rules are always the angler’s responsibility.')}),
@@ -178,6 +193,8 @@ function aboutSheet(){ var body=h('div',{class:'bform about'},
       row('info',T('Πολιτική απορρήτου','Privacy policy'),T('Τι κρατάμε και γιατί','What we keep and why'),null,function(){ openExt('privacy'); }),
       row('guide',T('Όροι χρήσης','Terms of use'),T('Κανόνες χρήσης και Κοινότητας','Rules for using the app and the Community'),null,function(){ openExt('terms'); }),
       row('cloud',T('Πηγές δεδομένων','Data sources'),T('Καιρός, θάλασσα, χάρτες και άδειες','Weather, sea, maps and licences'),null,srcSheet),
+      /* m-update-check (Μ13.07): έλεγχος τώρα, χωρίς να περιμένεις τη μπάρα «Νέα έκδοση» */
+      B.updCheck?row('backup',T('Έλεγχος για ενημέρωση','Check for update'),T('Έχεις την ','You have ')+(window.ALKYON_VERSION||''),null,updNow):null,
       row('block',T('Διαγραφή λογαριασμού','Delete account'),T('Από τον Λογαριασμό ή με email','From Account or by email'),null,function(){ B.closeSheet(); tab='acc'; ls.set('alkyon-v4-ptab',tab); draw(); }),
       ),h('p',{class:'foot',text:T('Δεδομένα: ','Data: ')+'Open-Meteo · OpenStreetMap · OpenSeaMap · EMODnet · GEBCO · ProtectedSeas · Copernicus · '+T('Τμήμα Αλιείας και Θαλάσσιων Ερευνών','Department of Fisheries and Marine Research')}));
   B.sheet({title:T('Σχετικά','About'),body:body}); }
