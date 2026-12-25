@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url), ROOT = path.resolve(path.dirname
 const DB = require(path.join(ROOT, 'v4', 'sectdb.js')), E = require(path.join(ROOT, 'v4', 'sectev.js'));
 
 function fakeIDB() {
-  const disk = {}, ctl = { failPut: null, quota: false, blocked: false, openErr: false, txs: 0, conns: [] };
+  const disk = {}, ctl = { throwPut: null, failPut: null, quota: false, blocked: false, openErr: false, txs: 0, conns: [] };
   const cp = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
   function open(name) {
     const rq = { result: null, error: null };
@@ -25,9 +25,10 @@ function fakeIDB() {
           ctl.txs++; const work = {}, ops = []; let fail = null; stores.forEach((s) => { work[s] = Object.assign({}, disk[name][s]); });
           const tx = { error: null, abort() { fail = fail || { name: 'AbortError' }; },
             objectStore(s) { const W = work[s]; const R = (f) => { const r = { result: undefined }; ops.push(() => { r.result = f(); }); return r; };
-              return { get: (k) => R(() => cp(W[k])), getAllKeys: () => R(() => Object.keys(W).sort()), getAll: () => R(() => Object.keys(W).sort().map((k) => cp(W[k]))),
-                put: (v, k) => R(() => { if (mode !== 'readwrite') throw new Error('ro'); if (ctl.quota) { fail = { name: 'QuotaExceededError' }; return; } if (ctl.failPut && ctl.failPut(s, k)) { fail = { name: 'DataError' }; return; } W[k] = cp(v); }),
-                delete: (k) => R(() => { delete W[k]; }) }; } };
+              const api = { get: (k) => R(() => cp(W[k])), delete: (k) => R(() => { delete W[k]; }), getAllKeys: () => R(() => Object.keys(W).sort()), getAll: () => R(() => Object.keys(W).sort().map((k) => cp(W[k]))),
+                put: (v, k) => { if (ctl.throwPut && ctl.throwPut(s, k)) { const e = new Error('clone'); e.name = 'DataCloneError'; throw e; } return put0(v, k); } };
+              const put0 = (v, k) => R(() => { if (mode !== 'readwrite') throw new Error('ro'); if (ctl.quota) { fail = { name: 'QuotaExceededError' }; return; } if (ctl.failPut && ctl.failPut(s, k)) { fail = { name: 'DataError' }; return; } W[k] = cp(v); });
+              return api; } };
           setTimeout(() => { ops.forEach((f) => { if (!fail) f(); });
             if (fail) { tx.error = fail; tx.onabort && tx.onabort(); } else { stores.forEach((s) => { disk[name][s] = work[s]; }); tx.oncomplete && tx.oncomplete(); } }, 0);
           return tx; } };
@@ -56,6 +57,11 @@ test('sectdb · αποτυχία εγγραφής: η υπόσχεση απορ�
   assert.equal((await S.get('ev:a')).kg, 1, 'η παλιά τιμή έμεινε'); assert.equal(await S.get('ev:n'), null); assert.deepEqual(await S.keys(), ['ev:a']); assert.equal(S.stats().aborts, 2);
   await S.put('ev:n', rec('n', 5)); assert.deepEqual(await S.keys(), ['ev:a', 'ev:n'], 'η επόμενη εγγραφή δουλεύει κανονικά');
 });
+test('sectdb · το δεύτερο put της ίδιας συναλλαγής πετά ΣΥΓΧΡΟΝΑ (π.χ. τιμή που δεν αντιγράφεται): η συναλλαγή ακυρώνεται ρητά, το πρώτο put δεν μένει', async () => {
+  const F = fakeIDB(), S = DB.make({ idb: F }); await S.put('ev:a', rec('a', 10, { kg: 1 })); F.ctl.throwPut = (s) => s === 'meta';
+  await assert.rejects(S.put('ev:a', rec('a', 10, { kg: 9 })), (e) => e.why === 'store'); await assert.rejects(S.put('ev:n', rec('n', 5)), (e) => e.why === 'store'); F.ctl.throwPut = null;
+  const S2 = DB.make({ idb: F }); assert.equal((await S2.get('ev:a')).kg, 1); assert.equal(await S2.get('ev:n'), null); assert.deepEqual((await S2.all()).map((e) => e[0]), ['ev:a']);
+});
 test('sectdb · γεμάτος χώρος: why «quota», τίποτα δεν γράφεται, και το σβήσιμο δουλεύει ακόμη', async () => {
   const F = fakeIDB(), S = DB.make({ idb: F }); await S.put('ev:a', rec('a', 10)); F.ctl.quota = true;
   await assert.rejects(S.put('ev:b', rec('b', 20)), (e) => e.why === 'quota'); assert.deepEqual(await S.keys(), ['ev:a']); await S.del('ev:a'); assert.deepEqual(await S.keys(), []);
@@ -83,9 +89,21 @@ test('sectev πάνω στο sectdb · συμβάντα, επανεκκίνησ�
   F.ctl.quota = true; const bad = await S2.add({ kind: 'fish', t: 50000 }); assert.deepEqual([bad.ok, bad.why, S2.count()], [false, ['store'], 3], 'γεμάτος χώρος: το add το λέει και δεν μένει μισή εγγραφή'); F.ctl.quota = false;
   assert.equal((await mk().open()).n, 3);
 });
-test('sectev πάνω στο sectdb · εγγραφή χωρίς μικρά στοιχεία (μισή / παλιά) δεν χάνεται σιωπηλά: μετριέται ως αδιάβαστη', async () => {
-  const F = fakeIDB(), st = DB.make({ idb: F }); await st.put('ev:a-aaaaaa', rec('a-aaaaaa', 10)); F.disk['alkyon-sect'].ev['ev:zz'] = rec('zz', 5);
-  const S = E.make({ store: st, uid: () => 'u1', sess: 'trip1' }), o = await S.open(); assert.deepEqual([o.n, o.skipped], [1, 1]); const x = await S.exportFull(); assert.equal(x.data.n, 1);
+test('sectev πάνω στο sectdb · εγγραφή χωρίς μικρά στοιχεία (μισή / παλιά) καταλήγει όπου και στην αργή διαδρομή: του άλλου λογαριασμού μένει κρυμμένη και ΔΕΝ σβήνεται από το δικό μου «σβήσε όλα»', async () => {
+  const F = fakeIDB(), st = DB.make({ idb: F }); await st.put('ev:a-aaaaaa', rec('a-aaaaaa', 10)); F.disk['alkyon-sect'].ev['ev:b-bbbbbb'] = rec('b-bbbbbb', 5, { uid: 'u2' }); F.disk['alkyon-sect'].ev['ev:c-cccccc'] = rec('c-cccccc', 7); F.disk['alkyon-sect'].ev['ev:zz'] = { junk: 1 };
+  const S = E.make({ store: st, uid: () => 'u1', sess: 'trip1' }), o = await S.open(); assert.deepEqual([o.n, o.hidden, o.skipped], [2, 1, 1], 'η δική μου χωρίς meta διαβάζεται· του u2 κρυμμένη· η άκυρη αδιάβαστη');
+  const x = await S.exportFull(); assert.equal(x.data.n, 2); await S.wipe(); assert.ok(F.disk['alkyon-sect'].ev['ev:b-bbbbbb'], 'η εγγραφή του u2 έμεινε'); assert.equal(S.hidden(), 1);
+});
+test('sectev · all() που απορρίπτει ή γυρίζει κάτι άκυρο: εφεδρεία στην αργή διαδρομή, η βάση ανοίγει κανονικά', async () => {
+  for (const bad of [() => Promise.reject(new Error('io')), () => Promise.resolve(null), () => { throw new Error('sync'); }]) {
+    const m = E.memStore(); await m.put('ev:a-aaaaaa', rec('a-aaaaaa', 10)); m.all = bad; const S = E.make({ store: m, uid: () => 'u1', sess: 'trip1' }), o = await S.open(); assert.deepEqual([o.ok, o.n], [true, 1]); assert.equal((await S.add({ kind: 'fish', t: 20 })).ok, true); }
+});
+test('sectdb · άνοιγμα που δεν απαντά ποτέ ή μένει μπλοκαρισμένο: απόρριψη στο όριο χρόνου, χωρίς ορφανή σύνδεση αν πετύχει αργά', async () => {
+  let fire = null; const timer = (fn) => { fire = fn; }; const S = DB.make({ idb: { open: () => ({}) }, timer }); const p = S.keys(); fire(); await assert.rejects(p, (e) => e.why === 'timeout');
+  let rq = null, closed = 0; const S2 = DB.make({ idb: { open: () => (rq = {}) }, timer }); const p2 = S2.get('x'); rq.onblocked(); fire(); await assert.rejects(p2, (e) => e.why === 'blocked');
+  rq.result = { close() { closed++; }, objectStoreNames: { contains: () => true } }; rq.onsuccess(); assert.equal(closed, 1, 'η αργοπορημένη σύνδεση κλείνει'); assert.equal(S2.stats().open, false);
+  const F = fakeIDB(), S3 = DB.make({ idb: F, timer }); assert.deepEqual(await S3.keys(), []); fire(); assert.deepEqual(await S3.keys(), [], 'το όριο χρόνου μετά από επιτυχία δεν πειράζει τίποτα');
+  const S4 = DB.make({ idb: { open: () => (rq = {}) } }); const p4 = S4.keys(); rq.onblocked(); await assert.rejects(p4, (e) => e.why === 'blocked', 'χωρίς timer: άμεση απόρριψη');
 });
 test('φρουροί: το sectdb δεν έχει καθολική IndexedDB, δίκτυο, ρολόι ή DOM, και δεν φορτώνεται ακόμη από την εφαρμογή', () => {
   const s = fs.readFileSync(path.join(ROOT, 'v4', 'sectdb.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
