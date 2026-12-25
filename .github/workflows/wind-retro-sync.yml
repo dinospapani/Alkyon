@@ -43,6 +43,7 @@ jobs:
       contents: read
     outputs:
       base: ${{ steps.base.outputs.sha }}
+      partial: ${{ steps.part.outputs.partial }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -91,6 +92,11 @@ jobs:
           else
             python3 -I tools/wind_retro.py --mode "$MODE" --months "$MONTHS" --end "$END" --metar "$METAR" --out out --data data
           fi
+
+      - name: Ολόκληρη ή μερική εκτέλεση
+        id: part
+        run: |
+          if [ -f out/partial ]; then echo "partial=1" >> "$GITHUB_OUTPUT"; else echo "partial=0" >> "$GITHUB_OUTPUT"; fi
 
       - name: Σύνοψη
         if: always()
@@ -161,3 +167,15 @@ jobs:
           git commit -qm "Wind retro $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q origin HEAD:refs/heads/vf-retro-data
           echo "Έγινε commit $(git rev-parse --short HEAD) στο vf-retro-data" >> "$GITHUB_STEP_SUMMARY"
+
+  # Μερική εκτέλεση ή διαφορά στο verify: τα δεδομένα έχουν ήδη φυλαχτεί, αλλά η εκτέλεση δεν επιτρέπεται να φαίνεται πράσινη.
+  verdict:
+    needs: [fetch, publish]
+    if: always() && needs.fetch.outputs.partial == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Μερική εκτέλεση ή διαφορά στο δεύτερο κατέβασμα: δες τη σύνοψη του fetch"
+          exit 1

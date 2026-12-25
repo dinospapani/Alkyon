@@ -292,3 +292,32 @@ def t(days):
 print(json.dumps([t([2,15,30]), t([3,28]), t([2,15,20]), t([9,30]), t([]), dict(W.metar_params('LGIR','2026-04',END))['sts'], dict(W.metar_params('LGIR','2026-04',END))['ets']]))`);
   assert.deepEqual(r, [[3, 34.87, 33.6, '2026-04-02 00:20', '2026-04-30 00:20'], [2, 34.87, 33.6, '2026-04-03 00:20', '2026-04-28 00:20'], 'METAR που δεν καλύπτει τον μήνα', 'METAR που δεν καλύπτει τον μήνα', 'κενή απάντηση METAR', '2026-04-02T00:00:00Z', '2026-05-01T00:00:00Z']);
 });
+
+test('μερική εκτέλεση: ό,τι ολοκληρώθηκε φυλάγεται, αλλά σημαίνεται «partial» και το workflow βγαίνει κόκκινο· καθαρή εκτέλεση δεν σημαίνεται', () => {
+  const r = py(`os.environ['OM_KEY']=KEY; d=tempfile.mkdtemp(); o=[os.path.join(d,str(i)) for i in range(4)]
+W.main(['--mode','write','--months','2026-04','--out',o[0]], net=net())
+t=[0.0]
+def slow(url): t[0]+=100; return Resp(body(q(url)['models'], R(q(url)['run'])))
+rc=W.main(['--mode','write','--months','2026-04,2026-05','--out',o[1]], net=W.Net(KEY, sleep=lambda s: None, opener=slow, clock=lambda: t[0]))
+W.main(['--mode','verify','--months','2026-04','--out',o[2],'--data',o[0]], net=net())
+W.main(['--mode','verify','--months','2026-04','--out',o[3],'--data',o[0]], net=net(drift={'2026-04-02T00:00'}))
+print(json.dumps([[os.path.isfile(os.path.join(x,'partial')) for x in o], rc, os.listdir(os.path.join(o[1],'fc')), 'τέλειωσε ο χρόνος' in open(os.path.join(o[1],'summary.md')).read()]))`);
+  assert.deepEqual(r, [[false, true, false, true], 0, ['ecmwf_ifs'], true]);
+  const v = WFC.split('\n  verdict:\n')[1];
+  assert.match(v, /needs\.fetch\.outputs\.partial == '1'/); assert.match(v, /exit 1/); assert.doesNotMatch(v, /secrets\./);
+  assert.doesNotMatch(WFC, /out\/partial\s*\n\s*(out\/|if-no)/);
+  assert.match(SRC, /MAX_MIN = 200/); assert.match(WFC, /timeout-minutes: 240/);
+});
+
+test('METAR με πραγματικό κενό στα άκρα: φυλάγεται μόνο αν έρθει δύο φορές ίδιο, με edges_ok=false· αλλαγή μοντέλου ECMWF στον κατάλογο', () => {
+  const r = py(`H='station,valid,lon,lat,elevation,sknt,drct,gust,metar\\n'
+def row(k): return 'LGKP,2026-04-%02d 00:20,27.1,35.4,2.0,7.0,230.0,M,x\\n'%k
+def run(seq):
+    it=iter(seq); n=W.Net(KEY, sleep=lambda s: None, opener=lambda u: Resp(H+''.join(row(k) for k in next(it))))
+    text,x=n.metar('LGKP','2026-04',END); return [x[0], x[-1], n.n]
+d=tempfile.mkdtemp(); W.main(['--mode','probe','--months','2026-04','--out',d], net=net())
+runs=W.runs_of('ecmwf_ifs','2026-05',END); res={W.run_iso(x): W.parse_fc(body('ecmwf_ifs',x),'ecmwf_ifs',x) for x in runs}
+b,m=W.build_month('ecmwf_ifs','2026-05',END,res,'abc',R('2026-12-25T08:00'))
+print(json.dumps([run([[9,12],[9,12]]), run([[9,12],[2,15,30]]), run([[2,30]]), m['model_changes'][0]['from_run']]))`);
+  assert.deepEqual(r, [[2, false, 2], [3, true, 2], [2, true, 1], '2026-05-12T06:00']);
+});

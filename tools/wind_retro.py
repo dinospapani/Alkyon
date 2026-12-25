@@ -58,6 +58,9 @@ METAR_PAUSE_S = 4.0                        # Βήμα 0: τα γρήγορα δ�
 PAUSE_S = 0.25
 WAITS = (2, 5, 15, 45, 90)                 # αναμονές πριν από κάθε επανάληψη
 MAX_REQ = 7000
+MAX_MIN = 200                              # μετά από τόσα λεπτά δεν αρχίζει νέο αίτημα: ό,τι ολοκληρώθηκε φυλάγεται (όριο του job: 240)
+MODEL_CHANGES = {'ecmwf_ifs': [{'from_run': '2026-05-12T06:00', 'what': 'IFS Cycle 49r1 -> 50r1',
+                                'source': 'https://confluence.ecmwf.int/display/FCST/Implementation+of+IFS+Cycle+50r1', 'checked': '2026-12-25'}]}
 VERIFY_N = 20
 MISS_PCT = 5.0                             # κριτήριο διακοπής του brief §4
 # Ζωντανός έλεγχος 25/12/2026 (δωρεάν διεύθυνση): έκδοση που δεν υπάρχει → 400 «The requested model run is not available. …»·
@@ -82,6 +85,10 @@ class NoData(Exception):
 
 class Retry(Exception):
     """Παροδικό: θα ξαναδοκιμαστεί. Το κείμενό του είναι ΔΙΚΟ μας (κωδικός ή τύπος), ποτέ του τρίτου."""
+
+
+class ShortMetar(Retry):
+    """METAR που δεν καλύπτει τα άκρα του μήνα."""
 
 
 def log(*a):
@@ -267,6 +274,7 @@ def build_month(model, month, end, results, sha, now):
         'rule': 'Κριτήριο του brief §4: αν λείπουν πάνω από %g %% των εκδόσεων (nodata + empty), ο μήνας ΒΓΑΙΝΕΙ από τη μελέτη για αυτό το μοντέλο και δεν συμπληρώνεται. Τα ωμά μένουν εδώ όπως ήρθαν.' % MISS_PCT,
         'excluded_for_model': pct > MISS_PCT,
         'points_source': POINTS_SOURCE,
+        'model_changes': MODEL_CHANGES.get(model, []), 'model_changes_note': 'μόνο όσες αλλαγές ελέγχθηκαν στην πηγή· κενό ΔΕΝ σημαίνει ότι το μοντέλο δεν άλλαξε',
         'cells': cells_of(lines),
         'coverage': {c: {s: sum(1 for ln in lines for x in ln['pts'][c][s] if x is not None) for s, _n, _u in VARS} for c, _la, _lo in POINTS},
         'coverage_note': 'πλήθος τιμών που δεν είναι null, ανά αεροδρόμιο και μεταβλητή, σε όλες τις εκδόσεις του μήνα',
@@ -303,7 +311,7 @@ def metar_params(icao, month, end):
             ('latlon', 'yes'), ('elev', 'yes'), ('missing', 'M'), ('trace', 'T'), ('direct', 'no'), ('report_type', '3'), ('report_type', '4')]
 
 
-def parse_metar(text, icao, month, end):
+def parse_metar(text, icao, month, end, edges=True):
     """CSV του αρχείου → (πλήθος γραμμών, lat, lon). Κενό ή άλλη μορφή → Retry."""
     rows = [x for x in text.splitlines() if x.strip()]
     if len(rows) < 2 or not rows[0].startswith('station,valid'):
@@ -322,8 +330,10 @@ def parse_metar(text, icao, month, end):
     except ValueError:
         raise Retry('METAR χωρίς ώρα')
     # Πληρότητα: η πρώτη και η τελευταία μέτρηση ως 2 μέρες από τα άκρα του μήνα· αλλιώς η απάντηση θεωρείται κομμένη.
-    if (f - days[0]).days > 2 or (days[-1] - l).days > 2 or f < days[0] - dt.timedelta(days=1) or l > days[-1] + dt.timedelta(days=1):
-        raise Retry('METAR που δεν καλύπτει τον μήνα')
+    if f < days[0] - dt.timedelta(days=1) or l > days[-1] + dt.timedelta(days=1):
+        raise Retry('METAR έξω από τον μήνα')
+    if edges and ((f - days[0]).days > 2 or (days[-1] - l).days > 2):
+        raise ShortMetar('METAR που δεν καλύπτει τον μήνα')
     try:
         return len(rows) - 1, float(c[head.index('lat')]), float(c[head.index('lon')]), rows[1].split(',')[1], rows[-1].split(',')[1]
     except ValueError:
@@ -332,8 +342,8 @@ def parse_metar(text, icao, month, end):
 
 # ------------------------------------------------------------------ δίκτυο
 class Net:
-    def __init__(self, key, sleep=time.sleep, opener=None):
-        self.key, self.sleep, self.n = key, sleep, 0
+    def __init__(self, key, sleep=time.sleep, opener=None, clock=time.monotonic):
+        self.key, self.sleep, self.n, self.clock, self.t0 = key, sleep, 0, clock, clock()
         self.open = opener or self._open
 
     @staticmethod
@@ -346,6 +356,8 @@ class Net:
     def _get(self, url, gone_only=True):
         """→ κείμενο. Σφάλματα: NoData (400 «η έκδοση δεν υπάρχει»), Fatal (401/403 ή άλλο 400 του Open-Meteo: σταματά όλη η
         εκτέλεση), Retry (όλα τα άλλα). Από τρίτο φαίνεται μόνο κωδικός ή τύπος· το κείμενο του 400 διαβάζεται, δεν γράφεται πουθενά."""
+        if self.clock() - self.t0 > MAX_MIN * 60:
+            raise Fatal('τέλειωσε ο χρόνος της εκτέλεσης (%d λεπτά)' % MAX_MIN)
         self.n += 1
         if self.n > MAX_REQ:
             raise Fatal('πέρασα το όριο των %d αιτημάτων' % MAX_REQ)
@@ -390,9 +402,19 @@ class Net:
         return self.tries(lambda: parse_fc(self._get(fc_url(model, run, self.key)), model, run))
 
     def metar(self, icao, month, end):
+        # Απάντηση που δεν φτάνει ως τα άκρα του μήνα: ή κομμένη, ή ο σταθμός πράγματι δεν έδινε μετρήσεις (π.χ. Κάρπαθος).
+        # Αν έρθει δύο φορές ΑΚΡΙΒΩΣ ίδια, φυλάγεται με σημαία edges_ok=false· αλλιώς ξαναδοκιμάζεται.
+        seen = set()
+
         def one():
             text = self._get(METAR_URL + '?' + urllib.parse.urlencode(metar_params(icao, month, end)), gone_only=False)
-            return text, parse_metar(text, icao, month, end)
+            try:
+                return text, parse_metar(text, icao, month, end) + (True,)
+            except ShortMetar:
+                if text in seen:
+                    return text, parse_metar(text, icao, month, end, edges=False) + (False,)
+                seen.add(text)
+                raise
         return self.tries(one)
 
 
@@ -459,6 +481,7 @@ README = """# vf-retro-data · παλιές προγνώσεις ανέμου κ
 
 Για όποιον τα χρησιμοποιήσει:
 - Η ώρα που ΚΑΤΕΒΗΚΕ μια έκδοση (Δεκέμβριος 2026) δεν λέει πότε έγινε διαθέσιμη τότε. Το αρχείο δεν δίνει ώρα διαθεσιμότητας· τη θέτει το πρωτόκολλο της μελέτης.
+- Το ECMWF IFS άλλαξε από Cycle 49r1 σε 50r1 στην έκδοση 12/5/2026 06 UTC (ανακοίνωση ECMWF). Για τα άλλα μοντέλα οι αλλαγές δεν έχουν ελεγχθεί.
 - Πέρα από το ωριαίο εύρος κάθε μοντέλου οι ωριαίες τιμές είναι παρεμβολή του παρόχου και δεν σημαίνονται.
 - Μισός μήνας έχει όνομα «.toΗΗ»· αν αργότερα γραφτεί και ο πλήρης, οι ίδιες εκδόσεις υπάρχουν δύο φορές: κρατιέται μία ανά έκδοση.
 - Αρχείο `verify/*.diff*` σταματά κάθε νέα εγγραφή. Λύνεται μόνο με το χέρι, με γραπτή απόφαση (νέο αρχείο `verify/*.resolved.md`
@@ -550,14 +573,14 @@ def main(argv=None, net=None):
                     if have(a.data, rel) or (a.metar == 'catalog' and have(a.data, 'manifest/metar-catalog/%s/%s.json' % (icao, st))):
                         continue
                     try:
-                        text, (n, mla, mlo, v0, v1) = net.metar(icao, month, end)
+                        text, (n, mla, mlo, v0, v1, eok) = net.metar(icao, month, end)
                         blob = gz_bytes(text.encode('utf-8'))
                         if a.metar == 'data':
                             put(a.out, 'metar/%s/%s.csv.gz' % (icao, st), blob)
                         else:
                             rel = 'manifest/metar-catalog/%s/%s.json' % (icao, st)
                         put(a.out, rel, {'schema': SCHEMA, 'kind': 'metar' if a.metar == 'data' else 'metar-catalog', 'stored': a.metar == 'data', 'icao': icao, 'month': month, 'stem': st, 'source': CREDIT_METAR, 'endpoint': METAR_URL,
-                                         'params': metar_params(icao, month, end), 'rows': n, 'first_valid': v0, 'last_valid': v1, 'archive_latlon': [mla, mlo], 'our_latlon': [la, lo], 'km_apart': round(km(la, lo, mla, mlo), 2),
+                                         'params': metar_params(icao, month, end), 'rows': n, 'first_valid': v0, 'last_valid': v1, 'edges_ok': eok, 'archive_latlon': [mla, mlo], 'our_latlon': [la, lo], 'km_apart': round(km(la, lo, mla, mlo), 2),
                                          'file': 'metar/%s/%s.csv.gz' % (icao, st), 'bytes': len(blob), 'sha256': hashlib.sha256(blob).hexdigest(), 'tool_commit': sha,
                                          'written_utc': dt.datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')})
                         wrote += 1; S.append('| METAR %s | %s | %d γραμμές, %.1f km από το σημείο μας |' % (icao, st, n, km(la, lo, mla, mlo)))
@@ -566,6 +589,9 @@ def main(argv=None, net=None):
                     net.sleep(METAR_PAUSE_S)
             put(a.out, 'state.json', {'schema': SCHEMA, 'last_run_utc': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'months': months, 'end': end.isoformat(), 'written': done, 'failed': fail, 'requests': net.n, 'tool_commit': sha})
             S += ['', 'Γράφτηκαν %d μήνες μοντέλων· δεν γράφτηκαν %d κομμάτια (η επόμενη εκτέλεση τα ξαναπιάνει).' % (done, fail)]
+            if stop or fail:                # μερική εκτέλεση: όσα ολοκληρώθηκαν φυλάγονται, αλλά το workflow βγαίνει ΚΟΚΚΙΝΟ στο τέλος
+                put(a.out, 'partial', b'1')
+                S += ['', '**ΜΕΡΙΚΗ ΕΚΤΕΛΕΣΗ: κάτι δεν γράφτηκε.** Τρέξε ξανά τους ίδιους μήνες· παραλείπεται ό,τι υπάρχει.']
             if stop and not wrote:
                 raise stop
             if fail and not wrote:
@@ -605,6 +631,7 @@ def main(argv=None, net=None):
             tag = now.strftime('%Y%m%dT%H%M')
             put(a.out, 'verify/%s.json' % tag, rep)
             if diff_lines:
+                put(a.out, 'partial', b'1')
                 put(a.out, 'verify/%s.diff.jsonl.gz' % tag, gz_bytes(''.join(canon(x) + '\n' for x in diff_lines).encode('utf-8')))
                 S += ['', '**ΣΤΟΠ: το δεύτερο κατέβασμα διαφέρει από το πρώτο.** Οι νέες τιμές κρατήθηκαν χωριστά· το πρώτο αρχείο δεν άλλαξε.']
     except RetroErr as e:
