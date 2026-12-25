@@ -11366,7 +11366,7 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':_shvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
           const forms=()=>document.querySelectorAll('section.sheet.tkform').length, onForms=()=>document.querySelectorAll('section.sheet.tkform.on').length, sheets=()=>document.querySelectorAll('section.sheet').length;
-          const shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(); history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(350); } await W(700); }; /* m-tk-acccol (δηλωμένη): περιμένει να κλείσει το φύλλο πριν από το επόμενο Back· με σταθερά 450 ms, σε αργό μηχάνημα το 2ο Back έβγαινε από τη σελίδα */
+          const shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(350); } await W(700); }; /* m-tk-acccol (δηλωμένη): περιμένει να κλείσει το φύλλο πριν από το επόμενο Back· με σταθερά 450 ms, σε αργό μηχάνημα το 2ο Back έβγαινε από τη σελίδα */
           const nmI=()=>top().querySelector('.tksw input');
           const btn=(t)=>[...top().querySelectorAll('button')].find(x=>t.test(x.textContent.trim()));
           const xBtn=()=>top().querySelector('header .iconbtn:not(.shback)'), scrim=()=>[...document.querySelectorAll('.scrim.on')].pop();
@@ -11460,7 +11460,7 @@ with sync_playwright() as p:
     # Η πληκτρολόγηση γίνεται με πραγματικά πλήκτρα (pg.keyboard)· μετριέται κάθε blur του πεδίου και αν ο κόμβος βγήκε έστω μία φορά από τη σελίδα.
     _acTK=json.dumps([{'id':'ACR','type':'rod','name':'Καλάμι Α','spec':'2,7 m','_u':1},{'id':'ACH','type':'hook','name':'Owner A','sz':['2/0'],'qty':5,'spec':'offset','_u':1},{'id':'ACF','type':'acc','kind':'float','name':'Φελλός Α · 3 g','w':[3],'qty':2,'spec':'συρόμενος','_u':1},{'id':'ACN','type':'net','name':'Δίχτυ Α','spec':'μονό','_u':1}])
     _acJS="""async(a)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop();
-      for(let i=0;i<5&&top();i++){ const t0=top(); history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500);
+      for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500);
       if(a.id) AK.tackleEdit(a.id); else AK.tackleNew(a.kind?{type:a.type,kind:a.kind}:{type:a.type}); await W(900); const t=top(); if(!t||!t.classList.contains('tkform')) return {err:'no form'};
       const mb=t.querySelector('.tkmoreb'); if(mb&&!mb.hidden&&mb.getAttribute('aria-expanded')==='false'){ mb.click(); await W(250); }
       const lab=[...t.querySelectorAll('label.fld')].find(l=>a.re.test((l.querySelector(':scope > span')||{}).textContent||'')&&l.offsetParent!==null); if(!lab) return {err:'no field'};
@@ -11481,7 +11481,7 @@ with sync_playwright() as p:
         _acbad=[x for x in _acR if not (x[2] and x[2]['blur']==0 and x[2]['out']==0 and x[2]['act'] and x[2]['v']==(('abc'+'medium fast'+'def') if 'μέση' in x[0] else 'medium fast'))]
         check('m-tk-acccol (%s %d): 11 πλήκτρα στα «Χαρακτηριστικά» / «Σημειώσεις» σε 8 νέα είδη, 4 επεξεργασίες και στη μέση κειμένου: κανένα blur, το πεδίο δεν βγαίνει ποτέ από τη σελίδα, μένει εστιασμένο, το κείμενο ολόκληρο και στη σωστή θέση'%(_aclg,_acvw), len(_acR)==13 and not _acbad, _acbad[:4])
         # «Μοντέλο» → «Χαρακτηριστικά»: το change του μοντέλου τρέχει lvis σε επόμενο tick· το πεδίο που μόλις πάτησες κρατά την εστίαση
-        _acm=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); for(let i=0;i<5&&top();i++){ const t0=top(); history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500);
+        _acm=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500);
           AK.tackleNew({type:'hook'}); await W(900); const t=top(), mb=t.querySelector('.tkmoreb'); if(mb&&mb.getAttribute('aria-expanded')==='false'){ mb.click(); await W(250); }
           const nm=t.querySelector('.tksw input'), lab=[...t.querySelectorAll('label.fld')].find(l=>/^(Χαρακτηριστικά|Specs)/.test((l.querySelector(':scope > span')||{}).textContent||'')&&l.offsetParent!==null), el=lab.querySelector('input,textarea');
           nm.focus(); nm.value='Δοκιμή'; nm.dispatchEvent(new Event('input',{bubbles:true})); window.__acEl=el; window.__acBlur=0; window.__acOut=0; el.addEventListener('blur',()=>{ window.__acBlur++; });
@@ -11500,7 +11500,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_aclg); c.add_init_script("if(!sessionStorage.__ac2){sessionStorage.__ac2=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_acTK2)); pg=page(c)
         pg.set_viewport_size({'width':_acvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted), EN=AK.EN, PAL=AK.tkAc.PAL;
-          const shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(); history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500); };
+          const shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500); };
           /* κλειστό πλέγμα (Dinos 25/12 13:32, δηλωμένη): ο βοηθός πατά τη θέση που θα ήταν ενεργή (1η άδεια, αλλιώς 2η) */
           const opn=async()=>{ const t=top(), F=t&&t.querySelector('.tkac'); if(!F||F.hidden||!F.querySelector('.tkacbx').hidden) return; const b=[...F.querySelectorAll('.tkacsb')], e1=b[0].querySelector('.tkacsw').classList.contains('no'); b[e1?0:1].click(); await W(60); };
           const kind=async(k)=>{ const ak=[...top().querySelectorAll('select')].find(s=>[...s.options].some(x=>x.value==='sinker')); ak.value=k; ak.dispatchEvent(new Event('change',{bubbles:true})); await W(200); await opn(); };
