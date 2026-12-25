@@ -2097,3 +2097,16 @@ body.mapon.wxcardon.wxcardopen:not(:has(.sppage)) .omcred{display:none!important
 
 /* m-watch-return α (Μ1.43/Μ1.48): έξοδος από το ρολόι · κεχριμπαρί γραμμή «δεν ειδοποιείται κανείς» στην κάρτα της εξόδου */
 .tripcard .tcwatch{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--fair-bg);color:var(--fair-ink);font:600 14px/1.4 var(--font)}
+/* ---------- m-fcpin (25/12/2026): πινέζα του σημείου πρόγνωσης που φορτώνει μόνη της ---------- */
+.mk.fcpmk b.fcpw{background:#F5C542;color:#1b1300}
+.mk.fcpmk .fcp-load::after{content:"";width:16px;height:16px;box-sizing:border-box;border:3px solid rgba(127,150,160,.4);border-top-color:currentColor;border-radius:50%;animation:fcpr 1.1s linear infinite}
+.mk.fcpmk .fcp-load span{display:none}
+.mk.fcpmk .fcpspin{position:absolute;right:-9px;top:-9px;width:17px;height:17px;box-sizing:border-box;padding:2px;border-radius:50%;background:#fff;color:#0B5C70;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 0 0 1px rgba(11,27,36,.35);animation:fcpr 1.1s linear infinite}
+@keyframes fcpr{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.mk.fcpmk .fcp-load::after,.mk.fcpmk .fcpspin{animation:none}}
+.fcpsheet .fcprow .acts{margin:0 0 10px}
+.fcpsheet .fcpsc.fcpsc-mid{background:var(--idx-mid);color:var(--idx-ink)}
+.fcpsheet .fcpsc.fcpsc-lo,.fcpsheet .fcpsc.fcpsc-nd{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--idx-low)}
+.fcpsheet .fcpsc.fcpsc-nd{font-size:15px;white-space:nowrap}
+.fcpsheet .fcprow .fcpold{font:600 14px/1.3 var(--font)}
+.fcpsheet .fcprow [hidden]{display:none!important}
