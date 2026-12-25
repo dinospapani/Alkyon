@@ -180,3 +180,13 @@ test('αργή απάντηση 401 / 403 του παλιού λογαριασμ
     assert.equal(srv.list('u2').length, 0, code); assert.equal((d.cloud.session() || {}).uid, 'u2', code);
   }
 });
+test('σβήσιμο, επανεκκίνηση, ξανά σύνδεση: το σκάφος του λογαριασμού μένει ολόκληρο (βύθισμα, λιμάνι)· ούτε μισό σκάφος ούτε στον επόμενο λογαριασμό', async () => {
+  for (const next of ['u1', 'u2']) {
+    const srv = new FakeServer(), d = device(srv); d.ls.set('alkyon-boat', { boat: { name: 'Maria', len: 6 } }); d.ls.set('alkyon-limits', { wind: 5, gust: 8, wave: 0.7 }); d.load('v4/vessels.js'); await d.sync();
+    d.store.save('vessels', Object.assign({}, d.store.raw('vessels')[0], { draft: 0.5, home: { lat: 34, lon: 33 } })); await d.sync(); await d.sync(); assert.equal((await out(d)).wiped, true);
+    await new Promise(r => setTimeout(r, 4)); d.load('v4/vessels.js'); assert.equal(d.store.raw('vessels').length, 0, 'η εκκίνηση δεν ξαναφτιάχνει σκάφος'); assert.equal(d.ls.get('alkyon-limits').wave, 0.7, 'τα όρια ασφαλείας μένουν');
+    login(d, next); await d.sync(); await d.sync(); const v = srv.get('u1', 'vessels', 'v_legacy').data; assert.equal(v.draft, 0.5); assert.equal(v.home.lat, 34); assert.equal(v.name, 'Maria');
+    if (next === 'u1') { assert.equal(d.store.raw('vessels')[0].draft, 0.5); assert.equal(d.ls.get('alkyon-boat').boat.name, 'Maria'); } else { assert.ok(!d.emitted.includes('owner-ask')); assert.ok(!srv.list('u2').some(x => /Maria/.test(JSON.stringify(x.data)))); }
+    assert.equal(d.cloud.wiped(), false);
+  }
+});
