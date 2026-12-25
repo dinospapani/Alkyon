@@ -32,7 +32,7 @@ function coastDist(C,p){ var best=Infinity; C.seg.forEach(function(s){ var l2=s[
 var NO={afloat:1,away:1,poor:1,stale:1};
 function where(C,o){ if(o.acc>CFG.poorAcc) return {st:'poor'}; if(G.dist(C.lat,C.lon,o.lat,o.lon)>CFG.moveM) return {st:'stale'}; var p=C.pl.toXY(o.lat,o.lon), on=C.land(o.lat,o.lon), dc=coastDist(C,p); if(on==null||dc>CFG.near) return {p:p,on:on===true,dc:dc,st:'away'}; return {p:p,on:on,dc:dc,st:on?'shore':dc<=Math.max(CFG.pierM,G.num(o.acc)?o.acc:0)?'pier':'afloat'}; }
 /* μία ακτίνα: d0 = πού αρχίζει το νερό (0 όταν στέκεσαι ήδη σε νερό), dl = πού ξαναβρίσκει στεριά (null = όχι ως L) */
-function ray(C,w,brg,L){ var x=cross(C,w.p,brg,L), i=0, d0=0; if(w.on){ if(!x.length) return {d0:null,dl:null,x:x}; d0=x[0]; i=1; } return {d0:d0,dl:i<x.length?x[i]:null,x:x}; }
+function ray(C,w,brg,L){ if(!w.p) return {d0:null,dl:null,x:[]}; var x=cross(C,w.p,brg,L), i=0, d0=0; if(w.on){ if(!x.length) return {d0:null,dl:null,x:x}; d0=x[0]; i=1; } return {d0:d0,dl:i<x.length?x[i]:null,x:x}; }
 function backMax(o){ return CFG.backM+(G.num(o.acc)&&o.acc>0?o.acc:10); }
 
 /* ---------- η βολή ----------
