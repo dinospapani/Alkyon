@@ -118,10 +118,10 @@ test('μέτρηση κάτω από 60 s «σταθερό» δεν κρατιέ
   L = C.driftLog(); t = feed(L, 0, 100); L.note(est(t + 1000), HOME); t = feed(L, t + 2000, 100); assert.equal(L.dump().cur.meas.sec, 100, 'δύο κομμάτια των 100 s δεν γίνονται 200');
   L = C.driftLog(); for (let s = 0; s <= 100; s += 20) L.note(g(s * 1000), HOME); assert.equal(L.dump().cur.meas, null, 'χτύποι πιο αραιοί από το όριο «χάθηκαν» δεν αθροίζονται');
 });
-test('επιβεβαιωμένο: δύο καλές μετρήσεις από ΔΙΑΦΟΡΕΤΙΚΑ ντριφτ που συμφωνούν (≤ 30°, λόγος ≤ 1,5), η νεότερη ≤ 20 λεπτά', () => {
+test('επιβεβαιωμένο: δύο καλές μετρήσεις από ΔΙΑΦΟΡΕΤΙΚΑ ντριφτ που συμφωνούν (διαφορά + μισή συνδυασμένη αβεβαιότητα ≤ 25°, λόγος ≤ 1,5), η νεότερη ≤ 20 λεπτά', () => {
   const two = (o2, gapMin = 2, askMin = 1) => { const L = C.driftLog(); let t = feed(L, 0, 130); L.next(null, g(t), HOME); t = feed(L, t + gapMin * MIN, 130, o2); L.next(null, g(t), HOME); return C.pickDrift(L, est(t + askMin * MIN, { raw: null }), HOME); };
   let d = two({ dir: 150 }); assert.deepEqual([d.src, d.trust, d.dir, d.n], ['prev', 'confirmed', 150, 2]); assert.equal(d.dirErr, 15, 'η διαφορά των δύο μετρήσεων μπαίνει στην αβεβαιότητα');
-  assert.equal(two({ dir: 164 }).trust, 'confirmed', '29°'); assert.equal(two({ dir: 166 }).trust, 'single', '31°');
+  assert.equal(two({ dir: 155 }).trust, 'confirmed', '20° + 0,5 × √(6² + 6²) = 24,2'); assert.equal(two({ dir: 156 }).trust, 'single', '21° + 4,2 = 25,2');   /* m-sect-drift-a: ως 24/12 το όριο ήταν 30° χωρίς τον όρο αβεβαιότητας */
   assert.equal(two({ dir: 345 }, 2, 1).trust, 'single'); { const L = C.driftLog(); let t = feed(L, 0, 130, { dir: 350 }); L.next(null, g(t), HOME); t = feed(L, t + MIN, 130, { dir: 10 }); L.next(null, g(t), HOME); assert.equal(C.pickDrift(L, est(t + MIN, { raw: null }), HOME).trust, 'confirmed', '350° και 10° απέχουν 20°'); }
   assert.equal(two({ kn: 1.19 }).trust, 'confirmed', 'λόγος 1,49'); assert.equal(two({ kn: 1.21 }).trust, 'single', 'λόγος 1,51');
   assert.equal(two({}, 2, 19).trust, 'confirmed'); assert.equal(two({}, 2, 21).trust, 'single', '20–40 λεπτά: μόνο για μακριά αφετηρία'); assert.equal(two({}, 2, 39).ok, true); assert.equal(two({}, 2, 41).ok, false);
