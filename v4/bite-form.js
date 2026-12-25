@@ -1318,7 +1318,7 @@ B.biteForm=function(edit,opt){
   more.open=true; lenFld.appendChild(measBtn); measBtn.setAttribute('aria-label',measBtn.textContent); measBtn.title=measBtn.textContent; /* 📏 μέσα στην κάρτα του μήκους */
   var moreP=h('div',{class:'ncpane',data:{p:'more'},hidden:true},h('section',{class:'bfcard bfmorec'},more),
     e?h('button',{class:'btn full del',type:'button',text:T('Διαγραφή ψαριού','Delete catch'),onclick:function(){ B.ask(T('Να διαγραφεί αυτό το ψάρι;','Delete this catch?'),T('Διαγραφή','Delete'),true,true).then(function(y){ if(!y) return;
-      S.phKeys(e).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); adjLost(e.tkLost||[],1,null); S.remove('bites',e.id); recount(e.trip); sh.close(); B.toast(T('Το ψάρι διαγράφηκε.','Catch deleted.')); }); }}):null);
+      S.phKeys(e).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); adjLost(e.tkLost||[],1,null); B.biteDel(e,function(m){ S.remove('bites',e.id); recount(e.trip); sh.close(); B.toast(m); }); }); }}):null);
   panes={catch:catchP,gear:gearP,more:moreP}; Object.keys(panes).forEach(function(k){ var pid='ncp'+k+Math.random().toString(36).slice(2,7); panes[k].id=pid; panes[k].setAttribute('role','tabpanel'); tabBtns[k].setAttribute('aria-controls',pid); });
   var form=h('form',{class:'bform bf2 bf3',novalidate:true},
     datalist('bfBait',uniq(all.map(function(b){ return b.bait; }).concat(commonBaits(famOf(prof))))),techList(prof,uniq(all.map(function(b){ return b.tech; }))),
@@ -1350,8 +1350,7 @@ B.biteForm=function(edit,opt){
   pfSel.addEventListener('change',function(){ setTimeout(ncPaint,0); });
   form.addEventListener('submit',function(ev){ ev.preventDefault(); submit(); });
   setTimeout(function(){ applyProf(false); },0); miss.addEventListener('change',function(){ setTimeout(cephSync,0); }); /* forms-1202 */
-  function recount(sid){ if(!sid) return; var t=S.raw('trips').filter(function(x){ return x.sid===sid; })[0]; if(!t) return;
-    var bs=S.raw('bites').filter(function(b){ return b.trip===sid&&!b.miss&&!B.pest(b); }); S.save('trips',Object.assign({},t,{count:bs.reduce(function(s,b){ return s+Math.max(1,Math.floor(+b.cnt)||1); },0),kg:Math.round(bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0)*10)/10})); }
+  function recount(sid){ S.recountTrip(sid); }   /* m-log-short: ένας κανόνας (store.js) */
   function num(i){ return i.value===''?null:+i.value; }
   var rec=null, sure=false;
   /* catch-baro3: ερώτηση πριν την αποθήκευση όταν η θέση μοιάζει λάθος (null = όλα καλά) */
@@ -1500,13 +1499,13 @@ B.biteForm=function(edit,opt){
       else { if(gUser.pick||gUser.set) aSet('tk',false); if(gUser.meth) aSet('tech',false); if(String(dep.value)!==dep0) aSet('depth',false); }
       if(!rec.tech) aSet('tech',false); if(!(rec.tk&&rec.tk.length)) aSet('tk',false); if(rec.depth==null) aSet('depth',false); /* nc251 */
       if(au.length) rec.auto=au; else delete rec.auto; }catch(x){}
-    saving=true; var oldKeys=e?S.phKeys(e):[], id=S.save('bites',rec,{retry:function(){ store(); }}); if(!id){ saving=false; failOnce=true; return; } /* m-store-guard: δεν γράφτηκε → η φόρμα μένει ανοιχτή με ό,τι έγραψες, όχι «Αποθηκεύτηκε» */ if(!e) mineAsk(rec);
+    saving=true; var was=e&&B.tripFish?B.tripFish.trips(e):[] /* m-log-short */, oldKeys=e?S.phKeys(e):[], id=S.save('bites',rec,{retry:function(){ store(); }}); if(!id){ saving=false; failOnce=true; return; } /* m-store-guard: δεν γράφτηκε → η φόρμα μένει ανοιχτή με ό,τι έγραψες, όχι «Αποθηκεύτηκε» */ if(!e) mineAsk(rec);
     try{ if(window.AlkyonBiteWx&&!rec.gear) AlkyonBiteWx.ensure(Object.assign({},rec,{id:id})); }catch(e2){}
     var p=Promise.resolve();
     if(phDirty){ photos.forEach(function(b,i){ p=p.then(function(){ return S.Photos.put(i===0?id:id+'~'+i,b); }); }); oldKeys.forEach(function(k){ var m=k.indexOf('~'), ix=m<0?0:+k.slice(m+1); if(ix>=photos.length) p=p.then(function(){ return S.Photos.del(k); }); });
       /* αλλαγμένες φωτογραφίες: να ξανανέβουν */
       var pup=ls.get('alkyon-pup',{})||{}; photos.map(function(_,i){ return i===0?id:id+'~'+i; }).forEach(function(k){ delete pup[k]; }); ls.set('alkyon-pup',pup); }
-    p.catch(function(){}).then(function(){ recount(rec.trip); if(e&&e.trip!==rec.trip) recount(e.trip); saved=true; if(!e) ls.set(DRAFT,null); var nx=nextMode&&!e; if(!nx){ try{ if(gSh) gSh.close(true,'user'); if(measSh) measSh.close(true,'user'); }catch(x){} sh.close(); } B.emit('store','alkyon-bites');
+    p.catch(function(){}).then(function(){ recount(rec.trip); if(e&&e.trip!==rec.trip) recount(e.trip); was.forEach(function(t){ if(!B.tripFish.has(t,{id:id})) recount(B.tripFish.key(t)); }); /* παλιό ψάρι χωρίς δεσμό που πήγε σε άλλη έξοδο ή ώρα */ saved=true; if(!e) ls.set(DRAFT,null); var nx=nextMode&&!e; if(!nx){ try{ if(gSh) gSh.close(true,'user'); if(measSh) measSh.close(true,'user'); }catch(x){} sh.close(); } B.emit('store','alkyon-bites');
       /* newcatch-a: νέο ψάρι → μήνυμα 5″ με τον εξοπλισμό, «Αλλαγή» και «Αναίρεση»· «ίδιος εξοπλ.» → η φόρμα μένει ανοιχτή για το επόμενο */
       if(e) B.toast(T('Οι αλλαγές αποθηκεύτηκαν.','Changes saved.')+(lostMsg.length?' '+lostMsg.join(' · '):''),lostMsg.length?5000:0); else savedToast(rec,id,addL,lostMsg,seaAsk);
       if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
@@ -1611,8 +1610,8 @@ B.quickUndo=function(miss){
   var S=st(), sf=ls.get('alkyon-safe',{})||{}; if(!sf.active) return;
   var b=S.raw('bites').filter(function(x){ return !x.deleted&&!!x.miss===!!miss&&(sf.id?x.trip===sf.id:(x._u||0)>=(sf.start||0)); }).sort(function(a,c){ return (c._u||0)-(a._u||0); })[0];
   if(!b){ B.toast(T('Δεν υπάρχει καταγραφή σε αυτή την έξοδο.','Nothing logged on this trip yet.')); return; }
-  B.ask(miss?T('Να διαγραφεί το τελευταίο χαμένο τσίμπημα;','Delete the last miss?'):T('Να διαγραφεί το τελευταίο ψάρι','Delete the last catch')+(b.species?' ('+b.species+(b.kg?' '+b.kg+' kg':'')+')':'')+'?',T('Διαγραφή','Delete'),true).then(function(y){ if(!y) return;
-    S.phKeys(b).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); adjLost(b.tkLost||[],1,null); S.remove('bites',b.id); try{ if(S.recountTrip) S.recountTrip(b.trip); }catch(x){} /* nc263: σωστό πλήθος/κιλά της εξόδου */ B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(T('Διαγράφηκε.','Deleted.')); });
+  B.ask(miss?T('Να διαγραφεί το τελευταίο χαμένο τσίμπημα;','Delete the last miss?'):T('Να διαγραφεί το τελευταίο ψάρι','Delete the last catch')+(b.species?' ('+(window.dataName?window.dataName(b.species,b.prof):b.species)+(b.kg?' '+b.kg+' kg':'')+')':'')+'?',T('Διαγραφή','Delete'),true).then(function(y){ if(!y) return;
+    S.phKeys(b).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); adjLost(b.tkLost||[],1,null); B.biteDel(b,function(m){ S.remove('bites',b.id); try{ if(S.recountTrip) S.recountTrip(b.trip); }catch(x){} /* nc263: σωστό πλήθος/κιλά της εξόδου */ B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(m); }); });
 };
 /* 1.6.1: στο τέλος της εξόδου: τα ψάρια χωρίς είδος, με τα είδη που πιάνεις συχνότερα σαν κουμπιά.
    quicklog (1.14.271): και τα κρατημένα ψάρια χωρίς βάρος, με πεδίο «kg». Τα κουμπιά ειδών: πρώτα αυτά του φύλλου «Ποιο ψάρι;» (στόχοι, Πρόγνωση, συχνά). Κενό βάρος μένει κενό, ποτέ 0. */
