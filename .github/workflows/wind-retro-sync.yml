@@ -1,0 +1,181 @@
+# Alkyon · m-wind-retro-dl · παλιές προγνώσεις ανέμου (Open-Meteo Single Runs) και METAR για τη μελέτη verification-retro-v1.
+# Dinos 25/12/2026 09:27 «Ναι» (Ε8.12, Στάδιο 1: ΜΟΝΟ κατέβασμα και φύλαξη· καμία σύγκριση).
+# ΜΟΝΟ με το χέρι (Run workflow). ΔΕΝ έχει χρονοδιάγραμμα.
+#   mode=probe (προεπιλογή): μία μέρα, όλες οι εκδόσεις, μόνο σύνοψη. Δεν γράφει ΤΙΠΟΤΑ στο repo.
+#   mode=write: γράφει τους μήνες που λείπουν στο κλαδί vf-retro-data (ένα κανονικό commit, ΠΟΤΕ force push, κανένα αρχείο δεν ξαναγράφεται).
+#   mode=verify: ξανακατεβάζει δείγμα 20 εκδόσεων ανά μοντέλο και το συγκρίνει με ό,τι είναι αποθηκευμένο.
+# Το κλειδί Open-Meteo (secret OM_KEY) φτάνει μόνο στο ένα βήμα λήψης του job «fetch», που ΔΕΝ έχει δικαίωμα εγγραφής στο repo.
+# Το job «publish» γράφει στο repo και ΔΕΝ βλέπει το κλειδί. Τρέχει μόνο από το main. Δεν αγγίζει βάση, εφαρμογή ή άλλο workflow.
+name: Wind retro sync (Open-Meteo Single Runs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe = μόνο μέτρηση · write = γράφει στο vf-retro-data · verify = δεύτερο κατέβασμα δείγματος"
+        type: choice
+        options: [probe, write, verify]
+        default: probe
+      months:
+        description: "Μήνες ΕΕΕΕ-ΜΜ με κόμμα (π.χ. 2026-04,2026-05)"
+        default: "2026-04"
+      end:
+        description: "Τελευταία μέρα της περιόδου (ΕΕΕΕ-ΜΜ-ΗΗ)"
+        default: "2026-12-21"
+      metar:
+        description: "METAR: catalog = μόνο κατάλογος (πλήθος, αποτύπωμα) · data = και τα ίδια τα αρχεία (μόνο με «ναι» του Dinos)"
+        type: choice
+        options: [catalog, data]
+        default: catalog
+
+permissions: {}
+
+concurrency:
+  group: wind-retro-sync
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+      partial: ${{ steps.part.outputs.partial }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: '3.12'
+
+      - name: Το κλαδί vf-retro-data όπως είναι τώρα (write / verify)
+        id: base
+        if: inputs.mode != 'probe'
+        run: |
+          set -e
+          URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          rc=0; git ls-remote --exit-code --heads "$URL" vf-retro-data >/dev/null || rc=$?
+          if [ "$rc" = "0" ]; then
+            git clone -q --depth 1 --branch vf-retro-data "$URL" data
+            echo "sha=$(git -C data rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            rm -rf data/.git
+          elif [ "$rc" = "2" ]; then
+            mkdir -p data; echo "sha=none" >> "$GITHUB_OUTPUT"
+            echo "::notice::Το vf-retro-data δεν υπάρχει ακόμη — πρώτη εγγραφή"
+          else
+            echo "::error::Δεν μπόρεσα να δω αν υπάρχει το vf-retro-data (git ls-remote: $rc)"; exit 1
+          fi
+
+      - name: Λήψη (μόνο εδώ υπάρχει το κλειδί)
+        env:
+          OM_KEY: ${{ secrets.OM_KEY }}
+          MODE: ${{ inputs.mode }}
+          MONTHS: ${{ inputs.months }}
+          END: ${{ inputs.end }}
+          METAR: ${{ inputs.metar }}
+        run: |
+          if [ -z "$OM_KEY" ]; then
+            echo "::error::Λείπει το OM_KEY: χωρίς το εμπορικό κλειδί δεν καλούμε το Open-Meteo"; exit 1
+          fi
+          case "$MODE" in probe|write|verify) ;; *) echo "::error::mode: probe, write ή verify"; exit 1;; esac
+          case "$METAR" in catalog|data) ;; *) echo "::error::metar: catalog ή data"; exit 1;; esac
+          RX_M='^20[0-9]{2}-(0[1-9]|1[0-2])(,20[0-9]{2}-(0[1-9]|1[0-2])){0,11}$'; RX_E='^20[0-9]{2}-[0-9]{2}-[0-9]{2}$'
+          [[ "$MONTHS" =~ $RX_M ]] || { echo "::error::months: ΕΕΕΕ-ΜΜ με κόμμα, ως 12"; exit 1; }
+          [[ "$END" =~ $RX_E ]] || { echo "::error::end: ΕΕΕΕ-ΜΜ-ΗΗ"; exit 1; }
+          if [ "$MODE" = "probe" ]; then
+            python3 -I tools/wind_retro.py --mode probe --months "$MONTHS" --end "$END" --out out
+          else
+            python3 -I tools/wind_retro.py --mode "$MODE" --months "$MONTHS" --end "$END" --metar "$METAR" --out out --data data
+          fi
+
+      - name: Ολόκληρη ή μερική εκτέλεση
+        id: part
+        run: |
+          if [ -f out/partial ]; then echo "partial=1" >> "$GITHUB_OUTPUT"; else echo "partial=0" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Σύνοψη
+        if: always()
+        run: |
+          if [ -s out/summary.md ]; then cat out/summary.md >> "$GITHUB_STEP_SUMMARY"; else echo "Δεν βγήκε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Τα νέα αρχεία για το vf-retro-data (artifact, όχι στο probe)
+        if: inputs.mode != 'probe'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: vf-retro-new
+          path: |
+            out/README.md
+            out/state.json
+            out/fc/**/*.jsonl.gz
+            out/metar/**/*.csv.gz
+            out/manifest/**/*.json
+            out/verify/**
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: fetch
+    if: inputs.mode != 'probe' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
+        with:
+          name: vf-retro-new
+          path: new
+
+      - name: Ένα κανονικό commit στο vf-retro-data (χωρίς force, χωρίς να ξαναγραφτεί αρχείο δεδομένων)
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ needs.fetch.outputs.base }}
+        run: |
+          set -e
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          rc=0; git ls-remote --exit-code --heads "$URL" vf-retro-data >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = "0" ]; then
+            git clone -q --depth 1 --branch vf-retro-data "$URL" repo
+            NOW="$(git -C repo rev-parse HEAD)"
+          elif [ "$rc" = "2" ]; then
+            mkdir repo; git -C repo init -q; git -C repo checkout -q --orphan vf-retro-data; git -C repo remote add origin "$URL"
+            NOW="none"
+          else
+            echo "::error::git ls-remote: $rc"; exit 1
+          fi
+          # Η λήψη είδε το κλαδί στο BASE. Αν άλλαξε στο μεταξύ, σταματάμε.
+          if [ -z "$BASE" ] || [ "$NOW" != "$BASE" ]; then
+            echo "::error::Το vf-retro-data άλλαξε στο μεταξύ (ήταν ${BASE:-κενό}, είναι $NOW) — δεν γράφτηκε τίποτα"; exit 1
+          fi
+          # Αρχεία δεδομένων και κατάλογοι γράφονται ΜΙΑ φορά: αν κάποιο υπάρχει ήδη, σταματάμε πριν αντιγραφεί οτιδήποτε.
+          clash=0
+          while IFS= read -r f; do
+            if [ -e "repo/$f" ]; then echo "::error::Υπάρχει ήδη στο κλαδί: $f"; clash=1; fi
+          done < <(cd new && find fc metar manifest verify -type f 2>/dev/null | sort)
+          [ "$clash" = "0" ] || exit 1
+          cp -R new/. repo/
+          cd repo
+          git config user.name "alkyon-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "::notice::Καμία αλλαγή"; exit 0; fi
+          git commit -qm "Wind retro $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin HEAD:refs/heads/vf-retro-data
+          echo "Έγινε commit $(git rev-parse --short HEAD) στο vf-retro-data" >> "$GITHUB_STEP_SUMMARY"
+
+  # Μερική εκτέλεση ή διαφορά στο verify: τα δεδομένα έχουν ήδη φυλαχτεί, αλλά η εκτέλεση δεν επιτρέπεται να φαίνεται πράσινη.
+  verdict:
+    needs: [fetch, publish]
+    if: always() && needs.fetch.outputs.partial == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Μερική εκτέλεση ή διαφορά στο δεύτερο κατέβασμα: δες τη σύνοψη του fetch"
+          exit 1
