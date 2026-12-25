@@ -1,0 +1,65 @@
+/* Alkyon · Τομή βυθού v3 · sectshore (m-sect-shore-a, 25/12/2026, brief v3 Δ «Ακτή»): η λογική της ρίψης από ακτή. Χωρίς DOM· χωρίς οθόνη ακόμη, δεν φορτώνεται από την εφαρμογή.
+   Στεριά και ακτογραμμή ΜΟΝΟ από το coast/ (OpenStreetMap), ποτέ από το πλέγμα βάθους: μετρήθηκε σε 900 σημεία της Κύπρου ότι το πρώτο νερό του πλέγματος πέφτει πάνω από ένα κελί (46 m)
+   έξω από την ακτή, ή λείπει, στο 39 % των σημείων με ΤΚΧ και στο 61 % έξω από αυτό. Η βολή μετριέται οριζόντια από τα ΠΟΔΙΑ του ψαρά.
+   Αριθμός βάθους μόνο όταν το σημείο της βολής απέχει από κάθε ακτή όσο ένα κελί (ή όσο το σφάλμα της βολής, αν είναι μεγαλύτερο) ΚΑΙ όλος ο δίσκος σφάλματος έχει τιμές από λεπτή πηγή.
+   Κενό του πλέγματος στη διαδρομή δεν κόβει τον αριθμό (κοντά στην ακτή υπάρχει σχεδόν πάντα). ΔΕΝ ξέρει: ύψος βράχου, κύμα, ξέρες, απαγορεύσεις, μόλους που δεν έχει το OSM. */
+(function(root,factory){ var node=(typeof module==='object'&&module.exports), A=root&&root.AK||{}, geo=node?require('./sectgeo.js'):(root.AKSectGeo||A.sectGeo), cast=node?require('./sectcast.js'):(root.AKSectCast||A.sectCast);
+  if(!geo||!cast) throw new Error('sectshore: λείπει sectgeo.js ή sectcast.js'); var X=factory(geo,cast); if(node) module.exports=X; else { root.AKSectShore=X; if(root.AK) root.AK.sectShore=X; } })(typeof globalThis!=='undefined'?globalThis:this,function(G,K){
+'use strict';
+var CFG={L:200,near:600,cell:46,backM:30,pierM:50,fanDeg:11,aimN:24,step:4,min:10,max:200};
+function clean(m){ m=Math.round(m/5)*5; return G.num(m)&&m>=CFG.min&&m<=CFG.max?m:null; }
+
+/* ---------- ακτογραμμή ----------
+   load(lat, lon, {json(name) → Promise}) → Promise<{tiles} | null>. null = δεν έχουμε ακτογραμμή γι' αυτή την περιοχή. Αποτυχία λήψης = απόρριψη (όχι «δεν υπάρχει»). */
+function load(lat,lon,o){ var dy=(CFG.near+200)/111320, dx=dy/Math.max(0.05,Math.cos(lat*Math.PI/180));
+  return o.json('index').then(function(ix){ var have=ix&&ix.tiles||[], need=[], la, lo, n; for(la=Math.floor(lat-dy);la<=Math.floor(lat+dy);la++) for(lo=Math.floor(lon-dx);lo<=Math.floor(lon+dx);lo++){ n='c_'+la+'_'+lo; if(have.indexOf(n)>=0) need.push([n,la,lo]); }
+    if(have.indexOf('c_'+Math.floor(lat)+'_'+Math.floor(lon))<0) return null;
+    return Promise.all(need.map(function(q){ return o.json(q[0]).then(function(j){ if(!j||!Array.isArray(j.l)) throw new Error('coast'); return {la:q[1],lo:q[2],l:j.l}; }); })).then(function(t){ return {tiles:t}; }); }); }
+/* build: τα τμήματα ακτής ως CFG.near m γύρω, σε τοπικό επίπεδο. Τα αρχεία είναι ΓΡΑΜΜΕΣ, όχι κλειστά πολύγωνα (tools/coast_tiles_build.py), με τη στεριά ΔΕΞΙΑ της φοράς· τμήμα που περνά σύνορο τετραγώνου
+   υπάρχει και στα δύο αρχεία → κρατιέται μία φορά, αλλιώς η ακτίνα θα το μετρούσε διπλό. */
+function build(c,lat,lon){ if(!c) return null; var pl=G.plane(lat,lon), S=[], N=CFG.near, seen=Object.create(null);
+  c.tiles.forEach(function(t){ t.l.forEach(function(r){ for(var i=0;i+3<r.length;i+=2){ var a=pl.toXY(r[i],r[i+1]), b=pl.toXY(r[i+2],r[i+3]); if(Math.min(a.x,b.x)>N||Math.max(a.x,b.x)<-N||Math.min(a.y,b.y)>N||Math.max(a.y,b.y)<-N) continue; var k=r[i]+','+r[i+1]+','+r[i+2]+','+r[i+3]; if(seen[k]||a.x===b.x&&a.y===b.y||(r[i]===r[i+2]||r[i+1]===r[i+3])&&Math.hypot(b.x-a.x,b.y-a.y)>5000) continue;   /* πάνω από 5 km ακριβώς πάνω σε μεσημβρινό ή παράλληλο = άκρη του πακέτου, όχι ακτή */ seen[k]=1; S.push([a.x,a.y,b.x-a.x,b.y-a.y]); } }); });
+  /* στεριά = δεξιά του πιο κοντινού τμήματος. Σε κορυφή δύο τμήματα ισαπέχουν: αποφασίζει εκείνο που βλέπει το σημείο πιο κάθετα. null = καμία ακτή κοντά, δεν ξέρουμε */
+  function land(la,lo){ var p=pl.toXY(la,lo), bd=Infinity, bs=0, sg=null; S.forEach(function(s){ var l2=s[2]*s[2]+s[3]*s[3], t=Math.max(0,Math.min(1,((p.x-s[0])*s[2]+(p.y-s[1])*s[3])/l2)), d=Math.hypot(s[0]+t*s[2]-p.x,s[1]+t*s[3]-p.y), z=(s[2]*(p.y-s[1])-s[3]*(p.x-s[0]))/Math.sqrt(l2); if(d<bd-1e-6||d<bd+1e-6&&Math.abs(z)>bs){ bd=Math.min(bd,d); bs=Math.abs(z); sg=z<0; } }); return sg; }
+  return {lat:lat,lon:lon,seg:S,land:land,pl:pl}; }
+/* αποστάσεις όπου η ακτίνα από το p περνά ακτή, ταξινομημένες */
+function cross(C,p,brg,L){ var v=G.vecOf(brg,1), out=[]; C.seg.forEach(function(s){ var den=v.x*s[3]-v.y*s[2]; if(Math.abs(den)<1e-9) return; var ax=s[0]-p.x, ay=s[1]-p.y, t=(ax*s[3]-ay*s[2])/den, u=(ax*v.y-ay*v.x)/den; if(t>=0&&t<=L&&u>=0&&u<1) out.push(t); }); return out.sort(function(a,b){ return a-b; }); }
+function coastDist(C,p){ var best=Infinity; C.seg.forEach(function(s){ var l2=s[2]*s[2]+s[3]*s[3]||1e-9, t=Math.max(0,Math.min(1,((p.x-s[0])*s[2]+(p.y-s[1])*s[3])/l2)); best=Math.min(best,Math.hypot(s[0]+t*s[2]-p.x,s[1]+t*s[3]-p.y)); }); return best; }
+
+/* ---------- πού στέκεσαι ----------
+   st: shore (on = πάνω στη στεριά) | pier (ο χάρτης σε έχει σε νερό, αλλά κοντά σε ακτή: μόλος, βράχος ή σφάλμα GPS) | afloat (νερό παντού γύρω) | away (καμία ακτή ως 600 m) */
+function where(C,o){ var p=C.pl.toXY(o.lat,o.lon), on=C.land(o.lat,o.lon), dc=coastDist(C,p); if(on==null||dc>CFG.near) return {p:p,on:false,dc:dc,st:'away'}; return {p:p,on:on,dc:dc,st:on?'shore':dc<=Math.max(CFG.pierM,G.num(o.acc)?o.acc:0)?'pier':'afloat'}; }
+/* μία ακτίνα: d0 = πού αρχίζει το νερό (0 όταν στέκεσαι ήδη σε νερό), dl = πού ξαναβρίσκει στεριά (null = όχι ως L) */
+function ray(C,w,brg,L){ var x=cross(C,w.p,brg,L), i=0, d0=0; if(w.on){ if(!x.length) return {d0:null,dl:null,x:x}; d0=x[0]; i=1; } return {d0:d0,dl:i<x.length?x[i]:null,x:x}; }
+function backMax(o){ return CFG.backM+(G.num(o.acc)&&o.acc>0?o.acc:10); }
+
+/* ---------- η βολή ----------
+   spot({lat, lon, brg, m, acc, C, at}) → st:
+   ok {z, lo, hi, elo, ehi, r, wide} (ίδια πεδία με το sectcast, για το rel) | short {d0}: δεν φτάνει στο νερό | nowater | far {d0}: στέκεσαι μακριά από το νερό | afloat | away |
+   land {d}: η βολή περνά από στεριά (και στις άκρες ±11°, side:true) | near: πιο κοντά στην ακτή από όσο ξέρει ο χάρτης | gap | coarse | nocoast.
+   near / gap έχουν και known {d, z}: το πρώτο σημείο πιο πέρα στην ίδια κατεύθυνση όπου ο χάρτης ξέρει βάθος. */
+function spot(o){ var C=o.C, r=K.radius(o.m,o.acc), out={st:'nocoast',r:r}; if(!C) return out; var w=o.w||where(C,o), q=ray(C,w,o.brg,CFG.L), k; out.pier=w.st==='pier'; if(w.st==='afloat'||w.st==='away'){ out.st=w.st; return out; }
+  out.d0=q.d0; if(q.d0==null){ out.st='nowater'; return out; } if(q.d0>backMax(o)){ out.st='far'; return out; } if(o.m<=q.d0){ out.st='short'; return out; }
+  if(q.dl!=null&&q.dl<o.m+r){ out.st='land'; out.d=q.dl; out.past=q.dl>=o.m; return out; }
+  for(k=-1;k<2;k+=2){ var s=ray(C,w,o.brg+k*CFG.fanDeg,CFG.L); if(s.d0!=null&&s.dl!=null&&s.dl<o.m){ out.st='land'; out.d=s.dl; out.side=true; return out; } }
+  var c=G.dest(o.lat,o.lon,o.brg,o.m), d=coastDist(C,C.pl.toXY(c.lat,c.lon)); if(d<Math.max(CFG.cell,r)){ out.st='near'; out.known=known(o,q,w); return out; }
+  var pts=[[0,0]], i, lo=Infinity, hi=-Infinity, elo=Infinity, ehi=-Infinity, z0=null, gap=false, coarse=false; for(i=0;i<8;i++){ pts.push([i*45,r/2]); pts.push([i*45,r]); }
+  pts.forEach(function(a,n){ var e=a[1]?G.dest(c.lat,c.lon,a[0],a[1]):c, v=o.at(e.lat,e.lon); if(!(v.z>0)){ gap=true; return; } if(!v.fine) coarse=true; if(!n) z0=v.z; var er=v.err>0?v.err:0; lo=Math.min(lo,v.z); hi=Math.max(hi,v.z); elo=Math.min(elo,v.z-er); ehi=Math.max(ehi,v.z+er); });
+  if(gap){ out.st='gap'; out.known=known(o,q,w); return out; } if(coarse){ out.st='coarse'; return out; } out.st='ok'; out.z=z0; out.lo=lo; out.hi=hi; out.elo=elo; out.ehi=ehi; out.wide=hi-lo>K.CFG.flat; return out; }
+function known(o,q,w){ var L=q.dl==null?CFG.L:q.dl, d, e, v; for(d=Math.ceil(q.d0/CFG.step)*CFG.step;d<=L;d+=CFG.step){ e=G.dest(o.lat,o.lon,o.brg,d); if(coastDist(o.C,o.C.pl.toXY(e.lat,e.lon))<CFG.cell) continue; v=o.at(e.lat,e.lon); if(v.z>0&&v.fine) return {d:d,z:v.z}; } return null; }
+/* τομή για το σχέδιο: [{d, z, why}] από 0 ως L· why: land (πριν από το νερό ή νησάκι) | shal (πιο κοντά από ένα κελί: νερό με άγνωστο βάθος) | gap */
+function profile(o){ var w=o.w||where(o.C,o), q=ray(o.C,w,o.brg,CFG.L), n=o.n||51, out=[], i, j, d, e, on, v; for(i=0;i<n;i++){ d=i*CFG.L/(n-1); on=w.on; for(j=0;j<q.x.length&&q.x[j]<=d;j++) on=!on; e=G.dest(o.lat,o.lon,o.brg,d); if(on){ out.push({d:d,z:null,why:'land'}); continue; }
+    if(coastDist(o.C,o.C.pl.toXY(e.lat,e.lon))<CFG.cell){ out.push({d:d,z:null,why:'shal'}); continue; } v=o.at(e.lat,e.lon); out.push(v.z>0?{d:d,z:v.z,why:'',err:v.err}:{d:d,z:null,why:'gap'}); } return out; }
+
+/* ---------- αρχική κατεύθυνση ----------
+   Η μέση του πιο ανοιχτού τόξου προς το νερό (σε ίσια παραλία = κάθετα στην ακτή). Με ζώνη: η ανοιχτή κατεύθυνση που τη βρίσκει πιο κοντά.
+   Ποτέ «προς τα βαθιά»: το πλέγμα έχει τιμές όπου τύχει, άρα θα διάλεγε τυχαία. → {brg, why: open | zone, open: μέτρα ανοιχτά} ή null */
+function face(o){ var C=o.C; if(!C) return null; var w=o.w||where(C,o); if(w.st==='afloat'||w.st==='away') return null; var n=CFG.aimN, stp=360/n, R=[], T=[CFG.L,120,60], i, k, t; for(i=0;i<n;i++) R.push(ray(C,w,i*stp,CFG.L));
+  for(t=0;t<T.length;t++){ var ok=R.map(function(q){ return q.d0!=null&&q.d0<=backMax(o)&&(q.dl==null||q.dl-q.d0>=T[t]); }); if(ok.indexOf(true)<0) continue;
+    if(o.zone){ var bz=null; for(i=0;i<n;i++) if(ok[i]) for(var d=CFG.step;d<=T[t];d+=CFG.step){ var e=G.dest(o.lat,o.lon,i*stp,d), v=o.at(e.lat,e.lon); if(v.z>=o.zone.lo&&v.z<=o.zone.hi){ if(!bz||d<bz.inM) bz={brg:i*stp,why:'zone',open:T[t],inM:d}; break; } } if(bz) return bz; }
+    if(ok.indexOf(false)<0){ var far=0; for(i=1;i<n;i++) if(coastSide(C,w,i*stp)>coastSide(C,w,far*stp)) far=i; return {brg:far*stp,why:'open',open:T[t]}; }   /* νερό παντού (άκρη μόλου): μακριά από την ακτή */
+    var best=null; for(i=0;i<n;i++) if(ok[i]&&!ok[(i+n-1)%n]){ for(k=1;k<n&&ok[(i+k)%n];k++); if(!best||k>best.k) best={i:i,k:k}; } return {brg:((best.i+(best.k-1)/2)*stp)%360,why:'open',open:T[t]}; }
+  return null; }
+function coastSide(C,w,b){ var v=G.vecOf(b,60); return coastDist(C,{x:w.p.x+v.x,y:w.p.y+v.y}); }
+return {CFG:CFG,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,coastDist:coastDist};
+});
