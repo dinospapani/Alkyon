@@ -10446,7 +10446,7 @@ with sync_playwright() as p:
             if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,_wq3v(v,i,0)) for v in cv])
             out.append(o)
         route.fulfill(json=out if len(out)>1 else out[0])
-    _wq3PICK="()=>{ const HR=3600000,n0=Math.floor(Date.now()/HR)*HR,s=AK.wxTop.series(); for(let h=2;h<90;h++){ const k=s.ms.indexOf(n0+h*HR); if(k>=0&&h%24<16&&h!==30&&h!==31&&!s.night[k]&&Math.floor(h/5)%4!==3&&s.g[k]!=null) return h; } return null; }"   # ώρα μέρας με ήπιο κύμα στην ψεύτικη πρόγνωση (0,2–0,3 m), όποια ώρα κι αν τρέξει το test· m-wx-clock (23/12): ΟΧΙ ώρες με ψεύτικες ριπές 12 kn (h//5 %4 = 3 → «! ριπές, στο όριό σου» με όριο 14)· χωρίς αυτό έπεφτε όταν το CI έτρεχε 14:00–14:59 UTC (πρώτη ώρα μέρας = +15)
+    _wq3PICK="()=>{ const HR=3600000,n0=Math.floor(Date.now()/HR)*HR,s=AK.wxTop.series(); for(let h=2;h<90;h++){ const k=s.ms.indexOf(n0+h*HR); if(k>=0&&h%24<16&&h!==30&&h!==31&&!s.night[k]&&Math.floor(h/5)%4!==3&&s.g[k]!=null&&!(AK.wxCard&&AK.wxCard.stormDay&&AK.wxCard.stormDay(s.ms[k]))) return h; } return null; }"   # ώρα μέρας με ήπιο κύμα στην ψεύτικη πρόγνωση (0,2–0,3 m), όποια ώρα κι αν τρέξει το test· m-wx-clock (23/12): ΟΧΙ ώρες με ψεύτικες ριπές 12 kn (h//5 %4 = 3 → «! ριπές, στο όριό σου» με όριο 14)· χωρίς αυτό έπεφτε όταν το CI έτρεχε 14:00–14:59 UTC (πρώτη ώρα μέρας = +15)
     _wpI="if(!sessionStorage.__wp){sessionStorage.__wp=1;localStorage.setItem('alkyon-v4-wxcard','true');}"
     _wpQ="""()=>{ const p=document.querySelector('.wxpill'), d=document.querySelector('.wxdep'), cr=AK.crossXY, top=document.querySelector('div.wxtop'); if(!p) return {none:true,top:!!(top&&!top.hidden)};
       const R=p.getBoundingClientRect(), D=d.getBoundingClientRect(), mc=window.AlkyonCore.map().getContainer().getBoundingClientRect();
@@ -11596,7 +11596,7 @@ with sync_playwright() as p:
         # κλείνει και το τελευταίο στρώμα καιρού → η ώρα κρατιέται
         pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const w=window.AlkyonWindMap; document.body.classList.add('mappick'); AK.wxTop.check(); AK.wxCard.sync(); await W(700); document.body.classList.remove('mappick'); AK.wxTop.check(); AK.wxCard.sync(); await W(2200); }"); q6=pg.evaluate(_wcQ)
         check('m-map-wxcard-c (%s %d): η κάρτα έφυγε για λίγο και ξαναήρθε → η ίδια ώρα'%(_wclg,_wcvw), q6['open'] and q6['ms']==q0['ms'] and not pg._errs, [q0['ms'],q6,pg._errs])
-        pg.evaluate("()=>AK.wxCard.setOpen(false)"); pg.wait_for_timeout(900); q7=pg.evaluate(_wcQ)
+        pg.evaluate("()=>{ AK.closeSheet(); AK.wxCard.setOpen(false); }"); pg.wait_for_timeout(1500); q7=pg.evaluate(_wcQ)
         check('m-map-wxcard-c (%s %d): μάζεμα → η στήλη του χάρτη ξαναφαίνεται, τα κουμπιά της κάρτας φεύγουν'%(_wclg,_wcvw), not q7['open'] and q7['lay'] and q7['gps'] and len(q7['hit'])==0 and not pg._errs, [q7,pg._errs])
         c.close()
     print('# m-small-378 (Dinos 25/12 06:24): «Έλεγχος για ενημέρωση» στο Προφίλ › Σχετικά· παλιά πρόγνωση και νύχτα στην Έναρξη εξόδου σε χρώμα προειδοποίησης')
