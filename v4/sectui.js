@@ -19,7 +19,7 @@ var KIND={drop:['Έριξα','Dropped'],bottom:['Πάτωσε','Hit bottom'],bit
 var MODES=[['free','Ελεύθερο ντριφτ','Free drift'],['drogue','Πλωτή άγκυρα','Drift sock'],['anchor','Άγκυρα','Anchored'],['gear','Με ταχύτητα (μηχανή)','In gear']];
 var DIRS=[['Β','N'],['ΒΑ','NE'],['Α','E'],['ΝΑ','SE'],['Ν','S'],['ΝΔ','SW'],['Δ','W'],['ΒΔ','NW']];
 var RIGS=[['slow','Slow jig','Slow jig'],['jig','Jig','Jig'],['inchiku','Inchiku','Inchiku'],['kabura','Tai rubber','Tai rubber'],['bait','Δόλωμα με βαρίδι','Bait and sinker']];
-var HOLD_MS=1000, UNDO_MS=180000, Z_MS=300000, Z_M=30, RIGKEY='alkyon-sect-rig', ses=null, el=null, tick=null, more=false, sheet='';   /* sheet: '', 'mode', 'z', 'rig', 'bk' */
+var HOLD_MS=1000, UNDO_MS=180000, Z_MS=300000, Z_M=60, Z_NOPOS_MS=90000, RIGKEY='alkyon-sect-rig', ses=null, el=null, tick=null, more=false, sheet='';   /* sheet: '', 'mode', 'z', 'rig', 'bk' */
 function L(a){ return T(a[0],a[1]); }
 function uid(){ try{ var s=B.cloud&&B.cloud.session&&B.cloud.session(); return s&&s.uid||''; }catch(e){ return ''; } }
 function wall(){ return Date.now(); }
@@ -41,7 +41,7 @@ function css(){ if(document.getElementById('sxCss')) return; var s=document.crea
   '.sx .sxst{border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;min-height:32px;display:flex;align-items:center;flex:none}'+
   '.sx .sxst.ok{background:var(--good-bg,#DDF2E7);color:#145C3A}.sx .sxst.calc{background:var(--fair-bg,#FBEFD2);color:#7A4E00}.sx .sxst.bad{background:var(--poor-bg,#FADDD7);color:#7d1d10}'+
   '.sx .sxfr{flex:none;border-radius:16px;background:var(--surface,#fff);padding:8px;font-size:12px;color:var(--ink-2,#4B6570);font-weight:600;display:flex;flex-direction:column;gap:6px}'+
-  '.sx .sxtwo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sx .sxcell{height:56px;align-items:flex-start;border:0;background:var(--bg,#E9F0EF);padding:0 10px}.sx .sxcell small{font-size:11px;color:var(--ink-2,#4B6570);font-weight:700}.sx .sxcell b{font-size:18px;white-space:nowrap}.sx .sxcell.old b{color:var(--ink-2,#4B6570)}'+
+  '.sx .sxtwo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sx .sxcell{height:56px;align-items:flex-start;border:0;background:var(--bg,#E9F0EF);padding:0 10px}.sx .sxcell small{font-size:11px;color:var(--ink-2,#4B6570);font-weight:700}.sx .sxcell b{font-size:18px;white-space:nowrap}.sx .sxcell.old{background:var(--fair-bg,#FBEFD2)}.sx .sxcell.old b,.sx .sxcell.old small{color:#7A4E00}.sx .sxback{position:absolute;inset:0;background:rgba(10,38,51,.35);z-index:1}'+
   '.sx .sxnum{font-size:44px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}.sx .sxr4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.sx .sxwarn{font-size:15px;font-weight:600;line-height:1.35}.sx .sxrow{display:flex;gap:8px;align-items:center;font-weight:700}.sx .sxrow button{flex:1;min-height:56px}'+
   '.sx .sxlast{background:var(--surface,#fff);border-radius:12px;min-height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 0 0 12px;font-weight:700;font-size:15px;line-height:1.15}.sx .sxlast span{flex:1}.sx .sxlast.err{background:var(--poor-bg,#FADDD7);color:#7d1d10}'+
   '.sx .sxlast button{height:56px;font-size:14px}.sx .sxun{width:96px}.sx .sxmore{width:80px}.sx .off{opacity:.45}'+
@@ -52,11 +52,13 @@ function css(){ if(document.getElementById('sxCss')) return; var s=document.crea
   '.sx .sxsheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface,#fff);border-radius:16px 16px 0 0;padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;box-shadow:0 -8px 30px rgba(0,0,0,.3);z-index:2}.sx .sxsheet button{min-height:64px;font-size:18px}.sx .sxsheet .sel{background:var(--ink,#0A2633);color:var(--surface,#fff)}';
   document.head.appendChild(s); }
 
-/* αρματωσιά: θυμάται την τελευταία σε αυτό το κινητό (όχι συγχρονισμός)· βάθος με το χέρι: δεμένο με ώρα και θέση, παύει να ισχύει ως «κάτω σου» μετά από Z_MS ή Z_M μέτρα */
+/* αρματωσιά: θυμάται την τελευταία σε αυτό το κινητό (όχι συγχρονισμός)· βάθος με το χέρι: δεμένο με ώρα και θέση, παύει να ισχύει ως «κάτω σου» μετά από Z_MS ή Z_M μέτρα (χωρίς θέση για σύγκριση: Z_NOPOS_MS). Γράφεται ως zSrc 'sounder': είναι η ένδειξη του βυθομέτρου του. */
 function loadRig(){ try{ var r=JSON.parse(root.localStorage.getItem(RIGKEY)||'null'); if(r&&typeof r.kind==='string'&&RIGS.some(function(x){ return x[0]===r.kind; })&&r.w>=1&&r.w<=3000) return {kind:r.kind,w:Math.round(r.w)}; }catch(e){} return null; }
 function saveRig(){ try{ if(ses.rig) root.localStorage.setItem(RIGKEY,JSON.stringify(ses.rig)); else root.localStorage.removeItem(RIGKEY); }catch(e){} }
 function rigName(r){ var k=RIGS.filter(function(x){ return x[0]===r.kind; })[0]; return (k?T(k[1],k[2]):r.kind)+' · '+r.w+' g'; }
-function zState(){ var z=ses&&ses.z; if(!z) return 'none'; if(wall()-z.wall>Z_MS) return 'old'; var f=ses.fix&&ses.trk.last&&ses.trk.last(); if(z.lat!=null&&f&&B.sectGeo.dist(z.lat,z.lon,f.lat,f.lon)>Z_M) return 'old'; return 'ok'; }
+function zState(){ var z=ses&&ses.z; if(!z) return 'none'; var age=wall()-z.wall; if(age>Z_MS) return 'old'; var f=ses.fix&&ses.trk.last&&ses.trk.last();
+  if(z.lat==null||!f) return age>Z_NOPOS_MS?'old':'ok';   /* χωρίς θέση για σύγκριση δεν ξέρουμε πόσο έφυγε η βάρκα: ισχύει μόνο για λίγο */
+  return B.sectGeo.dist(z.lat,z.lon,f.lat,f.lon)>Z_M?'old':'ok'; }
 function setZ(v){ if(!ses) return; if(v==null){ ses.z=null; return; } var f=ses.fix&&ses.trk.last&&ses.trk.last(); ses.z={v:Math.max(1,Math.min(1500,Math.round(v))),wall:wall(),lat:f?f.lat:null,lon:f?f.lon:null}; }
 
 /* ---------- συνεδρία: ζει έξω από την οθόνη ---------- */
@@ -85,7 +87,7 @@ function press(kind,btn){ if(!ses||ses.busy) return; if(!canWrite()){ ses.err=wh
   var g=gpsNow(), t=g!=null?g:wall(), d=ses.est.get(g!=null?g:undefined), dr={state:g!=null?d.state:'lost'}; if(g!=null&&d.kn!=null){ dr.kn=d.kn; dr.dir=d.dir; dr.dirErr=d.dirErr; dr.src='live'; }
   ses.busy=kind; if(btn) btn.classList.add('wait');
   function unwait(){ if(btn) btn.classList.remove('wait'); }
-  var ev={kind:kind,t:t,mode:ses.mode==='free'&&ses.motor?'motor':ses.mode,motor:ses.motor,drift:dr}; if(zState()==='ok'){ ev.z=ses.z.v; ev.zSrc='mine'; } if(ses.rig) ev.rig={kind:ses.rig.kind,w:ses.rig.w}; if(ses.rod) ev.rod=ses.rod;
+  var ev={kind:kind,t:t,mode:ses.mode==='free'&&ses.motor?'motor':ses.mode,motor:ses.motor,drift:dr}; if(zState()==='ok'){ ev.z=ses.z.v; ev.zSrc='sounder'; } if(ses.rig) ev.rig={kind:ses.rig.kind,w:ses.rig.w}; if(ses.rod) ev.rod=ses.rod;
   ses.ev.add(ev,g!=null?{tracker:ses.trk}:{}).then(function(r){ unwait(); if(!ses) return; ses.busy='';
     if(!r||!r.ok){ ses.err=T('Δεν αποθηκεύτηκε: ','Not saved: ')+L(KIND[kind])+T(' · δοκίμασε ξανά',' · try again'); beep(220); flash(kind,'fail'); paint(); return; }
     ses.err=''; if(r.dup){ beep(880); flash(kind,'done'); return; }   /* διπλό πάτημα: το ίδιο συμβάν, τίποτα δεν αλλάζει */
@@ -98,11 +100,15 @@ function setMotor(on){ if(!ses) return; ses.motor=on; var g=gpsNow(); ses.est.ma
 function setMode(m){ if(!ses) return; ses.mode=ses.est.setMode(m); sheet=''; draw(); }
 function newDrift(){ if(!ses) return; var g=gpsNow(); ses.est.mark('off',g!=null?g:undefined); ses.nD++; ses.d0=wall(); ses.next='drop'; ses.err=''; beep(990); paint(); }
 /* Αντίγραφο σε αρχείο (Ε6.14): μόνο με ρητό πάτημα, μετά την προειδοποίηση. Ουδέτερο όνομα αρχείου· ο χρήστης διαλέγει πού θα σωθεί (φύλλο κοινοποίησης / αποθήκευσης του συστήματος). */
-function backup(){ if(!ses||!ses.ev||ses.bk==='run') return; ses.bk='run'; draw();
-  ses.ev.exportFull().then(function(x){ if(!ses) return; if(!x||!x.data){ ses.bk=T('Το αντίγραφο δεν έγινε.','Backup failed.'); draw(); return; } var n=x.data.n, txt=JSON.stringify(x.data), miss=x.missed||0;
-    var done=function(r){ if(!ses) return; ses.bk=r==='cancel'?T('Ακυρώθηκε: δεν σώθηκε αρχείο.','Cancelled: no file was saved.'):(T('Σώθηκαν ','Saved ')+n+T(' συμβάντα',' events')+(n&&x.data.t0!=null?' · '+day(x.data.t0)+'–'+day(x.data.t1):'')+(miss?T(' · ΛΕΙΠΟΥΝ ',' · MISSING ')+miss:'')); draw(); };
-    try{ B.saveFile('alkyon-backup.json',txt,'application/json','alkyon-backup.json').then(done,function(){ if(ses){ ses.bk=T('Το αρχείο δεν σώθηκε.','The file was not saved.'); draw(); } }); }catch(e){ ses.bk=T('Το αρχείο δεν σώθηκε.','The file was not saved.'); draw(); } },
-    function(){ if(ses){ ses.bk=T('Το αντίγραφο δεν έγινε.','Backup failed.'); draw(); } }); }
+function backup(){ if(!ses||!ses.ev||ses.bk==='run') return; ses.bk='run'; ses.bkFile=null; draw();
+  ses.ev.exportFull().then(function(x){ if(!ses) return; if(!x||!x.data){ ses.bk=T('Το αντίγραφο δεν έγινε.','Backup failed.'); draw(); return; }
+    ses.bkFile={txt:JSON.stringify(x.data),n:x.data.n,t0:x.data.t0,t1:x.data.t1,miss:x.missed||0}; ses.bk=''; draw(); },function(){ if(ses){ ses.bk=T('Το αντίγραφο δεν έγινε.','Backup failed.'); draw(); } }); }
+/* δεύτερο βήμα, με δικό του πάτημα (η κοινοποίηση αρχείου θέλει φρέσκο άγγιγμα): το κείμενο του αρχείου σβήνεται από τη μνήμη αμέσως μετά.
+   Η εφαρμογή ξέρει μόνο ότι το αρχείο ΠΑΡΑΔΟΘΗΚΕ στο φύλλο του συστήματος, όχι ότι σώθηκε: γι' αυτό «Το αρχείο έχει Ν συμβάντα», όχι «Σώθηκαν». */
+function backupSave(){ var f=ses&&ses.bkFile; if(!f) return; ses.bkFile=null;
+  var info=T('Το αρχείο έχει ','The file holds ')+f.n+T(' συμβάντα',' events')+(f.n&&f.t0!=null?' · '+day(f.t0)+'–'+day(f.t1):'')+(f.miss?T(' · ΛΕΙΠΟΥΝ ',' · MISSING ')+f.miss:'')+T('. Έλεγξε ότι το βλέπεις εκεί που το έσωσες.','. Check that you can see it where you saved it.');
+  var bad=function(){ if(ses){ ses.bk=T('Το αρχείο δεν σώθηκε.','The file was not saved.'); draw(); } };
+  try{ B.saveFile('alkyon-backup.json',f.txt,'application/json','alkyon-backup.json').then(function(r){ if(!ses) return; ses.bk=r==='cancel'?T('Ακυρώθηκε: δεν σώθηκε αρχείο.','Cancelled: no file was saved.'):info; draw(); },bad); }catch(e){ bad(); } f.txt=null; }
 function day(t){ var d=new Date(t); return d.getDate()+'/'+(d.getMonth()+1); }
 function why(){ if(!ses) return ''; if(!uid()||uid()!==ses.uid) return T('Άλλαξε ο λογαριασμός: κλείσε και ξανάνοιξε την Τομή.','Account changed: close and reopen.'); if(ses.dbErr) return T('Η αποθήκη του κινητού δεν άνοιξε: τα πατήματα δεν γράφονται.','Phone storage did not open: taps are not saved.');
   if(ses.weak) return T('Αυτός ο browser δεν προστατεύει από δεύτερη καρτέλα: εδώ δεν γράφονται συμβάντα.','This browser cannot guard against a second tab: nothing is saved here.');
@@ -136,29 +142,31 @@ function draw(){ if(!el||!ses) return; el.textContent='';
   var bot=h('div',{class:'sxbot'}); if(more) bot.append(h('div',{class:'sxr3'},btn('nobottom'),btn('lost'),btn('snag')));
   bot.append(h('div',{class:'sxr2'},btn('bottom'),btn('bite'),btn('fish'),btn('up')),btn('drop','sxmain'));
   el.append(top,bot);
-  var shut=function(){ sheet=''; draw(); }, X=function(){ return h('button',{type:'button','data-k':'shut',text:T('Κλείσιμο','Close'),onclick:shut}); }, sh;
+  var shut=function(){ sheet=''; if(ses) ses.bkFile=null; draw(); }, X=function(){ return h('button',{type:'button','data-k':'shut',text:T('Κλείσιμο','Close'),onclick:shut}); }, sh;
   if(sheet==='mode'){ sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Τρόπος κίνησης','Movement mode')}); MODES.forEach(function(m){ sh.append(h('button',{type:'button','data-mode':m[0],class:ses.mode===m[0]?'sel':'',text:T(m[1],m[2]),onclick:function(){ setMode(m[0]); }})); });
-    var rr=h('div',{class:'sxrow'},T('Καλάμι','Rod')); [0,1,2,3,4].forEach(function(n){ rr.append(h('button',{type:'button','data-rod':String(n),class:ses.rod===n?'sel':'',text:n?String(n):T('ένα','one'),onclick:function(){ ses.rod=n; draw(); }})); }); sh.append(rr);
-    sh.append(h('button',{type:'button','data-k':'bk',text:T('Αντίγραφο σε αρχείο ›','Backup to a file ›'),onclick:function(){ sheet='bk'; ses.bk=''; draw(); }}),X()); }
-  else if(sheet==='z'){ sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Βάθος κάτω σου','Depth under you')},h('div',{class:'sxwarn',text:T('Το βάθος που βλέπεις στο βυθόμετρο, τώρα. Γράφεται στα πατήματά σου όσο μένεις κοντά (30 m, 5 λεπτά).','The depth your sounder shows now. It is saved with your taps while you stay close (30 m, 5 min).')}),h('div',{class:'sxnum','data-k':'zval',text:ses.zEdit+' m'}));
-    var r4=h('div',{class:'sxr4'}); [-5,-1,1,5].forEach(function(d){ r4.append(h('button',{type:'button','data-dz':String(d),text:(d>0?'+':'−')+Math.abs(d),onclick:function(){ ses.zEdit=Math.max(1,Math.min(1500,ses.zEdit+d)); draw(); }})); }); sh.append(r4);
+    sh.append(h('button',{type:'button','data-k':'bk',text:T('Αντίγραφο σε αρχείο ›','Backup to a file ›'),onclick:function(){ sheet='bk'; if(ses.bk!=='run') ses.bk=''; draw(); }}),X()); }
+  else if(sheet==='z'){ sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Βάθος κάτω σου','Depth under you')},h('div',{class:'sxwarn',text:T('Το βάθος που βλέπεις στο βυθόμετρο, τώρα. Γράφεται στα πατήματά σου όσο μένεις κοντά (60 m, 5 λεπτά)· μετά πάτα το ξανά.','The depth your sounder shows now. It is saved with your taps while you stay close (60 m, 5 min); then set it again.')}),h('div',{class:'sxnum','data-k':'zval',text:ses.zEdit+' m'}));
+    var r4=h('div',{class:'sxr4'}); [-10,-1,1,10].forEach(function(d){ r4.append(h('button',{type:'button','data-dz':String(d),text:(d>0?'+':'−')+Math.abs(d),onclick:function(){ ses.zEdit=Math.max(1,Math.min(1500,ses.zEdit+d)); var n=sh.querySelector('[data-k="zval"]'); if(n) n.textContent=ses.zEdit+' m'; }})); }); sh.append(r4);   /* αλλάζει μόνο ο αριθμός: τα κουμπιά δεν ξαναφτιάχνονται κάτω από το δάχτυλο */
     sh.append(h('button',{type:'button','data-k':'zok',class:'next',text:T('Έτοιμο','Done'),onclick:function(){ setZ(ses.zEdit); shut(); }}),h('button',{type:'button','data-k':'zno',text:T('Χωρίς βάθος','No depth'),onclick:function(){ setZ(null); shut(); }}),X()); }
   else if(sheet==='rig'){ sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Αρματωσιά','Rig')}); var kr=h('div',{class:'sxr2'}); RIGS.forEach(function(k){ kr.append(h('button',{type:'button','data-rig':k[0],class:ses.rigEdit.kind===k[0]?'sel':'',text:T(k[1],k[2]),onclick:function(){ ses.rigEdit.kind=k[0]; draw(); }})); }); sh.append(kr,h('div',{class:'sxnum','data-k':'wval',text:ses.rigEdit.w+' g'}));
-    var w4=h('div',{class:'sxr4'}); [-50,-10,10,50].forEach(function(d){ w4.append(h('button',{type:'button','data-dw':String(d),text:(d>0?'+':'−')+Math.abs(d),onclick:function(){ ses.rigEdit.w=Math.max(5,Math.min(3000,ses.rigEdit.w+d)); draw(); }})); }); sh.append(w4);
+    var w4=h('div',{class:'sxr4'}); [-50,-10,10,50].forEach(function(d){ w4.append(h('button',{type:'button','data-dw':String(d),text:(d>0?'+':'−')+Math.abs(d),onclick:function(){ ses.rigEdit.w=Math.max(5,Math.min(3000,ses.rigEdit.w+d)); var n=sh.querySelector('[data-k="wval"]'); if(n) n.textContent=ses.rigEdit.w+' g'; }})); }); sh.append(w4);
+    var rr=h('div',{class:'sxrow'},T('Καλάμι','Rod')); [0,1,2,3,4].forEach(function(n){ rr.append(h('button',{type:'button','data-rod':String(n),class:ses.rod===n?'sel':'',text:n?String(n):T('ένα','one'),onclick:function(){ ses.rod=n; draw(); }})); }); sh.append(rr);
     sh.append(h('button',{type:'button','data-k':'rigok',class:'next',text:T('Έτοιμο','Done'),onclick:function(){ ses.rig={kind:ses.rigEdit.kind,w:ses.rigEdit.w}; saveRig(); shut(); }}),h('button',{type:'button','data-k':'rigno',text:T('Δεν δηλώνω','Not stated'),onclick:function(){ ses.rig=null; saveRig(); shut(); }}),X()); }
-  else if(sheet==='bk'){ sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Αντίγραφο σε αρχείο','Backup to a file')},h('div',{class:'sxwarn','data-k':'bkwarn',text:T('Το αρχείο έχει ΟΛΑ τα σημεία σου με συντεταγμένες, χωρίς κωδικό. Όποιος το πάρει τα βλέπει και μπορεί να τα φορτώσει. Φύλαξέ το έξω από το κινητό και μην το μοιραστείς.','The file holds ALL your spots with coordinates, with no password. Anyone who gets it can see and load them. Keep it off the phone and do not share it.')}));
+  else if(sheet==='bk'){ sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Αντίγραφο σε αρχείο','Backup to a file')},h('div',{class:'sxwarn','data-k':'bkwarn',text:T('Το αρχείο έχει ΟΛΑ τα σημεία σου με συντεταγμένες, χωρίς κωδικό. Όποιος το πάρει τα βλέπει και μπορεί να τα φορτώσει στο δικό του Alkyon. Φύλαξέ το έξω από το κινητό και μην το μοιραστείς.','The file holds ALL your spots with coordinates, with no password. Anyone who gets it can see them and load them into their own Alkyon. Keep it off the phone and do not share it.')}));
     if(ses.bk&&ses.bk!=='run') sh.append(h('div',{class:'sxwarn','data-k':'bkmsg',role:'status',text:ses.bk}));
-    sh.append(h('button',{type:'button','data-k':'bkgo',class:ses.bk==='run'?'wait':'',text:ses.bk==='run'?T('Ετοιμάζω…','Preparing…'):T('Κατάλαβα · σώσε το αρχείο','I understand · save the file'),onclick:backup}),X()); }
-  if(sh) el.append(sh);
+    if(ses.bkFile) sh.append(h('button',{type:'button','data-k':'bksave',class:'next',text:T('Σώσε τώρα · ','Save now · ')+ses.bkFile.n+T(' συμβάντα',' events'),onclick:backupSave}));
+    else sh.append(h('button',{type:'button','data-k':'bkgo',class:ses.bk==='run'?'wait':'',text:ses.bk==='run'?T('Ετοιμάζω…','Preparing…'):T('Κατάλαβα · ετοίμασε το αρχείο','I understand · prepare the file'),onclick:backup}));
+    sh.append(X()); }
+  if(sh) el.append(h('div',{class:'sxback','data-k':'back',onclick:shut}),sh);   /* ό,τι είναι κάτω από το φύλλο δεν πατιέται· πάτημα έξω το κλείνει */
   ses.ui=u; paint(); }
 function paint(){ if(!el||!ses||!ses.ui) return; var u=ses.ui, v=view(), w=why();
   u.title.textContent=T('Ντριφτ ','Drift ')+ses.nD+' · '+dur(wall()-ses.d0);
   u.big.textContent=v.big; u.l2.textContent=v.l2; u.src.textContent=v.src; u.strip.textContent=v.strip; u.strip.className='sxst '+v.cls;
   u.mot.textContent=''; u.mot.append(T('Μοτέρ πλώρης','Bow motor'),h('b',{text:ses.motor?'ON':'OFF'}));   /* Dinos 25/12 08:02: ολόκληρο το όνομα, για να μη μπερδεύεται με τη μηχανή */ u.mot.classList.toggle('sxon',ses.motor); u.mot.setAttribute('aria-pressed',ses.motor?'true':'false');
   var d=ses.est.get(gpsNow()!=null?gpsNow():undefined), st=ses.trk.stats?ses.trk.stats():null;
-  var zs=zState(); u.zc.textContent=''; u.zc.append(h('small',{text:(zs==='none'?T('ΚΑΤΩ ΣΟΥ','UNDER YOU'):T('ΚΑΤΩ ΣΟΥ · ΔΙΚΟ ΜΟΥ','UNDER YOU · MINE'))+' ›'}),h('b',{text:zs==='none'?T('βάλε βάθος','set depth'):ses.z.v+' m'+(zs==='old'?T(' · παλιό',' · old'):'')})); u.zc.classList.toggle('old',zs==='old');
+  var zs=zState(); u.zc.textContent=''; u.zc.append(h('small',{text:(zs==='none'?T('ΚΑΤΩ ΣΟΥ','UNDER YOU'):zs==='old'?T('ΒΥΘΟΜΕΤΡΟ · πάτα ξανά','SOUNDER · set again'):T('ΚΑΤΩ ΣΟΥ · ΒΥΘΟΜΕΤΡΟ','UNDER YOU · SOUNDER'))+' ›'}),h('b',{text:zs==='none'?T('βάλε βάθος','set depth'):ses.z.v+' m'+(zs==='old'?T(' · παλιό',' · old'):'')})); u.zc.classList.toggle('old',zs==='old');
   u.rc.textContent=''; u.rc.append(h('small',{text:T('ΑΡΜΑΤΩΣΙΑ','RIG')+(ses.rod?' · '+T('καλάμι ','rod ')+ses.rod:'')+' ›'}),h('b',{text:ses.rig?rigName(ses.rig):T('δεν δηλώθηκε','not stated')}));
-  u.info.textContent=(w||T('Δοκιμαστική οθόνη διαχειριστή. ','Admin test screen. '))+' · '+T('στίγματα ','fixes ')+(st&&st.ok!=null?st.ok:'–')+' · '+T('παράθυρο ','window ')+(d.winSec||0)+' s · '+(d.why||[]).join(',');
+  u.info.textContent=(w?w+' ':'')+T('Δοκιμή διαχειριστή · στίγματα ','Admin test · fixes ')+(st&&st.ok!=null?st.ok:'–')+' · '+T('παράθυρο ','window ')+(d.winSec||0)+' s'+((d.why||[]).length?' · '+d.why.join(','):'');
   var ok=!ses.err||/^(Αναιρέθηκε|Undone)/.test(ses.err); u.last.classList.toggle('err',!!ses.err&&!ok||!!w);
   u.lastT.textContent=w?w:ses.err?ses.err:ses.last?'✓ '+L(KIND[ses.last.kind])+' · '+hm(ses.last.wall)+(ses.last.pos?(ses.last.stale?T(' · παλιά θέση',' · old position'):''):T(' · χωρίς θέση',' · no position')):T('Κανένα συμβάν ακόμη','No event yet');
   u.un.classList.toggle('off',!(ses.last&&wall()-ses.last.wall<=UNDO_MS));
