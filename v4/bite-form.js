@@ -111,6 +111,7 @@ function lossRoll(evs,lostD,base){ var K=B.tkStock, ok=true; Object.keys(evs||{}
   return ok; } /* false = κάτι δεν γύρισε: ο καλών ΚΡΑΤΑ την εκκρεμή, η ανάκαμψη ξαναδοκιμάζει στο επόμενο άνοιγμα (ChatGPT P1) */
 /* items: [{id, n}] για τεμάχια, [{id, m}] για μέτρα (m=0 ή χωρίς m = «Δεν ξέρω»)· o: {trip, why, pos:{lat,lon,old}} · γυρίζει {ok,e,left:{id:ποσότητα}} ή {err:'changed',id,want,have} / {err:'fail'} / {err:'notrip'} */
 function lossDo(items,o){ o=o||{}; var S=st(), K=B.tkStock, live=!o.trip&&B.trip&&B.trip.active&&B.trip.active(), tr=o.trip?S.get('trips',o.trip):null; if(!live&&!tr) return {err:'notrip'};
+  if(lpGet()){ try{ lossRecover(); }catch(z){} if(lpGet()) return {err:'fail'}; } /* ChatGPT P1: όσο μένει ανεπίλυτη εκκρεμής, καμία νέα απώλεια δεν τη σκεπάζει */
   items=(items||[]).filter(function(x){ return x&&x.id&&tkRec(x.id); }); if(!items.length) return {err:'fail'};
   var i, x, it, have; for(i=0;i<items.length;i++){ x=items[i]; it=tkRec(x.id); if(isLen(it)){ x.len=true; x.m=+x.m>0?+x.m:0; have=it.qty!=null&&K?K.qty(it):null; if(x.m&&have!=null&&x.m>have) x.m=have; x.have=have; continue; }
     x.n=Math.max(1,Math.round(+x.n||1)); have=it.qty!=null?(K?K.qty(it):+it.qty):null; if(have==null||have<=0) x.n=Math.min(99,x.n); /* ως 99 μόνο όταν δεν μετριέται απόθεμα */ x.have=have; if(have!=null&&have>0&&x.n>have) return {err:'changed',id:x.id,want:x.n,have:have}; }

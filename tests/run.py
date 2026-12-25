@@ -11502,7 +11502,7 @@ with sync_playwright() as p:
         mode='throw'; let threw=false; try{ X.add([{id:'H6',n:2},{id:'HP',n:1}]); }catch(z){ threw=true; } S.save=os; o.fc0=[threw,q('H6')-q2,lost('H6')-l2,!!localStorage.getItem(X.PEND)]; const rc=X.recover(); o.fc=[rc,q('H6')-q2,q('HP')-hp0,lost('H6')-l2,lost('HP')-ls0,live().length-n1,localStorage.getItem(X.PEND)];
         /* (ChatGPT P1, γύρος 2) η ίδια η αναίρεση αποτυγχάνει → η εκκρεμής ΜΕΝΕΙ και η ανάκαμψη ολοκληρώνει */
         mode='null'; S.save=function(k,obj,opt){ if(k==='tackle'&&obj&&obj.id==='HP'&&(+obj.lost||0)!==ls0) return null; return os.apply(this,arguments); }; const ou2=K.undo; K.undo=()=>null; a=X.add([{id:'H6',n:2},{id:'HP',n:1}]); K.undo=ou2; S.save=os;
-        o.fr0=[a.err,q('H6')-q2,!!localStorage.getItem(X.PEND)]; X.recover(); o.fr=[q('H6')-q2,q('HP')-hp0,lost('H6')-l2,lost('HP')-ls0,live().length-n1,localStorage.getItem(X.PEND)];
+        o.fr0=[a.err,q('H6')-q2,!!localStorage.getItem(X.PEND)]; { const pend=localStorage.getItem(X.PEND); K.undo=()=>null; const b2=X.add([{id:'LU',n:1}]); K.undo=ou2; o.frb=[b2.err,localStorage.getItem(X.PEND)===pend,live().length-n1]; } X.recover(); o.fr=[q('H6')-q2,q('HP')-hp0,lost('H6')-l2,lost('HP')-ls0,live().length-n1,localStorage.getItem(X.PEND)];
         /* ✕: ο μετρητής δεν γράφεται → «fail», τίποτα δεν αλλάζει· μετά κανονικά */
         a=X.add([{id:'H6',n:2}]); const q3=q('H6'), l3=lost('H6'); S.save=function(k,obj,opt){ if(k==='tackle'&&obj&&obj.id==='H6'&&(+obj.lost||0)<l3) return null; return os.apply(this,arguments); }; u=X.undo(a.e.lid); S.save=os; o.fl=[u.err,q('H6')-q3,lost('H6')-l3,has(a.e.lid)]; u=X.undo(a.e.lid); o.fl2=[u.ok,q('H6')-q3,lost('H6')-l3,has(a.e.lid)];
         /* παλιά εγγραφή χωρίς lid σε τελειωμένη έξοδο: η γραμμή δεν σβήνεται → καμία επιστροφή· δεύτερο ✕ → +1 μία φορά */
@@ -11524,6 +11524,7 @@ with sync_playwright() as p:
     check('m-tk-lossn αποτυχίες: ο μετρητής του 2ου κομματιού δεν γράφεται → όλα πίσω (απόθεμα, «Χάθηκαν», έξοδος, εκκρεμής)', r.get('fb')==['fail',0,0,0,0,0,None], r.get('fb'))
     check('m-tk-lossn αποτυχίες: διακοπή ανάμεσα σε δύο αυξήσεις του μετρητή → η ανάκαμψη γυρίζει απόθεμα και μόνο τον μετρητή που είχε ανέβει', r.get('fc0')==[True,-2,2,True] and r.get('fc')==[1,0,0,0,0,0,None], [r.get('fc0'),r.get('fc')])
     check('m-tk-lossn αποτυχίες: και η αναίρεση αποτυγχάνει → η εκκρεμής μένει, η ανάκαμψη γυρίζει απόθεμα και μετρητή', r.get('fr0')==['fail',-2,True] and r.get('fr')==[0,0,0,0,0,None], [r.get('fr0'),r.get('fr')])
+    check('m-tk-lossn αποτυχίες: όσο μένει ανεπίλυτη εκκρεμής, νέα απώλεια δεν γράφεται και δεν τη σκεπάζει', r.get('frb')==['fail',True,0], r.get('frb'))
     check('m-tk-lossn αποτυχίες: ✕ με μετρητή που δεν γράφεται → «fail», τίποτα δεν αλλάζει, η γραμμή μένει· μετά +2 / −2 μία φορά', r.get('fl')==['fail',0,0,True] and r.get('fl2')==[True,2,-2,False], [r.get('fl'),r.get('fl2')])
     check('m-tk-lossn αποτυχίες: παλιά εγγραφή χωρίς lid, η γραμμή δεν σβήνεται → καμία επιστροφή· δεύτερο ✕ → +1 μία φορά', r.get('fo')==['fail',0,True] and r.get('fo2')==[True,1,False], [r.get('fo'),r.get('fo2')])
     check('m-tk-lossn δεδομένα: κανένα σφάλμα σελίδας', not pg._errs, pg._errs[:3]); c.close()
