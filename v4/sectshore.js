@@ -98,6 +98,26 @@ function hand(o){ var t0=null, t1=null; return {lat:o.lat,lon:o.lon,g:o.g,at:o.n
     if(d<=Math.max(CFG.askM,CFG.askK*a)){ t1=null; this.ask=false; this.askAt=null; } else { if(t1==null) t1=x.now; if(x.now-t1>=CFG.handHoldMs&&!this.ask){ this.ask=true; this.askAt=x.now; } } return this.ask?'ask':'ok'; }}; }
 /* όσο πιο κοντά γίνεται στο p χωρίς να ξεπερνά το handMax από το GPS → {lat, lon, cut} */
 function limit(g,p){ var d=G.dist(g.lat,g.lon,p.lat,p.lon); if(d<=CFG.handMax) return {lat:p.lat,lon:p.lon,cut:false}; var e=G.dest(g.lat,g.lon,G.bearing(g.lat,g.lon,p.lat,p.lon),CFG.handMax); return {lat:e.lat,lon:e.lon,cut:true}; }
+/* ---------- απαγορεύσεις (m-sect-shore-e) ----------
+   ΠΟΤΕ δεν λέει «επιτρέπεται»: μόνο τι υπάρχει στις λίστες της εφαρμογής. Στοιχείο λίστας: {k, n, d, src, t: poly | circle | line, p, m}, k:
+   ban (επίσημη, κάθε ψάρεμα) | cond (επίσημη, με όρους ή εξαιρέσεις στο κείμενο) | maybe (ενδεικτικά όρια, ProtectedSeas) | info (όροι, λουόμενοι, σημείο εξαίρεσης).
+   bans({list, me, gps?, acc, brg, m, r}) → {hit: {k, w: me | cast, z} | null, near: [{z, d, w}], info: [z], iv: [{a, b, z}] μέτρα πάνω στη βολή}. */
+var KR={ban:3,cond:2,maybe:1};
+function ringsOf(p){ if(!p||!p.length) return []; if(typeof p[0][0]==='number') return [p]; return [].concat.apply([],p.map(ringsOf)); }
+function prepBan(z,pl){ var R=ringsOf(z.p).map(function(r){ return r.map(function(q){ return pl.toXY(q[0],q[1]); }); }), b=[1e9,1e9,-1e9,-1e9]; R.forEach(function(r){ r.forEach(function(q){ b[0]=Math.min(b[0],q.x); b[1]=Math.min(b[1],q.y); b[2]=Math.max(b[2],q.x); b[3]=Math.max(b[3],q.y); }); }); return {z:z,R:R,b:b,m:z.t==='poly'?0:z.m||0,poly:!z.t||z.t==='poly',open:z.t==='line'}; }
+function pip(p,r){ var c=false, i, j; for(i=0,j=r.length-1;i<r.length;j=i++) if((r[i].y>p.y)!==(r[j].y>p.y)&&p.x<(r[j].x-r[i].x)*(p.y-r[i].y)/(r[j].y-r[i].y)+r[i].x) c=!c; return c; }
+function sd(p,a,b){ var x=b.x-a.x, y=b.y-a.y, l=x*x+y*y, t=l?Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/l)):0; return Math.hypot(a.x+t*x-p.x,a.y+t*y-p.y); }
+/* απόσταση σημείου από τη ζώνη, 0 = μέσα. Πολλοί δακτύλιοι: άρτιος-περιττός, άρα τρύπα μένει τρύπα */
+function banDist(B,p){ var c=false, d=1e9, i; if(B.poly) B.R.forEach(function(r){ if(pip(p,r)) c=!c; }); if(c) return 0; B.R.forEach(function(r){ if(r.length===1) d=Math.min(d,Math.hypot(r[0].x-p.x,r[0].y-p.y)); for(i=0;i<r.length-(B.open?1:0)&&r.length>1;i++) d=Math.min(d,sd(p,r[i],r[(i+1)%r.length])); }); return Math.max(0,d-B.m); }
+/* πού περνά η βολή από τη ζώνη: ακριβείς τομές για πολύγωνο, ανά 1 m για κύκλο ή λωρίδα */
+function banIv(B,p,v,L){ var out=[], X=[0,L], i; if(B.poly){ B.R.forEach(function(r){ for(i=0;i<r.length;i++){ var a=r[i], b=r[(i+1)%r.length], ca=v.x*(a.y-p.y)-v.y*(a.x-p.x), cb=v.x*(b.y-p.y)-v.y*(b.x-p.x); if((ca>=0)===(cb>=0)) continue; var u=ca/(ca-cb), t=(a.x+u*(b.x-a.x)-p.x)*v.x+(a.y+u*(b.y-a.y)-p.y)*v.y; if(t>0&&t<L) X.push(t); } }); X.sort(function(x,y){ return x-y; }); } else for(i=1;i<L;i++) X.push(i); if(!B.poly) X.sort(function(x,y){ return x-y; });
+  for(i=0;i+1<X.length;i++){ var q=(X[i]+X[i+1])/2; if(X[i+1]-X[i]<1e-6||banDist(B,{x:p.x+v.x*q,y:p.y+v.y*q})>0) continue; var l=out[out.length-1]; if(l&&Math.abs(l.b-X[i])<1e-6) l.b=X[i+1]; else out.push({a:X[i],b:X[i+1],z:B.z}); } return out; }
+function bans(o){ var pl=G.plane(o.me.lat,o.me.lon), p={x:0,y:0}, g=o.gps?pl.toXY(o.gps.lat,o.gps.lon):null, acc=G.num(o.acc)&&o.acc>0?o.acc:10, has=G.num(o.brg)&&o.m>0, v=has?G.vecOf(o.brg,1):null, c=has?{x:v.x*o.m,y:v.y*o.m}:null, r=o.r||0, out={hit:null,near:[],info:[],iv:[]}, S=350+(o.m||0);
+  (o.list||[]).forEach(function(z){ var B=prepBan(z,pl); if(!B.R.length||B.b[0]-B.m>S||B.b[2]+B.m<-S||B.b[1]-B.m>S||B.b[3]+B.m<-S) return; var dm=banDist(B,p), dc=c?banDist(B,c):1e9, dg=g?banDist(B,g):1e9, iv=has?banIv(B,p,v,o.m):[];
+    if(z.k==='info'){ if(dm<=acc||dc===0||dg===0) out.info.push(z); return; } iv.forEach(function(q){ out.iv.push(q); });
+    if(dm===0||dc===0){ var w=dm===0?'me':'cast'; if(!out.hit||KR[z.k]>KR[out.hit.k]||KR[z.k]===KR[out.hit.k]&&w==='me'&&out.hit.w!=='me') out.hit={k:z.k,w:w,z:z}; }
+    else if(iv.length) out.near.push({z:z,d:0,w:'line'}); else if(dg===0) out.near.push({z:z,d:dm,w:'gps'}); else if(dm<=acc) out.near.push({z:z,d:dm,w:'me'}); else if(dc<=r) out.near.push({z:z,d:dc,w:'cast'}); });
+  out.near.sort(function(x,y){ return x.d-y.d; }); return out; }
 function coastSide(C,w,b){ var v=G.vecOf(b,60); return coastDist(C,{x:w.p.x+v.x,y:w.p.y+v.y}); }
-return {CFG:CFG,stand:stand,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,edges:edges,axis:axis,along:along,stepD:stepD,hand:hand,limit:limit,coastDist:coastDist};
+return {CFG:CFG,stand:stand,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,edges:edges,axis:axis,along:along,stepD:stepD,hand:hand,limit:limit,bans:bans,coastDist:coastDist};
 });
