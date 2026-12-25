@@ -140,12 +140,25 @@ function depthM(cl){ if(!cl.t.z) return Infinity; var z=cl.t.z[cl.k]; return (z>
    του έκθεση. Ό,τι λείπει (π.χ. δεύτερο swell) παίρνει τη μέση διεύθυνση κύματος. ΔΕΝ προστίθεται στο δικό μας: παίρνουμε το μεγαλύτερο.
    Λείπει έστω ένα πεδίο → null = ακριβώς όπως πριν. inp: open, per, wvDir, wwH, wwDir, wwPer, swH, swDir, swPer. */
 function fin(v){ return typeof v==='number'&&isFinite(v); }
-function modelNear(cl,inp){
+/* διακόπτης από απόσταση «coastw2» (v4/flags.js, Dinos 25/12/2026 20:02): κλειστός = ακριβώς ο παλιός υπολογισμός, και η έκδοση γράφεται 'w1a' */
+function w2on(){ try{ return !(root.AK&&root.AK.flag&&!root.AK.flag('coastw2')); }catch(e){ return true; } }
+/* Ο ίδιος τύπος σε δύο βήματα, για τον Χάρτη (χιλιάδες κελιά με τους ίδιους λίγους κόμβους): nearPlan = ό,τι εξαρτάται μόνο από τον κόμβο και την ώρα
+   (κατευθύνσεις της βεντάλιας), nearAt = ό,τι εξαρτάται από το κελί. Η έκθεση είναι ίδια με το swellExpo (test). */
+function fanPlan(W,dir){ var n=W.length, o={n:n,a:new Uint8Array(n),b:new Uint8Array(n),t:new Float64Array(n),w:new Float64Array(n),s:0};
+  for(var i=0;i<n;i++){ var x=(((dir+W[i][0])%360)+360)%360/22.5, f=Math.floor(x); o.a[i]=f%16; o.b[i]=(f+1)%16; o.t[i]=x-f; o.w[i]=W[i][1]; o.s+=W[i][1]; } return o; }
+function expoPlan(h,dir,per){ return {h:h,dir:dir,lim:1.56*Math.pow(per>0?per:7,2)/2,D:null,S:null}; }
+function expoAt(q,dep,e){ if(e.dir==null) return 1; var sh=isFinite(dep)&&dep<e.lim, p=sh?(e.S||(e.S=fanPlan(FAN_SHAL,e.dir))):(e.D||(e.D=fanPlan(FAN_DEEP,e.dir))), se=0;
+  for(var i=0;i<p.n;i++){ var t=p.t[i], o=(q[p.a[i]]*(1-t)+q[p.b[i]]*t-5)/55; if(o>0) se+=p.w[i]*(o>=1?1:o*o); } return Math.sqrt(se/p.s); }
+function openRow(cl,q){ q=q||new Float64Array(16); var F=cl.t.f, k=cl.k*16; for(var i=0;i<16;i++) q[i]=qkm(F[k+i]); return q; }
+function nearPlan(inp){
   if(!fin(inp.open)||!(inp.open>=0)||!fin(inp.wvDir)||!fin(inp.wwH)||!(inp.wwH>=0)||!fin(inp.swH)||(inp.wwH>0&&!fin(inp.wwDir))) return null;
-  var dep=depthM(cl), ww=inp.wwH>0?inp.wwH*swellExpo(cl,inp.wwDir,dep,inp.wwPer>0?inp.wwPer:4):0;
-  var sw=inp.swH>0?inp.swH*(fin(inp.swDir)?swellExpo(cl,inp.swDir,dep,inp.swPer||0):1):0;
-  var rest=Math.sqrt(Math.max(0,inp.open*inp.open-inp.wwH*inp.wwH-inp.swH*inp.swH)), rs=rest>0?rest*swellExpo(cl,inp.wvDir,dep,inp.per||0):0;
-  return Math.min(Math.sqrt(ww*ww+sw*sw+rs*rs),Math.max(inp.open,inp.swH)); }
+  var e=[], rest=Math.sqrt(Math.max(0,inp.open*inp.open-inp.wwH*inp.wwH-inp.swH*inp.swH));
+  if(inp.wwH>0) e.push(expoPlan(inp.wwH,inp.wwDir,inp.wwPer>0?inp.wwPer:4));
+  if(inp.swH>0) e.push(expoPlan(inp.swH,fin(inp.swDir)?inp.swDir:null,inp.swPer||0));
+  if(rest>0) e.push(expoPlan(rest,inp.wvDir,inp.per||0));
+  return {e:e,cap:Math.max(inp.open,inp.swH)}; }
+function nearAt(q,dep,pl){ var s=0; for(var i=0;i<pl.e.length;i++){ var v=pl.e[i].h*expoAt(q,dep,pl.e[i]); s+=v*v; } return Math.min(Math.sqrt(s),pl.cap); }
+function modelNear(cl,inp){ if(!w2on()) return null; var pl=nearPlan(inp); return pl?nearAt(openRow(cl),depthM(cl),pl):null; }
 function spot(cl,inp){
   var dir=inp.windDir!=null?inp.windDir:270, F=fetchKm(cl,dir), dist=distKm(cl), dep=depthM(cl), dur=inp.dur>0?inp.dur:Infinity;
   var swE=0; if(inp.swH>0) swE=inp.swH*(inp.swDir!=null?swellExpo(cl,inp.swDir,dep,inp.swPer||0):1);
@@ -175,7 +188,7 @@ function cellLoad(lat,lon){ return loadIndex().then(function(){ var k=tkey(Math.
 function nearCell(lat,lon,km){ var c=cellAt(lat,lon); if(c) return c; var R=km||2, kx=111.2*Math.cos(lat*Math.PI/180), best=null, bd=R, n=Math.ceil(R/(STEP*Math.min(111.2,kx)));
   for(var y=-n;y<=n;y++) for(var x=-n;x<=n;x++){ var a=lat+y*STEP, o=lon+x*STEP, d=Math.sqrt(Math.pow(y*STEP*111.2,2)+Math.pow(x*STEP*kx,2)); if(d<bd){ var q=cellAt(a,o); if(q){ bd=d; best=q; } } }
   return best; }
-root.AlkyonSeaCore={STEP:STEP,ALG:ALG,TL:TL,hsWind:hsWind,tpWind:tpWind,modelNear:modelNear,nearCell:nearCell,swellOpen:swellOpen,clamp01:clamp01,LV:LV,BOUNDS:BOUNDS,GS:GS,grad:grad,levelOf:levelOf,adiff:adiff,
+root.AlkyonSeaCore={STEP:STEP,get ALG(){ return w2on()?ALG:'w1a'; },TL:TL,hsWind:hsWind,tpWind:tpWind,modelNear:modelNear,nearPlan:nearPlan,nearAt:nearAt,openRow:openRow,nearCell:nearCell,swellOpen:swellOpen,clamp01:clamp01,LV:LV,BOUNDS:BOUNDS,GS:GS,grad:grad,levelOf:levelOf,adiff:adiff,
   pad:pad,tkey:tkey,loadIndex:loadIndex,hasTile:hasTile,tileState:tileState,MAN:MAN,rle:rle,bytes:bytes,decodeTile:decodeTile,loadTile:loadTile,tileAt:tileAt,cellAt:cellAt,qkm:qkm,fetchKm:fetchKm,
   swellExpo:swellExpo,fetchEff:fetchEff,distKm:distKm,depthM:depthM,spot:spot,conservative:conservative,capeNear:capeNear,cellLoad:cellLoad};
 })(typeof window!=='undefined'?window:globalThis);

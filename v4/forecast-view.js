@@ -53,7 +53,7 @@ function waveFactor(lat,lon){
   var V={'-1':0.75,'0':1,'1':1.3}, now=Date.now(), sw=0, sv=0, n=0;
   var ALG=window.AlkyonSeaCore&&window.AlkyonSeaCore.ALG;
   /* m-coastwave-2: «ήταν πιο πολύ» (f=1) για εκτίμηση ΑΚΤΗΣ παλιάς έκδοσης δεν μετρά πια (η νέα τιμή έχει ήδη ανέβει, αλλιώς διπλή αύξηση)· όλα τα άλλα όπως πριν */
-  a=a.filter(function(o){ return !(o&&+o.f===1&&o.src==='coast'&&ALG&&o.alg!==ALG); });
+  if(ALG==='w2a') a=a.filter(function(o){ return !(o&&+o.f===1&&o.src==='coast'&&o.alg!==ALG); }); /* κλειστός διακόπτης coastw2: μετρούν όλες, όπως πριν */
   a.forEach(function(o){ var dy=(lat-o.lat)*111.2, dx=(lon-o.lon)*111.2*Math.cos(lat*Math.PI/180); if(Math.sqrt(dx*dx+dy*dy)>15) return;
     var w=Math.pow(0.5,(now-o.t)/(180*86400000)); sw+=w; sv+=w*(V[String(o.f)]||1); n++; });
   if(n<2||!sw) return 1; var avg=sv/sw, f=1+(avg-1)*n/(n+2); return Math.max(0.6,Math.min(1.5,f));
@@ -1641,7 +1641,7 @@ function hourRows(hr,pf,cc){
   return [
     [T('Άνεμος','Wind'),hr.wind!=null?(calm(hr.wind)?T('Νηνεμία','Calm'):[U.windP(hr.wind)[0]+'\u00a0',h('small',{text:U.windP(hr.wind)[1]+' '+dirTxt(hr.dir)})]):'–'],
     [T('Ριπές','Gusts'),val(U.windP(hr.gust))],
-    lake?null:(function(){ var wo=waveOf(hr); /* m-fc-fix #1: ίδιο κύμα με την κάρτα· «ανοιχτά» μόνο η πραγματικά ανοιχτή τιμή */ return [T('Κύμα (στο σημείο)','Waves (at the spot)'),wo?[U.waveP(wo.v)[0],h('small',{text:U.waveP(wo.v)[1]}),(hr.period||(wo.diff&&wo.open!=null))?h('small',{class:'wsub',text:[hr.period?T('κάθε ','every ')+Math.round(hr.period)+'\u00a0s':'',wo.diff&&wo.open!=null?T('ανοιχτά ','offshore ')+U.wave(wo.open):''].filter(Boolean).join(' · ')}):null]:'–']; })(),
+    lake?null:(function(){ var wo=waveOf(hr); /* m-fc-fix #1: ίδιο κύμα με την κάρτα· «ανοιχτά» μόνο η πραγματικά ανοιχτή τιμή */ return [T('Κύμα (στο σημείο)','Waves (at the spot)'),wo?[U.waveP(wo.v)[0],h('small',{text:U.waveP(wo.v)[1]}),wo.open!=null&&wo.open!==wo.v?h('small',{class:'wsub wvest',text:T('εκτίμηση, ίσως ψηλότερο','estimate, may be higher')}):null,(hr.period||(wo.diff&&wo.open!=null))?h('small',{class:'wsub',text:[hr.period?T('κάθε ','every ')+Math.round(hr.period)+'\u00a0s':'',wo.diff&&wo.open!=null?T('ανοιχτά ','offshore ')+U.wave(wo.open):''].filter(Boolean).join(' · ')}):null]:'–']; })(),
     lake?null:[T('Θάλασσα','Sea temp'),val(U.tempP(hr.sst))],
     [T('Πίεση (ωμή)','Pressure (raw)'),P?[P[0],h('small',{text:(P[1]==='hPa'?'hPa ':P[1]+' ')+({fast:'↓↓',slow:'↘',rise:'↗',stable:'→'}[hr.ptrend]||''),title:trendTxt(hr.ptrend)})]:'–'], /* m-fc-fix3 C1: ίδια στρογγυλοποίηση με το γράφημα (U.press), ετικέτα «ωμή» — η «Πίεση καιρού» από κάτω είναι χωρίς το καθημερινό κύμα */
     cc&&B.cdyn&&((cc.wind&&(cc.wind.shift||cc.wind.turn))||(cc.sst&&cc.sst.d24!=null&&Math.abs(cc.sst.d24)>=0.3))?[T('Αλλαγές','Changes'),h('small',{class:'wsub cdfc',text:[cc.wind&&(cc.wind.shift||cc.wind.turn)?T('άνεμος: ','wind: ')+B.cdyn.windTxt({shift:cc.wind.shift,turn:cc.wind.turn},tzf):'',cc.sst&&cc.sst.d24!=null&&Math.abs(cc.sst.d24)>=0.3?T('νερό: ','water: ')+B.cdyn.sstTxt({d24:cc.sst.d24},tzf):''].filter(Boolean).join(' · ')}),'wide']:null,

@@ -121,11 +121,11 @@ test('παλιό «ήταν πιο πολύ» για ακτή δεν ανεβά�
 test('swell χωρίς έγκυρη διεύθυνση (NaN) δεν δίνει NaN, και το condat περνά κυκλικά τη διεύθυνση swell',()=>{
   const SRC=fs.readFileSync(new URL('../../v4/condat.js',import.meta.url),'utf8');
   assert.match(SRC,/swDir:LD\('swell_wave_direction'\)/); assert.doesNotMatch(SRC,/LM\('swell_wave_direction'/);
-  assert.match(fs.readFileSync(new URL('../../seastate-core.js',import.meta.url),'utf8'),/fin\(inp\.swDir\)\?swellExpo/);
+  const cl=S.cellAt(...NAPA), a=S.modelNear(cl,{...FULL,swDir:NaN}), b=S.modelNear(cl,{...FULL,swDir:null}); assert.ok(Number.isFinite(a)&&a===b&&a>=S.modelNear(cl,FULL)-1e-9);
 });
 test('Χάρτης: η κάρτα γράφει ότι το ύψος βγήκε από το κύμα ανοιχτά όταν byModel, και τα ανοιχτά κελιά δεν ξαναϋπολογίζονται',()=>{
   assert.match(fs.readFileSync(new URL('../../v4/map-view.js',import.meta.url),'utf8'),/if\(r\.byModel\) row\(/);
-  assert.match(fs.readFileSync(new URL('../../seastate.js',import.meta.url),'utf8'),/if\(SC\.modelNear&&w<1\)/);
+  assert.match(fs.readFileSync(new URL('../../seastate.js',import.meta.url),'utf8'),/if\(SC\.nearPlan&&SC\.ALG!=='w1a'&&w<1\)/);
 });
 test('σειρά: lo ≤ spot ≤ hi ≤ συντηρητική, με βάθος και ακρωτήρια, σε τυχαίους καιρούς', async () => {
   let n = 0;
@@ -134,4 +134,26 @@ test('σειρά: lo ≤ spot ≤ hi ≤ συντηρητική, με βάθος
     const s = S.spot(cl, i), c0 = S.conservative(cl, i, s), c = typeof c0 === 'number' ? c0 : c0.cons; n++;
     assert.ok(s.lo <= s.spot + 1e-9 && s.spot <= s.hi + 1e-9 && c >= s.spot - 1e-9, JSON.stringify([key, i, s, c0]));
   } assert.ok(n > 300);
+});
+test('διακόπτης coastw2: κλειστός = ακριβώς ο παλιός υπολογισμός και έκδοση w1a, ανοιχτός = w2a', async () => {
+  const cl = S.cellAt(...NAPA), full = S.spot(cl, FULL), was = S.spot(cl, old(FULL)); assert.ok(full.spot > was.spot); assert.equal(S.ALG, 'w2a');
+  box.AK = { flag: k => k !== 'coastw2' };
+  try { const o = S.spot(cl, FULL); assert.equal(o.spot, was.spot); assert.equal(o.hi, was.hi); assert.equal(o.lo, was.lo); assert.ok(!o.byModel); assert.equal(S.ALG, 'w1a'); assert.equal(S.modelNear(cl, FULL), null); }
+  finally { delete box.AK; } assert.equal(S.ALG, 'w2a');
+  assert.match(SRC('v4/flags.js'), /coastw2:/);
+});
+test('όπου φαίνεται το κύμα ακτής γράφεται ότι είναι εκτίμηση και μπορεί να είναι ψηλότερο', () => {
+  assert.match(SRC('v4/forecast-view.js'), /εκτίμηση, ίσως ψηλότερο/); assert.match(SRC('v4/map-view.js'), /μπορεί να είναι ψηλότερο: δες και το κύμα ανοιχτά/); assert.match(SRC('v4/wxtop.js'), /Το πραγματικό μπορεί να είναι ψηλότερο/);
+  for (const f of ['seastate.js', 'v4/forecast-view.js', 'v4/map-view.js']) assert.doesNotMatch(SRC(f), /επαληθευμένο κύμα|verified wave/i);
+});
+test('nearPlan + nearAt (Χάρτης) = ο τύπος με swellExpo, σε τυχαία κελιά, διευθύνσεις και βάθη', async () => {
+  let n = 0, mx = 0; const L = await cells('N38E023', 3);
+  for (const cl of L) for (let q = 0; q < 5; q++) { const wwH = rnd() * 2.5, swH = rnd() * 2, i = { open: Math.hypot(wwH, swH, rnd()), per: 3 + rnd() * 6, wvDir: rnd() * 720 - 360, wwH, wwDir: rnd() * 360, wwPer: 2 + rnd() * 5, swH, swDir: q ? rnd() * 360 : null, swPer: 4 + rnd() * 7 };
+    const dep = [Infinity, 3, 12, 60][n % 4], x = (d, p) => S.swellExpo(cl, d, dep, p), rest = Math.sqrt(Math.max(0, i.open ** 2 - wwH ** 2 - swH ** 2));
+    const want = Math.min(Math.hypot(wwH * x(i.wwDir, i.wwPer), swH * (i.swDir == null ? 1 : x(i.swDir, i.swPer)), rest * x(i.wvDir, i.per)), Math.max(i.open, swH)), got = S.nearAt(S.openRow(cl), dep, S.nearPlan(i)); mx = Math.max(mx, Math.abs(want - got)); n++; }
+  assert.ok(n > 500 && mx < 1e-9, n + ' / ' + mx);
+});
+test('κλειστός διακόπτης: η διόρθωση από τις δικές σου παρατηρήσεις μετρά όλες, όπως πριν· ο Χάρτης δεν ψάχνει κόμβους', () => {
+  const F = fnSrc(SRC('v4/forecast-view.js'), 'waveFactor'), run = alg => { const b = { Math, Date, Array, String, window: { AlkyonSeaCore: { ALG: alg } }, ls: { get: () => [1, 2, 3].map(() => ({ t: Date.now(), lat: 35, lon: 33, f: 1, src: 'coast' })) } }; vm.createContext(b); return vm.runInContext('(' + F + ')', b)(35, 33); };
+  assert.ok(run('w1a') > 1.1); assert.equal(run('w2a'), 1); assert.match(SRC('seastate.js'), /SC\.ALG!=='w1a'/);
 });

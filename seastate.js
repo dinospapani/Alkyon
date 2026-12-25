@@ -125,13 +125,14 @@ function calc(cl,lat,lon,wind,winds,P){
   if(P.dur){ var dd=latSample(P.dur.L,lat,lon,function(p){ var v=P.dur.v[p]; return v===v?[v]:null; }); if(dd) dur=dd[0]; }
   var mH=[], swx=0, swy=0, swh=0, swn=0, mT=0, mTn=0, sT=0, sTn=0, mWu=0, mWv=0;
   P.waves.forEach(function(m){ var s=latSample(m.L,lat,lon,function(p){ return m.ok[p]?[m.h[p],m.sh[p],m.su[p],m.sv[p],m.tp?m.tp[p]:0,m.stp?m.stp[p]:0,m.wu?m.wu[p]:0,m.wv?m.wv[p]:0]:null; }); if(s){ mWu+=s[6]; mWv+=s[7]; mH.push({name:m.name,h:s[0]}); swh+=s[1]; swx+=s[2]; swy+=s[3]; swn++; if(s[4]>0.5){ mT+=s[4]; mTn++; } if(s[5]>0.5){ sT+=s[5]; sTn++; } } });
-  /* m-coastwave-2: το κύμα του ΚΑΘΕ μοντέλου στο σημείο με την κοινή SC.modelNear (ίδιος τύπος με Πρόγνωση / έξοδο / παλιές ώρες)· μέσος όρος για την τιμή,
+  /* m-coastwave-2: το κύμα του ΚΑΘΕ μοντέλου στο σημείο με τον κοινό τύπο SC.nearPlan + nearAt = modelNear (ίδιος τύπος με Πρόγνωση / έξοδο / παλιές ώρες)· μέσος όρος για την τιμή,
      μεγαλύτερο για το πάνω άκρο. Μόνο από κόμβους με πλήρη μέρη· αλλιώς όπως πριν. */
   /* πρώτα το modelNear σε ΚΑΘΕ κόμβο (ύψη και διευθύνσεις του ίδιου κόμβου), μετά ο μέσος όρος. Ανάποδα (μέσο ύψος με διανυσματική διεύθυνση) δύο κύματα από
      150° και 30° γίνονταν ένα ολόκληρο από 90° (έλεγχος 25/12: 1,50 m αντί για ~1,26). */
   var w=mH.length?clamp01((dist-2)/6)*clamp01((F-10)/40):0;
-  var nr=[]; if(SC.modelNear&&w<1) P.waves.forEach(function(m){ if(!m.vo) return; var q=latSample(m.L,lat,lon,function(p){ if(!m.ok[p]||!m.vo[p]) return null;
-      var v=SC.modelNear(cl,{open:m.h[p],per:m.tp[p],wvDir:az(m.wu[p],m.wv[p]),swH:m.sh[p],swDir:az(m.su[p],m.sv[p]),swPer:m.stp[p],wwH:m.vh[p],wwDir:az(m.vu[p],m.vv[p]),wwPer:m.vt[p]}); return v==null?null:[v]; }); if(q) nr.push(q[0]); });
+  var nr=[]; if(SC.nearPlan&&SC.ALG!=='w1a'&&w<1){ var Q=calc.q=SC.openRow(cl,calc.q); /* ανοίγματα του κελιού, ίδιος πίνακας ξανά */ P.waves.forEach(function(m){ if(!m.vo) return; var K=m.pl||(m.pl=[]), q=latSample(m.L,lat,lon,function(p){ if(!m.ok[p]||!m.vo[p]) return null;
+      var k=K[p]; if(k===undefined) k=K[p]=SC.nearPlan({open:m.h[p],per:m.tp[p],wvDir:az(m.wu[p],m.wv[p]),swH:m.sh[p],swDir:az(m.su[p],m.sv[p]),swPer:m.stp[p],wwH:m.vh[p],wwDir:az(m.vu[p],m.vv[p]),wwPer:m.vt[p]});
+      return k?[SC.nearAt(Q,dep,k)]:null; }); if(q) nr.push(q[0]); }); }
   var near=nr.length?nr.reduce(function(a,x){ return a+x; },0)/nr.length:null, nearHi=nr.length?Math.max.apply(null,nr):null;
   var swell=null, swE=0;
   if(!swn&&!P.waves.length){ try{ var cc=window.AlkyonCore&&window.AlkyonCore.getCond&&window.AlkyonCore.getCond(); if(cc&&cc.wave!=null&&cc.wave>0){ swh=+cc.wave; var dd0=cc.waveDir!=null?+cc.waveDir:(cc.windDeg!=null?+cc.windDeg:270); swx=Math.sin(dd0*Math.PI/180); swy=Math.cos(dd0*Math.PI/180); swn=1; P.pointFallback=true; if(cc.wavePeriod) { sT+=+cc.wavePeriod; sTn++; } } }catch(e){} }
