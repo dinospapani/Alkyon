@@ -64,3 +64,11 @@ test('exists: 200 → υπάρχει· μόνο ρητό «δεν υπάρχει
   for (const [f, w] of [[() => res(200), true], [() => res(403, { error_code: 'user_not_found' }), false], [() => res(403, { message: 'User from sub claim in JWT does not exist' }), false], [() => res(401, { message: 'token is expired' }), null], [() => res(403), null], [() => res(404), null], [() => res(500), null], [() => { throw new Error('x'); }, null]]) { const { d } = await one(); hook(d, /auth\/v1\/user/, f); assert.equal(await d.cloud.exists(), w); }
 });
 test('τεχνική αναφορά του Χάρτη: χωρίς θέση', () => { const m = R('v4/map-view.js'), i = m.indexOf("var info={v:window.ALKYON_VERSION,z:"); assert.ok(i > 0); assert.doesNotMatch(m.slice(i, i + 900), /getCenter|lat|lng/); });
+test('διαγραφή χωρίς απάντηση: τίποτα δεν ανεβαίνει ώσπου να επιβεβαιωθεί· υπάρχει → ξανανεβαίνουν όλα· δεν υπάρχει → το κινητό τον ξεχνά, τα δεδομένα μένουν', async () => {
+  for (const end of [true, false]) {
+    const { srv, d } = await one(); let st = null; hook(d, /auth\/v1\/user/, () => { if (st === null) throw new Error('x'); return st ? res(200) : res(403, { error_code: 'user_not_found' }); });
+    d.cloud.hold(); srv.rows.clear(); sp(d, 'Β'); const n = srv.posts; await d.sync(); await d.sync(); assert.equal(srv.posts, n); assert.equal(d.state().err, true); assert.equal(d.cloud.session().uid, 'u1');
+    st = end; await d.sync(); await settle(); assert.equal(d.store.raw('spots').length, 2);
+    if (end) { assert.equal(srv.list('u1').filter(x => x.kind === 'spots').length, 2); assert.equal(d.cloud.session().uid, 'u1'); } else { assert.equal(srv.posts, n); assert.equal(d.cloud.session(), null); assert.equal(d.cloud.owner(), null); }
+  }
+});

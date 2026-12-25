@@ -2,6 +2,8 @@
    και η επόμενη σύνδεση δεν γράφει κενά σχέδια / στόχους πάνω στον λογαριασμό. Πραγματικό v4/store.js με ψεύτικο server. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
 import { FakeServer, device } from './harness.mjs';
 
 const J = x => JSON.parse(JSON.stringify(x));
@@ -188,5 +190,16 @@ test('σβήσιμο, επανεκκίνηση, ξανά σύνδεση: το σ
     login(d, next); await d.sync(); await d.sync(); const v = srv.get('u1', 'vessels', 'v_legacy').data; assert.equal(v.draft, 0.5); assert.equal(v.home.lat, 34); assert.equal(v.name, 'Maria');
     if (next === 'u1') { assert.equal(d.store.raw('vessels')[0].draft, 0.5); assert.equal(d.ls.get('alkyon-boat').boat.name, 'Maria'); } else { assert.ok(!d.emitted.includes('owner-ask')); assert.ok(!srv.list('u2').some(x => /Maria/.test(JSON.stringify(x.data)))); }
     assert.equal(d.cloud.wiped(), false);
+  }
+});
+test('ό,τι γράφεις αποσυνδεδεμένος μετά το σβήσιμο (εργαλείο, σχέδιο, στόχος) προστίθεται σε όσα έχει ο λογαριασμός και ανεβαίνει', async () => {
+  const src = fs.readFileSync(new URL('../../v4/gear-view.js', import.meta.url), 'utf8'), cut = src.indexOf('B.gearSync=gearSync;');
+  for (const next of ['u1', 'u2']) {
+    const srv = new FakeServer(), d = device(srv), A = d.ctx.AK; A.storeFail = () => {}; const boot = () => vm.runInContext(src.slice(0, cut) + 'function watch(){} B.gearSync=gearSync;B.gearPut=put;B.G=G;})();', d.ctx);
+    const gear = id => { const g = A.G(); g.items.push({ id, type: 'net', _u: Date.now() }); A.gearPut(g); }; boot(); gear('g1'); d.ls.set('alkyon-v4-plans', [{ id: 'p1' }]); d.ls.set('alkyon-v4-goals', [{ id: 'k1' }]); await d.sync(); await d.sync(); assert.equal((await out(d)).wiped, true);
+    boot(); gear('g2'); d.ls.set('alkyon-v4-plans', [{ id: 'p2' }]); d.ls.set('alkyon-v4-goals', [{ id: 'k2' }]); login(d, next); await d.sync(); await d.sync(); A.gearSync(); await d.sync();
+    const ids = a => J(a.map(x => x.id).sort()), old = next === 'u1', s = srv.get(next, 'settings', 'main').data;
+    assert.deepEqual(ids(A.G().items), old ? ['g1', 'g2'] : ['g2'], next); assert.deepEqual(ids(srv.list(next).filter(r => r.kind === 'gear' && !r.deleted)), old ? ['g1', 'g2'] : ['g2']); assert.ok(!srv.list(next).some(r => r.kind === 'gear' && r.deleted), 'κανένα εργαλείο δεν σβήστηκε');
+    assert.deepEqual(ids(s['alkyon-v4-plans']), old ? ['p1', 'p2'] : ['p2']); assert.deepEqual(ids(s['alkyon-v4-goals']), old ? ['k1', 'k2'] : ['k2']); assert.deepEqual(ids(d.ls.get('alkyon-v4-plans')), old ? ['p1', 'p2'] : ['p2']);
   }
 });
