@@ -1,15 +1,12 @@
 {
  "end": "2026-12-21",
- "failed": 1,
- "last_run_utc": "2026-12-25T10:05:51Z",
+ "failed": 0,
+ "last_run_utc": "2026-12-25T15:56:23Z",
  "months": [
-  "2026-09",
-  "2026-10",
-  "2026-11",
   "2026-12"
  ],
- "requests": 2255,
+ "requests": 86,
  "schema": 1,
- "tool_commit": "80dc4ec7ad36",
- "written": 15
+ "tool_commit": "fd97eea98655",
+ "written": 1
 }
