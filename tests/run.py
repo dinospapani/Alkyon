@@ -11625,8 +11625,8 @@ with sync_playwright() as p:
         if _wbvw!=390: pg.set_viewport_size({'width':_wbvw,'height':780})
         pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON); pg.evaluate(_wbSEA,[34.42,32.90]); pg.wait_for_timeout(600); q1=pg.evaluate(_wbQ)
         print('   ',_wblg,_wbvw,json.dumps({k:q1.get(k) for k in ('h','bot','navTop','days','now','dw','dh','cred','credB','cardT','pill','cy','minFs')},ensure_ascii=False)[:700])
-        check('m-map-wxcard β (%s %d): ρύθμιση ανοιχτή → μαζεμένη κάρτα ≤ 74 px ακριβώς πάνω από το μενού, μέσα στην οθόνη· η πάνω κάρτα κρυμμένη· ▶, 7 μέρες με μπάρα 3 τμημάτων, «%s» γκρι· στόχοι 48 px ύψος· γράμματα ≥ 12 px· η αναφορά πηγής ορατή πάνω από την κάρτα'%(_wblg,_wbvw,_wbT('Τώρα','Now')),
-              q1 and q1.get('vis') and q1['on'] and not q1['top'] and not q1['open'] and 56<=q1['h']<=74 and q1['bot']<=q1['navTop'] and q1['navTop']-q1['bot']<=24 and q1['l']>=0 and q1['r']<=q1['vw'] and q1['ovf']<=0 and len(q1['days'])==7 and q1['bars']==21 and q1['playW']>=44 and all(q1['days']) and all(q1['lab'])
+        check('m-map-wxcard β (%s %d): ρύθμιση ανοιχτή → μαζεμένη κάρτα ≤ 86 px (m-map-wxcard-c: μεγαλύτερη λαβή) ακριβώς πάνω από το μενού, μέσα στην οθόνη· η πάνω κάρτα κρυμμένη· ▶, 7 μέρες με μπάρα 3 τμημάτων, «%s» γκρι· στόχοι 48 px ύψος· γράμματα ≥ 12 px· η αναφορά πηγής ορατή πάνω από την κάρτα'%(_wblg,_wbvw,_wbT('Τώρα','Now')),
+              q1 and q1.get('vis') and q1['on'] and not q1['top'] and not q1['open'] and 56<=q1['h']<=86 and q1['bot']<=q1['navTop'] and q1['navTop']-q1['bot']<=24 and q1['l']>=0 and q1['r']<=q1['vw'] and q1['ovf']<=0 and len(q1['days'])==7 and q1['bars']==21 and q1['playW']>=44 and all(q1['days']) and all(q1['lab'])
               and q1['now']==_wbT('Τώρα','Now') and q1['dim'] and q1['atNow'] and q1['dh']>=44 and q1['nowH']>=44 and q1['playH']>=44 and q1['dw']>=34 and q1['minFs']>=12 and q1['cred'] and q1['credB']<=q1['cardT'] and q1['sel']==0 and not pg._errs, [q1,pg._errs])
         check('m-map-wxcard β (%s %d): μαζεμένη → η ετικέτα του σταυρού δείχνει τις τιμές (άνεμο)'%(_wblg,_wbvw), q1 and ('Bft' in q1['pill'] or 'kn' in q1['pill']), q1 and q1['pill'])
         # άγγιγμα στη 2η μέρα → ανοίγει
@@ -11644,7 +11644,7 @@ with sync_playwright() as p:
         # άγγιγμα ξανά στην ίδια μέρα → μαζεύει· η ώρα ΜΕΝΕΙ (τίποτα δεν γυρίζει μόνο του)
         sd=q4['sel']; pg.evaluate("(k)=>document.querySelectorAll('.wxcard .wcday')[k].click()",sd); pg.wait_for_timeout(2600); q5=pg.evaluate(_wbQ)
         check('m-map-wxcard γ (%s %d): άγγιγμα ξανά στην ίδια μέρα → μαζεύει· η ώρα μένει όπου ήταν και μετά από 2,5″ (τίποτα δεν γυρίζει μόνο του)· η ετικέτα του σταυρού ξαναδείχνει τιμές'%(_wblg,_wbvw),
-              q5 and not q5['open'] and q5['h']<=74 and q5['ms']==q4['ms'] and not q5['dim'] and ('Bft' in q5['pill'] or 'kn' in q5['pill']) and not pg._errs, [q5,pg._errs])
+              q5 and not q5['open'] and q5['h']<=86 and q5['ms']==q4['ms'] and not q5['dim'] and ('Bft' in q5['pill'] or 'kn' in q5['pill']) and not pg._errs, [q5,pg._errs])
         # «Τώρα»
         pg.evaluate("()=>document.querySelector('.wxcard .wcnow').click()"); pg.wait_for_timeout(900); q6=pg.evaluate(_wbQ)
         check('m-map-wxcard β (%s %d): «%s» → ο χάρτης γυρίζει στην τρέχουσα ώρα, το κουμπί γκρι, επιλεγμένη η σημερινή μέρα'%(_wblg,_wbvw,_wbT('Τώρα','Now')), q6 and q6['atNow'] and q6['dim'] and q6['now']==_wbT('Τώρα','Now') and q6['sel']==0, q6)
@@ -11654,6 +11654,38 @@ with sync_playwright() as p:
         # σε έξοδο: η κάτω κάρτα φεύγει, η παλιά πάνω κάρτα ξαναφαίνεται
         pg.evaluate("()=>{ document.body.classList.add('ontrip'); AK.wxTop.check(); AK.wxCard.sync(); }"); pg.wait_for_timeout(900); q9=pg.evaluate(_wbQ); pg.evaluate("()=>{ document.body.classList.remove('ontrip'); }")
         check('m-map-wxcard β (%s %d): σε έξοδο η κάτω κάρτα δεν φαίνεται και η πάνω κάρτα δεν κρύβεται'%(_wblg,_wbvw), q9 and not q9.get('vis') and not q9['on'], q9 and [q9.get('vis'),q9['on'],q9['top']])
+        c.close()
+    print('# m-map-wxcard-c (Dinos 25/12 12:24, 12:29): ανοιχτή κάρτα καιρού: κουμπιά στην κάρτα, όρια κάτω από τους αριθμούς, ποτέ πάνω στο βάθος, η ώρα κρατιέται')
+    _wcQ="""()=>{ const $=q=>document.querySelector(q), vis=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden', R=e=>e.getBoundingClientRect(), c=$('.wxcard'), w=AK.wxTop, cu=w.cur(), dp=$('.wxdep');
+      const hit=[...c.querySelectorAll('.wctb')].filter(vis).map(b=>{ const r=R(b), a=getComputedStyle(b,'::after'); return [r.width-parseFloat(a.left)-parseFloat(a.right),r.height-parseFloat(a.top)-parseFloat(a.bottom)]; }), L=[...c.querySelectorAll('.wctb')].filter(vis).map(b=>R(b).left-2).concat(R($('.wchand')).left-2), Rr=[...c.querySelectorAll('.wctb')].filter(vis).map(b=>R(b).right+2);
+      return {on:document.body.classList.contains('wxcardon'),open:c.classList.contains('open')&&vis(c),hit,ovl:Rr.some((r,i)=>r>L[i+1]+0.5),bell:vis($('.wct-bell'))?$('.wctu').textContent:'',lay:vis($('.mclay')),gps:vis($('.gpsb')),lim:[...c.querySelectorAll('.wcn small')].map(e=>e.textContent.trim()),ver:$('.wcver')?$('.wcver').textContent:'',ms:cu?cu.ms:null,atNow:w.atNow(),
+        gap:dp&&!dp.hidden?Math.round(R(c).top-R(dp).bottom):null,play:c.querySelector('.wcplay').getAttribute('aria-pressed'),sheet:!!$('.sheet.on'),sht:($('.sheet.on')||{textContent:''}).textContent.slice(0,80),menu:!!$('.mcdrw'),hash:location.hash,win:$('.wcwin').textContent,hd:$('.wchl').textContent,ll:AK.crossLL?[AK.crossLL.lat,AK.crossLL.lng]:null,fz:AK.crossFrozen&&AK.crossFrozen()?1:0,toast:($('.toast.on')||{}).textContent||'',num:c.querySelectorAll('.wcn b')[0].textContent}; }"""
+    for _wclg,_wcvw,_wcvh in (('el',360,780),('en',412,892)):
+        _wcT=(lambda a,bb: a) if _wclg=='el' else (lambda a,bb: bb)
+        c=ctx(b,lang=_wclg); c.add_init_script(_wbI); c.add_init_script(_wbK); c.route('**/*open-meteo.com/**',_wbresp); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.55,'longitude':33.30}); pg=page(c); pg.set_viewport_size({'width':_wcvw,'height':_wcvh})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON); pg.evaluate("()=>{ AK.inboxUnread=()=>Promise.resolve(window.__un==null?3:window.__un); const S=window.AlkyonSeaState; if(S) S.pointInfo=()=>({hs:0.9}); }"); pg.evaluate(_wbSEA,[34.42,32.90]); pg.evaluate("()=>AK.emit('inbox')")
+        pg.evaluate("()=>document.querySelectorAll('.wxcard .wcday')[1].click()"); pg.wait_for_timeout(1300); q=pg.evaluate(_wcQ)
+        check('m-map-wxcard-c (%s %d): ανοιχτή κάρτα → η στήλη του χάρτη κρύβεται (και από αναγνώστη), τρία κουμπιά στην κάρτα με αφή ≥ 42×44 χωρίς επικάλυψη, αδιάβαστες 3· όριο κάτω από άνεμο, ριπές, κύμα· κύμα ακτής στην πάνω γραμμή· η κάρτα δεν πατά στο βάθος'%(_wclg,_wcvw),
+              q and q['open'] and not q['lay'] and not q['gps'] and len(q['hit'])==3 and all(a>=42 and h>=44 for a,h in q['hit']) and not q['ovl'] and q['bell']=='3' and len(q['lim'])==4 and all(x.startswith(_wcT('όριο ','limit ')) for x in q['lim'][:3]) and q['win'].startswith(_wcT('Κύμα ακτής ≈','Near shore ≈')) and q['gap'] is not None and q['gap']>=2 and not pg._errs, [q,pg._errs])
+        # ▶ σταματά με το ⓘ και με τα όρια
+        r=[]
+        for sel in ('.wcinfo','.wcver'):
+            pg.evaluate("()=>document.querySelector('.wxcard .wcplay').click()"); pg.wait_for_timeout(500); a=pg.evaluate(_wcQ)['play']; pg.evaluate("(s)=>document.querySelector('.wxcard '+s).click()",sel); pg.wait_for_timeout(600); z=pg.evaluate(_wcQ); pg.evaluate("()=>AK.closeSheet()"); pg.wait_for_timeout(600); r.append([a,z['play'],z['sheet']])
+        check('m-map-wxcard-c (%s %d): το ▶ σταματά όταν ανοίγει το ⓘ ή το φύλλο ορίων'%(_wclg,_wcvw), r==[['true','false',True]]*2 and not pg._errs, [r,pg._errs])
+        # Στρώματα: ίδιο σημείο, ίδια ώρα, ίδιες τιμές όσο είναι ανοιχτό το μενού
+        q0=pg.evaluate(_wcQ); pg.evaluate("()=>document.querySelector('.wct-lay').click()"); pg.wait_for_timeout(1200); q1=pg.evaluate(_wcQ); pg.go_back(); pg.wait_for_timeout(2300); q2=pg.evaluate(_wcQ)
+        check('m-map-wxcard-c (%s %d): «Στρώματα» από την κάρτα → ανοίγει το μενού, η κάρτα μένει στην ίδια ώρα και στο ίδιο σημείο, και μετά το κλείσιμο'%(_wclg,_wcvw), q1['menu'] and q1['open'] and q1['fz']==1 and q1['ms']==q0['ms'] and not q2['menu'] and q2['open'] and q2['ms']==q0['ms'] and abs(q2['ll'][0]-q0['ll'][0])<0.003 and abs(q2['ll'][1]-q0['ll'][1])<0.003 and not pg._errs, [q0,q1,q2,pg._errs])
+        # Θέση: το GPS κάτω από τον ΣΤΑΥΡΟ, επιστροφή
+        pg.evaluate("()=>document.querySelector('.wct-loc').click()"); pg.wait_for_timeout(2600); q3=pg.evaluate(_wcQ); pg.evaluate("()=>{ const t=document.querySelector('.toast.on .tact'); if(t) t.click(); }"); pg.wait_for_timeout(1200); q4=pg.evaluate(_wcQ)
+        check('m-map-wxcard-c (%s %d): «Θέση» → η θέση σου κάτω από τον σταυρό (όχι στο κέντρο του χάρτη), η ίδια ώρα, «%s» στην κεφαλίδα· «%s» → πίσω'%(_wclg,_wcvw,_wcT('στη θέση μου','at my position'),_wcT('Πίσω στο σημείο','Back to the point')), abs(q3['ll'][0]-34.55)<0.0006 and abs(q3['ll'][1]-33.30)<0.0006 and q3['ms']==q0['ms'] and q3['open'] and _wcT('στη θέση μου','at my position') in q3['hd'] and _wcT('Πίσω στο σημείο','Back to the point') in q3['toast'] and abs(q4['ll'][0]-q0['ll'][0])<0.003 and _wcT('στη θέση μου','at my position') not in q4['hd'] and not pg._errs, [q3,q4,pg._errs])
+        # Ειδοποιήσεις και επιστροφή
+        pg.evaluate("()=>{ window.__un=0; document.querySelector('.wct-bell').click(); }"); pg.wait_for_timeout(1500); h1=pg.evaluate("()=>location.hash"); pg.go_back(); pg.wait_for_timeout(4500); q5=pg.evaluate(_wcQ)
+        check('m-map-wxcard-c (%s %d): «Ειδοποιήσεις» → #inbox· στην επιστροφή η κάρτα είναι ανοιχτή στην ίδια ώρα· με 0 αδιάβαστες το κουμπί λείπει'%(_wclg,_wcvw), h1=='#inbox' and q5['open'] and q5['ms']==q0['ms'] and q5['bell']=='' and not pg._errs, [h1,q0['ms'],q5,pg._errs])
+        # κλείνει και το τελευταίο στρώμα καιρού → η ώρα κρατιέται
+        pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const w=window.AlkyonWindMap; document.body.classList.add('mappick'); AK.wxTop.check(); AK.wxCard.sync(); await W(700); document.body.classList.remove('mappick'); AK.wxTop.check(); AK.wxCard.sync(); await W(2200); }"); q6=pg.evaluate(_wcQ)
+        check('m-map-wxcard-c (%s %d): η κάρτα έφυγε για λίγο και ξαναήρθε → η ίδια ώρα'%(_wclg,_wcvw), q6['open'] and q6['ms']==q0['ms'] and not pg._errs, [q0['ms'],q6,pg._errs])
+        pg.evaluate("()=>{ AK.closeSheet(); AK.wxCard.setOpen(false); }"); pg.wait_for_timeout(1500); q7=pg.evaluate(_wcQ)
+        check('m-map-wxcard-c (%s %d): μάζεμα → η στήλη του χάρτη ξαναφαίνεται, τα κουμπιά της κάρτας φεύγουν'%(_wclg,_wcvw), not q7['open'] and q7['lay'] and q7['gps'] and len(q7['hit'])==0 and not pg._errs, [q7,pg._errs])
         c.close()
     print('# m-small-378 (Dinos 25/12 06:24): «Έλεγχος για ενημέρωση» στο Προφίλ › Σχετικά· παλιά πρόγνωση και νύχτα στην Έναρξη εξόδου σε χρώμα προειδοποίησης')
     for _s3v,_s3exp in (('same','latest'),('newer','bar')):
