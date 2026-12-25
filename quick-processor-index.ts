@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '8407775e6be4';
+globalThis.__ALKYON_EDGE_BUILD = '0fd1d137f409';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -2396,19 +2396,19 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
                (κλειδί στο notified ως το τέλος του μήνα)· τις άλλες Πέμπτες μόνο η θάλασσα (αν υπάρχει), αλλιώς κανένα μήνυμα */
             const spW = ((r.places || []).find(p => p && p.sp) || {}).sp || {}, mEnd = new Date(cyNow.getFullYear(), cyNow.getMonth() + 1, 0);
             const ckKey = 'wkc:' + String(spW.l || spW.n || '').toLowerCase().replace(/[^a-zα-ωά-ώ]+/g, '-').slice(0, 30) + ':' + mEnd.getFullYear() + '-' + pad(mEnd.getMonth() + 1) + '-' + pad(mEnd.getDate());
-            const ckSay = !!ck && !res.notified[ckKey]; if (ckSay) res.notified[ckKey] = 1;
+            const ckSay = !!ck && !res.notified[ckKey];
             const sat = new Date(cyNow.getTime() + 2 * 864e5), unconf = ck === 'season' && sat.getFullYear() > WKE_RULE_YEAR; /* ο κανόνας της κλειστής περιόδου έχει επιβεβαιωθεί μόνο για το 2026 (ίδιο με την Έναρξη εξόδου) */
             const seaOnly = (ck && res.gdm && res.wkSea) ? '🌊 ' + t('Θάλασσα μέσα στα όριά σου: ', 'Sea within your limits: ') + DN[new Date(res.wkSea.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(res.wkSea.win.s) + ':00–' + pad((res.wkSea.win.e + 1) % 24) + ':00 · ' + res.wkSea.place + '.' : '';
             const ckTxt = !ckSay ? '' : (ck === 'ban' ? t('Το είδος που διάλεξες απαγορεύεται για ερασιτέχνες στα σημεία σου.', 'The species you chose is not allowed for recreational fishing at your spots.')
-              : unconf ? t('Το είδος που διάλεξες ήταν κλειστό για ερασιτέχνες αυτή την περίοδο το ' + WKE_RULE_YEAR + '. Ο κανόνας του ' + sat.getFullYear() + ' δεν έχει επιβεβαιωθεί.', 'The species you chose was closed to recreational fishing at this time in ' + WKE_RULE_YEAR + '. The ' + sat.getFullYear() + ' rule has not been confirmed.')
-              : t('Το είδος που διάλεξες είναι κλειστό για ερασιτέχνες αυτή την περίοδο.', 'The species you chose is closed to recreational fishing at this time.')) + ' ' + t('Διάλεξε άλλο είδος στην Πρόγνωση για προτάσεις ψαρέματος.', 'Choose another species in the Forecast for fishing suggestions.');
+              : unconf ? t('Το είδος που διάλεξες: ο κανόνας του ' + sat.getFullYear() + ' δεν έχει επιβεβαιωθεί· το ' + WKE_RULE_YEAR + ' ήταν κλειστό για ερασιτέχνες αυτή την περίοδο. Να μην κρατηθεί. Διάλεξε άλλο είδος στην Πρόγνωση.', 'The species you chose: the ' + sat.getFullYear() + ' rule is not confirmed yet; in ' + WKE_RULE_YEAR + ' it was closed to recreational fishing at this time of year. Better not to keep it. Choose another species in the Forecast.')
+              : t('Το είδος που διάλεξες είναι κλειστό για ερασιτέχνες αυτή την περίοδο.', 'The species you chose is closed to recreational fishing at this time.')) + (ck === 'season' && unconf ? '' : ' ' + t('Διάλεξε άλλο είδος στην Πρόγνωση για να βλέπεις καλές μέρες.', 'Choose another species in the Forecast to see good days.'));
             const body = ck ? [ckTxt, seaOnly].filter(Boolean).join(' ')
               : g ? t('Καλύτερη ευκαιρία: ', 'Best chance: ') + DN[new Date(g.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(g.win.s) + ':00–' + pad((g.win.e + 1) % 24) + ':00 · ' + g.place + ' · ' + t('δείκτης ', 'score ') + g.best + '.'
               /* m-notif-d1: με «Καλή θάλασσα» (res.gdm 'sea' | 'both') και χωρίς καλή μέρα ψαρέματος: το μεγαλύτερο διάστημα μέσα στα όρια, χωρίς Δείκτη */
               : (res.gdm && res.wkSea) ? t('Καλή θάλασσα: ', 'Good sea: ') + DN[new Date(res.wkSea.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(res.wkSea.win.s) + ':00–' + pad((res.wkSea.win.e + 1) % 24) + ':00 · ' + res.wkSea.place + '. ' + t('Μέσα στα όριά σου.', 'Within your limits.')
               : res.gdm === 'sea' ? t('Αυτό το Σαββατοκύριακο δεν βγαίνει αρκετό διάστημα μέσα στα όριά σου στα σημεία σου. Δες την Πρόγνωση.', 'This weekend there is no long enough spell within your limits at your spots. See the Forecast.')
               : t('Αυτό το Σαββατοκύριακο καμία μέρα δεν φτάνει τον στόχο σου στα σημεία σου. Δες την Πρόγνωση για τις καλύτερες ώρες.', 'This weekend no day reaches your target at your spots. See the Forecast for the best hours.');
-            if (body) res.msgs = (res.msgs || []).concat([{ kind: 'info', key: wk, title: '🎣 ' + t('Το Σαββατοκύριακό σου', 'Your weekend'), body, full: body, place: g ? null : null, t: null }]); /* m-wke-closed: κενό σώμα (κλειστό είδος, όχι πρώτη Πέμπτη του μήνα, χωρίς καλή θάλασσα) → κανένα μήνυμα */
+            if (body) { if (ckSay) res.notified[ckKey] = 1; /* μόνο αφού χτίστηκε το σώμα: αν κάτι σκάσει πιο πάνω, ο χρήστης δεν μένει χωρίς μήνυμα όλο τον μήνα */ res.msgs = (res.msgs || []).concat([{ kind: 'info', key: wk, title: '🎣 ' + t('Το Σαββατοκύριακό σου', 'Your weekend'), body, full: body, place: g ? null : null, t: null }]); } /* m-wke-closed: κενό σώμα (κλειστό είδος, όχι πρώτη Πέμπτη του μήνα, χωρίς καλή θάλασσα) → κανένα μήνυμα */
           }
         } catch (e) { log('weekly: ' + e.message); }
         // 1.1.0 / 1.1.2: «Σήμερα / Αύριο στα σημεία σου»: το προηγούμενο βράδυ (19:00–22:59) για αύριο, ή/και το πρωί (07:00–09:59) για σήμερα.
