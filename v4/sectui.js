@@ -1,0 +1,133 @@
+/* Alkyon · Τομή βυθού v3 · sectui: η πρώτη οθόνη «Ντριφτ». Κλάδος m-sect-drift-b1b (Dinos 25/12/2026 06:06 «συνέχισε χωρίς το ναι μου», 07:32 «Όπως το προτείνατε»).
+   ΜΟΝΟ για διαχειριστή (ανοίγει από τη μπάρα καταγραφής στιγμάτων). Τίποτα εδώ δεν έχει δοκιμαστεί σε κινητό ή στη θάλασσα· όλοι οι αριθμοί ντριφτ είναι υποθέσεις (sectcfg).
+   Τι κάνει: δείχνει προς τα πού και πόσο γρήγορα παρασύρεται η βάρκα (εκτιμητής sectdrift, μόνο από θέσεις) και γράφει ένα συμβάν σε κάθε πάτημα
+   (sectev πάνω σε IndexedDB μέσω sectdb): Έριξα, Πάτωσε, Τσιμπιά, Ψάρι πάνω, Ανέβασα άδειο, και στο «Άλλα»: Δεν πάτωσε, Έχασα, Σκάλωσε. Τα συμβάντα μένουν ΜΟΝΟ στο κινητό.
+   Κανόνες (σχέδιο v3, κανόνας 5, 25/12):
+   - Τα κουμπιά δεν αλλάζουν ποτέ θέση. Πορτοκαλί μόνο στο επόμενο αναμενόμενο: Έριξα → Πάτωσε → κανένα, ώσπου συμβάν που κλείνει τη ριξιά να το γυρίσει στο «Έριξα».
+   - ✓ μόνο ΑΦΟΥ η αποθήκη επιβεβαιώσει την εγγραφή· αλλιώς κόκκινο «Δεν αποθηκεύτηκε».
+   - Χωρίς GPS τα κουμπιά δουλεύουν: το συμβάν γράφεται χωρίς θέση. Ποτέ παλιά θέση σαν τωρινή.
+   - Με «Μοτέρ ON» (ή τρόπο άγκυρα / με ταχύτητα) δεν δείχνεται ντριφτ: αυτό που μετριέται δεν είναι ντριφτ. Η θέση των συμβάντων γράφεται κανονικά.
+   - Ένα στιγμιότυπο γράφει τη φορά («ανοιχτή αλλού»). Η συνεδρία (εκτιμητής, ριξιές) ζει έξω από την οθόνη: τηλεφώνημα ή παρασκήνιο δεν τη χάνουν.
+   - ΕΝΑ GPS για όλη την Τομή: τα στίγματα έρχονται από το B.sectRec.onFix.
+   Χρόνος συμβάντος: χρόνος GPS του τελευταίου στίγματος + ρολόι τοίχου από τότε· η βάση αυτή ακυρώνεται όταν η εφαρμογή πάει στο παρασκήνιο. Χωρίς κανένα στίγμα: ρολόι τοίχου, χωρίς θέση.
+   ΔΕΝ έχει ακόμη (επόμενα κομμάτια): βάθος με το χέρι, αρματωσιά, καλάμια, «Αντίγραφο σε αρχείο», χάρτης και τομή, ακολουθία ρίψης, «όπως το προηγούμενο ντριφτ» (sectcalc),
+   εφεδρεία όταν ο browser δεν έχει κλειδώματα (τότε η οθόνη γράφει «χωρίς προστασία από δεύτερη καρτέλα»). Μετά από επαναφόρτωση ο εκτιμητής ξαναρχίζει από «Υπολογίζω». */
+(function(root){ 'use strict';
+var B=root.AK; if(!B||!B.h) return; var T=B.T, h=B.h;
+var DEPS=['sectgeo.js','sectcfg.js','sectrack.js','sectdrift.js','sectdb.js','sectev.js'];
+var KIND={drop:['Έριξα','Dropped'],bottom:['Πάτωσε','Hit bottom'],bite:['Τσιμπιά','Bite'],fish:['Ψάρι πάνω','Fish on'],up:['Ανέβασα άδειο','Up empty'],nobottom:['Δεν πάτωσε','No bottom'],lost:['Έχασα','Lost it'],snag:['Σκάλωσε','Snagged']};
+var MODES=[['free','Ελεύθερο ντριφτ','Free drift'],['drogue','Πλωτή άγκυρα','Drift sock'],['anchor','Άγκυρα','Anchored'],['gear','Με ταχύτητα (μηχανή)','In gear']];
+var DIRS=[['Β','N'],['ΒΑ','NE'],['Α','E'],['ΝΑ','SE'],['Ν','S'],['ΝΔ','SW'],['Δ','W'],['ΒΔ','NW']];
+var HOLD_MS=1000, UNDO_MS=180000, ses=null, el=null, tick=null, more=false, sheet=false;
+function L(a){ return T(a[0],a[1]); }
+function uid(){ try{ var s=B.cloud&&B.cloud.session&&B.cloud.session(); return s&&s.uid||''; }catch(e){ return ''; } }
+function wall(){ return Date.now(); }
+function hm(t){ var d=new Date(t); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function dur(ms){ var s=Math.max(0,Math.round(ms/1000)); return Math.floor(s/60)+':'+('0'+s%60).slice(-2); }
+function dirName(d){ return L(DIRS[Math.round(d/45)%8]); }
+function round10(d){ return (Math.round(d/10)*10)%360; }
+/* χρόνος στην κλίμακα των στιγμάτων· null όταν δεν υπάρχει έγκυρη βάση */
+function gpsNow(){ var f=ses&&ses.fix; return f?f.t+(wall()-f.wall):null; }
+function beep(f){ try{ if(navigator.vibrate) navigator.vibrate(40); var C=root.AudioContext||root.webkitAudioContext; if(!C) return; var a=beep.c||(beep.c=new C()); if(a.state==='suspended') a.resume(); var o=a.createOscillator(), g=a.createGain(); o.frequency.value=f||880; g.gain.value=0.25; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime+0.12); }catch(e){} }
+function css(){ if(document.getElementById('sxCss')) return; var s=document.createElement('style'); s.id='sxCss';
+  s.textContent='.sx{position:fixed;inset:0;z-index:195;background:var(--bg,#E9F0EF);color:var(--ink,#0A2633);display:flex;flex-direction:column;font:500 15px/1.25 var(--font,system-ui);padding-top:env(safe-area-inset-top,0px)}'+
+  '.sx button{font:700 15px var(--font,system-ui);color:inherit;border:1.5px solid var(--ink,#0A2633);background:var(--surface,#fff);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 8px;line-height:1.1;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'+
+  '.sx .sxtop{flex:1;min-height:0;overflow:auto;padding:0 12px;display:flex;flex-direction:column;gap:8px}'+
+  '.sx .sxhd{min-height:56px;display:flex;align-items:center;gap:12px;flex:none}.sx .sxhd b{font-size:18px;flex:1;font-variant-numeric:tabular-nums}.sx .sxhd button{height:44px}.sx .sxhd small{font-weight:600;font-size:11px}'+
+  '.sx .sxgo{background:var(--surface,#fff);border-radius:16px;padding:4px 4px 4px 12px;display:flex;gap:8px;align-items:center;min-height:72px;flex:none}.sx .sxgo>div{flex:1;min-width:0}'+
+  '.sx .sxbig{font-size:20px;font-weight:800;line-height:1.1}.sx .sxl2{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.sx .sxsrc{font-size:14px;color:var(--ink-2,#4B6570);font-weight:700}'+
+  '.sx .sxmot{height:56px;width:88px;font-size:12px}.sx .sxmot b{font-size:18px}.sx .sxmd{height:56px;width:48px;font-size:11px}.sx .sxmd b{font-size:18px;line-height:.8}.sx .sxon{background:var(--ink,#0A2633);color:var(--surface,#fff)}'+
+  '.sx .sxst{border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;min-height:32px;display:flex;align-items:center;flex:none}'+
+  '.sx .sxst.ok{background:var(--good-bg,#DDF2E7);color:#145C3A}.sx .sxst.calc{background:var(--fair-bg,#FBEFD2);color:#7A4E00}.sx .sxst.bad{background:var(--poor-bg,#FADDD7);color:#7d1d10}'+
+  '.sx .sxfr{flex:none;border-radius:16px;background:var(--surface,#fff);padding:10px 12px;font-size:13px;color:var(--ink-2,#4B6570);font-weight:600;min-height:56px}'+
+  '.sx .sxlast{background:var(--surface,#fff);border-radius:12px;min-height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 0 0 12px;font-weight:700;font-size:15px;line-height:1.15}.sx .sxlast span{flex:1}.sx .sxlast.err{background:var(--poor-bg,#FADDD7);color:#7d1d10}'+
+  '.sx .sxlast button{height:56px;font-size:14px}.sx .sxun{width:96px}.sx .sxmore{width:80px}.sx .off{opacity:.45}'+
+  '.sx .sxbot{flex:none;padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;border-top:1.5px solid var(--line,#D5E0DE);background:var(--bg,#E9F0EF)}'+
+  '.sx .sxr3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.sx .sxr3 button{height:64px;font-size:16px}'+
+  '.sx .sxr2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sx .sxr2 button{height:64px;font-size:19px}.sx .sxmain{height:96px;font-size:28px;font-weight:800;margin-top:8px}'+
+  '.sx .next{background:var(--accent,#CC4521);border-color:var(--accent,#CC4521);color:#fff}.sx .wait{opacity:.6}.sx .done{background:#145C3A;border-color:#145C3A;color:#fff}.sx .fail{background:#7d1d10;border-color:#7d1d10;color:#fff}'+
+  '.sx .sxsheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface,#fff);border-radius:16px 16px 0 0;padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;box-shadow:0 -8px 30px rgba(0,0,0,.3);z-index:2}.sx .sxsheet button{min-height:64px;font-size:18px}.sx .sxsheet .sel{background:var(--ink,#0A2633);color:var(--surface,#fff)}';
+  document.head.appendChild(s); }
+
+/* ---------- συνεδρία: ζει έξω από την οθόνη ---------- */
+function onFix(p,e){ if(!ses) return; if(e){ ses.gpsErr=e.code===1?'deny':'err'; return; } if(!p||!p.coords) return; var c=p.coords, f={t:p.timestamp,lat:c.latitude,lon:c.longitude,acc:c.accuracy};
+  ses.gpsErr=''; ses.acc=c.accuracy; var r=ses.est.push(f); ses.trk.push(f); if(r==='ok'||r===undefined) ses.fix={t:p.timestamp,wall:wall()};
+  ses.ev.tick(p.timestamp,ses.trk).catch(function(){}); }
+function onVis(){ if(!ses) return; if(document.hidden){ ses.fix=null; ses.ev.flush(gpsNow(),ses.trk).catch(function(){}); wake(false); } else { wake(true); relock(); paint(); } }   /* στο παρασκήνιο το ρολόι τοίχου δεν είναι βάση για χρόνο στίγματος */
+function onHide(){ if(ses&&ses.lock){ ses.lock.release(); ses.lock=null; ses.locked=false; } }
+function wake(on){ if(!ses) return; if(on&&!ses.wl&&navigator.wakeLock&&!document.hidden){ try{ navigator.wakeLock.request('screen').then(function(l){ if(!ses||!el){ try{ l.release(); }catch(e){} return; } ses.wl=l; l.addEventListener('release',function(){ if(ses&&ses.wl===l) ses.wl=null; }); }).catch(function(){}); }catch(e){} }
+  if(!on&&ses.wl){ try{ ses.wl.release(); }catch(e){} ses.wl=null; } }
+function relock(){ if(!ses||ses.lock||ses.locking) return Promise.resolve(); ses.locking=true;
+  return B.sectDb.lock({locks:navigator.locks}).then(function(k){ if(!ses){ k.release(); return; } ses.locking=false; ses.locked=!!k.ok; ses.weak=!!k.weak; ses.lock=k.ok?k:null; paint(); }); }
+function begin(){ if(ses) return Promise.resolve(ses); var A=B, u=uid();
+  var s={uid:u,est:A.sectDrift.estimator(),trk:A.sectTrack.tracker({}),fix:null,acc:null,gpsErr:'',motor:false,mode:'free',nD:1,d0:wall(),next:'drop',last:null,undoPrev:null,err:'',busy:'',locked:false,weak:false,lock:null,locking:false,wl:null,ready:false,dbErr:''};
+  try{ s.db=A.sectDb.make({idb:root.indexedDB,timer:root.setTimeout.bind(root)}); }catch(e){ s.dbErr='noidb'; }
+  if(s.db) s.ev=A.sectEv.make({store:s.db,uid:uid,sess:'d'+Math.floor(wall()/1000).toString(36),app:String(B.VERSION||root.ALKYON_VERSION||'').slice(0,24)});
+  ses=s; s.unsub=B.sectRec.onFix(onFix); document.addEventListener('visibilitychange',onVis); root.addEventListener('pagehide',onHide);
+  return relock().then(function(){ if(!s.ev) return s; return s.ev.open().then(function(o){ s.ready=!!o.ok; if(!o.ok) s.dbErr='open'; return s; }); }); }
+function end(){ if(!ses) return; var s=ses; try{ s.unsub&&s.unsub(); }catch(e){} document.removeEventListener('visibilitychange',onVis); root.removeEventListener('pagehide',onHide); wake(false);
+  if(s.ev) s.ev.flush(gpsNow(),s.trk).catch(function(){}).then(function(){ try{ s.db.close(); }catch(e){} }); if(s.lock) s.lock.release(); ses=null; }
+
+/* ---------- ενέργειες ---------- */
+function canWrite(){ return !!(ses&&ses.ready&&ses.locked&&uid()&&uid()===ses.uid); }
+function nextAfter(kind,cur){ return kind==='drop'?'bottom':kind==='bottom'?'':kind==='bite'?cur:'drop'; }
+function press(kind,btn){ if(!ses||ses.busy) return; if(!canWrite()){ ses.err=why(); paint(); return; }
+  var g=gpsNow(), t=g!=null?g:wall(), d=ses.est.get(g!=null?g:undefined), dr={state:d.state}; if(d.kn!=null){ dr.kn=d.kn; dr.dir=d.dir; dr.dirErr=d.dirErr; dr.src='live'; }
+  ses.busy=kind; if(btn) btn.classList.add('wait');
+  ses.ev.add({kind:kind,t:t,mode:ses.mode==='free'&&ses.motor?'motor':ses.mode,motor:ses.motor,drift:dr},g!=null?{tracker:ses.trk}:{}).then(function(r){ if(!ses) return; ses.busy='';
+    if(!r||!r.ok){ ses.err=T('Δεν αποθηκεύτηκε: ','Not saved: ')+L(KIND[kind])+T(' · δοκίμασε ξανά',' · try again'); beep(220); flash(kind,'fail'); paint(); return; }
+    ses.err=''; ses.undoPrev={next:ses.next,last:ses.last}; ses.last={id:r.id,kind:kind,wall:wall(),pos:!!r.pos,dup:!!r.dup}; ses.next=nextAfter(kind,ses.next); more=false; beep(880); paint(); flash(kind,'done'); },
+    function(){ if(!ses) return; ses.busy=''; ses.err=T('Δεν αποθηκεύτηκε: ','Not saved: ')+L(KIND[kind]); beep(220); paint(); }); }
+function flash(kind,cls){ if(!el) return; var b=el.querySelector('[data-k="'+kind+'"]'); if(!b) return; b.classList.add(cls); setTimeout(function(){ if(b.isConnected) b.classList.remove(cls); },600); }
+function undo(){ if(!ses||!ses.last||ses.busy||wall()-ses.last.wall>UNDO_MS) return; var g=gpsNow(), k=ses.last.kind; ses.busy='undo';
+  ses.ev.undo(g!=null?g:wall()).then(function(ok){ if(!ses) return; ses.busy=''; if(ok){ ses.err=T('Αναιρέθηκε: ','Undone: ')+L(KIND[k]); if(ses.undoPrev){ ses.next=ses.undoPrev.next; ses.last=ses.undoPrev.last; } else ses.last=null; ses.undoPrev=null; beep(440); } else ses.err=T('Η αναίρεση δεν έγινε.','Undo failed.'); paint(); },function(){ if(ses){ ses.busy=''; ses.err=T('Η αναίρεση δεν έγινε.','Undo failed.'); paint(); } }); }
+function setMotor(on){ if(!ses) return; ses.motor=on; var g=gpsNow(); ses.est.mark(on?'motor_on':'motor_off',g!=null?g:undefined); beep(on?660:520); paint(); }
+function setMode(m){ if(!ses) return; ses.mode=ses.est.setMode(m); sheet=false; draw(); }
+function newDrift(){ if(!ses) return; var g=gpsNow(); ses.est.mark('off',g!=null?g:undefined); ses.nD++; ses.d0=wall(); ses.next='drop'; ses.err=''; beep(990); paint(); }
+function why(){ if(!ses) return ''; if(!uid()||uid()!==ses.uid) return T('Άλλαξε ο λογαριασμός: κλείσε και ξανάνοιξε την Τομή.','Account changed: close and reopen.'); if(ses.dbErr) return T('Η αποθήκη του κινητού δεν άνοιξε: τα πατήματα δεν γράφονται.','Phone storage did not open: taps are not saved.');
+  if(!ses.locked) return T('Η Τομή είναι ανοιχτή σε άλλη καρτέλα: εδώ δεν γράφονται συμβάντα.','Section is open in another tab: nothing is saved here.'); if(!ses.ready) return T('Ανοίγω την αποθήκη…','Opening storage…'); return ''; }
+
+/* ---------- οθόνη ---------- */
+function view(){ var g=gpsNow(), d=ses.est.get(g!=null?g:undefined), blocked=ses.motor||ses.mode==='anchor'||ses.mode==='gear', o={state:d.state,blocked:blocked,big:'',l2:'',src:'',cls:'calc',strip:''};
+  var nofix=d.state==='none'||d.state==='lost'||g==null;
+  if(ses.gpsErr==='deny'){ o.big=T('Χωρίς άδεια θέσης','No location permission'); o.cls='bad'; o.strip='▲ '+T('Τα πατήματα γράφονται χωρίς θέση','Taps are saved without position'); return o; }
+  if(nofix){ o.big=T('Χωρίς GPS','No GPS'); var f=ses.trk.last&&ses.trk.last(); o.src=f&&ses.fix?T('χάθηκε πριν ','lost ')+dur(wall()-ses.fix.wall)+T('',' ago'):(d.why&&d.why[0]==='acc'?T('κακή ακρίβεια στίγματος','poor fix accuracy'):T('περιμένω το πρώτο στίγμα','waiting for the first fix'));
+    o.cls='bad'; o.strip='▲ '+T('Τα πατήματα γράφονται χωρίς θέση','Taps are saved without position'); return o; }
+  var acc=ses.acc!=null?'GPS ±'+Math.round(ses.acc)+' m':'GPS';
+  if(blocked){ o.big=ses.motor?T('Μοτέρ πλώρης','Bow motor'):L(MODES.filter(function(m){ return m[0]===ses.mode; })[0].slice(1)); o.src=acc; o.strip='… '+T('Έτσι δεν υπολογίζεται ντριφτ · η θέση γράφεται','No drift is measured like this · position is saved'); return o; }
+  if(d.state==='stable'&&d.kn!=null){ o.big=T('Πάω προς ','Drifting ')+dirName(d.dir); o.l2='~'+round10(d.dir)+'° · '+d.kn.toFixed(1).replace('.',T(',','.'))+' kn'; o.src='GPS'; o.cls='ok';
+    o.strip='● '+T('Σταθερό · μέτρηση ','Stable · measured over ')+Math.max(1,Math.round(d.winSec/60))+T(' λεπτών',' min')+(ses.mode==='drogue'?T(' · πλωτή άγκυρα',' · drift sock'):''); return o; }
+  o.big=T('Υπολογίζω…','Working it out…'); o.src=T('ντριφτ · ','drift · ')+acc; o.strip='… '+(d.state==='settling'?T('Η βάρκα ακόμη τσουλά','Boat still coasting'):T('Χωρίς κατεύθυνση ακόμη','No direction yet')); return o; }
+function btn(kind,cls){ return h('button',{type:'button','data-k':kind,class:cls||'',text:L(KIND[kind]),onclick:function(e){ press(kind,e.currentTarget); }}); }
+function hold(label,sub,fn,k){ var tm=0, b=h('button',{type:'button','data-k':k},label,h('small',{text:sub})); function up(){ if(tm){ clearTimeout(tm); tm=0; b.classList.remove('wait'); } }
+  b.addEventListener('pointerdown',function(){ up(); b.classList.add('wait'); tm=setTimeout(function(){ tm=0; b.classList.remove('wait'); fn(); },HOLD_MS); }); ['pointerup','pointerleave','pointercancel'].forEach(function(n){ b.addEventListener(n,up); }); return b; }
+function draw(){ if(!el||!ses) return; el.textContent='';
+  var u={}, top=h('div',{class:'sxtop'});
+  u.title=h('b'); top.append(h('div',{class:'sxhd'},u.title,hold(T('Νέο ντριφτ','New drift'),T('κράτα 1″','hold 1 s'),newDrift,'newdrift'),hold(T('Τέλος','End'),T('κράτα 1″','hold 1 s'),close,'end')));
+  u.big=h('div',{class:'sxbig'}); u.l2=h('div',{class:'sxl2'}); u.src=h('div',{class:'sxsrc'});
+  u.mot=h('button',{type:'button',class:'sxmot','data-k':'motor',onclick:function(){ setMotor(!ses.motor); }});
+  top.append(h('div',{class:'sxgo'},h('div',{},u.big,u.l2,u.src),u.mot,h('button',{type:'button',class:'sxmd','data-k':'mode','aria-label':T('Τρόπος κίνησης','Movement mode'),onclick:function(){ sheet=!sheet; draw(); }},h('b',{text:'⋯'}),T('τρόπος','mode'))));
+  u.strip=h('div',{class:'sxst',role:'status'}); top.append(u.strip);
+  u.fr=h('div',{class:'sxfr'}); top.append(u.fr);
+  u.lastT=h('span'); u.un=h('button',{type:'button',class:'sxun','data-k':'undo',text:'↩ '+T('Αναίρεση','Undo'),onclick:undo});
+  u.last=h('div',{class:'sxlast'},u.lastT,u.un,h('button',{type:'button',class:'sxmore','data-k':'more','aria-expanded':more?'true':'false',text:T('Άλλα','More')+(more?' ▾':' ›'),onclick:function(){ more=!more; draw(); }})); top.append(u.last);
+  var bot=h('div',{class:'sxbot'}); if(more) bot.append(h('div',{class:'sxr3'},btn('nobottom'),btn('lost'),btn('snag')));
+  bot.append(h('div',{class:'sxr2'},btn('bottom'),btn('bite'),btn('fish'),btn('up')),btn('drop','sxmain'));
+  el.append(top,bot);
+  if(sheet){ var sh=h('div',{class:'sxsheet',role:'dialog','aria-label':T('Τρόπος κίνησης','Movement mode')}); MODES.forEach(function(m){ sh.append(h('button',{type:'button','data-mode':m[0],class:ses.mode===m[0]?'sel':'',text:T(m[1],m[2]),onclick:function(){ setMode(m[0]); }})); });
+    sh.append(h('button',{type:'button',text:T('Κλείσιμο','Close'),onclick:function(){ sheet=false; draw(); }})); el.append(sh); }
+  ses.ui=u; paint(); }
+function paint(){ if(!el||!ses||!ses.ui) return; var u=ses.ui, v=view(), w=why();
+  u.title.textContent=T('Ντριφτ ','Drift ')+ses.nD+' · '+dur(wall()-ses.d0);
+  u.big.textContent=v.big; u.l2.textContent=v.l2; u.src.textContent=v.src; u.strip.textContent=v.strip; u.strip.className='sxst '+v.cls;
+  u.mot.textContent=''; u.mot.append(T('Μοτέρ','Motor'),h('b',{text:ses.motor?'ON':'OFF'})); u.mot.classList.toggle('sxon',ses.motor); u.mot.setAttribute('aria-pressed',ses.motor?'true':'false');
+  var d=ses.est.get(gpsNow()!=null?gpsNow():undefined), st=ses.trk.stats?ses.trk.stats():null;
+  u.fr.textContent=(w||T('Δοκιμαστική οθόνη διαχειριστή. ','Admin test screen. '))+(ses.weak?T(' Χωρίς προστασία από δεύτερη καρτέλα.',' No protection against a second tab.'):'')+' · '+T('στίγματα ','fixes ')+(st&&st.ok!=null?st.ok:'–')+' · '+T('παράθυρο ','window ')+(d.winSec||0)+' s · '+(d.why||[]).join(',');
+  var ok=!ses.err||/^(Αναιρέθηκε|Undone)/.test(ses.err); u.last.classList.toggle('err',!!ses.err&&!ok||!!w);
+  u.lastT.textContent=w?w:ses.err?ses.err:ses.last?'✓ '+L(KIND[ses.last.kind])+' · '+hm(ses.last.wall)+(ses.last.pos?'':T(' · χωρίς θέση',' · no position')):T('Κανένα συμβάν ακόμη','No event yet');
+  u.un.classList.toggle('off',!(ses.last&&wall()-ses.last.wall<=UNDO_MS));
+  Array.prototype.forEach.call(el.querySelectorAll('.sxbot [data-k]'),function(b){ b.classList.toggle('next',b.getAttribute('data-k')===ses.next&&!w); }); }
+function open(){ css(); return B.loadScripts(DEPS).then(begin).then(function(){ if(!el){ el=h('section',{class:'sx','aria-label':T('Τομή · Ντριφτ','Section · Drift')}); document.body.appendChild(el); } more=false; sheet=false; wake(true); draw(); if(tick) clearInterval(tick); tick=setInterval(paint,1000); return true; }); }
+function close(){ if(tick){ clearInterval(tick); tick=null; } if(el){ el.remove(); el=null; } end(); }
+B.sectUI={open:open,close:close,on:function(){ return !!el; },_t:{state:function(){ return ses; },press:press,undo:undo,setMotor:setMotor,setMode:setMode,newDrift:newDrift,view:function(){ return ses?view():null; },fix:onFix,paint:paint,KIND:KIND}};
+})(typeof globalThis!=='undefined'?globalThis:this);

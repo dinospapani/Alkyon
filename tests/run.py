@@ -11395,6 +11395,57 @@ with sync_playwright() as p:
     check('m-sect-drift-b1a: «ανοιχτή αλλού» με τα πραγματικά κλειδώματα του browser: ο δεύτερος δεν παίρνει το κλείδωμα ώσπου να το αφήσει ο πρώτος', _b1ok2 and o.get('has') and o.get('ab')==[True,False,False] and o.get('c') is True and o.get('none') is True and not pg._errs, [o,pg._errs])
     c.close()
 
+    print('# m-sect-drift-b1b: πρώτη οθόνη «Ντριφτ» της Τομής v3, μόνο για διαχειριστή (Dinos 25/12/2026 06:06 και 07:32)')
+    for _uilg,_uivw,_uivh in (('el',360,740),('en',390,844)):
+        c=ctx(b,lang=_uilg); c.add_init_script("if(!sessionStorage.ui9){sessionStorage.ui9=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));} window.__uiw=[]; try{ navigator.geolocation.watchPosition=function(ok){ window.__uiw.push(ok); return window.__uiw.length; }; navigator.geolocation.clearWatch=function(){}; }catch(e){}")
+        _uiROW="()=>[...document.querySelectorAll('#main .li')].filter(x=>/Καταγραφή στιγμάτων Τομής|Section fix recorder/.test(x.textContent)).length"
+        c.route('**/rest/v1/app_admins*', lambda r: r.fulfill(status=200,content_type='application/json',body=json.dumps([{'user_id':'u1'}])))
+        pg=page(c); pg.set_viewport_size({'width':_uivw,'height':_uivh}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2200); poll(pg,_uiROW,lambda r:r==1,6000)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, B=window.AK, until=async(f,ms)=>{ const t0=Date.now(); while(Date.now()-t0<ms){ const r=f(); if(r) return r; await W(50); } return f(); };
+          const row=[...document.querySelectorAll('#main .li')].find(x=>/Καταγραφή στιγμάτων Τομής|Section fix recorder/.test(x.textContent)); if(!row) return o; row.click(); await W(900);
+          const ub=document.querySelector('.srec [data-k="ui"]'); o.entry=!!ub; if(!ub) return o; ub.click(); await until(()=>document.querySelector('.sx .sxmain'),6000);
+          const sx=()=>document.querySelector('.sx'), K=k=>sx().querySelector('[data-k="'+k+'"]'), S=()=>B.sectUI._t.state(); o.open=!!sx(); if(!o.open) return o;
+          await until(()=>S()&&S().ready&&S().locked,4000); o.ready=[S().ready,S().locked,S().dbErr]; o.watch=window.__uiw.length;
+          const r=e=>e.getBoundingClientRect(), vh=innerHeight, vw=innerWidth; o.fits=[...sx().querySelectorAll('button')].every(b=>{ const q=r(b); return q.left>=0&&q.right<=vw+0.5&&q.top>=0&&q.bottom<=vh+0.5; });
+          o.h={main:Math.round(r(K('drop')).height),two:Math.round(r(K('bottom')).height),undo:Math.round(r(K('undo')).height),mot:Math.round(r(K('motor')).height),mode:Math.round(r(K('mode')).width)};
+          o.gap=Math.round(r(K('drop')).top-r(K('fish')).bottom); o.order=[...sx().querySelectorAll('.sxbot [data-k]')].map(b=>b.getAttribute('data-k')).join(',');
+          o.txt0=sx().querySelector('.sxbig').textContent+'|'+sx().querySelector('.sxst').textContent; o.next0=(sx().querySelector('.sxbot .next')||{getAttribute(){return ''}}).getAttribute('data-k');
+          /* πάτημα ΧΩΡΙΣ στίγμα: γράφεται, χωρίς θέση */
+          K('bite').click(); await until(()=>S().last&&S().last.kind==='bite'&&!S().busy,3000); o.nofix=[S().last&&S().last.pos,sx().querySelector('.sxlast').textContent]; const e0=await S().ev.get(S().last.id); o.nofixRec=[e0&&e0.kind,e0&&e0.pos];
+          /* στίγματα: ντριφτ 0,6 kn προς ΝΑ (135°), 1 Hz, ο χρόνος GPS τρέχει ενώ το ρολόι τοίχου σχεδόν όχι → η εκτίμηση βγαίνει από τα στίγματα */
+          const fix=i=>{ const m=i*0.31, dn=-m*Math.SQRT1_2, de=m*Math.SQRT1_2; window.__uiw[0]({coords:{latitude:34.6789+dn/111320,longitude:33.0456+de/(111320*Math.cos(34.6789*Math.PI/180)),accuracy:4,speed:null,heading:null},timestamp:Date.now()-400000+i*1000}); };
+          for(let i=0;i<400;i++) fix(i); B.sectUI._t.paint(); const v=B.sectUI._t.view(); o.view=[v.state,v.cls,v.big,v.l2,v.src,v.strip]; o.est=S().est.get(Date.now());
+          /* ακολουθία: Έριξα → Πάτωσε → Ψάρι πάνω, με ✓ μόνο μετά την αποθήκευση και πορτοκαλί στο επόμενο */
+          const nx=()=>{ const b=sx().querySelector('.sxbot .next'); return b?b.getAttribute('data-k'):''; }, tap=async k=>{ K(k).click(); await until(()=>S().last&&S().last.kind===k&&!S().busy,3000); return [nx(),sx().querySelector('.sxlast span').textContent]; };
+          o.seq=[await tap('drop'),await tap('bottom'),await tap('fish')]; const L=await S().ev.list?null:null; const ids=[]; o.count=S().ev.count();
+          const ef=await S().ev.get(S().last.id); o.fish=[ef.kind,!!ef.pos,Array.isArray(ef.track)&&ef.track.length>20,ef.drift&&ef.drift.state,ef.mode,typeof ef.cast,ef.castDt>=0];
+          K('undo').click(); await until(()=>S().last&&S().last.kind==='bottom'&&!S().busy,3000); o.undo=[S().ev.count(),nx(),sx().querySelector('.sxlast span').textContent];
+          /* Άλλα: τρία κουμπιά εμφανίζονται χωρίς να μετακινηθούν τα υπόλοιπα προς τα κάτω εκτός οθόνης */
+          K('more').click(); await W(100); o.more=[...sx().querySelectorAll('.sxr3 [data-k]')].map(b=>b.getAttribute('data-k')).join(','); o.moreFits=[...sx().querySelectorAll('.sxbot button')].every(b=>r(b).bottom<=vh+0.5&&r(b).top>=0); o.moreH=Math.round(r(K('snag')).height);
+          await tap('snag'); o.snag=[nx(),S().ev.count()];
+          /* Μοτέρ: ένα πάτημα, δεν δείχνεται ντριφτ, το συμβάν γράφεται με θέση και τρόπο motor */
+          K('motor').click(); await W(100); const vm=B.sectUI._t.view(); o.motor=[S().motor,K('motor').textContent,vm.blocked,vm.l2,vm.strip,K('motor').classList.contains('sxon')]; fix(400); await tap('drop'); const em=await S().ev.get(S().last.id); o.motorRec=[em.mode,em.motor,!!em.pos];
+          K('motor').click(); await W(60); K('mode').click(); await W(100); o.sheet=[...sx().querySelectorAll('.sxsheet [data-mode]')].map(b=>b.getAttribute('data-mode')).join(','); sx().querySelector('.sxsheet [data-mode="anchor"]').click(); await W(100); o.mode=[S().mode,B.sectUI._t.view().blocked,!!sx().querySelector('.sxsheet')];
+          /* Νέο ντριφτ: σύντομο άγγιγμα δεν κάνει τίποτα, κράτημα 1 s το ανοίγει */
+          const nd=K('newdrift'), pe=(t)=>nd.dispatchEvent(new PointerEvent(t,{bubbles:true})); pe('pointerdown'); await W(200); pe('pointerup'); await W(1000); o.nd0=S().nD; pe('pointerdown'); await W(1150); pe('pointerup'); o.nd1=[S().nD,nx()];
+          o.errs=[]; return o; }""")
+        print('   ',_uilg,_uivw,json.dumps(o,ensure_ascii=False)[:1500])
+        _uiT=lambda a,b: a if _uilg=='el' else b
+        check('m-sect-drift-b1b (%s %d): η οθόνη ανοίγει από τη μπάρα καταγραφής, η αποθήκη και το κλείδωμα είναι έτοιμα, ΕΝΑ GPS· όλα τα κουμπιά μέσα στην οθόνη· «Έριξα» 96 px, τα τέσσερα 64 px, κενό 20 px, Αναίρεση και Μοτέρ 56 px· σειρά κουμπιών σταθερή'%(_uilg,_uivw),
+              o.get('entry') and o.get('open') and o.get('ready')==[True,True,''] and o.get('watch')==1 and o.get('fits') and o.get('h')=={'main':96,'two':64,'undo':56,'mot':56,'mode':48} and o.get('gap')==20 and o.get('order')=='bottom,bite,fish,up,drop' and o.get('next0')=='drop' and not pg._errs, [o.get('ready'),o.get('watch'),o.get('fits'),o.get('h'),o.get('gap'),o.get('order'),pg._errs])
+        check('m-sect-drift-b1b (%s %d): πριν από το πρώτο στίγμα γράφει «Χωρίς GPS» και το πάτημα γράφεται ΧΩΡΙΣ θέση (ποτέ παλιά θέση)'%(_uilg,_uivw), re.search(_uiT('Χωρίς GPS','No GPS'),o.get('txt0','')) and re.search(_uiT('χωρίς θέση','without position'),o.get('txt0','')) and (o.get('nofix') or [1])[0] is False and re.search(_uiT('χωρίς θέση','no position'),(o.get('nofix') or ['',''])[1]) and o.get('nofixRec')==['bite',None], [o.get('txt0'),o.get('nofix'),o.get('nofixRec')])
+        _uiv=o.get('view') or ['']*6
+        check('m-sect-drift-b1b (%s %d): με 400 στίγματα ντριφτ 0,6 kn προς ΝΑ: «Πάω προς ΝΑ», «~140° · 0,6 kn» (στρογγυλεμένο, όχι 135°), ετικέτα GPS, πράσινη λωρίδα «Σταθερό»'%(_uilg,_uivw), _uiv[0]=='stable' and _uiv[1]=='ok' and re.search(_uiT('Πάω προς ΝΑ','Drifting SE'),_uiv[2]) and re.match(r'~1[34]0° · 0[,.]6 kn$',_uiv[3]) and _uiv[4]=='GPS' and re.search(_uiT('Σταθερό','Stable'),_uiv[5]), [_uiv,o.get('est')])
+        _uis=o.get('seq') or [['',''],['',''],['','']]
+        check('m-sect-drift-b1b (%s %d): Έριξα → πορτοκαλί στο «Πάτωσε» → κανένα πορτοκαλί → «Ψάρι πάνω» το γυρίζει στο «Έριξα»· η γραμμή γράφει «✓ συμβάν · ώρα» χωρίς δευτερόλεπτα· το ψάρι έχει θέση, ίχνος, ντριφτ και τη ριξιά του'%(_uilg,_uivw),
+              [_uis[0][0],_uis[1][0],_uis[2][0]]==['bottom','','drop'] and re.match(r'✓ (Έριξα|Dropped) · \d\d:\d\d$',_uis[0][1]) and re.match(r'✓ (Ψάρι πάνω|Fish on) · \d\d:\d\d$',_uis[2][1]) and o.get('count')==4 and o.get('fish')==['fish',True,True,'stable','free','string',True], [_uis,o.get('count'),o.get('fish')])
+        check('m-sect-drift-b1b (%s %d): η Αναίρεση σβήνει μόνο το τελευταίο και γυρίζει το πορτοκαλί όπως ήταν· «Άλλα» δείχνει Δεν πάτωσε / Έχασα / Σκάλωσε (64 px) μέσα στην οθόνη, και το «Σκάλωσε» γυρίζει το επόμενο στο «Έριξα»'%(_uilg,_uivw),
+              (o.get('undo') or [0,'x'])[:2]==[3,''] and o.get('more')=='nobottom,lost,snag' and o.get('moreFits') and o.get('moreH')==64 and o.get('snag')==['drop',4], [o.get('undo'),o.get('more'),o.get('moreFits'),o.get('moreH'),o.get('snag')])
+        _uim=o.get('motor') or [0]*6
+        check('m-sect-drift-b1b (%s %d): «Μοτέρ» με ΕΝΑ πάτημα → ON, σκούρο, καμία κατεύθυνση ντριφτ, «η θέση γράφεται»· το συμβάν γράφεται με θέση και τρόπο motor· «τρόπος» ανοίγει φύλλο με 4 επιλογές, η Άγκυρα κρύβει το ντριφτ· «Νέο ντριφτ» μόνο με κράτημα 1 s'%(_uilg,_uivw),
+              _uim[0] is True and re.search('ON',_uim[1] or '') and _uim[2] is True and _uim[3]=='' and re.search(_uiT('η θέση γράφεται','position is saved'),_uim[4] or '') and _uim[5] is True and o.get('motorRec')==['motor',True,True] and o.get('sheet')=='free,drogue,anchor,gear' and o.get('mode')==['anchor',True,False] and o.get('nd0')==1 and o.get('nd1')==[2,'drop'] and not pg._errs, [_uim,o.get('motorRec'),o.get('sheet'),o.get('mode'),o.get('nd0'),o.get('nd1'),pg._errs])
+        c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
