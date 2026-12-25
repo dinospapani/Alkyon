@@ -36,7 +36,7 @@ function relSet(v){ ls.set('alkyon-ql-rel',{sid:sid(),rel:!!v}); }
 function img(n,l){ try{ return B.spImg?((l&&B.spImg(l))||B.spImg(n)||null):null; }catch(e){ return null; } }
 var last=null; /* {n, t, lat, lon} για τα διπλά πατήματα */
 function near(a,b){ if(!a||!b||typeof a.lat!=='number'||typeof b.lat!=='number') return true; var dy=(a.lat-b.lat)*111000, dx=(a.lon-b.lon)*111000*Math.cos(a.lat*Math.PI/180); return dx*dx+dy*dy<30*30; }
-function undo(id){ var S=B.store, r=S.get('bites',id); if(!r) return; if(B.tkFish){ if(!B.tkFish.del(r,{retry:function(){ undo(id); }}).ok) return; } else S.remove('bites',id); try{ if(S.recountTrip) S.recountTrip(r.trip); }catch(e){} last=null; B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(T('Αναιρέθηκε.','Undone.'),2000); }
+function undo(id){ var S=B.store, r=S.get('bites',id); if(!r) return; var tx=''; if(B.tkFish){ var D=B.tkFish.del(r,{retry:function(){ undo(id); }}); if(!D.ok) return; tx=B.tkFish.txt(D.info); } else S.remove('bites',id); try{ if(S.recountTrip) S.recountTrip(r.trip); }catch(e){} last=null; B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(T('Αναιρέθηκε.','Undone.')+(tx?'\n'+tx:''),tx?5000:2000); }
 function bagWarn(rel){ if(rel||!B.bag) return ''; try{ var r=B.bag.of(sid(),null,null,B.prof()); if(r&&(r.over||r.near||r.oneOver.length)) return B.bag.text(r); }catch(e){} return ''; }
 /* καταγραφή: it = {n, la} ή null (χωρίς είδος) */
 function rec(it,rel,how){ var extra={spq:it?how:''}; if(it){ extra.species=disp(it.n); extra.latin=it.la||la(it.n,B.prof())||''; } if(rel) extra.rel=true;
