@@ -5,7 +5,8 @@
    Φάσεις: drop (ρίξε) → wait (έριξα, περιμένω «Πάτωσε») → line (πού φεύγει η πετονιά: ΑΠΟΛΥΤΟ από το σημάδι), ask (θέλει διόρθωση;)· fell (έπεσε λοξά, πού ως προς το ψάρι: ΣΧΕΤΙΚΟ, από εκεί που είσαι) μόνο αν το ζητήσει, γιατί το απλό βυθόμετρο δεν δείχνει πλευρά → go (πήγαινε) → … → done (μένει εκεί σε κάθε επόμενη ρίψη, ως το «Διόρθωσε»). Όλα τα κατώφλια είναι υποθέσεις. */
 (function(root,factory){ var X=factory(); if(typeof module==='object'&&module.exports) module.exports=X; else { root.AKSectFish=X; if(root.AK) root.AK.sectFish=X; } })(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-var CFG={shallow:40,s0:3,s1:5,min:3,cap:0.6,zTol:0.2,oldMs:1800000,maxFix:5,maxSkip:3,awayMin:25,awayK:2.5,awayMs:10000}, D=Math.PI/180;
+var CFG={shallow:40,s0:3,s1:5,min:3,cap:0.6,zTol:0.2,oldMs:1800000,maxFix:5,maxSkip:3,awayMin:25,awayK:2.5,awayMs:10000,
+  mdSkip:30,mdSec:120,mdMore:180,mdMin:16,mdK:2.5,mdGapMs:10000,mdKn:3,mdFar:80,mdNear:15,mdFarOut:20}, D=Math.PI/180;
 function step(z){ return z>CFG.shallow?CFG.s1:CFG.s0; }
 function vec(b,m){ return {x:Math.sin(b*D)*m,y:Math.cos(b*D)*m}; }
 function len(v){ return Math.sqrt(v.x*v.x+v.y*v.y); }
@@ -30,8 +31,33 @@ function pop(s,i){ var h=s.hist[i], o=clone(h.s); o.hist=s.hist.slice(0,i); retu
 /* ένα βήμα πίσω, μόνο για απαντήσεις: τα συμβάντα γυρίζουν με την Αναίρεση */
 function back(s){ var h=s.hist[s.hist.length-1]; return h&&!h.id?pop(s,s.hist.length-1):s; }
 function canBack(s){ var h=s.hist[s.hist.length-1]; return !!h&&!h.id; }
+/* ---- «Μέτρησε ντριφτ» (m-sect-mdrift, brief ΣΤ7): πριν από την πρώτη ρίψη, βάρκα λυμένη 2–3 λεπτά. Δίνει ΜΟΝΟ το ντριφτ της βάρκας («ΒΑ ~0,3 kn»), ούτε θέση ούτε πρόβλεψη για την πετονιά (θα επηρέαζε την απάντηση του ψαρά, που συγκρίνεται με αυτό): το «αυτόματο σημείο χωρίς ρίψη» μένει κλειστό ως τη θάλασσα (brief Ζ).
+   Φάσεις: drop → meas → back (η βάρκα είναι λυμένη, γύρνα και κλείδωσε) → drop. Συμβάντα στη μέση γράφονται κανονικά αλλά δεν αλλάζουν φάση, άρα και η Αναίρεση δεν ξαναζωντανεύει μέτρηση. */
+function canMeas(s){ return !!s&&s.ph==='drop'&&!s.n&&!s.md&&!s.mdNone&&s.lat!=null; }
+function measure(s,t0){ if(!canMeas(s)) return s; s.ph='meas'; s.m={t0:t0,look:0}; s.res=null; s.hist=[]; return s; }   /* παλιά βήματα (ρίψη που χάθηκε) δεν γυρίζουν με Αναίρεση όσο η βάρκα είναι λυμένη */
+function stopMeas(s,why){ if(s.ph!=='meas') return s; s.ph='back'; s.m=null; s.res={st:'stop',why:why||'user'}; return s; }
+function planar(s,f){ var k=111320; return {x:(f.lon-s.lon)*k*Math.cos(s.lat*D),y:(f.lat-s.lat)*k}; }
+function med(a){ a=a.slice().sort(function(x,y){ return x-y; }); return a.length?a[Math.floor(a.length/2)]:null; }
+/* ευθεία ελαχίστων τετραγώνων: ταχύτητα σε m/s */
+function slope(p){ var n=p.length, i, st=0,sx=0,sy=0,a=0,b=0,c=0; for(i=0;i<n;i++){ st+=p[i].s; sx+=p[i].x; sy+=p[i].y; } st/=n; sx/=n; sy/=n; for(i=0;i<n;i++){ var d=p[i].s-st; a+=d*d; b+=d*(p[i].x-sx); c+=d*(p[i].y-sy); } return a>0?{x:b/a,y:c/a}:null; }
+/* μία φορά το δευτερόλεπτο. fx: στίγματα {t,lat,lon,acc} σε χρόνο GPS, now στην ίδια κλίμακα. Γυρίζει {left (s), more} όσο μετρά· αλλιώς αλλάζει φάση. Δύο ματιές μόνο (2:00, 3:00), για να μη μεγαλώνει το ψεύτικο */
+function tick(s,fx,now){ if(s.ph!=='meas') return null; var t0=s.m.t0, w=fx.filter(function(f){ return f.t>=t0&&f.t<=now; }), n=w.length, i, prev=t0, el=(now-t0)/1000;
+  if(now-(n?w[n-1].t:t0)>CFG.mdGapMs){ stopMeas(s,'gps'); return null; } for(i=0;i<n;i++){ if(w[i].t-prev>CFG.mdGapMs){ stopMeas(s,'gps'); return null; } prev=w[i].t; }
+  var p=w.map(function(f){ var q=planar(s,f); q.s=(f.t-t0)/1000; return q; }), tail=p.slice(-3), avg=function(a){ return {x:a.reduce(function(u,q){ return u+q.x; },0)/a.length,y:a.reduce(function(u,q){ return u+q.y; },0)/a.length,s:a.reduce(function(u,q){ return u+q.s; },0)/a.length}; };
+  var far=n&&len(avg(tail))>CFG.mdFar; if(far&&el<CFG.mdSkip+45){ stopMeas(s,'far'); return null; }
+  var r=p.filter(function(q){ return q.s>=p[n-1].s-20; }); if(r.length>=6){ var a=avg(r.slice(0,3)), b=avg(r.slice(-3)); if(b.s-a.s>=12&&len(sub(b,a))/(b.s-a.s)>CFG.mdKn*0.5144){ stopMeas(s,'fast'); return null; } }
+  var end=s.m.look?CFG.mdMore:CFG.mdSec; if(el<end&&!far) return {left:Math.ceil(end-el),more:!!s.m.look};
+  var u=p.filter(function(q){ return q.s>=CFG.mdSkip; }), v=u.length>=20?slope(u):null, ms=v?len(v):0, thr=Math.max(CFG.mdMin,CFG.mdK*(med(w.map(function(f){ return f.acc||0; }))||0)), mv=ms*(u.length?u[u.length-1].s-u[0].s:0);
+  if(v&&mv>=thr){ s.md={d:Math.round(brg(v))%360,k:Math.round(ms/0.5144*10)/10}; s.res={st:'ok'}; s.ph='back'; s.m=null; return null; }
+  if(far){ stopMeas(s,'far'); return null; }
+  if(!s.m.look){ s.m.look=1; return {left:Math.ceil(CFG.mdMore-el),more:true}; }
+  s.mdNone=true; s.res={st:'none'}; s.ph='back'; s.m=null; return null; }
+/* πού είναι το σημάδι από τη βάρκα, στη μέτρηση και στον γυρισμό· near με υστέρηση, για να μη χορεύει το κουμπί */
+function toMark(s,p){ if(s.lat==null||!p) return null; var q=planar(s,p), d=len(q), e=Math.sqrt((s.acc||10)*(s.acc||10)+(p.acc||10)*(p.acc||10)), a=Math.max(CFG.mdNear,e); s.nr=d<=(s.nr?a+CFG.mdFarOut-CFG.mdNear:a); return {m:Math.round(d/5)*5,brg:brg({x:-q.x,y:-q.y}),near:s.nr,x:q.x,y:q.y}; }
+/* ξαναβρήκε το ψάρι και κλείδωσε: το σημάδι είναι πια ΕΔΩ, αλλιώς κάθε διόρθωση θα μετρούσε από λάθος σημείο */
+function found(s,p,t){ if(s.ph!=='back') return s; if(p){ s.lat=p.lat; s.lon=p.lon; s.acc=p.acc||null; } s.t=t; s.ph='drop'; s.res=null; s.nr=false; return s; }
 /* συμβάν του ψαρά στην Άγκυρα GPS. Άλλο καλάμι δεν αγγίζει τη ροή. id = για την Αναίρεση */
-function event(s,kind,o){ if((o.rod||0)!==s.rod) return s; if(kind==='drop'){ if(s.ph==='done'){ push(s,o.id); s.n++; return s; } if(s.ph==='line'||s.ph==='wait') { push(s,o.id); s.ph='wait'; s.t1=o.t; return s; } push(s,o.id); s.prev=null; if(s.ph==='go'&&s.to){ s.prev=s.off; s.off=s.to; s.to=null; } s.ph='wait'; s.t1=o.t; s.n++; return s; }
+function event(s,kind,o){ if((o.rod||0)!==s.rod||s.ph==='meas'||s.ph==='back') return s; if(kind==='drop'){ if(s.ph==='done'){ push(s,o.id); s.n++; return s; } if(s.ph==='line'||s.ph==='wait') { push(s,o.id); s.ph='wait'; s.t1=o.t; return s; } push(s,o.id); s.prev=null; if(s.ph==='go'&&s.to){ s.prev=s.off; s.off=s.to; s.to=null; } s.ph='wait'; s.t1=o.t; s.n++; return s; }
   if(kind==='bottom'){ if(s.ph!=='wait') return s; push(s,o.id); s.sink=o.t-s.t1; s.ph=s.line==null?'line':'ask'; return s; }
   if(kind==='bite'||kind==='fish'){ if(s.ph==='drop'&&!s.n||s.ph==='go'||s.ph==='done') return s; push(s,o.id); s.ph='hit'; return s; }
   if(s.ph==='wait'){ push(s,o.id); s.ph='drop'; s.n=Math.max(0,s.n-1); } return s; }
@@ -41,14 +67,14 @@ function fix(s){ if(s.ph!=='done') return s; push(s); s.ans='fix'; s.prev=null; 
 function stay(s){ if(s.ph!=='go') return s; push(s); s.to=null; s.ph='drop'; s.ans='stay'; s.skip++; s.fix=Math.max(0,s.fix-1); return s; }
 function undo(s,id){ for(var i=s.hist.length-1;i>=0;i--) if(s.hist[i].id===id) return pop(s,i); return s; }
 /* όσα κόβουν την οδηγία: other-rig, other-z, old, stuck */
-function flags(s,o){ var f=[]; if(o.rig!=null&&s.rig!==o.rig) f.push('rig'); if(o.z!=null&&Math.abs(o.z-s.z)>CFG.zTol*s.z) f.push('z'); if(o.t!=null&&o.t-Math.max(s.t,s.seen||0)>CFG.oldMs) f.push('old'); if(s.ph!=='done'&&(s.fix>CFG.maxFix||s.skip>=CFG.maxSkip)) f.push('stuck'); return f; }
+function flags(s,o){ var f=[]; if(s.ph==='meas'||s.ph==='back') return f; if(o.rig!=null&&s.rig!==o.rig) f.push('rig'); if(o.z!=null&&Math.abs(o.z-s.z)>CFG.zTol*s.z) f.push('z'); if(o.t!=null&&o.t-Math.max(s.t,s.seen||0)>CFG.oldMs) f.push('old'); if(s.ph!=='done'&&(s.fix>CFG.maxFix||s.skip>=CFG.maxSkip)) f.push('stuck'); return f; }
 /* μετακίνηση που ζητείται ΤΩΡΑ */
 function move(s){ if(s.ph!=='go'||!s.to) return null; var d=sub(s.to,s.off), m=Math.max(1,Math.round(len(d))); return {m:m,brg:brg(d),total:Math.round(len(s.to))}; }
 /* πόσο μακριά είναι η βάρκα από εκεί που πρέπει (σημάδι + δηλωμένη θέση, ή τη νέα θέση αν ήδη πάει)· lim = πότε λέμε «έφυγες» */
 function away(s,p){ if(s.lat==null||!p) return null; var k=111320, x=(p.lon-s.lon)*k*Math.cos(s.lat*D), y=(p.lat-s.lat)*k, d=len(sub({x:x,y:y},s.off)); if(s.to) d=Math.min(d,len(sub({x:x,y:y},s.to))); var e=Math.sqrt((s.acc||10)*(s.acc||10)+(p.acc||10)*(p.acc||10)); return {m:d,lim:Math.max(CFG.awayMin,CFG.awayK*e),x:x,y:y}; }
 /* ό,τι γράφεται στο «Έριξα»: δηλώσεις, ποτέ θέση */
-function log(s){ var o={n:s.n+1,m:Math.round(len(s.ph==='go'&&s.to?s.to:s.off))}; if(o.m) o.b=Math.round(brg(s.ph==='go'&&s.to?s.to:s.off))%360; if(s.line!=null) o.l=Math.round(s.line)%360; if(s.tilt!=null) o.k=s.tilt; if(s.ans) o.a=s.ans; return o; }
+function log(s){ if(s.ph==='meas'||s.ph==='back') return null; var o={n:s.n+1,m:Math.round(len(s.ph==='go'&&s.to?s.to:s.off))}; if(o.m) o.b=Math.round(brg(s.ph==='go'&&s.to?s.to:s.off))%360; if(s.line!=null) o.l=Math.round(s.line)%360; if(s.tilt!=null) o.k=s.tilt; if(s.ans) o.a=s.ans; if(s.md){ o.w=s.md.d; o.v=Math.round(s.md.k*10); } return o; }
 /* η κίνηση ως προς την πετονιά: 'off' αντίθετα, 'to' προς αυτήν, '' λοξά */
 function rel(s){ var v=move(s); if(!v||s.line==null) return ''; var d=Math.abs(((v.brg-s.line+540)%360+360)%360-180); return d>=150?'off':d<=30?'to':''; }
-return {CFG:CFG,start:start,line:line,fell:fell,rel:rel,answer:answer,event:event,stay:stay,fix:fix,back:back,canBack:canBack,undo:undo,flags:flags,move:move,away:away,log:log,step:step,vec:vec,len:len,brg:brg};
+return {CFG:CFG,canMeas:canMeas,measure:measure,stopMeas:stopMeas,tick:tick,toMark:toMark,found:found,start:start,line:line,fell:fell,rel:rel,answer:answer,event:event,stay:stay,fix:fix,back:back,canBack:canBack,undo:undo,flags:flags,move:move,away:away,log:log,step:step,vec:vec,len:len,brg:brg};
 });
