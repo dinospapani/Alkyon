@@ -11357,6 +11357,104 @@ with sync_playwright() as p:
               o.get('name')=='alkyon-sect-track-5.json' and o.get('dl')==o.get('name') and _sr2f.get('alkyon')=='sect-track' and len(_sr2f.get('fixes',[]))==5 and _sr2f['fixes'][0][:3]==[0,0,0] and _sr2f['fixes'][4][0]==4000 and all(m[0]<1e7 for m in _sr2f.get('marks',[]))
               and _sr2f.get('info')==[[_sr2f['marks'][0][0],{'z':62.5,'w':120,'n':1,'mode':'free'}]] and _sr2f.get('device')=='web' and not re.search(r'34\.67|33\.04|17981|2026-|d\+test|u1"',_sr2all.replace('"uid":"u1"','')) and o.get('inputs')==2 and o.get('saved')==5, [o.get('name'),o.get('dl'),_sr2f.get('info'),_sr2f.get('device'),o.get('saved'),o.get('inputs')])
         check('m-sect-rec2 (%s %d): το κείμενο λέει τι έχει το αρχείο και ότι το σχήμα μπορεί να αναγνωριστεί· με προηγούμενη καταγραφή στο κινητό η «Έναρξη» δεν ξεκινά και η φόρμα της θυμάται τα στοιχεία· «Σβήσε» μόνο με παρατεταμένο πάτημα, αδειάζει την αποθήκη και γυρίζει στην αρχή· χωρίς σφάλματα JS'%(_sr2lg,_sr2vw), re.search(r'συντεταγμένες|coordinates',o.get('note','')) and re.search(r'λιμάνι|harbour',o.get('note','')) and o.get('closed') and o.get('prev') and o.get('guard') and o.get('prevZ')=='62.5' and o.get('tapWipe') is True and o.get('wiped') and o.get('back') and not pg._errs, [o.get('note'),o.get('closed'),o.get('prev'),o.get('guard'),o.get('prevZ'),o.get('tapWipe'),o.get('wiped'),o.get('back'),pg._errs]); c.close()
+    print('# m-tk-sheets')
+    # m-tk-sheets (Εξοπλισμός, Dinos 24/12 23:01 «Ναι» στο πακέτο 1 του audit): κανένα φύλλο του Εξοπλισμού δεν χάνει τη φόρμα.
+    # Κάθε έλεγχος γίνεται ≥ 900 ms μετά το κλείσιμο (μετά το καθυστερημένο _kill του ui.js). Ο αναγνώστης ετικέτας είναι ψεύτικος (window.Tesseract).
+    _shTK=json.dumps([{'id':'SHR','type':'rod','name':'Καλάμι Τ','_u':1},{'id':'SHH','type':'hook','name':'Owner SSW','sz':['2/0'],'qty':5,'_u':1}])
+    for _shlg,_shvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_shlg); c.add_init_script("if(!sessionStorage.__sh){sessionStorage.__sh=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_shTK)); pg=page(c)
+        pg.set_viewport_size({'width':_shvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
+          const forms=()=>document.querySelectorAll('section.sheet.tkform').length, onForms=()=>document.querySelectorAll('section.sheet.tkform.on').length, sheets=()=>document.querySelectorAll('section.sheet').length;
+          const shut=async()=>{ for(let i=0;i<5&&top();i++){ history.back(); await W(450); } await W(700); };
+          const nmI=()=>top().querySelector('.tksw input');
+          const btn=(t)=>[...top().querySelectorAll('button')].find(x=>t.test(x.textContent.trim()));
+          const xBtn=()=>top().querySelector('header .iconbtn:not(.shback)'), scrim=()=>[...document.querySelectorAll('.scrim.on')].pop();
+          const st=()=>({top:!!top()&&top().classList.contains('tkform'), on:onForms(), dom:forms(), all:sheets(), nm:top()&&nmI()?nmI().value:null});
+          /* T1 · Ετικέτα: ψεύτικος αναγνώστης */
+          window.__lblText=''; window.__lblFail=0; /* ο headless Chrome ακυρώνει μόνος του τον επιλογέα αρχείου· εδώ δεν ανοίγει καθόλου, σαν ο χρήστης να διαλέγει ακόμη */
+          const oc=HTMLInputElement.prototype.click; HTMLInputElement.prototype.click=function(){ if(this.type==='file') return; return oc.call(this); };
+          window.Tesseract={createWorker:async()=>({recognize:async()=>{ if(window.__lblFail) throw new Error('x'); return {data:{text:window.__lblText}}; }})};
+          const png=await (await fetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')).blob();
+          const label=async(how)=>{ top().querySelector('.tklblbtn').click(); const t0=Date.now(); let inp=null; for(let k=0;k<100&&!inp;k++){ await W(150); inp=document.querySelector('input.tklblin'); } o.lblMs=(o.lblMs||[]).concat(Date.now()-t0); if(!inp) return 'no-input '+((document.querySelector('.toast')||{}).textContent||'');
+            const dt=new DataTransfer(); dt.items.add(new File([png],'l.png',{type:'image/png'})); inp.files=dt.files; inp.dispatchEvent(new Event('change')); await W(900);
+            const t=top(); if(!t||t.classList.contains('tkform')) return 'no-sheet';
+            if(how==='close') btn(/^(Κλείσιμο|Close)$/).click(); else if(how==='x') xBtn().click(); else if(how==='out') scrim().click(); else if(how==='back') history.back(); else if(how==='fill') btn(/Συμπλήρωσε τη φόρμα|Fill in the form/).click();
+            await W(1000); return Object.assign(st(),{inputs:document.querySelectorAll('input.tklblin').length}); };
+          try{ AK.tackleNew({type:'rod'}); await W(900); nmI().value='Δοκιμή Τ1'; nmI().dispatchEvent(new Event('input',{bubbles:true}));
+          o.t1=[await label('close'), await label('x'), await label('out'), await label('back')];
+          window.__lblFail=1; o.t1.push(await label('close')); window.__lblFail=0;
+          window.__lblText='Shimano Stella SW 8000HG Drag 25kg Ratio 5.7:1'; o.t1.push(await label('fill')); o.t1msg=(top().querySelector('[role=status],.err,.tkmsg')||{}).textContent||top().textContent.includes('ετικέτα')||top().textContent.includes('label');
+          /* T6 · ακύρωση κάμερας */
+          }catch(e){ o.t1err=String(e); } await shut();
+          try{ AK.tackleNew({type:'rod'}); await W(900); nmI().value='Δοκιμή Τ1'; nmI().dispatchEvent(new Event('input',{bubbles:true}));
+          top().querySelector('.tklblbtn').click(); await W(900); const ci=document.querySelector('input.tklblin'); if(ci) ci.dispatchEvent(new Event('cancel')); await W(300); o.cancel=[document.querySelectorAll('input.tklblin').length, st()];
+          }catch(e){ o.cancel=[-1,{}]; o.cerr=String(e); } HTMLInputElement.prototype.click=oc; await shut(); o.t1end=sheets();
+          /* T2 · Διαγραφή → Άκυρο / ✕ / έξω / Back: η φόρμα μένει */
+          o.t2=[];
+          for(const how of ['no','x','out','back']){ try{ AK.tackleEdit('SHR'); await W(900); nmI().value='Αλλαγή '+how; nmI().dispatchEvent(new Event('input',{bubbles:true}));
+            btn(/^(Διαγραφή|Delete)$/).click(); await W(600); const ask=top(); const isAsk=!!ask&&!ask.classList.contains('tkform');
+            if(how==='no') btn(/^(Άκυρο|Cancel)$/).click(); else if(how==='x') xBtn().click(); else if(how==='out') scrim().click(); else history.back();
+            await W(1000); o.t2.push(Object.assign(st(),{how, isAsk, kept:!!S.get('tackle','SHR')&&!S.get('tackle','SHR').deleted})); }catch(e){ o.t2.push({how,err:String(e)}); } await shut(); }
+          o.t2end=sheets();
+          /* T2/T6 · «＋ Άλλο μέγεθος» με αλλαγές: Άκυρο → μένει· Συνέχεια → μία φόρμα, χωρίς ‹ προς την παλιά */
+          try{ AK.tackleEdit('SHH'); await W(900); nmI().value='Owner SSW x'; nmI().dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+          top().querySelector('.tkhzmore').click(); await W(600); btn(/^(Άκυρο|Cancel)$/).click(); await W(1000); o.hzNo=st();
+          top().querySelector('.tkhzmore').click(); await W(600); btn(/^(Συνέχεια|Continue)$/).click(); await W(1000);
+          o.hzGo=Object.assign(st(),{back:!!top().querySelector('header .shback')}); history.back(); await W(1000); o.hzBack={all:sheets(), hash:location.hash}; }catch(e){ o.hzErr=String(e); o.hzNo=o.hzNo||{}; o.hzGo=o.hzGo||{}; o.hzBack=o.hzBack||{}; } await shut();
+          /* T4 · 3 × «Αποθήκευση & επόμενο» */
+          const n0=R().length; try{ AK.tackleNew({type:'rod'}); await W(900);
+          for(let i=1;i<=3;i++){ nmI().value='Επόμενο '+i; nmI().dispatchEvent(new Event('input',{bubbles:true})); await W(100); const nx=top().querySelector('.tknext'); if(!nx||nx.hidden){ o.nxHidden=i; break; } nx.click(); await W(1500); }
+          o.t4=Object.assign(st(),{added:R().length-n0, names:R().filter(x=>/^Επόμενο /.test(x.name)).map(x=>x.name).sort().join(','), back:!!top().querySelector('header .shback')});
+          history.back(); await W(1000); o.t4b={all:sheets(), hash:location.hash, top:!!top()}; }catch(e){ o.t4err=String(e); o.t4=o.t4||{}; o.t4b=o.t4b||{}; }
+          await shut(); R().filter(x=>/^Επόμενο /.test(x.name)).forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* T4 με γονιό: φόρμα που ανοίγει πάνω από άλλο φύλλο (όπως από κουτί) → μετά το «& επόμενο» το ‹ πάει στον γονιό, όχι στην παλιά φόρμα */
+          try{ AK.sheet({title:'ΓΟΝΙΟΣ',body:AK.h('div',{class:'bform'},AK.h('p',{text:'x'}))}); await W(700); AK.tackleNew({type:'rod'}); await W(900);
+            nmI().value='Γονιός 1'; nmI().dispatchEvent(new Event('input',{bubbles:true})); await W(100); top().querySelector('.tknext').click(); await W(1500);
+            o.t4p=Object.assign(st(),{back:!!top().querySelector('header .shback'), added:R().filter(x=>x.name==='Γονιός 1').length});
+            top().querySelector('header .shback').click(); await W(1000); const tp=top(); o.t4p.after={title:tp?(tp.querySelector('h2')||{}).textContent:null, dom:forms(), all:sheets()};
+          }catch(e){ o.t4p={err:String(e)}; } await shut(); R().filter(x=>/^Γονιός /.test(x.name)).forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* T3 · «Πού είναι» → ✎ μέρους → Διαγραφή μέρους → Άκυρο / Διαγραφή */
+          try{ const LP=AK.tkLoc; LP.places.add('Αποθήκη Τ3'); await W(200);
+            document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Πού είναι|Where is it/.test(x.textContent)).click(); await W(800); const pls=top();
+            const openRen=async()=>{ [...top().querySelectorAll('.tkplren')].find(x=>/Αποθήκη Τ3/.test(x.getAttribute('aria-label'))).click(); await W(700); return top(); };
+            let rn=await openRen(); btn(/Διαγραφή μέρους|Delete place/).click(); await W(600); const isAsk=top()!==rn; btn(/^(Άκυρο|Cancel)$/).click(); await W(1000);
+            o.t3={isAsk, ren:top()===rn&&rn.classList.contains('on')}; xBtn().click(); await W(1000); o.t3.pls=top()===pls&&pls.classList.contains('on');
+            rn=await openRen(); btn(/Διαγραφή μέρους|Delete place/).click(); await W(600); btn(/^(Διαγραφή|Delete)$/).click(); await W(1000);
+            o.t3.del=!LP.places.list().some(p=>p.n==='Αποθήκη Τ3'); o.t3.back2=top()===pls&&pls.classList.contains('on');
+            for(let i=0;i<3&&top();i++){ history.back(); await W(1000); } o.t3.end={all:sheets(), hash:location.hash}; /* το «Πού είναι» ανοίγει από το μενού «⋯»: το πρώτο Back γυρίζει εκεί */
+          }catch(e){ o.t3=Object.assign(o.t3||{},{err:String(e)}); } await shut();
+          /* T5 · Ετοιμασία → Ξεφόρτωμα → ✕ / Back: η Ετοιμασία μένει */
+          try{ o.t5=[]; for(const how of ['x','back']){ AK.tkPack.open({pl:'pl-boat'}); await W(900); const pk=top(); AK.tkPack.openUnload({pl:'pl-boat'}); await W(800); const un=top(), opened=!!un&&un!==pk;
+              if(how==='x') xBtn().click(); else history.back(); await W(1000); o.t5.push({how, opened, pk:top()===pk&&pk.classList.contains('on'), all:sheets()}); await shut(); }
+          }catch(e){ o.t5=(o.t5||[]).concat([{err:String(e)}]); } await shut();
+          /* T6 · διπλό πάτημα ＋ (150 ms): ακριβώς μία φόρμα, ανοιχτή */
+          try{ const pb=document.querySelector('.tkplus'), r0=pb.getBoundingClientRect(), x=r0.left+r0.width/2, y=r0.top+r0.height/2;
+            pb.click(); await W(150); const el=document.elementFromPoint(x,y); o.dblHit=el?(el.closest('.tkplus')?'plus':(el.className||el.tagName)):'none'; const tb=el&&el.closest('button'); (tb||el).dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(1000); o.dbl=st(); }catch(e){ o.dbl={err:String(e)}; } await shut();
+          /* αποτυχημένη αποθήκευση → η φόρμα μένει με το όνομα */
+          try{ AK.tackleNew({type:'rod'}); await W(900); nmI().value='Χωρίς χώρο'; nmI().dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+          const sv0=S.save; S.save=function(k,x,op){ return k==='tackle'?null:sv0.apply(this,arguments); };
+          try{ btn(/^(Αποθήκευση|Save)$/).click(); await W(1300); o.fail=st(); } finally { S.save=sv0; } }catch(e){ o.fail={err:String(e)}; }
+          await shut(); o.end=sheets();
+          return o; }""")
+        print('   ',_shlg,_shvw,json.dumps(r,ensure_ascii=False)[:1500])
+        _f1=lambda s: isinstance(s,dict) and s.get('top') and s.get('on')==1 and s.get('dom')==1 and s.get('nm')=='Δοκιμή Τ1' and s.get('inputs')==0
+        check('m-tk-sheets T1 (%s %d): Ετικέτα → «Κλείσιμο», ✕, πάτημα έξω, Back, αποτυχία ανάγνωσης: η φόρμα μένει με ό,τι είχε γραφτεί, χωρίς κρυφό <input>'%(_shlg,_shvw), len(r.get('t1',[]))>=5 and all(_f1(x) for x in r['t1'][:5]), [r.get('t1'),r.get('t1err'),r.get('lblMs')])
+        check('m-tk-sheets T1 (%s %d): «Συμπλήρωσε τη φόρμα» γυρίζει στην ΙΔΙΑ φόρμα (μία, ανοιχτή) με τα στοιχεία της ετικέτας'%(_shlg,_shvw), len(r.get('t1',[]))==6 and isinstance(r['t1'][5],dict) and re.search(r'Συμπληρώθηκαν|Filled in',str(r.get('t1msg'))) and r['t1'][5].get('top') and r['t1'][5].get('on')==1 and r['t1'][5].get('dom')==1 and r['t1'][5].get('inputs')==0, r['t1'][5:])
+        check('m-tk-sheets T6 (%s %d): ακύρωση της κάμερας δεν αφήνει <input> και η φόρμα μένει'%(_shlg,_shvw), r['cancel'][0]==0 and r['cancel'][1].get('top') and r['cancel'][1].get('dom')==1, r['cancel'])
+        check('m-tk-sheets T2 (%s %d): «Διαγραφή» → Άκυρο / ✕ / έξω / Back: η ερώτηση ανοίγει πάνω από τη φόρμα, η φόρμα μένει με τις αλλαγές, τίποτα δεν σβήνεται'%(_shlg,_shvw), len(r['t2'])==4 and all(x.get('isAsk') and x.get('top') and x.get('on')==1 and x.get('dom')==1 and x.get('kept') and x.get('nm')=='Αλλαγή '+x['how'] for x in r['t2']), r['t2'])
+        check('m-tk-sheets T2 (%s %d): «＋ Άλλο μέγεθος» → Άκυρο: η φόρμα μένει με τις αλλαγές'%(_shlg,_shvw), r['hzNo'].get('top') and r['hzNo'].get('dom')==1 and r['hzNo'].get('nm')=='Owner SSW x', r['hzNo'])
+        check('m-tk-sheets T6 (%s %d): «Συνέχεια» → μία νέα φόρμα, χωρίς ‹ προς την παλιά· το Back την κλείνει και μένει στον Εξοπλισμό'%(_shlg,_shvw), r['hzGo'].get('top') and r['hzGo'].get('dom')==1 and r['hzGo'].get('back') is False and r['hzBack'].get('all')==0 and r['hzBack'].get('hash')=='#tackle', [r['hzGo'],r['hzBack']])
+        check('m-tk-sheets T4 (%s %d): 3 × «Αποθήκευση & επόμενο» = ακριβώς 3 εγγραφές, 1 φόρμα στη σελίδα, χωρίς ‹ προς παλιά φόρμα· το Back κλείνει και μένει στον Εξοπλισμό'%(_shlg,_shvw), not r.get('nxHidden') and r['t4'].get('added')==3 and r['t4'].get('names')=='Επόμενο 1,Επόμενο 2,Επόμενο 3' and r['t4'].get('dom')==1 and r['t4'].get('all')==1 and r['t4'].get('back') is False and r['t4b'].get('all')==0 and r['t4b'].get('hash')=='#tackle', [r.get('nxHidden'),r['t4'],r['t4b']])
+        _t4p=r.get('t4p') or {}
+        check('m-tk-sheets T4 (%s %d): φόρμα πάνω από άλλο φύλλο (π.χ. κουτί): «& επόμενο» → 1 εγγραφή, 1 φόρμα, το ‹ πάει στο φύλλο-γονιό και η παλιά φόρμα δεν υπάρχει πια'%(_shlg,_shvw), _t4p.get('added')==1 and _t4p.get('dom')==1 and _t4p.get('back') is True and (_t4p.get('after') or {}).get('title')=='ΓΟΝΙΟΣ' and (_t4p.get('after') or {}).get('dom')==0, _t4p)
+        _t3=r.get('t3') or {}
+        check('m-tk-sheets T3 (%s %d): «Πού είναι» → διαγραφή μέρους → Άκυρο: μένει το φύλλο του μέρους· ✕ → πίσω στο «Πού είναι»· Διαγραφή → το μέρος φεύγει και μένει το «Πού είναι»· με Back κλείνουν όλα, μένει #tackle'%(_shlg,_shvw), _t3.get('isAsk') and _t3.get('ren') and _t3.get('pls') and _t3.get('del') and _t3.get('back2') and (_t3.get('end') or {}).get('all')==0 and (_t3.get('end') or {}).get('hash')=='#tackle', _t3)
+        check('m-tk-sheets T5 (%s %d): Ετοιμασία → Ξεφόρτωμα → ✕ / Back: η Ετοιμασία μένει ανοιχτή'%(_shlg,_shvw), len(r.get('t5') or [])==2 and all(x.get('opened') and x.get('pk') for x in r['t5']), r.get('t5'))
+        check('m-tk-sheets T6 (%s %d): διπλό πάτημα στο ＋ (150 ms) → μία φόρμα, ανοιχτή (το 2ο πάτημα δεν την κλείνει)'%(_shlg,_shvw), (r.get('dbl') or {}).get('top') and r['dbl'].get('on')==1 and r['dbl'].get('dom')==1, [r.get('dblHit'),r.get('dbl')])
+        check('m-tk-sheets (%s %d): αποτυχημένη αποθήκευση → η φόρμα μένει ανοιχτή με το όνομα'%(_shlg,_shvw), r['fail'].get('top') and r['fail'].get('dom')==1 and r['fail'].get('nm')=='Χωρίς χώρο', r['fail'])
+        check('m-tk-sheets (%s %d): μετά από κάθε ροή δεν μένει κανένα φύλλο στη σελίδα'%(_shlg,_shvw), r.get('t1end')==0 and r.get('t2end')==0 and r.get('end')==0, [r.get('t1end'),r.get('t2end'),r.get('end')])
+        c.close()
     print('# m-notif-closed: σημείωση «στόχος κλειστός / απαγορεύεται» στη γραμμή «Η καλή μου μέρα» (Μ4.23 · Dinos 24/12/2026 20:02 «Ναι»)')
     for _lg,_vw in (('el',360),('en',390)):
         c=ctx(b,lang=_lg); c.add_init_script("try{ if(!sessionStorage.__ncl){ sessionStorage.__ncl=1; localStorage.setItem('alkyon-advsp',JSON.stringify('Ξιφίας')); localStorage.setItem('alkyon-places',JSON.stringify([{id:'t1',name:'Λεμεσός',lat:34.66,lon:33.04}])); } }catch(e){}")

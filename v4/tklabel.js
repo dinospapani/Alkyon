@@ -7,7 +7,7 @@
 'use strict';
 var B=window.AK, h=B.h, T=B.T;
 var CDN='https://cdn.jsdelivr.net/npm/', LIB=CDN+'tesseract.js@6.0.1/dist/', CORE=CDN+'tesseract.js-core@6.0.0', LANG=CDN+'@tesseract.js-data/eng@1.0.0/4.0.0_best_int';
-var libP=null, worker=null;
+var libP=null, worker=null, curFin=null;
 function lib(){ if(window.Tesseract) return Promise.resolve(window.Tesseract); if(libP) return libP;
   libP=new Promise(function(res,rej){ var s=document.createElement('script'); s.src=LIB+'tesseract.min.js'; s.crossOrigin='anonymous'; s.onload=function(){ res(window.Tesseract); }; s.onerror=function(){ libP=null; rej(new Error('lib')); }; document.head.appendChild(s); });
   return libP; }
@@ -60,11 +60,15 @@ function parse(text,rows){ var r=bestRow(text,rows); return {row:r,name:r?(r[1]+
 
 /* ---------- ροή: φωτογραφία → ανάγνωση → επιβεβαίωση ---------- */
 function scan(rows){ return new Promise(function(done){
-  var inp=h('input',{type:'file',accept:'image/*',hidden:true}); inp.setAttribute('capture','environment'); document.body.append(inp);
-  var fin=function(v){ try{ inp.remove(); }catch(e){} done(v); };
+  /* m-tk-sheets T6: ακύρωση της κάμερας δεν αφήνει κρυφό <input>· όσα έμειναν από παλιότερα σβήνονται εδώ */
+  if(curFin) curFin(null); [].forEach.call(document.querySelectorAll('input.tklblin'),function(x){ try{ x.remove(); }catch(e){} });
+  var inp=h('input',{type:'file',accept:'image/*',hidden:true,class:'tklblin'}); inp.setAttribute('capture','environment'); document.body.append(inp);
+  var ended=false, fin=function(v){ try{ inp.remove(); }catch(e){} if(curFin===fin) curFin=null; if(ended) return; ended=true; done(v); }; curFin=fin;
+  inp.addEventListener('cancel',function(){ fin(null); });
   inp.addEventListener('change',function(){ var f=inp.files&&inp.files[0]; if(!f){ fin(null); return; }
     var st=h('p',{class:'sub',role:'status',text:T('Διαβάζω την ετικέτα…','Reading the label…')}), body=h('div',{class:'bform'},st,h('small',{class:'sub',text:T('Η φωτογραφία δεν ανεβαίνει πουθενά· το κείμενο διαβάζεται στο κινητό σου.','The photo is not uploaded anywhere; the text is read on your phone.')}));
-    var done1=false, sh=B.sheet({title:T('Ανάγνωση ετικέτας','Read the label'),body:body,onclose:function(){ if(!done1) fin(null); }}), first=!worker;
+    /* m-tk-sheets T1 (audit 24/12): stack, ώστε κάθε κλείσιμο (Συμπλήρωσε, ✕, έξω, Κλείσιμο, αποτυχία) να γυρίζει στη φόρμα γεμάτη */
+    var done1=false, sh=B.sheet({title:T('Ανάγνωση ετικέτας','Read the label'),stack:true,body:body,onclose:function(){ if(!done1) fin(null); }}), first=!worker;
     Promise.all([prep(f),getWorker(function(s,p){ var pc=Math.round(p*100); st.textContent=/load|init/i.test(s)?(first?T('Κατεβάζω τον αναγνώστη (μία φορά, ~4 MB)… ','Downloading the reader (once, ~4 MB)… '):T('Ετοιμάζω… ','Preparing… '))+pc+'%':T('Διαβάζω… ','Reading… ')+pc+'%'; })])
       .then(function(r){ return r[1].recognize(r[0]); }).then(function(res){ var t=res&&res.data&&res.data.text||'', o=parse(t,rows);
         body.replaceChildren();
@@ -75,7 +79,7 @@ function scan(rows){ return new Promise(function(done){
           h('details',{class:'sub'},h('summary',{text:T('Τι διάβασε','What it read')}),h('pre',{class:'nodec',style:'white-space:pre-wrap;font-size:12px',text:t.slice(0,800)})),
           h('button',{type:'button',class:'btn pri full',text:T('Συμπλήρωσε τη φόρμα','Fill in the form'),onclick:function(){ done1=true; sh.close(); fin({name:nmI.value.trim(),spec:spI.value.trim(),row:o.row&&(o.row[1]+' '+o.row[2]).trim()===nmI.value.trim()?o.row:null}); }}),
           h('small',{class:'sub',text:T('Έλεγξέ τα πριν την αποθήκευση: η ανάγνωση κάνει λάθη.','Check them before saving: reading makes mistakes.')})); })
-      .catch(function(){ body.replaceChildren(h('p',{text:T('Η ανάγνωση δεν έγινε (χρειάζεται σύνδεση την πρώτη φορά).','Reading failed (needs a connection the first time).')})); }); });
+      .catch(function(){ body.replaceChildren(h('p',{text:T('Η ανάγνωση δεν έγινε (χρειάζεται σύνδεση την πρώτη φορά).','Reading failed (needs a connection the first time).')}),h('button',{type:'button',class:'btn full',text:T('Κλείσιμο','Close'),onclick:function(){ sh.close(); }})); }); });
   inp.click(); }); }
 B.tkLabel={scan:scan,parse:parse,specs:specs};
 })();
