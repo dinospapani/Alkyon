@@ -45,7 +45,8 @@ test('sectzone: υστέρηση: από «ετοιμάσου» δεν γυρί�
   assert.equal(Z.plan({ zone, under: 40, P: Q, kn: KN1, prev: 'reel' }).cue, 'reel');
 });
 test('sectzone: αδρός χάρτης ή ντριφτ κάτω από 0,3 kn → μόνο απόσταση, ποτέ αντίστροφη μέτρηση', () => {
-  for (const o of [{ coarse: true, kn: KN1 }, { kn: 0.2 }, { kn: 0.29, prev: 'ready' }]) { const r = Z.plan({ zone, under: 40, P: prof(slope(0.6)), ...o }); assert.equal(r.cue, 'dist'); near(r.inM, 25); }
+  assert.equal(Z.plan({ zone, under: 40, P: prof(slope(0.6)), kn: 0.29, prev: 'ready' }).cue !== 'dist', true);   /* υστέρηση: από 0,3 → 0,29 δεν γυρίζει σε «απέχει» */
+  for (const o of [{ coarse: true, kn: KN1 }, { kn: 0.2 }, { kn: 0.29 }, { kn: 0.25, prev: 'ready' }]) { const r = Z.plan({ zone, under: 40, P: prof(slope(0.6)), ...o }); assert.equal(r.cue, 'dist'); near(r.inM, 25); }
 });
 test('sectzone: μέσα στη ζώνη → πότε βγαίνεις (με παρεμβολή)· αν συνεχίζει πέρα από την τομή το λέει (more)', () => {
   const a = Z.plan({ zone, under: 60, P: prof(d => 60 + d * 0.1), kn: KN1 }); assert.equal(a.cue, 'in'); near(a.outM, 50); near(a.tOut, 50); assert.equal(a.more, false);
