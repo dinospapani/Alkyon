@@ -11500,47 +11500,62 @@ with sync_playwright() as p:
           const fix=i=>{ const m=i*0.31, dn=-m*Math.SQRT1_2, de=m*Math.SQRT1_2; window.__znw[window.__znw.length-1]({coords:{latitude:LAT+dn/111320,longitude:LON+de/KX,accuracy:4,speed:null,heading:null},timestamp:Date.now()-400000+i*1000}); };
           for(let i=0;i<400;i++) fix(i); await until(()=>U.chartZ().z!=null,4000); U.paint(); const u=U.chartZ().z; o.under=u; o.drift=U.view().state;
           /* φύλλο ζώνης: προτείνει ±5 m γύρω από το βάθος κάτω σου, αλλάζει με ±, τα όρια δεν διασταυρώνονται, «Έτοιμο» τη σώζει */
-          K('zone').click(); await W(80); o.sheet0=K('znval').textContent; o.sheetFits=[...Q('.sxsheet').querySelectorAll('button')].every(b=>r(b).top>=0&&r(b).bottom<=vh+0.5&&r(b).height>=56);
-          for(let i=0;i<3;i++) Q('[data-zn="lo10"]').click(); o.cross=K('znval').textContent; K('shut').click(); await W(60); o.cancel=[U.zone(),localStorage.getItem('alkyon-sect-zone')];
-          const R=Math.round(u), at=async(lo,hi)=>{ U.setZone({lo,hi}); U.paint(); await W(30); const p=U.zonePlan(); return [p.cue,p.inM,Math.round(p.tIn||0),p.tDrop==null?null:Math.round(p.tDrop),K('zone').textContent,K('zone').className,(U.pic()||{}).zone,K('zone').scrollWidth<=K('zone').clientWidth+1]; };
-          /* χωρίς αρματωσιά: μόνο απόσταση */
+          K('zone').click(); await W(80); const zv=()=>K('znlo').textContent+'|'+K('znhi').textContent; o.sheet0=zv(); o.sheetFits=[...Q('.sxsheet').querySelectorAll('button')].every(b=>r(b).top>=0&&r(b).bottom<=vh+0.5&&r(b).height>=56);
+          for(let i=0;i<3;i++) Q('[data-zn="lo10"]').click(); o.cross=zv(); o.ariaPm=Q('[data-zn="lo10"]').getAttribute('aria-label'); K('shut').click(); await W(60); o.cancel=[U.zone(),localStorage.getItem('alkyon-sect-zone')];
+          const R=Math.round(u), at=async(lo,hi)=>{ U.setZone({lo,hi}); U.paint(); await W(30); const p=U.zonePlan(); return [p.cue,p.inM==null?null:Math.round(p.inM),Math.round(p.tIn||0),p.tOut==null?null:Math.round(p.tOut),K('zone').textContent,K('zone').className,(U.pic()||{}).zone,K('zone').scrollWidth<=K('zone').clientWidth+1&&K('zone').querySelector('b').scrollWidth<=K('zone').querySelector('b').clientWidth+1]; };
+          /* η στιγμή της ρίψης δεν εξαρτάται από την αρματωσιά: χωρίς και με Jig 150 g ο ίδιος χρόνος ως τη ζώνη */
           localStorage.removeItem('alkyon-sect-rig'); S().rig=null; o.noRig=await at(R+15,R+25);
-          S().rig={kind:'jig',w:150}; o.drop=await at(R+15,R+25); o.now=await at(R+2,R+12); o.inz=await at(R-5,R+5); o.far=await at(R+60,R+70); o.behind=await at(Math.max(1,R-30),R-20);
+          S().rig={kind:'jig',w:150}; o.drop=await at(R+15,R+25); o.reel=await at(R+2,R+12); o.ready=await at(R+1,R+11); o.go=await at(R-5,R+5); o.leave=await at(R-5,R+2); o.far=await at(R+60,R+70); o.behind=await at(Math.max(1,R-30),R-20);
+          /* βυθόμετρο που διαφωνεί με τον χάρτη: καμία πρόβλεψη από τον χάρτη */
+          U.setZ(R+20); o.mis=await at(R+40,R+50); o.misIn=await at(R+15,R+25); U.setZ(null);
+          /* μετά το «Έριξα» καμία προτροπή: μέσα στη ζώνη γράφει μόνο πόσο μένει· «Νέο ντριφτ» τις ξαναφέρνει */
+          U.setZone({lo:R-5,hi:R+5}); U.paint(); K('drop').click(); await until(()=>S().last&&S().last.kind==='drop'&&!S().busy,3000); o.cast=await at(R-5,R+5); o.castAhead=await at(R+1,R+11); U.newDrift(); for(let i=400;i<403;i++) fix(i); o.again0=(await at(R-5,R+6))[4];
           o.saved=localStorage.getItem('alkyon-sect-zone');
           /* χάρτης: τα κελιά της ζώνης χρωματίζονται */
           U.setZone({lo:R-5,hi:R+5}); Q('[data-pic="map"]').click(); await W(100); o.map=(U.pic()||{}).zone; const cv=Q('.sxpic canvas'), cq=r(cv), k=cv.width/cq.width, sq=Math.min(cq.width,cq.height), dta=cv.getContext('2d').getImageData(Math.round((cq.width/2+sq*0.3)*k),Math.round((cq.height/2-sq*0.3)*k),1,1).data;   /* ΒΑ της βάρκας = ίδιο βάθος (ο βυθός βαθαίνει προς ΝΑ) */ o.mapPx=[dta[0],dta[1],dta[2]]; Q('[data-pic="sec"]').click(); await W(60);
           /* μοτέρ: καμία υπόδειξη ρίψης */
           o.fits1=[...sx().querySelectorAll('button')].every(b=>{ const q=r(b); return q.left>=0&&q.right<=vw+0.5&&q.top>=0&&q.bottom<=vh+0.5; }); o.picBox1=Math.round(r(Q('.sxpic')).height);
-          K('motor').click(); await W(60); o.motor=await at(R+15,R+25); K('motor').click(); await W(60);
+          K('motor').click(); await W(60); o.motor=await at(R+15,R+25); K('motor').click(); await W(60); U.setZone({lo:R-5,hi:R+5});
           /* μέσα από το φύλλο: «Έτοιμο» σώζει, «Χωρίς ζώνη» σβήνει */
           K('zone').click(); await W(60); Q('[data-zn="hi10"]').click(); Q('[data-k="znok"]').click(); await W(60); o.ok=[U.zone(),localStorage.getItem('alkyon-sect-zone')]; K('zone').click(); await W(60); Q('[data-k="znno"]').click(); await W(60); o.none=[U.zone(),localStorage.getItem('alkyon-sect-zone'),K('zone').textContent,(U.pic()||{}).zone];
           /* αδρός χάρτης (κελί ~200 m): ποτέ αντίστροφη μέτρηση ρίψης */
           coarse=true; B.sectUI.close(); await W(200); await B.sectUI.open(); await until(()=>S()&&S().ready,4000); for(let i=0;i<400;i++) fix(i); await until(()=>U.chartZ().z!=null,4000); const u2=Math.round(U.chartZ().z); S().rig={kind:'jig',w:150}; o.coarse=[U.chartZ().resM>60].concat(await at(u2+8,u2+30));
           /* πίσω σε λεπτό χάρτη, για την εικόνα ελέγχου με το μάτι */
           coarse=false; B.sectUI.close(); await W(200); await B.sectUI.open(); await until(()=>S()&&S().ready,4000); for(let i=0;i<400;i++) fix(i); await until(()=>U.chartZ().z!=null,4000); S().rig={kind:'jig',w:150}; const u3=Math.round(U.chartZ().z); o.again=await at(u3+15,u3+25);
+          /* ολόκληρο πέρασμα σε βήματα 1 s με θόρυβο GPS σ ≈ 3 m: το «ΡΙΞΕ» χτυπά ΜΙΑ φορά και δεν αναβοσβήνει */
+          let vib=0, goOn=0, was=false, seen={}; navigator.vibrate=p=>{ if(Array.isArray(p)) vib++; return true; }; const gs=()=>{ let x=0; for(let k=0;k<6;k++) x+=Math.random(); return (x-3)*Math.SQRT2*3; };
+          const nfix=i=>{ const m=i*0.31, dn=-m*Math.SQRT1_2+gs(), de=m*Math.SQRT1_2+gs(); window.__znw[window.__znw.length-1]({coords:{latitude:LAT+dn/111320,longitude:LON+de/KX,accuracy:5,speed:null,heading:null},timestamp:Date.now()-400000+i*1000}); };
+          U.setZone({lo:u3+4,hi:u3+14}); for(let i=400;i<560;i++){ nfix(i); U.paint(); const p=U.zonePlan(), g=K('zone').classList.contains('go'); seen[p.cue]=(seen[p.cue]||0)+1; if(g&&!was) goOn++; was=g; }
+          o.pass=[vib,goOn,U.zonePlan().cue,Object.keys(seen).sort().join(',')];
           return o; }""")
         print('   ',_zlg,_zvw,json.dumps(o,ensure_ascii=False)[:1800])
         _zT=lambda a,b: a if _zlg=='el' else b
         _g=lambda k,n: (o.get(k) or [None]*n)
         if os.environ.get('ALK_SHOT'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOT'],'sectzone-%s-%d.png'%(_zlg,_zvw)))
         check('m-sect-drift-b2c (%s %d): χωρίς ζώνη η γραμμή γράφει «βάλε βάθη», είναι 44 px και όλα τα κουμπιά μένουν μέσα στην οθόνη· ο καμβάς κρατά τουλάχιστον 96 px, δεν σκεπάζεται από τη γραμμή συμβάντων και κανένα μήνυμα της ζώνης δεν κόβεται'%(_zlg,_zvw),
-              o.get('open')==[True,True,True,1] and re.search(_zT('ΖΩΝΗ ΣΤΟΧΟΥ','TARGET ZONE'),_g('z0',3)[0] or '') and re.search(_zT('βάλε βάθη','set depths'),_g('z0',3)[0] or '') and _g('z0',3)[1]==44 and _g('z0',3)[2]=='' and o.get('fits0') and o.get('fits1') and o.get('picBox0',0)>=96 and o.get('picBox1',0)>=96 and o.get('picClear') and o.get('noScroll') and o.get('znFit') and all((_g(k,8)[7] is True) for k in ('noRig','drop','now','inz','far','behind','motor')) and _g('coarse',9)[8] is True, [o.get('open'),o.get('z0'),o.get('fits0'),o.get('fits1'),o.get('picBox0'),o.get('picBox1'),o.get('noScroll'),o.get('znFit'),[(k,_g(k,8)[7]) for k in ('noRig','drop','now','inz','far','behind','motor')],_g('coarse',9)[8]])
+              o.get('open')==[True,True,True,1] and re.search(_zT('ΖΩΝΗ ΣΤΟΧΟΥ','TARGET ZONE'),_g('z0',3)[0] or '') and re.search(_zT('βάλε βάθη','set depths'),_g('z0',3)[0] or '') and _g('z0',3)[1]==44 and _g('z0',3)[2]=='' and o.get('fits0') and o.get('fits1') and o.get('picBox0',0)>=96 and o.get('picBox1',0)>=96 and o.get('picClear') and o.get('noScroll') and o.get('znFit') and all((_g(k,8)[7] is True) for k in ('noRig','drop','reel','ready','go','leave','far','behind','motor','mis','cast')) and _g('coarse',9)[8] is True, [o.get('open'),o.get('z0'),o.get('fits0'),o.get('fits1'),o.get('picBox0'),o.get('picBox1'),o.get('noScroll'),o.get('znFit'),[(k,_g(k,8)[7]) for k in ('noRig','drop','reel','ready','go','leave','far','behind','motor','mis','cast')],_g('coarse',9)[8]])
         _zu=round(o.get('under') or 0)
         check('m-sect-drift-b2c (%s %d): το φύλλο προτείνει ±5 m γύρω από το βάθος κάτω σου, τα κουμπιά του χωράνε (56 px και πάνω), τα όρια δεν διασταυρώνονται και το «Κλείσιμο» δεν σώζει τίποτα'%(_zlg,_zvw),
-              o.get('sheet0')=='%d–%d m'%(_zu-5,_zu+5) and o.get('sheetFits') and o.get('cross')=='%d–%d m'%(_zu+25,_zu+27) and o.get('cancel')==[None,None], [o.get('under'),o.get('sheet0'),o.get('sheetFits'),o.get('cross'),o.get('cancel')])
-        _zd=_g('drop',7); _zn=_g('now',7); _zr=_g('noRig',7)
-        check('m-sect-drift-b2c (%s %d): ζώνη ~75 m μπροστά με ντριφτ 0,6 kn: χωρίς αρματωσιά μόνο «σε … m · ~N′»· με Jig 150 g «Ρίξε σε ~N′» (χρόνος ως τη ζώνη μείον βύθιση)· η ζώνη τονίζεται στην τομή'%(_zlg,_zvw),
-              _zr[0]=='dist' and _zr[3] is None and re.search(_zT(r'σε \d+ m · ~\d′',r'in \d+ m · ~\d′'),_zr[4] or '') and _zd[0]=='drop' and 70<=(_zd[1] or 0)<=85 and 225<=(_zd[2] or 0)<=275 and (_zd[2] or 0)-(_zd[3] or 0)>40 and re.search(_zT(r'Ρίξε σε ~\d′',r'Drop in ~\d′'),_zd[4] or '') and (_zd[6] or 0)>=1, [_zr,_zd])
-        check('m-sect-drift-b2c (%s %d): όταν ο χρόνος ως τη ζώνη ισούται με τη βύθιση γράφει «ΡΙΞΕ ΤΩΡΑ» με πορτοκαλί· μέσα στη ζώνη «Στη ζώνη · έξοδος» με πράσινο'%(_zlg,_zvw),
-              _zn[0]=='now' and re.search(_zT('ΡΙΞΕ ΤΩΡΑ','DROP NOW'),_zn[4] or '') and 'next' in (_zn[5] or '') and _g('inz',7)[0]=='in' and re.search(_zT(r'Στη ζώνη · έξοδος ~\d+[″′]',r'In zone · out ~\d+[″′]'),_g('inz',7)[4] or '') and ' in' in (' '+(_g('inz',7)[5] or '')), [_zn,o.get('inz')])
-        check('m-sect-drift-b2c (%s %d): ζώνη πιο βαθιά από όσο φαίνεται ή μόνο πίσω σου → «όχι στα επόμενα 200 m»· με Μοτέρ πλώρης καμία υπόδειξη ρίψης'%(_zlg,_zvw),
-              _g('far',7)[0]=='far' and _g('behind',7)[0]=='far' and re.search(_zT('όχι στα επόμενα 200 m','not in the next 200 m'),_g('far',7)[4] or '') and _g('motor',7)[0]=='wait' and re.search(_zT('όχι με μοτέρ','not with motor'),_g('motor',7)[4] or '') and _g('motor',7)[3] is None, [o.get('far'),o.get('behind'),o.get('motor')])
+              o.get('sheet0')=='%d m|%d m'%(_zu-5,_zu+5) and o.get('sheetFits') and o.get('cross')=='%d m|%d m'%(_zu+25,_zu+27) and re.search(r'[+] ?10 m',o.get('ariaPm') or '') and o.get('cancel')==[None,None], [o.get('under'),o.get('sheet0'),o.get('sheetFits'),o.get('cross'),o.get('cancel')])
+        _zd=_g('drop',8); _zr=_g('noRig',8)
+        check('m-sect-drift-b2c (%s %d): ζώνη ~75 m μπροστά με ντριφτ 0,6 kn: «Ζώνη σε ~4 λεπ.» (χρόνος ώσπου να μπει η ΒΑΡΚΑ, με παρεμβολή), ίδιο με και χωρίς αρματωσιά· η ζώνη τονίζεται στην τομή'%(_zlg,_zvw),
+              _zr[0]=='drop' and _zd[0]=='drop' and _zr[1:3]==_zd[1:3] and 70<=(_zd[1] or 0)<=80 and 225<=(_zd[2] or 0)<=260 and re.search(_zT(r'Ζώνη σε ~4 λεπ\.',r'Zone in ~4 min'),_zd[4] or '') and 'big' in (_zd[5] or '') and (_zd[6] or 0)>=1, [_zr,_zd])
+        check('m-sect-drift-b2c (%s %d): κάτω από 90 s «Μάζεψε», κάτω από 30 s «Ετοιμάσου», με λέξεις (δευτ. / s) και όχι ′ ″'%(_zlg,_zvw),
+              _g('reel',8)[0]=='reel' and re.search(_zT(r'Μάζεψε · ~\d0 δευτ\.',r'Reel in · ~\d0 s'),_g('reel',8)[4] or '') and _g('ready',8)[0]=='ready' and re.search(_zT(r'Ετοιμάσου ~\d0 δευτ\.',r'Get ready ~\d0 s'),_g('ready',8)[4] or '') and not re.search('[′″]',''.join(str(_g(k,8)[4]) for k in ('drop','reel','ready','go','leave','far'))), [o.get('reel'),o.get('ready')])
+        check('m-sect-drift-b2c (%s %d): μέσα στη ζώνη πριν ρίξεις «ΣΤΗ ΖΩΝΗ · ΡΙΞΕ» σε σκούρο (όχι πορτοκαλί: πορτοκαλί μένει μόνο το «Έριξα»)· αν βγαίνεις πριν πατώσει «Μη ρίξεις · βγαίνεις»'%(_zlg,_zvw),
+              _g('go',8)[0]=='in' and re.search(_zT('ΣΤΗ ΖΩΝΗ · ΡΙΞΕ','IN ZONE · DROP'),_g('go',8)[4] or '') and ' go' in (_g('go',8)[5] or '') and 'next' not in (_g('go',8)[5] or '') and _g('leave',8)[0]=='leave' and re.search(_zT('Μη ρίξεις · βγαίνεις','Don’t drop · leaving'),_g('leave',8)[4] or '') and 'warn' in (_g('leave',8)[5] or ''), [o.get('go'),o.get('leave')])
+        check('m-sect-drift-b2c (%s %d): μετά το «Έριξα» καμία προτροπή («Μέσα · άλλα …», «Ζώνη σε …»)· το «Νέο ντριφτ» τις ξαναφέρνει'%(_zlg,_zvw),
+              re.search(_zT(r'Μέσα · άλλα ~',r'In zone · ~'),_g('cast',8)[4] or '') and 'big' not in (_g('cast',8)[5] or '') and ' go' not in (_g('cast',8)[5] or '') and re.search(_zT('Ζώνη σε ~','Zone in ~'),_g('castAhead',8)[4] or '') and re.search(_zT('ΣΤΗ ΖΩΝΗ · ΡΙΞΕ','IN ZONE · DROP'),o.get('again0') or ''), [o.get('cast'),o.get('castAhead'),o.get('again0')])
+        check('m-sect-drift-b2c (%s %d): ζώνη πέρα από τα 200 m ή μόνο πίσω σου → «Καμία ζώνη σε 200 m»· με Μοτέρ πλώρης καμία υπόδειξη· βυθόμετρο που διαφωνεί με τον χάρτη → «Χάρτης ≠ βυθόμετρο», και μέσα στη ζώνη χωρίς πρόβλεψη εξόδου'%(_zlg,_zvw),
+              _g('far',8)[0]=='far' and _g('behind',8)[0]=='far' and re.search(_zT('Καμία ζώνη σε 200 m','No zone within 200 m'),_g('far',8)[4] or '') and _g('motor',8)[0]=='wait' and re.search(_zT('όχι με μοτέρ','not with motor'),_g('motor',8)[4] or '') and _g('mis',8)[0]=='mismatch' and re.search('≠',_g('mis',8)[4] or '') and _g('misIn',8)[0]=='in' and _g('misIn',8)[3] is None, [o.get('far'),o.get('behind'),o.get('motor'),o.get('mis'),o.get('misIn')])
         _zm=o.get('mapPx') or [0,0,0]
-        check('m-sect-drift-b2c (%s %d): στον χάρτη τα κελιά της ζώνης χρωματίζονται (κόκκινο πάνω από μπλε)· η ζώνη θυμάται στο κινητό· «Έτοιμο» σώζει, «Χωρίς ζώνη» σβήνει'%(_zlg,_zvw),
-              (o.get('map') or 0)>=4 and _zm[0]>_zm[2] and re.search(r'"lo":\d+,"hi":\d+',o.get('saved') or '') and _g('ok',2)[0]=={'lo':_zu+15,'hi':_zu+35} and _g('none',4)[:2]==[None,None] and re.search(_zT('βάλε βάθη','set depths'),_g('none',4)[2] or '') and _g('none',4)[3] is None, [o.get('map'),_zm,o.get('saved'),o.get('ok'),o.get('none')])
+        check('m-sect-drift-b2c (%s %d): στον χάρτη τα κελιά της ζώνης χρωματίζονται μοβ με διαγράμμιση· η ζώνη θυμάται στο κινητό· «Έτοιμο» σώζει, «Χωρίς ζώνη» σβήνει'%(_zlg,_zvw),
+              (o.get('map') or 0)>=4 and _zm[0]>_zm[1] and _zm[2]>_zm[1] and re.search(r'"lo":\d+,"hi":\d+',o.get('saved') or '') and _g('ok',2)[0]=={'lo':_zu-5,'hi':_zu+15} and _g('none',4)[:2]==[None,None] and re.search(_zT('βάλε βάθη','set depths'),_g('none',4)[2] or '') and _g('none',4)[3] is None, [o.get('map'),_zm,o.get('saved'),o.get('ok'),o.get('none')])
         _zc=_g('coarse',8)
         check('m-sect-drift-b2c (%s %d): σε αδρό χάρτη (κελί πάνω από 60 m) ΠΟΤΕ αντίστροφη μέτρηση ρίψης, ακόμη και με αρματωσιά: μόνο «περίπου σε … m»'%(_zlg,_zvw),
-              _zc[0] is True and _zc[1]=='dist' and _zc[4] is None and re.search(_zT(r'περίπου \d+0 m',r'about \d+0 m'),_zc[5] or '') and not pg._errs, [_zc,pg._errs])
+              _zc[0] is True and _zc[1]=='dist' and re.search(_zT(r'απέχει ~\d+0 m \(αδρός\)',r'~\d+0 m away \(coarse\)'),_zc[5] or '') and not pg._errs, [_zc,pg._errs])
+        check('m-sect-drift-b2c (%s %d): πέρασμα 160 s με θόρυβο GPS ~3 m μέσα από την είσοδο της ζώνης: το «ΡΙΞΕ» (δόνηση) χτυπά ΜΙΑ φορά, η σκούρα ένδειξη ανάβει μία φορά (προς το τέλος γίνεται «βγαίνεις» και δεν ξαναγυρίζει)'%(_zlg,_zvw),
+              (o.get('pass') or [0,0,''])[0]==1 and (o.get('pass') or [0,0,''])[1]==1 and (o.get('pass') or [0,0,''])[2] in ('in','leave'), o.get('pass'))
         c.close()
 
     print('# m-sect-drift-b2d: επαναφορά συμβάντων από αρχείο αντιγράφου στην οθόνη «Ντριφτ» (Dinos 25/12/2026 08:46)')

@@ -1,41 +1,51 @@
-/* Alkyon · m-sect-drift-b2c (25/12/2026, Dinos 25/12 08:22 «Οκ κάν' το», 08:46 «προχώρα, μην σταματάς»): ζώνη στόχου βάθους και ακολουθία ρίψης της νέας Τομής.
-   Καθαρή λογική: χωρίς DOM, δίκτυο, GPS ή ρολόι. Ο καλών δίνει την τομή βυθού κατά μήκος του ντριφτ (από το πλέγμα του χάρτη) και παίρνει ΤΙ να γράψει η οθόνη.
-   plan({zone:{lo,hi}, under, P, kn, sink, coarse, blocked}) → {cue, inM, outM, tIn, tOut, tDrop, sinkSec, more}
-     zone    ζώνη βάθους σε m που έβαλε ο ψαράς (lo < hi).
-     under   βάθος κάτω από τη βάρκα τώρα (βυθόμετρο αν είναι φρέσκο, αλλιώς χάρτης) ή null.
-     P       [{d, z}] δείγματα κατά μήκος του ντριφτ, d σε m (αρνητικό = πίσω), z βάθος ή null όπου ο χάρτης δεν έχει τιμή. null όταν δεν υπάρχει σταθερό ντριφτ.
-     kn      ταχύτητα ντριφτ. sink(z) → δευτερόλεπτα βύθισης ως βάθος z, ή null όταν δεν ξέρουμε (χωρίς αρματωσιά, χωρίς πίνακα).
-     coarse  true όταν το κελί του χάρτη είναι πάνω από ~60 m: τότε ΔΕΝ βγαίνει αντίστροφη μέτρηση ρίψης (μια ξέρα 50 m δεν φαίνεται), μόνο «περίπου».
-   cue: ''        χωρίς ζώνη
-        'in'      το βάθος κάτω σου είναι μέσα στη ζώνη (outM / tOut = πότε βγαίνεις· more = η ζώνη συνεχίζει πέρα από όσο βλέπουμε)
-        'wait'    έξω από τη ζώνη και δεν υπάρχει σταθερό ντριφτ (ή μοτέρ / άγκυρα): δεν ξέρουμε προς τα πού
-        'far'     η ζώνη δεν είναι μέσα στην τομή μπροστά σου
-        'dist'    η ζώνη είναι μπροστά σε inM / tIn, αλλά δεν βγαίνει χρόνος ρίψης (αδρός χάρτης ή άγνωστη βύθιση)
-        'drop'    ρίξε σε tDrop δευτερόλεπτα (πάνω από readySec)
-        'ready'   ετοιμάσου (tDrop ως readySec)
-        'now'     ρίξε τώρα (tDrop από 0 ως −nowSec)
-        'late'    πέρασες τη στιγμή της ρίψης· η ζώνη έρχεται σε tIn
-   Η στιγμή ρίψης είναι ΧΡΟΝΟΣ: tDrop = (χρόνος ώσπου η βάρκα να μπει στη ζώνη) − (χρόνος βύθισης). Δεν λέει ΠΟΥ θα πατώσει το τεχνητό: το GPS δεν ξεχωρίζει αέρα
-   από ρεύμα (βλ. sectcalc). Ο βυθός είναι του χάρτη, όχι του βυθομέτρου. Κενό στον χάρτη πριν από τη ζώνη = δεν ξέρουμε τι έχει εκεί, η ζώνη μετά από κενό ΔΕΝ μετρά.
-   Όλοι οι αριθμοί είναι υποθέσεις: τίποτα δεν έχει δοκιμαστεί στη θάλασσα. */
+/* Alkyon · m-sect-drift-b2c (25/12/2026, Dinos 25/12 08:22 «Οκ κάν' το», 08:46 «προχώρα, μην σταματάς»): ζώνη στόχου βάθους και πότε να ρίξεις, για τη νέα Τομή.
+   Καθαρή λογική: χωρίς DOM, δίκτυο, GPS ή ρολόι. v2 μετά τον κανόνα 5 (καπετάνιος 6,5 · UX 6 · ChatGPT 7,8):
+   ΡΙΧΝΕΙΣ ΟΤΑΝ Η ΒΑΡΚΑ ΜΠΑΙΝΕΙ ΣΤΗ ΖΩΝΗ. Το τεχνητό πατώνει περίπου εκεί που το ρίχνεις· δεν υπάρχει προπορεία (απόφαση 24/12 16:48: προπορεία σε μέτρα μόνο πίσω από διακόπτη).
+   Ο χρόνος βύθισης ΔΕΝ μετακινεί τη στιγμή της ρίψης· χρησιμεύει μόνο για το «μη ρίξεις, βγαίνεις».
+   plan({zone:{lo,hi}, under, P, kn, sink, coarse, blocked, mismatch, prev}) → {cue, inM, outM, tIn, tOut, sinkSec, more, unk}
+     under    βάθος κάτω από τη βάρκα τώρα (φρέσκο βυθόμετρο, αλλιώς χάρτης) ή null. P: [{d, z}] τομή του χάρτη κατά μήκος του ντριφτ (d < 0 πίσω), null χωρίς σταθερό ντριφτ.
+     sink(z)  δευτερόλεπτα βύθισης ή null. coarse: κελί χάρτη πάνω από ~60 m. mismatch: βυθόμετρο και χάρτης διαφωνούν κάτω από τη βάρκα. prev: το προηγούμενο cue (υστέρηση).
+   cue: ''         χωρίς ζώνη
+        'in'       το βάθος κάτω σου είναι μέσα στη ζώνη → ρίξε. tOut / outM = πότε βγαίνεις (more: συνεχίζει πέρα από την τομή· unk: μετά έχει κενό του χάρτη, δεν ξέρουμε)
+        'leave'    μέσα στη ζώνη, αλλά βγαίνεις πριν προλάβει να πατώσει (tOut < βύθιση × leaveK)
+        'wait'     έξω από τη ζώνη και χωρίς σταθερό ντριφτ (ή μοτέρ / άγκυρα)
+        'mismatch' έξω από τη ζώνη και ο χάρτης διαφωνεί με το βυθόμετρο: καμία πρόβλεψη από τον χάρτη
+        'unknown'  κενό του χάρτη μπροστά πριν βρεθεί ζώνη: δεν υποσχόμαστε ό,τι είναι πίσω από άγνωστο βυθό
+        'far'      έγκυρος βυθός σε όλη την τομή μπροστά και καμία ζώνη
+        'dist'     ζώνη μπροστά σε inM, χωρίς αντίστροφη μέτρηση (αδρός χάρτης ή ντριφτ κάτω από cueKn)
+        'drop'     ζώνη σε tIn (πάνω από reelSec) · 'reel' μάζεψε (ως reelSec) · 'ready' ετοιμάσου (ως readySec)
+   Το σημείο εισόδου / εξόδου βγαίνει με γραμμική παρεμβολή ανάμεσα σε δύο έγκυρα δείγματα. Υστέρηση: μόλις γίνει 'ready' ή 'reel' δεν γυρίζει πίσω για μικρή αλλαγή του ντριφτ·
+   το 'in' κρατά ως inSlackM έξω από το όριο. Ο βυθός μπροστά είναι του ΧΑΡΤΗ. Όλοι οι αριθμοί είναι υποθέσεις: τίποτα δεν έχει δοκιμαστεί στη θάλασσα. */
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), X=factory();
   if(node) module.exports=X; else { root.AKSectZone=X; if(root.AK) root.AK.sectZone=X; } })(this,function(){
 'use strict';
-var KN=0.514444, CFG={readySec:15,nowSec:10,minKn:0.15,zMin:1,zMax:1500,minSpan:2};
+var KN=0.514444, CFG={readySec:30,reelSec:90,readyHold:45,reelHold:110,minKn:0.15,cueKn:0.3,leaveK:1.4,inSlackM:2.5,zMin:1,zMax:1500,minSpan:2};
 function num(x){ return typeof x==='number'&&isFinite(x); }
-/* έγκυρη ζώνη ή null: ακέραια μέτρα, lo < hi με ελάχιστο άνοιγμα */
 function clean(z){ if(!z||!num(z.lo)||!num(z.hi)) return null; var lo=Math.round(Math.min(z.lo,z.hi)), hi=Math.round(Math.max(z.lo,z.hi));
   lo=Math.max(CFG.zMin,Math.min(CFG.zMax-CFG.minSpan,lo)); hi=Math.max(lo+CFG.minSpan,Math.min(CFG.zMax,hi)); return {lo:lo,hi:hi}; }
 function inside(z,zn){ return num(z)&&z>=zn.lo&&z<=zn.hi; }
-function plan(o){ o=o||{}; var zn=clean(o.zone), r={cue:'',inM:null,outM:null,tIn:null,tOut:null,tDrop:null,sinkSec:null,more:false,zone:zn}; if(!zn) return r;
-  var P=Array.isArray(o.P)&&!o.blocked?o.P.filter(function(p){ return p&&num(p.d); }).sort(function(a,b){ return a.d-b.d; }):null, v=num(o.kn)&&o.kn>=CFG.minKn?o.kn*KN:0, fw=P?P.filter(function(p){ return p.d>1e-6; }):[], i;
-  if(inside(o.under,zn)){ r.cue='in'; if(fw.length&&v){ for(i=0;i<fw.length;i++) if(!inside(fw[i].z,zn)){ r.outM=fw[i].d; break; } if(r.outM!=null) r.tOut=r.outM/v; else { r.more=true; r.outM=fw[fw.length-1].d; r.tOut=r.outM/v; } } return r; }
+/* πού ανάμεσα στα δείγματα a και b το βάθος περνά το όριο lim· χωρίς έγκυρο a, η θέση του b */
+function cross(a,b,lim){ if(!a||!num(a.z)||a.z===b.z) return b.d; var t=(lim-a.z)/(b.z-a.z); return t>=0&&t<=1?a.d+t*(b.d-a.d):b.d; }
+function plan(o){ o=o||{}; var zn=clean(o.zone), r={cue:'',inM:null,outM:null,tIn:null,tOut:null,sinkSec:null,more:false,unk:false,zone:zn}; if(!zn) return r;
+  var P=Array.isArray(o.P)&&!o.blocked?o.P.filter(function(p){ return p&&num(p.d); }).sort(function(a,b){ return a.d-b.d; }):null, v=num(o.kn)&&o.kn>=CFG.minKn?o.kn*KN:0, fw=P?P.filter(function(p){ return p.d>1e-6; }):[], i, pv,
+      at0=P?P.filter(function(p){ return Math.abs(p.d)<=1e-6; })[0]:null, held=(o.prev==='in'||o.prev==='leave')&&num(o.under)&&o.under>=zn.lo-CFG.inSlackM&&o.under<=zn.hi+CFG.inSlackM;
+  if(inside(o.under,zn)||held){ r.cue='in'; if(fw.length&&v&&!o.mismatch){ pv=at0&&inside(at0.z,zn)?at0:null;
+      for(i=0;i<fw.length;i++){ if(!num(fw[i].z)){ r.unk=true; break; } if(!inside(fw[i].z,zn)){ r.outM=cross(pv,fw[i],fw[i].z>zn.hi?zn.hi:zn.lo); break; } pv=fw[i]; }
+      if(i===fw.length){ r.more=true; r.outM=fw[fw.length-1].d; } if(r.outM!=null) r.tOut=r.outM/v;
+      var s=null; if(typeof o.sink==='function'){ try{ s=o.sink(o.under); }catch(e){ s=null; } } if(num(s)&&s>0){ r.sinkSec=s; if(r.tOut!=null&&!r.more&&(o.prev==='leave'||r.tOut<s*CFG.leaveK)) r.cue='leave';   /* μόλις πει «βγαίνεις» δεν το παίρνει πίσω όσο η έξοδος φαίνεται μπροστά: η βάρκα μόνο πλησιάζει */ } }
+    return r; }
+  if(o.mismatch){ r.cue='mismatch'; return r; }
   if(!fw.length||!v){ r.cue='wait'; return r; }
-  for(i=0;i<fw.length;i++){ if(!num(fw[i].z)) break; if(inside(fw[i].z,zn)){ r.inM=fw[i].d; break; } }   /* κενό πριν από τη ζώνη: σταματάμε, δεν υποσχόμαστε ό,τι είναι πίσω από άγνωστο βυθό */
+  pv=at0&&num(at0.z)?at0:null;
+  for(i=0;i<fw.length;i++){ if(!num(fw[i].z)){ r.cue='unknown'; return r; } if(inside(fw[i].z,zn)){ r.inM=pv?cross(pv,fw[i],pv.z<zn.lo?zn.lo:zn.hi):fw[i].d; break; } pv=fw[i]; }
   if(r.inM==null){ r.cue='far'; return r; }
-  r.tIn=r.inM/v; var s=null; if(!o.coarse&&typeof o.sink==='function'){ try{ s=o.sink(fw[i].z); }catch(e){ s=null; } } if(!num(s)||s<=0){ r.cue='dist'; return r; }
-  r.sinkSec=s; r.tDrop=r.tIn-s; r.cue=r.tDrop>CFG.readySec?'drop':r.tDrop>0?'ready':r.tDrop>-CFG.nowSec?'now':'late'; return r; }
-/* χρόνος για την οθόνη: πάνω από 90 s σε λεπτά, αλλιώς σε δεκάδες δευτερολέπτων (ποτέ ψεύτικη ακρίβεια δευτερολέπτου) */
-function tm(sec){ if(!num(sec)) return ''; sec=Math.max(0,sec); return sec>=90?'~'+Math.round(sec/60)+'′':'~'+Math.max(10,Math.round(sec/10)*10)+'″'; }
+  r.tIn=r.inM/v; if(o.coarse||o.kn<CFG.cueKn){ r.cue='dist'; return r; }
+  r.cue=r.tIn>CFG.reelSec?'drop':r.tIn>CFG.readySec?'reel':'ready';
+  if(o.prev==='ready'&&r.tIn<=CFG.readyHold) r.cue='ready'; else if(o.prev==='reel'&&r.cue==='drop'&&r.tIn<=CFG.reelHold) r.cue='reel';
+  return r; }
+/* χρόνος για την οθόνη, με λέξεις (τα ′ και ″ δεν ξεχωρίζουν στον ήλιο): 3 λεπτά και πάνω σε ακέραια λεπτά, 90 s–3 λεπτά σε μισά, κάτω από 90 s σε δεκάδες δευτερολέπτων.
+   u = {min, sec, dec}: οι λέξεις και το δεκαδικό σημάδι της γλώσσας */
+function tm(sec,u){ if(!num(sec)) return ''; u=u||{min:' min',sec:' s',dec:'.'}; sec=Math.max(0,sec);
+  if(sec>=180) return '~'+Math.round(sec/60)+u.min; if(sec>=90) return '~'+String(Math.round(sec/30)/2).replace('.',u.dec)+u.min; return '~'+Math.max(10,Math.round(sec/10)*10)+u.sec; }
 return {plan:plan,clean:clean,inside:inside,tm:tm,cfg:CFG};
 });
