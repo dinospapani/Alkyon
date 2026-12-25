@@ -11591,6 +11591,31 @@ with sync_playwright() as p:
       const o={old:col(d.querySelector('.tcond.old b')),ico:col(d.querySelector('.tcond.old .tcico')),warn:col(d.querySelector('.tcond.warn b')),nogps:col(d.querySelector('.tcond.nogps b')),night:col(d.querySelector('.tsnight')),nw:getComputedStyle(d.querySelector('.tsnight')).fontWeight,acc:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()}; d.remove(); return o; }""")
     check('m-small-378: Έναρξη εξόδου: η γραμμή παλιάς πρόγνωσης και η γραμμή νύχτας έχουν το χρώμα του «!» (κεχριμπαρί), όχι το γκρι του «χωρίς GPS»', r and r['old']==r['warn'] and r['ico']==r['warn'] and r['night']==r['warn'] and r['old']!=r['nogps'] and int(r['nw'])>=600, r)
     c.close()
+    print('# m-watch-return α (Μ1.43 / Μ1.48, brief 24/12 §2): έξοδος από το ρολόι χωρίς ψεύτικη ώρα επιστροφής και χωρίς ψεύτικο «✓ Ειδοποίηση ενεργή»')
+    _wr_now=int(time.time()*1000)
+    for _wrn,_wrt in (('watch',{'fromWatch':1,'noAlert':True}),('off',{'noAlert':True}),('on',{})):
+        _wrs=dict({'active':True,'id':'wt-'+_wrn,'start':_wr_now-20*60000,'due':_wr_now+8*3600000,'tuid':'u1','hbk':'k','name':'Μαρία','email':'m@x.com','cuid':'u1','crev':1,'cAt':_wr_now},**_wrt)
+        c=ctx(b,lang='el'); c.add_init_script("if(!sessionStorage.wr){sessionStorage.wr=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));localStorage.setItem('alkyon-safe',%s);}"%json.dumps(json.dumps(_wrs)))
+        c.route('**/*supabase.co/functions/**', lambda r: r.fulfill(json={'ok':True}))
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripSheet(); await W(900); const s=[...document.querySelectorAll('.sheet.on')].pop(), card=s&&s.querySelector('.tripcard'); if(!card) return {nocard:1};
+          o.title=card.querySelector('b').textContent; o.tc=(card.querySelector('.tcline')||{}).textContent||''; const w=card.querySelector('.tcwatch'); o.w=w?w.textContent:''; o.wc=w?getComputedStyle(w).color:''; o.wfs=w?parseFloat(getComputedStyle(w).fontSize):0;
+          const pr=document.createElement('div'); pr.className='tsone'; pr.innerHTML='<div class="tsafe"><div class="tcond warn"><b>x</b></div></div>'; document.body.append(pr); o.amber=getComputedStyle(pr.querySelector('b')).color; pr.remove();
+          o.ext=s.querySelectorAll('.extb').length; o.endh=(s.querySelector('.tcendh')||{}).textContent||''; o.slide=!!s.querySelector('.slideback'); o.sos=!!s.querySelector('.btn.sos'); o.all=s.textContent;
+          o.fab=(document.querySelector('.fabt')||{}).textContent||''; o.late=!!document.querySelector('.fab.late,.fabtrip.late'); o.nd=AK.tripNoDue(); o.cl=AK.tripContactLine();
+          const before=AK.trip.state().due; await AK.trip.extTo(30); o.same=AK.trip.state().due===before; AK.trip.dueSheet(); await W(300); o.dueq=!!document.querySelector('.dueq'); return o; }""")
+        if _wrn=='watch':
+            check('m-watch-return α: έξοδος από το ρολόι: τίτλος «⌚ Έξοδος από το ρολόι», «Χωρίς ειδοποίηση επαφής», κεχριμπαρί γραμμή «δεν ειδοποιείται κανείς» (≥ 14 px), ΚΑΜΙΑ ώρα επιστροφής, κανένα +30′ / +1 ώρα, «Τέλος εξόδου.» κάτω από το «Γύρισα», SOS στη θέση του',
+                  r and r.get('title')=='⌚ Έξοδος από το ρολόι' and r['tc']=='Χωρίς ειδοποίηση επαφής' and 'δεν ειδοποιείται κανείς' in r['w'] and 'Πες σε κάποιον πότε γυρνάς' in r['w'] and r['wc']==r['amber'] and r['wfs']>=14 and r['ext']==0 and r['endh']=='Τέλος εξόδου.' and r['slide'] and r['sos'] and 'Επιστροφή' not in r['all'] and 'Ειδοποίηση ενεργή' not in r['all'] and not pg._errs, [r,pg._errs])
+            check('m-watch-return α: το κεντρικό κουμπί δεν γράφει χρόνο που μένει· η παράταση και το φύλλο ώρας δεν κάνουν τίποτα',
+                  r and r['fab']=='' and not r['late'] and r['nd'] is True and r['same'] and not r['dueq'], r)
+        elif _wrn=='off':
+            check('m-watch-return α: κανονική έξοδος με κλειστή ειδοποίηση: «Χωρίς ειδοποίηση επαφής» αντί για «✓ Ειδοποίηση ενεργή»· η ώρα επιστροφής και οι παρατάσεις μένουν',
+                  r and r.get('tc')=='Χωρίς ειδοποίηση επαφής' and r['title'].startswith('Επιστροφή: ') and r['ext']>=2 and r['w']=='' and r['endh']=='' and r['fab']!='' and r['nd'] is False and not r['same'], r)
+        else:
+            check('m-watch-return α: κανονική έξοδος με ειδοποίηση: όπως πριν («✓ Ειδοποίηση ενεργή: Μαρία …», ώρα επιστροφής, παρατάσεις)',
+                  r and r.get('tc','').startswith('✓ Ειδοποίηση ενεργή: Μαρία') and r['title'].startswith('Επιστροφή: ') and r['ext']>=2 and r['w']=='' and r['nd'] is False, r)
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

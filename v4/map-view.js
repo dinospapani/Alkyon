@@ -1363,7 +1363,7 @@ function modePaint(){ if(!root) return; var m=md.m;
     /* 1.9.11: όπως στη v2: ΤΑΧΥΤΗΤΑ · ΒΥΘΟΣ · ΕΠΙΣΤΡΟΦΗ, και από κάτω ρεύμα και ψάρια της εξόδου */
     var cuF=fixNow&&B.curNear?B.curNear(fixNow.lat,fixNow.lon):null;
     var hasDep=!!md.dep||(md.dep!==false&&!!fixNow&&navigator.onLine!==false);
-    var ts=null; try{ ts=B.trip&&B.trip.state&&B.trip.state(); }catch(e){} var due=ts&&ts.active&&ts.due?ts.due:null;
+    var ts=null; try{ ts=B.trip&&B.trip.state&&B.trip.state(); }catch(e){} var due=ts&&ts.active&&ts.due&&!(ts.fromWatch&&ts.noAlert)?ts.due:null;
     var cells=[cell(T('ΤΑΧΥΤΗΤΑ','SPEED'),kn!=null?B.num(kn,1):'–','kn')];
     if(hasDep) cells.push(cell(T('ΒΥΘΟΣ','DEPTH'),md.dep?(U&&U.depthP?U.depthP(md.dep)[0]:String(Math.round(md.dep))):'…',md.dep?(U&&U.depthP?U.depthP(md.dep)[1]:'m'):'','dep'));
     if(due){ var left=Math.round((due-Date.now())/60000), dt=new Date(due), late=left<0;
@@ -1500,7 +1500,7 @@ B.meWxPeek=function(){ try{ return meWx.fc&&Date.now()-meWx.t<3*3600000?{fc:meWx
 B.mcBarHTML=function(){ try{ return mcBarHTML(); }catch(e){ return ''; } };
 B.meSheet=function(){ try{ return meSheet(); }catch(e){ return false; } };
 B.meLimits=function(){ var fc=meWxFc(); if(!fc) return null; var hs=meHours(fc).slice(0,24); if(!hs.length) return null; var tz=Number.isFinite(+fc.tz)?+fc.tz:0, ts=null; try{ ts=B.trip&&B.trip.state&&B.trip.state(); }catch(e){}
-  var due=ts&&ts.active&&ts.due?ts.due:null, bad=null; for(var i=0;i<hs.length;i++){ if(hs[i].safe===false){ bad=hs[i]; break; } }
+  var due=ts&&ts.active&&ts.due&&!(ts.fromWatch&&ts.noAlert)?ts.due:null, bad=null; for(var i=0;i<hs.length;i++){ if(hs[i].safe===false){ bad=hs[i]; break; } }
   var ms=function(q){ return Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000; };
   /* m-safety-ui (17/12/2026, οθόνη 09: «Χαλάει 19:00 — γύρνα ως 18:30» στις 20:57): ώρες που πέρασαν δεν μετρούν· η τρέχουσα ώρα είναι το «τώρα» */
   var nw=Date.now(); hs=hs.filter(function(q){ return ms(q)+3600000>nw; }); if(!hs.length) return null; bad=null; for(var j=0;j<hs.length;j++){ if(hs[j].safe===false){ bad=hs[j]; break; } }

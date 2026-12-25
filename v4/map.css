@@ -2094,3 +2094,8 @@ html.nightred .wxcard{background:#120000;border-color:#ff5a45}
 body.wxtopon.wxcardon .sbbg{background:var(--bg)!important}  /* η πάνω κάρτα είναι κρυμμένη: η λωρίδα κατάστασης παίρνει το χρώμα του φόντου */
 body.mapon.wxcardon.wxcardopen:not(:has(.sppage)) .omcred{display:none!important}
 .wxcard .wccred{display:block;margin:2px 4px 0;font:600 12px/1.3 var(--font);color:rgba(var(--wt-rgb),.72);text-decoration:underline}
+
+/* m-watch-return α (Μ1.43/Μ1.48): έξοδος από το ρολόι · κεχριμπαρί γραμμή «δεν ειδοποιείται κανείς» στην κάρτα της εξόδου */
+.tripcard .tcwatch{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--fair-bg);color:var(--fair-ink);font:600 14px/1.4 var(--font)}
+.tripcard .tcline.off{cursor:default}
+.bform .tcendh{margin:-4px 0 0;text-align:center}
