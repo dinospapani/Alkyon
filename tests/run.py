@@ -11494,6 +11494,12 @@ with sync_playwright() as p:
       /* παλιές χωρίς lid με ΙΔΙΑ ώρα (Λ1): ✕ στη μία → +1 μόνο σε αυτήν, η άλλη μένει */
       const skB=G('SK').qty, hB=G('H6').qty; u=X.undo(TL().find(e=>!e.lid&&e.tk[0]==='SK'),'TD'); o.o1=[u.ok,G('SK').qty-skB,G('H6').qty-hB,TL().filter(e=>!e.lid).map(e=>e.tk[0])];
       o.nOf=[X.nOf({tk:['a']},'a'),X.nOf({n:{a:4}},'a')];
+      /* «Μέτρησα» μετά την απώλεια (Dinos 25/12 13:32): η μέτρηση κερδίζει, με μήνυμα */
+      { K.count(G('H6'),'-',6); let l0=lost('H6'); a=X.add([{id:'H6',n:3}]); K.count(G('H6'),'-',3); u=X.undo(a.e.lid); o.ck=[a.ok,u.ok,q('H6'),lost('H6')-l0,live().some(e=>e.lid===a.e.lid),u.held.map(h=>[h.id,h.qty,h.back,h.want]),X.held(u)];
+        a=X.add([{id:'H6',n:1}]); u=X.undo(a.e.lid); o.ck0=[q('H6'),u.held.length,X.held(u)];
+        K.count(G('H6'),'-',6); a=X.add([{id:'H6',n:2}]); K.adj(G('H6'),-1,{why:'used'}); u=X.undo(a.e.lid); o.ck1=[q('H6'),u.held.length];
+        const h0=q('HP'); a=X.add([{id:'HP',n:3}]); K.count(G('HP'),'pl:pl-home',3); u=X.undo(a.e.lid); o.ck2=[h0,q('HP'),u.held.map(h=>[h.back,h.want]),/Επέστρεψε μόνο/.test(X.held(u))];
+        const n0=q('LN'); a=X.add([{id:'LN',m:40}]); u=X.undo(a.e.lid); o.ck3=[q('LN')-n0,u.held.length]; }
       /* τεχνητές αποτυχίες (ChatGPT P1): επιστροφή που δεν γράφεται, εκκρεμής που δεν γράφεται, μετρητής που δεν γράφεται, διακοπή ανάμεσα σε δύο αυξήσεις */
       { const has=l=>live().some(e=>e.lid===l); a=X.add([{id:'H6',n:2}]); const q1=q('H6'), l1=lost('H6'), ou=K.undo; K.undo=()=>null; u=X.undo(a.e.lid); K.undo=ou; o.fu=[a.ok,u.err,q('H6')-q1,lost('H6')-l1,has(a.e.lid)]; u=X.undo(a.e.lid); o.fu2=[u.ok,q('H6')-q1,lost('H6')-l1,has(a.e.lid)];
         const oset=Storage.prototype.setItem, n1=live().length, q2=q('H6'), l2=lost('H6'); Storage.prototype.setItem=function(k,v){ if(k===X.PEND) throw new Error('quota'); return oset.call(this,k,v); }; a=X.add([{id:'H6',n:1}]); Storage.prototype.setItem=oset; o.fp=[a.err,q('H6')-q2,lost('H6')-l2,live().length-n1];
@@ -11519,6 +11525,8 @@ with sync_playwright() as p:
     check('m-tk-lossn δεδομένα: κλείσιμο μετά το πρώτο γεγονός → η ανάκαμψη επιστρέφει μία φορά, ποτέ δύο· κλείσιμο μετά την εγγραφή στην έξοδο → δεν αγγίζει τίποτα', r.get('r0')==4 and r.get('r1')==[1,6,None] and r.get('r2')==[0,6] and r.get('r3')==[0,5,None] and r.get('r4')==6, [r.get(x) for x in ('r0','r1','r2','r3','r4')])
     check('m-tk-lossn δεδομένα: ✕ με γεγονός που δεν έχει φτάσει → «συγχρόνισε», τίποτα δεν αλλάζει', r.get('s')==['sync',4,True], r.get('s'))
     check('m-tk-lossn δεδομένα (Λ1): δύο «μετά την έξοδο» έχουν διαφορετική ώρα, ✕ στη μία αφήνει την άλλη· παλιές χωρίς lid με ίδια ώρα: ✕ στη μία → +1 μόνο σε αυτήν· παλιά εγγραφή χωρίς n = 1', r.get('t1')==[True,True,True,1,5,4] and r.get('t2')==[True,6,3,True] and r.get('o1')==[True,1,0,['H6']] and r.get('nOf')==[1,4], [r.get('t1'),r.get('t2'),r.get('o1'),r.get('nOf')])
+    check('m-tk-lossn «Μέτρησα» μετά την απώλεια: ✕ σβήνει τη γραμμή και κατεβάζει το «Χάθηκαν», η ποσότητα μένει όσο μέτρησες, με μήνυμα', (r.get('ck') or [])[:6]==[True,True,3,0,False,[['H6',3,0,3]]] and 'έχεις 3. Η ποσότητα δεν άλλαξε, γιατί μέτρησες μετά την απώλεια.' in r['ck'][6], r.get('ck'))
+    check('m-tk-lossn «Μέτρησα» πριν, ή άλλη αλλαγή μετά, ή νήμα: κανένα μήνυμα, όλα επιστρέφουν· μέτρηση στο ένα από δύο μέρη: επιστρέφει μόνο το άλλο, με μήνυμα', r.get('ck0')==[3,0,''] and r.get('ck1')==[5,0] and r.get('ck2')==[6,5,[[2,3]],True] and r.get('ck3')==[0,0], [r.get('ck0'),r.get('ck1'),r.get('ck2'),r.get('ck3')])
     check('m-tk-lossn αποτυχίες: επιστροφή που δεν γράφεται → «fail», η απώλεια μένει, απόθεμα και «Χάθηκαν» ίδια· δεύτερη προσπάθεια επιστρέφει μία φορά', r.get('fu')==[True,'fail',0,0,True] and r.get('fu2')==[True,2,-2,False], [r.get('fu'),r.get('fu2')])
     check('m-tk-lossn αποτυχίες: η εκκρεμής δεν γράφεται (γεμάτο κινητό) → καμία αφαίρεση, καμία γραμμή', r.get('fp')==['fail',0,0,0], r.get('fp'))
     check('m-tk-lossn αποτυχίες: ο μετρητής του 2ου κομματιού δεν γράφεται → όλα πίσω (απόθεμα, «Χάθηκαν», έξοδος, εκκρεμής)', r.get('fb')==['fail',0,0,0,0,0,None], r.get('fb'))
