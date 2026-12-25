@@ -110,7 +110,7 @@ function refresh(from){
 function ensure(){ var s=S(); if(!s) return Promise.reject(new Error('no session')); if(Date.now()<s.exp) return Promise.resolve(s); return refresh(null); }
 function H(s,extra){ var h={apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(s?s.access_token:KEY)}; for(var k in (extra||{})) h[k]=extra[k]; return h; }
 function rest(path,opt){ opt=opt||{}; return ensure().then(function(s){ var o=Object.assign({},opt,{headers:H(s,opt.headers)}); return fetch(URL_+'/rest/v1/'+path,o).then(function(r){
-  if(r.status===401) return refresh(s).then(function(s2){ o.headers=H(s2,opt.headers); return fetch(URL_+'/rest/v1/'+path,o); });
+  if(r.status===401) return refresh(s).then(function(s2){ if(s2&&s2.uid!==s.uid) throw new Error('sync: account changed'); /* m-signout-safe: ποτέ το αίτημα του ενός με τη σύνδεση του άλλου */ o.headers=H(s2,opt.headers); return fetch(URL_+'/rest/v1/'+path,o); });
   return r; }).then(function(r){ if(!r.ok) return r.text().then(function(t){ throw new Error('HTTP '+r.status+' '+t.slice(0,120)); }); return r; }); }); }
 function storage(method,path,body,type){ return ensure().then(function(s){ var h={apikey:KEY,Authorization:'Bearer '+s.access_token}; if(type){ h['Content-Type']=type; h['x-upsert']='true'; } return fetch(URL_+'/storage/v1/object/'+path,{method:method,headers:h,body:body}); }); }
 function errText(e){
@@ -324,7 +324,7 @@ function sync(manual){
     state.msg=T('Συγχρονίστηκε ','Synced ')+new Date().toLocaleTimeString(B.EN?'en-GB':'el-GR',{hour:'2-digit',minute:'2-digit'})+(got?T(', ήρθαν ',', received ')+got:'')+(sent?T(', στάλθηκαν ',', sent ')+sent:'');
     tell(); if(got&&!liveKey) liveGot();
   }).catch(function(e){
-    var m=String(e&&e.message||e); if(/^sync: account changed/.test(m)){ state.msg=''; if(S()) again=true; return; } state.err=true;
+    var m=String(e&&e.message||e), c0=S(); if(/^sync: account changed/.test(m)||(c0&&c0.uid!==uid)){ state.msg=''; if(S()) again=true; return; } state.err=true;
     tell(); /* ό,τι ήρθε πριν τη διακοπή έχει ήδη μπει στο κινητό */
     /* 1.4.5: ο χρήστης δεν υπάρχει πια στον server (π.χ. διαγράφηκε από το Supabase): αποσύνδεση αντί για ακατανόητο σφάλμα */
     if(/23503|not present in table|User from sub claim|user_not_found/i.test(m)){ ls.set('alkyon-sess',null); try{ localStorage.removeItem('alkyon-sess'); }catch(x){} ls.set(OWN,null); state.msg=T('Ο λογαριασμός δεν βρέθηκε στον server (ίσως διαγράφηκε). Συνδέσου ξανά ή φτιάξε νέο λογαριασμό. Τα δεδομένα σου έμειναν στο κινητό.','The account was not found on the server (it may have been deleted). Sign in again or create a new account. Your data stayed on this phone.'); B.emit('store','alkyon-sess'); }

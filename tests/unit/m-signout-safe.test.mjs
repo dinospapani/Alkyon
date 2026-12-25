@@ -171,3 +171,12 @@ test('άλλος λογαριασμός, «μαζί», με ρυθμίσεις �
     login(d, 'u2'); await d.sync(); await d.cloud.ownerChoice('merge'); await d.sync(); assert.deepEqual(plans(srv, 'u2'), [{ id: has ? 'δικό του' : 'p1' }]);
   }
 });
+test('αργή απάντηση 401 / 403 του παλιού λογαριασμού αφού μπήκε άλλος → δεν στέλνεται με τη σύνδεση του νέου και δεν τον αποσυνδέει', async () => {
+  for (const code of [401, 403]) {
+    const { srv, d } = await one(); sp(d, 'Β'); let go, held = 0; const gate = new Promise(r => { go = r; });
+    hook(d, /rest\/v1\/records/, async (u, o) => { if (o.method === 'POST' && !held++) { await gate; return { ok: false, status: code, headers: { get: () => null }, json: async () => ({}), text: async () => 'JWT expired' }; } });
+    d.timers.length = 0; const p = d.cloud.signOut({}); await settle(); d.timers.filter(t => t.ms === 12000).forEach(t => t.fn()); await p;
+    d.ls.set('alkyon-sess', { access_token: 't2', refresh_token: 'r2', exp: Date.now() + 3600e3, uid: 'u2', email: 'u2@x' }); go(); await settle(); await settle();
+    assert.equal(srv.list('u2').length, 0, code); assert.equal((d.cloud.session() || {}).uid, 'u2', code);
+  }
+});
