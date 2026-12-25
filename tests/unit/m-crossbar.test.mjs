@@ -46,11 +46,11 @@ test('σέρνεις από κελί σε κελί: μόνο το τελευτα
   await sleep(700); assert.deepEqual(calls.map(c => c[0]), [34.8]);
   const s = B.crossFc(34.5, 33); assert.equal(s.e, null);
 });
-test('LRU: έως 20 κελιά στη μνήμη και στο localStorage (μόνο οι επόμενες 72 ώρες)', async () => {
+test('LRU: έως 20 κελιά στη μνήμη και στο localStorage (m-map-labels7, δηλωμένη: οι επόμενες 7 μέρες, πριν 72 ώρες)', async () => {
   const { B, store } = env();
   for (let i = 0; i < 23; i++) { B.crossFc(30 + i * 0.1, 30); await sleep(620); await sleep(5); }
   const st = B.crossFc._st(); assert.equal(st.keys.length, 20);
-  const P = JSON.parse(store['alkyon-crossfc']); assert.ok(P.length <= 20); assert.ok(P.every(e => e.h.every(r => r[0] < Date.now() + 72 * 3600000)));
+  const P = JSON.parse(store['alkyon-crossfc']); assert.ok(P.length <= 20); assert.ok(P.every(e => e.h.every(r => r[0] < Date.now() + 169 * 3600000)));
   assert.ok(P.every(e => !('fc' in e)), 'μόνο οι συμπτυγμένες ώρες, όχι όλη η πρόγνωση');
 });
 test('λάθος / 429 → παύση 60″: νέο κελί μέσα στην παύση δεν ζητιέται', async () => {

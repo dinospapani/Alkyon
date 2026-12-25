@@ -1463,7 +1463,7 @@ body.secton .tabbar,body.secton #wxCard,body.secton .mcfab{visibility:hidden}
 body:not(.mapon) .gibsleg{display:none}
 
 /* dls-data 1.14.220: Τοπωνύμια θάλασσας (ΤΚΧ) */
-.leaflet-marker-icon.dlsn{display:flex;align-items:center;gap:4px;white-space:nowrap;transform-origin:0 50%}
+.leaflet-marker-icon.dlsn{white-space:nowrap}.dlsn>.dlsr{display:flex;align-items:center;gap:4px;transform-origin:5px 50%} /* m-map-labels7: το εσωτερικό γυρίζει γύρω από την κουκκίδα του */
 .dlsn i{width:7px;height:7px;border-radius:50%;background:#e8f4fb;border:1.5px solid #0b3a55;flex:none}
 .dlsn span{font:italic 600 12px/1.1 var(--font,system-ui);color:#eaf6ff;text-shadow:0 0 3px #04121c,0 0 2px #04121c,0 1px 2px #04121c}
 .dlsn.kr i,.dlsn.ks i{border-color:#ff8a1f;background:#ffcf99}.dlsn.kr span,.dlsn.ks span{color:#ffd9ae}
@@ -2154,3 +2154,6 @@ body.mapon:not(.navslid) .mcdrw .mcdim{bottom:calc(var(--nav-h,64px) + var(--saf
 .wxcard .wcpt b{font-weight:800}.wxcard .wcpt span{margin-left:7px;color:rgba(var(--wt-rgb),.9)}.wxcard .wcpt i,.wxcard .wcpt em{font-style:normal}.wxcard .wcpt em{margin-left:6px;font-size:17px;line-height:.8}
 .wxcard .wcpt.sh i{display:none}
 .wxcard .wcn:nth-child(3){flex:1.22}  /* χωρά το «Κύμα ανοιχτά» */
+/* m-map-labels7: ριγέ περιοχή = τα μοντέλα διαφωνούν */
+.wxcard .wchx{display:flex;align-items:center;gap:8px;margin:4px 2px 0;font:700 13px/1.25 var(--font);color:rgba(var(--wt-rgb),.9)}.wxcard .wchx[hidden]{display:none}
+.wchxs{flex:none;display:inline-block;width:22px;height:14px;border-radius:3px;vertical-align:-2px;background:repeating-linear-gradient(135deg,#a9c4ee 0 2px,#4f7ec9 2px 6px)}

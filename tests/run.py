@@ -12024,6 +12024,21 @@ with sync_playwright() as p:
         pg.evaluate("()=>document.querySelector('.wct-lay').click()"); pg.wait_for_timeout(900); lb=pg.evaluate("()=>{ const r=document.querySelectorAll('.nav a')[2].getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }"); pg.touchscreen.tap(*lb); pg.wait_for_timeout(1500); h1=pg.evaluate("()=>[location.hash,!!document.querySelector('.mcdrw.open')]"); pg.go_back(); pg.wait_for_timeout(2500); q5=pg.evaluate(_wdQ)
         check('m-map-wxcard-d (%s %d): ανοιχτά Στρώματα → το κύριο μενού φαίνεται και πατιέται ολόκληρο· πορτοκαλί κουμπί χωρίς έξοδο: μόνο κλείνει· «Ημερολόγιο»: πάει εκεί, και το «πίσω» γυρίζει στον Χάρτη στο ίδιο σημείο χωρίς ανοιχτό μενού'%(_wclg,_wcvw), r['ok'] and r['gap']>=0 and r['op']=='1' and not q4['menu'] and not q4['sheet'] and q4['hash']=='#map' and h1==['#log',False] and q5['hash']=='#map' and not q5['menu'] and abs(q5['ll'][1]-q3['ll'][1])<0.004 and not pg._errs, [r,q4,h1,q3['ll'],q5,pg._errs])
         c.close()
+    print('# m-map-labels7 (Dinos 26/12 01:00): όρθιες ετικέτες με γυρισμένο χάρτη, εξήγηση για τις ρίγες')
+    for _l7g,_l7w in (('el',360),('en',412)):
+        c=ctx(b,lang=_l7g,touch=True); c.add_init_script(_wbI); c.add_init_script(_wbK); c.add_init_script("localStorage.setItem('alkyon-acct-seen',String(Date.now()))"); c.route('**/*open-meteo.com/**',_wbresp); pg=page(c); pg.set_viewport_size({'width':_l7w,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON); pg.evaluate(_wbSEA,[34.42,32.90]); pg.evaluate("()=>document.querySelectorAll('.wxcard .wcday')[1].click()"); pg.wait_for_timeout(1300)
+        pg.evaluate("()=>{ window.__re=0; window.addEventListener('alkyon-rotend',()=>window.__re++); const m=AlkyonCore.map(), q=m.getCenter(); window.__mk=L.marker(q,{icon:L.divIcon({className:'dlsn kr',iconSize:null,html:'<div class=\"dlsr\"><i></i><span>Όνομα κόλπου</span></div>'})}).addTo(m); }")
+        cd=c.new_cdp_session(pg); pt=lambda a: [{'x':180+70*math.cos(a),'y':200+70*math.sin(a),'id':0},{'x':180-70*math.cos(a),'y':200-70*math.sin(a),'id':1}]
+        cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':pt(0)})
+        for k in range(1,21): cd.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':pt(math.radians(60)*k/20)}); pg.wait_for_timeout(20)
+        cd.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); pg.wait_for_timeout(1500)
+        r=pg.evaluate("""()=>{ const ic=__mk._icon, d=ic.querySelector('.dlsr'), i=d.querySelector('i').getBoundingClientRect(), q=d.getBoundingClientRect(), m=AlkyonCore.map(), p=m.latLngToContainerPoint(__mk.getLatLng()), z=AlkyonOrient.local(i.left+i.width/2,i.top+i.height/2);
+          return {rot:AK.mapRot(m),w:q.width,h:q.height,ow:d.offsetWidth,oh:d.offsetHeight,off:Math.hypot(z.x-p.x,z.y-p.y),p:[p.x,p.y],z:[z.x,z.y],dls:document.querySelectorAll('.dlsn').length,re:__re}; }""")
+        check('m-map-labels7 (%s %d): χάρτης γυρισμένος → το όνομα διαβάζεται οριζόντια (πλαίσιο οθόνης = πλαίσιο χωρίς γωνία), η κουκκίδα μένει στο σημείο της, και το «σταμάτησε» έρχεται λίγες φορές'%(_l7g,_l7w), abs(r['rot'])>30 and abs(r['w']-r['ow'])<2 and abs(r['h']-r['oh'])<2 and r['off']<9 and 1<=r['re']<=3 and not pg._errs, [r,pg._errs])
+        h=pg.evaluate("""async()=>{ const S=AlkyonSeaState, o=S.pointInfo, W=ms=>new Promise(z=>setTimeout(z,ms)), q=()=>{ const e=document.querySelector('.wchx'); return [!!e&&!e.hidden,e?e.textContent:'',e?Math.round(e.scrollWidth-e.clientWidth):0]; }; document.body.classList.add('ndsea'); S.pointInfo=()=>({hs:1,unc:true}); AK.wxCard.sync(); await W(300); const a=q(); S.pointInfo=()=>({hs:1,unc:false}); AK.wxCard.sync(); await W(300); const b=q(); S.pointInfo=o; return [a,b]; }""")
+        check('m-map-labels7 (%s %d): σταυρός μέσα σε ρίγες → «τα μοντέλα διαφωνούν», έξω → τίποτα, χωράει'%(_l7g,_l7w), h[0][0] and ('διαφωνούν' if _l7g=='el' else 'disagree') in h[0][1] and h[0][2]<=0 and not h[1][0] and not pg._errs, [h,pg._errs])
+        pg.screenshot(path='/tmp/l7_%s.png'%_l7g); c.close()
     print('# m-small-378 (Dinos 25/12 06:24): «Έλεγχος για ενημέρωση» στο Προφίλ › Σχετικά· παλιά πρόγνωση και νύχτα στην Έναρξη εξόδου σε χρώμα προειδοποίησης')
     for _s3v,_s3exp in (('same','latest'),('newer','bar')):
         c=ctx(b,lang='el'); pg=page(c)

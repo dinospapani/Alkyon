@@ -371,7 +371,7 @@ function draw(){
   for(var a1=0;a1<gh;a1++) gLat[a1]=map.containerPointToLatLng([0,a1*G-oy]).lat;
   for(var a2=0;a2<gw;a2++) gLon[a2]=map.containerPointToLatLng([a2*G-ox,0]).lng;
   for(var gy=0;gy<gh;gy++) for(var gx=0;gx<gw;gx++){ if(field(gLat[gy],gLon[gx],fv)){ GH[gy*gw+gx]=fv[0]; GA[gy*gw+gx]=fv[1]; } }
-  var labels=[];
+  var labels=[], rAng=(parseFloat(map.getContainer().style.getPropertyValue('--mc'))||0)*Math.PI/180, rC=Math.cos(rAng), rS=Math.sin(rAng); /* m-map-labels7: ετικέτες όρθιες και με γυρισμένο χάρτη */
   /* 1.6.8: οι ετικέτες κύματος δεν μπαίνουν πάνω στα βέλη των ρευμάτων ή στα σημάδια */
   var mcR=map.getContainer().getBoundingClientRect(), occ=[].map.call(document.querySelectorAll('#lmap .mk.cur .cw,#lmap .mk.fish,#lmap .mk.spot i'),function(e){ var r=e.getBoundingClientRect(); return [r.left-mcR.left,r.top-mcR.top,r.right-mcR.left,r.bottom-mcR.top]; });
   ctx.lineCap='round'; ctx.lineJoin='round';
@@ -384,7 +384,7 @@ function draw(){
     for(var z=Math.floor(segs.length/7);z<segs.length&&nl<3;z+=Math.max(7,Math.floor(segs.length/12))){
       var sgz=segs[z], cx=(sgz[0][0]+sgz[1][0])/2-ox, cy=(sgz[0][1]+sgz[1][1])/2-oy;
       if(cx<36||cy<70||cx>sz.x-36||cy>sz.y-70) continue;
-      if(land){ var bad=false; [[0,0],[-26,-9],[26,-9],[-26,9],[26,9]].forEach(function(o3){ if(bad) return; var ll=map.containerPointToLatLng([cx+o3[0],cy+o3[1]]); if(land(ll.lat,ll.lng)!==0) bad=true; }); if(bad) continue; }
+      if(land){ var bad=false; [[0,0],[-26,-9],[26,-9],[-26,9],[26,9]].forEach(function(o3){ if(bad) return; var ll=map.containerPointToLatLng([cx+o3[0]*rC-o3[1]*rS,cy+o3[0]*rS+o3[1]*rC]); if(land(ll.lat,ll.lng)!==0) bad=true; }); if(bad) continue; }
       if(labels.some(function(l){ return (l.x-cx)*(l.x-cx)+(l.y-cy)*(l.y-cy)<110*110; })) continue;
       if(occ.some(function(o){ return cx+32>o[0]-4&&cx-32<o[2]+4&&cy+10>o[1]-4&&cy-10<o[3]+4; })) continue;
       labels.push({x:cx,y:cy,v:lvB}); nl++;
@@ -412,9 +412,9 @@ function draw(){
   ctx.font='600 11px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
   labels.forEach(function(l){
     var tx=fmt(l.v,l.v===1.25?2:1)+' m', tw=ctx.measureText(tx).width+10;
-    ctx.fillStyle='rgba(255,255,255,.92)'; ctx.beginPath();
+    ctx.save(); ctx.translate(l.x,l.y); ctx.rotate(rAng); ctx.translate(-l.x,-l.y); ctx.fillStyle='rgba(255,255,255,.92)'; ctx.beginPath();
     if(ctx.roundRect) ctx.roundRect(l.x-tw/2,l.y-8,tw,16,8); else ctx.rect(l.x-tw/2,l.y-8,tw,16);
-    ctx.fill(); ctx.fillStyle='#13212e'; ctx.fillText(tx,l.x,l.y+0.5);
+    ctx.fill(); ctx.fillStyle='#13212e'; ctx.fillText(tx,l.x,l.y+0.5); ctx.restore();
   });
   swap();
   var tot=drawn, best=LV.map(function(l,ii){ return Math.round(100*cnt[ii]/tot)+'% '+(EN?l.en:l.el).toLowerCase(); }).filter(function(x5){ return x5.indexOf('0% ')!==0; });
@@ -436,6 +436,7 @@ function depthSync(){
 }
 function swap(){ var a=cvs[cur], b=cvs[1-cur]; a.classList.remove('nt'); b.classList.remove('nt'); b.style.opacity='1'; a.style.opacity='0'; cur=1-cur; }
 window.addEventListener('alkyon-curs',function(){ later(); });
+window.addEventListener('alkyon-rotend',function(){ if(on) later(); });
 function later(ev){ if(ev&&ev.detail&&ev.detail.t) curT=ev.detail.t; clearTimeout(drawT); drawT=setTimeout(draw,60); }
 function hide(){ clearTimeout(drawT); if(window.AK&&window.AK.ovMark) return; /* 1.14.7: στη v4 μεγαλώνει μαζί με τον χάρτη στο ζουμ αντί να σβήνει */ cvs.forEach(function(c){ c.classList.add('nt'); c.style.opacity='0'; }); }
 function onWindStop(){ if(on){ ownWind=false; stop(); } }
