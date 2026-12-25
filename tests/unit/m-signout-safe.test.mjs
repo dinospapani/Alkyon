@@ -203,3 +203,10 @@ test('ό,τι γράφεις αποσυνδεδεμένος μετά το σβή
     assert.deepEqual(ids(s['alkyon-v4-plans']), old ? ['p1', 'p2'] : ['p2']); assert.deepEqual(ids(s['alkyon-v4-goals']), old ? ['k1', 'k2'] : ['k2']); assert.deepEqual(ids(d.ls.get('alkyon-v4-plans')), old ? ['p1', 'p2'] : ['p2']);
   }
 });
+test('σχέδια μετά το σβήσιμο: ξεχωρίζουν με την ημερομηνία, όχι με το id του σημείου· ίδια μέρα → το νεότερο', async () => {
+  for (const id of ['s1', '']) {
+    const { srv, d } = await one(); d.ls.set('alkyon-v4-plans', [{ id, date: '2026-12-27', t: 1 }, { id, date: '2026-12-28', t: 5 }]); await d.sync(); assert.equal((await out(d)).wiped, true);
+    d.ls.set('alkyon-v4-plans', [{ id, date: '2026-12-30', t: 9 }, { id, date: '2026-12-27', t: 8, n: 'νέο' }, { id, date: '2026-12-28', t: 2, n: 'παλιό' }]); login(d); await d.sync(); await d.sync();
+    for (const a of [d.ls.get('alkyon-v4-plans'), plans(srv)]) assert.deepEqual(J(a.map(x => x.date + (x.n || '')).sort()), ['2026-12-27νέο', '2026-12-28', '2026-12-30']);
+  }
+});

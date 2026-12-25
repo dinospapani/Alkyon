@@ -237,8 +237,9 @@ function setHash(o){ return JSON.stringify(SETS.map(function(k){ return o[k]===u
 function wiped(){ return !!ls.get(FRESH,0); }
 /* μετά από σβήσιμο κερδίζει ο λογαριασμός, αλλά ό,τι έγραψες αποσυνδεδεμένος στο μεταξύ (σχέδιο, στόχος, εργαλείο) προστίθεται, δεν χάνεται. → true αν προστέθηκε κάτι που πρέπει να ανέβει */
 function setsKeep(rd){ var add=false, key=function(x){ return x&&x.id!=null?'#'+x.id:canon(x); };
-  var join=function(a,b){ var h={}, o=(Array.isArray(a)?a:[]).slice(); o.forEach(function(x){ h[key(x)]=1; }); (Array.isArray(b)?b:[]).forEach(function(x){ if(!h[key(x)]){ o.push(x); add=true; } }); return o; };
-  ['alkyon-v4-plans','alkyon-v4-goals'].forEach(function(k){ var l=ls.get(k,null); if(Array.isArray(l)&&l.length&&Array.isArray(rd[k])) rd[k]=join(rd[k],l); else if(Array.isArray(l)&&l.length&&rd[k]==null) add=true; });
+  var date=function(x){ return x&&x.date?'@'+x.date:key(x); };   /* σχέδιο: ένα ανά ημερομηνία (το id του είναι του σημείου)· στην ίδια μέρα κερδίζει το νεότερο (t) */
+  var join=function(a,b,kf){ kf=kf||key; var h={}, o=(Array.isArray(a)?a:[]).slice(); o.forEach(function(x,i){ h[kf(x)]=i; }); (Array.isArray(b)?b:[]).forEach(function(x){ var i=h[kf(x)]; if(i===undefined){ h[kf(x)]=o.length; o.push(x); add=true; } else if(kf===date&&(+x.t||0)>(+o[i].t||0)){ o[i]=x; add=true; } }); return o; };
+  ['alkyon-v4-plans','alkyon-v4-goals'].forEach(function(k){ var l=ls.get(k,null); if(Array.isArray(l)&&l.length&&Array.isArray(rd[k])) rd[k]=join(rd[k],l,k==='alkyon-v4-plans'?date:key); else if(Array.isArray(l)&&l.length&&rd[k]==null) add=true; });
   var g=ls.get('alkyon-gear',null), G='alkyon-gear'; if(g&&Array.isArray(g.items)&&g.items.length){ if(rd[G]==null) add=true; else if(typeof rd[G]==='object') rd[G]=Object.assign({},rd[G],{items:join(rd[G].items,g.items)}); }
   return add; }
 function setsFresh(){ ls.set(SETST,{h:setHash(setBlob()),u:0,w:1}); }
