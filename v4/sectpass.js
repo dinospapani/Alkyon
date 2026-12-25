@@ -7,7 +7,7 @@
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), A=root&&root.AK||{}, geo=node?require('./sectgeo.js'):(root.AKSectGeo||A.sectGeo);
   if(!geo) throw new Error('sectpass: λείπει sectgeo.js'); var X=factory(geo); if(node) module.exports=X; else { root.AKSectPass=X; if(root.AK) root.AK.sectPass=X; } })(typeof globalThis!=='undefined'?globalThis:this,function(G){
 'use strict';
-var CFG={dropR:15,passM:15,doneMax:60,nearM:10,accMax:10,offM:10,offSec:30,showSec:15,shallow:3,backMs:3000,sinkPerM:1.6,sinkMin:20,oldMin:20,atM:12,liveMax:2,fastKn:3,lateM:5,errMax:15};
+var CFG={dropR:15,passM:15,doneMax:60,nearM:10,accMax:10,offM:10,offSec:30,showSec:15,shallow:3,backMs:3000,sinkPerM:1.6,sinkMin:20,oldMin:20,atM:12,liveMax:2,fastKn:3,lateM:5,errMax:15,lag1:0.25,lag2:0.6,lagMax:40};
 function ll(p){ return !!p&&G.num(p.lat)&&G.num(p.lon); }
 /* θέση της βάρκας sec δευτερόλεπτα πριν από το t, από το ίχνος fixes [{t, lat, lon, acc}]· χωρίς στίγμα μέσα σε backMs → null (ποτέ διορθωμένος στόχος από μακρινό στίγμα) */
 function back(fixes,t,sec){ var w=t-sec*1000, b=null, d=Infinity; (fixes||[]).forEach(function(f){ var e=Math.abs(f.t-w); if(e<d&&ll(f)){ d=e; b=f; } }); return b&&d<=CFG.backMs?{lat:b.lat,lon:b.lon,acc:G.num(b.acc)?b.acc:null}:null; }
@@ -21,6 +21,11 @@ function mid(fixes,t,sec){ var L=(fixes||[]).filter(function(f){ return ll(f)&&t
 /* ποιο ντριφτ δίνει την αφετηρία: το ζωντανό μόνο όταν συμφωνεί με το ντριφτ της στιγμής του στόχου (dref)· αλλιώς ίσως κινείσαι ήδη με μηχανή χωρίς να το δήλωσες. Χωρίς dref, ζωντανό ως liveMax kn */
 function choose(live,dref,ageMin){ var L=live&&live.ok?live:null, S=dref&&dref.ok?dref:null; if(L&&S&&Math.abs(G.angDiff(L.dir,S.dir))<=45&&Math.max(L.kn,S.kn)/Math.min(L.kn,S.kn)<=1.8) return L; if(S&&ageMin>=0&&ageMin<=40){ var o={}, k; for(k in S) o[k]=S[k]; o.ageMin=Math.round(((S.ageMin||0)+ageMin)*10)/10; o.src='prev'; return o; }
   if(L&&!S&&L.kn<=CFG.liveMax) return L; return {ok:false,why:[!L&&live&&live.why&&live.why[0]||'need-drift']}; }
+/* πόσο πίσω ίσως ήταν το δόλωμα στην τσιμπιά (m-sect-tilt, brief Ε3): ΜΟΝΟ για σχέδιο, ποτέ για «ΡΙΞΕ», αφετηρία ή «πέρασες» (brief Ζ). lt: 1 λίγο (~14°), 2 πολύ (~31°)· κάθετα και «αλλού» δεν σχεδιάζονται.
+   at: {dir, z} της στιγμής της τσιμπιάς, ποτέ τα τωρινά. Πίσω = προς τα εκεί από όπου ήρθε η βάρκα */
+function lag(lt,at){ var k=lt===1?CFG.lag1:lt===2?CFG.lag2:0; if(!k||!at||!G.num(at.dir)||!(at.z>0)) return null; var m=Math.round(Math.min(CFG.lagMax,k*at.z)); return m<2?null:{m:m,brg:(at.dir+180)%360}; }
+/* η φορά ισχύει μόνο με ντριφτ μετρημένο ζωντανά τότε (όχι του προηγούμενου περάσματος), χωρίς μοτέρ */
+function lagAt(d,z,quiet){ return !quiet&&d&&d.ok&&G.num(d.dir)&&z>0&&d.src==='live'?{dir:d.dir,z:z}:null; }
 function errOf(errM,accT,acc){ var a=accT>0?accT:10, b=acc>0?acc:10; return Math.max(G.num(errM)?errM:0,Math.sqrt(a*a+b*b)); }
 function make(tg){ var s={tg:tg,ph:'go',start:null,why:'',from:null,at0:null,min:null,said:0,offT:null,off:false,show:null,showT:null,miss:null,done:null};
   function rel(p){ return {m:G.dist(p.lat,p.lon,s.tg.lat,s.tg.lon),brg:G.bearing(p.lat,p.lon,s.tg.lat,s.tg.lon)}; }
@@ -45,5 +50,5 @@ function make(tg){ var s={tg:tg,ph:'go',start:null,why:'',from:null,at0:null,min
     if(!pc.early&&pc.missM-E>CFG.offM){ if(s.offT==null||o.now<s.offT) s.offT=o.now; if(o.now-s.offT>=CFG.offSec*1000) s.off=true; } else { s.offT=null; s.off=false; }
     v.st=s.show.k; v.missM=s.show.mm; v.side=s.show.side; v.off=s.off; s.miss={m:pc.missM,err:Math.round(E),side:pc.side}; return v; }
   return {s:s,go:go,run:run,goView:goView,tick:tick,rel:rel}; }
-return {CFG:CFG,make:make,back:back,sink:sink,line:line,errOf:errOf,choose:choose,mid:mid};
+return {CFG:CFG,make:make,back:back,sink:sink,line:line,errOf:errOf,choose:choose,mid:mid,lag:lag,lagAt:lagAt};
 });

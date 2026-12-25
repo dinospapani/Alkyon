@@ -50,6 +50,7 @@ function sanExtra(x){ var o={}, v; if(!x||typeof x!=='object') return o;
   if(x.wind&&typeof x.wind==='object'){ var wk=numIn(x.wind.kn,0,80,0), wd=numIn(x.wind.dir,0,360,0); if(wk!=null){ o.wind={kn:wk}; if(wd!=null) o.wind.dir=wd%360; } }
   if(x.zone&&typeof x.zone==='object'){ var zl=numIn(x.zone.lo,1,1500,0), zh=numIn(x.zone.hi,1,1500,0); if(zl!=null&&zh!=null&&zh>zl) o.zone={lo:zl,hi:zh}; }   /* m-sect-drift-b2c: η ζώνη στόχου, τι έγραφε η γραμμή της τη στιγμή του πατήματος, και πόσα s πριν δόθηκε το «ρίξε» */
   if((v=word(x.cue))) o.cue=v; if((v=numIn(x.cueAgo,0,3600,0))!=null) o.cueAgo=v;
+  if((v=numIn(x.lt,0,3,0))!=null&&typeof x.lt==='number') o.lt=v;   /* m-sect-tilt: πόσο έμενε πίσω η πετονιά στην τσιμπιά, δήλωση: 0 κάθετα · 1 λίγο · 2 πολύ · 3 αλλού */
   return o; }
 /* ίχνος: στίγματα [{t, lat, lon, acc, gap}] → γραμμές [dt σε δέκατα s, x σε μισά m, y σε μισά m, ακρίβεια m ή null, 1 αν πριν από το στίγμα υπήρχε κενό] ως προς το συμβάν */
 function rows(fixes,t,pos){ var pl=G.plane(pos.lat,pos.lon); return fixes.map(function(f){ var q=pl.toXY(f.lat,f.lon); return [Math.round((f.t-t)/100),Math.round(q.x*2),Math.round(q.y*2),G.num(f.acc)?Math.round(f.acc):null,f.gap?1:0]; }); }
@@ -139,7 +140,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
   function undo(now){ if(!last||!G.num(now)||now-last.t>c.undoMs||now<last.t-c.backTolMs||!own(last.id)) return Promise.resolve(false);
     if(last.kind==='drop'){ if(last.undoRod) rods[last.rod]=last.undoRod; else delete rods[last.rod]; }   /* αναίρεση διπλού «Έριξα»: γυρίζει η προηγούμενη ριξιά του καλαμιού */
     return remove(last.id); }
-  function patch(id,x){ if(!own(id)) return Promise.resolve(false); var v=sanExtra(x); if(!Object.keys(v).length) return Promise.resolve(false); return rewrite(id,function(r){ for(var kx in v) r[kx]=v[kx]; }); }
+  function patch(id,x){ if(!own(id)) return Promise.resolve(false); var v=sanExtra(x), un=!!x&&x.lt===null; if(!Object.keys(v).length&&!un) return Promise.resolve(false); return rewrite(id,function(r){ for(var kx in v) r[kx]=v[kx]; if(un) delete r.lt; }); }   /* lt:null = ο ψαράς ξεπάτησε την απάντηση */
   /* γυρίζει πόσα σβήστηκαν ΠΡΑΓΜΑΤΙΚΑ από την αποθήκη· failed() λέει πόσα περιμένουν ξανά */
   function drop(pick){ return chain(function(){ var keys=pick(); keys.forEach(function(key){ var id=key.slice(PRE.length); delete idx[id]; delete pend[id]; delete skip[key]; }); last=null;   /* τα κλειδιά υπολογίζονται ΜΕΣΑ στην ουρά: μετά το άνοιγμα και μετά από κάθε εκκρεμή εγγραφή */
       return retryDead().then(function(){ return keys.reduce(function(p,key){ return p.then(function(n){ return del(key).then(function(ok){ return n+(ok?1:0); }); }); },Promise.resolve(0)); }); }); }
