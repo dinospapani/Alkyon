@@ -6,7 +6,7 @@
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), A=root&&root.AK||{}, geo=node?require('./sectgeo.js'):(root.AKSectGeo||A.sectGeo), cast=node?require('./sectcast.js'):(root.AKSectCast||A.sectCast);
   if(!geo||!cast) throw new Error('sectshore: λείπει sectgeo.js ή sectcast.js'); var X=factory(geo,cast); if(node) module.exports=X; else { root.AKSectShore=X; if(root.AK) root.AK.sectShore=X; } })(typeof globalThis!=='undefined'?globalThis:this,function(G,K){
 'use strict';
-var CFG={L:200,near:600,cell:46,backM:30,pierM:50,poorAcc:50,moveM:200,fanDeg:11,fanStep:1,aimN:24,edgeMin:120,edgeMax:375,step:4,min:10,max:200};
+var CFG={L:200,near:600,cell:46,backM:30,pierM:50,poorAcc:50,moveM:200,fanDeg:11,fanStep:1,aimN:24,edgeMin:120,edgeMax:375,handMax:100,handAcc:10,handM:40,handK:3,askM:25,askK:2,accCap:30,handHoldMs:30000,handN:10,handMs:10800000,seaIn:60,step:4,min:10,max:200};
 function clean(m){ m=Math.round(m/5)*5; return G.num(m)&&m>=CFG.min&&m<=CFG.max?m:null; }
 
 /* ---------- ακτογραμμή ----------
@@ -79,6 +79,25 @@ function edges(o){ var C=o.C, w=o.w||where(C,o), L=[], E=[], best=null, N=360, i
   for(i=0;i<N;i++){ var q=ray(C,w,i,CFG.near); L.push(q.d0==null||q.d0>backMax(o)?-1:q.dl==null?Infinity:q.dl); }
   for(i=0;i<N;i++) for(k=-1;k<2;k+=2){ var a=L[i], b=L[(i+k+N)%N], c=L[(i-k+N)%N]; if(!(a>=lo&&a<=CFG.edgeMax)||b<0||b<a*1.6||!(c>0&&c<a*1.6)) continue; E.push(G.norm360(i+k*0.5)); if(best==null||a<best) best=a; }
   return {m:best,edges:E,near:false}; }
+/* ---------- θέση με το χέρι (m-sect-shore-d) ----------
+   axis(C, {lat, lon, brg?}): η γραμμή «εσύ → νερό» που μετρά το «Ως το νερό»: προς τη βολή αν τη διάλεξε ο ψαράς και βρίσκει νερό ως 60 m, αλλιώς κάθετα στην πιο κοντινή ακτή.
+   → {q: σημείο της ακτής (lat, lon), brg: προς τη θάλασσα, d: μέτρα ως το νερό· αρνητικά = μέσα στο νερό} ή null. Μένει ίδια όσο πατιέται − / +, αλλιώς σε κάβο θα πηδούσε σε άλλη ακτή. */
+function axis(C,o){ var p=C.pl.toXY(o.lat,o.lon), on=C.land(o.lat,o.lon), best=null; if(on==null) return null;
+  if(on&&G.num(o.brg)){ var x=cross(C,p,o.brg,CFG.seaIn); if(x.length){ var e=G.dest(o.lat,o.lon,o.brg,x[0]); return {q:e,brg:G.norm360(o.brg),d:x[0],cast:true}; } }
+  C.seg.forEach(function(s){ var l2=s[2]*s[2]+s[3]*s[3]||1e-9, t=Math.max(0,Math.min(1,((p.x-s[0])*s[2]+(p.y-s[1])*s[3])/l2)), x=s[0]+t*s[2], y=s[1]+t*s[3], d=Math.hypot(x-p.x,y-p.y); if(!best||d<best.d) best={d:d,x:x,y:y,s:s}; }); if(!best||best.d>CFG.near) return null;
+  var ux=best.x-p.x, uy=best.y-p.y, n=Math.hypot(ux,uy); if(n<0.05){ n=Math.hypot(best.s[2],best.s[3]); ux=-best.s[3]; uy=best.s[2]; }   /* ακριβώς πάνω στη γραμμή: αριστερά της φοράς = θάλασσα */ else if(!on){ ux=-ux; uy=-uy; }
+  var q=C.pl.toLL(best.x,best.y); return {q:q,brg:G.norm360(Math.atan2(ux,uy)*180/Math.PI),d:on?best.d:-best.d}; }
+function along(a,d){ return G.dest(a.q.lat,a.q.lon,d>=0?(a.brg+180)%360:a.brg,Math.abs(d)); }
+/* επόμενη τιμή του «Ως το νερό»: ανά 1 m ως τα 10, μετά ανά 5 */
+function stepD(d,k){ var r=Math.round(d), s=Math.abs(r)<10||Math.abs(r)===10&&r*k<0?1:5; r=s===5?(k>0?Math.floor(r/5)*5+5:Math.ceil(r/5)*5-5):r+k; return Math.max(-CFG.seaIn,Math.min(CFG.seaIn,r)); }
+/* hand(): ζει ως 3 ώρες και όσο το GPS μένει εκεί που ήταν. ΠΟΤΕ σύγκριση με τη θέση που έβαλε ο ψαράς: μόνο GPS με GPS. g = μέσος όρος στάσης τη στιγμή της διόρθωσης */
+function hand(o){ var t0=null, t1=null; return {lat:o.lat,lon:o.lon,g:o.g,at:o.now,pier:!!o.pier,acc:o.pier?Math.max(CFG.handAcc,G.num(o.acc)?Math.min(CFG.poorAcc,o.acc):0):CFG.handAcc,ask:false,
+  /* → ok | ask («ακόμη εδώ;», η θέση μένει) | moved | old. Προσομοίωση μηχανικού (3 ώρες ακίνητος, αργός θόρυβος): με max(25, 2 × ακρίβεια) έσβηνε ψεύτικα ως το 67 %, με max(40, 3 ×) ως το 5 % */
+  check:function(x){ if(x.now-o.now>CFG.handMs) return 'old'; if(!x.g||!(x.n>=CFG.handN)){ t0=t1=null; return this.ask?'ask':'ok'; } var a=Math.min(CFG.accCap,G.num(x.acc)?x.acc:0), d=G.dist(o.g.lat,o.g.lon,x.g.lat,x.g.lon);
+    if(d<=Math.max(CFG.handM,CFG.handK*a)) t0=null; else { if(t0==null) t0=x.now; if(x.now-t0>=CFG.handHoldMs) return 'moved'; }
+    if(d<=Math.max(CFG.askM,CFG.askK*a)){ t1=null; this.ask=false; } else { if(t1==null) t1=x.now; if(x.now-t1>=CFG.handHoldMs) this.ask=true; } return this.ask?'ask':'ok'; }}; }
+/* όσο πιο κοντά γίνεται στο p χωρίς να ξεπερνά το handMax από το GPS → {lat, lon, cut} */
+function limit(g,p){ var d=G.dist(g.lat,g.lon,p.lat,p.lon); if(d<=CFG.handMax) return {lat:p.lat,lon:p.lon,cut:false}; var e=G.dest(g.lat,g.lon,G.bearing(g.lat,g.lon,p.lat,p.lon),CFG.handMax); return {lat:e.lat,lon:e.lon,cut:true}; }
 function coastSide(C,w,b){ var v=G.vecOf(b,60); return coastDist(C,{x:w.p.x+v.x,y:w.p.y+v.y}); }
-return {CFG:CFG,stand:stand,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,edges:edges,coastDist:coastDist};
+return {CFG:CFG,stand:stand,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,edges:edges,axis:axis,along:along,stepD:stepD,hand:hand,limit:limit,coastDist:coastDist};
 });
