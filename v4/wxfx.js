@@ -186,36 +186,38 @@ B.arrowSvg=arrowSvg;
 /* m-crossbar (Dinos 17/12/2026 07:00): πρόγνωση στον σταυρό, ΚΟΙΝΗ για την πάνω μπάρα του χάρτη (map-view.js) και την πάνω κάρτα (wxtop.js).
    Ίδιο μοντέλο με την Πρόγνωση (PF.getForecast, 7 μέρες), σε κελί 0,05° (~5 km): ίδιο κελί = ίδια κλήση και ίδιο URL (cache του sw).
    Πριν: κάθε σημείο έστελνε lat.toFixed(4) → καμία επανάληψη στο cache.
-   - LRU έως 20 κελιά· φρέσκο για 30′· ηλικία ως 24 ώρες για χρήση χωρίς σύνδεση (τα επόμενα 72 ώρες ανά κελί μένουν και μετά από επανεκκίνηση).
+   - LRU έως 20 κελιά· φρέσκο για 30′· ηλικία ως 24 ώρες για χρήση χωρίς σύνδεση (οι επόμενες 7 μέρες ανά κελί μένουν και μετά από επανεκκίνηση).
    - Αίτημα ~600 ms αφού ο σταυρός μείνει στο ίδιο κελί, ένα τη φορά· απάντηση για παλιό κελί κρατιέται, αλλά δεν φαίνεται αλλού.
    - Λάθος ή 429: παύση 60″ (όπως η πρόγνωση στη θέση του σκάφους). */
-var CF={m:{},busy:null,pause:0,tm:0,rt:0,want:null,ls:[],err:0,loaded:false}, CFK='alkyon-crossfc', CFMAX=20, CFAGE=30*60000, CFOLD=24*3600000, CFWAIT=600;
+var CF={m:{},busy:null,pause:0,tm:0,rt:0,want:null,want2:null,ls:[],err:0,loaded:false}, CFK='alkyon-crossfc', CFMAX=20, CFAGE=30*60000, CFOLD=24*3600000, CFWAIT=600;
 function cfCell(lat,lng){ var a=Math.round(lat*20)/20, b=Math.round(lng*20)/20; return {k:a.toFixed(2)+','+b.toFixed(2),lat:+a.toFixed(2),lng:+b.toFixed(2)}; }
 function r1(v){ return v==null?null:Math.round(v*10)/10; }
 function cfPack(fc){ var tz=Number.isFinite(+fc.tz)?+fc.tz:0, o=[]; (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.t) o.push([Date.parse(String(q.t).slice(0,13)+':00:00Z')-tz*60000,r1(q.wind),r1(q.gust),q.dir==null?null:Math.round(q.dir),q.wave==null?null:Math.round(q.wave*100)/100,r1(q.period),q.code]); }); }); return o; }
-function cfLoad(){ if(CF.loaded) return; CF.loaded=true; try{ var a=JSON.parse(localStorage.getItem(CFK)||'[]'); (Array.isArray(a)?a:[]).forEach(function(e){ if(e&&e.k&&Array.isArray(e.h)&&Date.now()-e.at<CFOLD) CF.m[e.k]=e; }); }catch(x){} }
+function cfLoad(){ if(CF.loaded) return; CF.loaded=true; try{ var a=JSON.parse(localStorage.getItem(CFK)||'[]'); (Array.isArray(a)?a:[]).forEach(function(e){ if(e&&e.k&&Array.isArray(e.h)&&Date.now()-e.at<CFOLD){ if(e.v!==7) e.cut=1; CF.m[e.k]=e; } }); }catch(x){} } /* m-map-labels7: εγγραφή παλιάς έκδοσης (κομμένη στις 72 ώρες) δείχνεται, αλλά δεν μετρά ως φρέσκια: ζητιέται μία φορά ξανά */
 function cfSave(){ try{ var now=Date.now(), a=Object.keys(CF.m).map(function(k){ return CF.m[k]; }).filter(function(e){ return now-e.at<CFOLD; }).sort(function(x,y){ return y.used-x.used; }).slice(0,CFMAX)
-    .map(function(e){ return {k:e.k,lat:e.lat,lng:e.lng,at:e.at,used:e.used,h:e.h.filter(function(r){ return r[0]>now-3600000&&r[0]<now+72*3600000; })}; }); localStorage.setItem(CFK,JSON.stringify(a)); }catch(x){} }
+    .map(function(e){ var o={k:e.k,lat:e.lat,lng:e.lng,at:e.at,used:e.used,h:e.h.filter(function(r){ return r[0]>now-3600000&&r[0]<now+169*3600000; })}; if(!e.cut) o.v=7; return o; }); /* m-map-labels7: και οι 7 μέρες (πριν 72 ώρες → μετά από επανεκκίνηση «?» στις μέρες 5–7 ως 30′) */ localStorage.setItem(CFK,JSON.stringify(a)); }catch(x){} }
 function cfPut(c,fc,at){ var e={k:c.k,lat:c.lat,lng:c.lng,at:at||Date.now(),used:Date.now(),h:cfPack(fc),fc:fc}; CF.m[c.k]=e;
   Object.keys(CF.m).sort(function(a,b){ return CF.m[b].used-CF.m[a].used; }).slice(3).forEach(function(k){ delete CF.m[k].fc; }); /* όλη η πρόγνωση (για την πάνω κάρτα) μόνο στα 3 πιο πρόσφατα κελιά· τα άλλα κρατούν τις ώρες */
   var ks=Object.keys(CF.m); if(ks.length>CFMAX){ ks.sort(function(a,b){ return CF.m[a].used-CF.m[b].used; }).slice(0,ks.length-CFMAX).forEach(function(k){ delete CF.m[k]; }); } cfSave(); return e; }
 function cfEmit(k){ CF.ls.forEach(function(fn){ try{ fn(k); }catch(x){} }); }
-function cfFresh(e){ return !!(e&&e.h&&e.h.length&&Date.now()-e.at<CFAGE); }
-function cfSched(){ clearTimeout(CF.tm); CF.tm=setTimeout(cfGo,CFWAIT); }
-function cfGo(){ CF.tm=0; var w=CF.want; if(!w||CF.busy||!window.PF||!PF.getForecast||navigator.onLine===false) return; if(Date.now()<CF.pause){ if(!CF.rt) CF.rt=setTimeout(function(){ CF.rt=0; cfGo(); },CF.pause-Date.now()+50); return; } if(cfFresh(CF.m[w.k])) return;
+function cfFresh(e){ return !!(e&&!e.cut&&e.h&&e.h.length&&Date.now()-e.at<CFAGE); }
+/* m-map-tapcard: ουρά ΔΥΟ θέσεων. want = το κελί του σταυρού, want2 = το κελί που πάτησες (πρώτο, το περιμένει ο χρήστης)· ένα αίτημα τη φορά, όπως πριν */
+function cfNext(){ var a=CF.flip?[CF.want,CF.want2]:[CF.want2,CF.want]; for(var i=0;i<2;i++) if(a[i]&&!cfFresh(CF.m[a[i].k])) return a[i]; return null; }
+function cfSched(ms){ clearTimeout(CF.tm); CF.tm=setTimeout(cfGo,ms||CFWAIT); }
+function cfGo(){ CF.tm=0; var w=cfNext(); if(!w||CF.busy||!window.PF||!PF.getForecast||navigator.onLine===false) return; if(Date.now()<CF.pause){ if(!CF.rt) CF.rt=setTimeout(function(){ CF.rt=0; cfGo(); },CF.pause-Date.now()+50); return; }
   /* review P1: χωρίς δεδομένα (αλλά «online») ο service worker δίνει την τελευταία απάντηση για το ίδιο URL, όσο παλιά κι αν είναι.
      Η απάντηση ξεκινά από τα μεσάνυχτα 2 μέρες πριν (past_days=2)· αν ξεκινά νωρίτερα, είναι παλιά → κρατιέται με την ηλικία της, ποτέ ως φρέσκια. */
   var old=null, ff=function(u,o){ return fetch(u,o).then(function(r){ if(!r||!r.ok||!/pressure_msl/.test(u)) return r; return r.clone().json().then(function(j){ try{ var t0=j&&j.hourly&&j.hourly.time&&j.hourly.time[0], off=(+j.utc_offset_seconds||0)*1000; if(t0){ var st=Date.parse(String(t0).slice(0,16)+':00Z')-off; if(st<Date.now()-3*864e5-3600000) old=st+2*864e5; } }catch(x){} return r; },function(){ return r; }); }); };
   CF.busy=w; PF.getForecast(w.lat,w.lng,ff,{days:7}).then(function(fc){ CF.busy=null; if(!fc||!fc.days) throw new Error('empty');
       if(old){ cfPut(w,fc,old); CF.err=Date.now(); CF.pause=Date.now()+60000; cfEmit(w.k); cfRetry(); return; }
-      CF.err=0; cfPut(w,fc); cfEmit(w.k); if(CF.want&&CF.want.k!==w.k&&!cfFresh(CF.m[CF.want.k])) cfSched(); })
-    .catch(function(){ CF.busy=null; CF.err=Date.now(); CF.pause=Date.now()+60000; cfEmit(w.k); cfRetry(); }); }
+      CF.err=0; cfPut(w,fc); cfEmit(w.k); if(cfNext()) cfSched(CF.want2?120:0); })
+    .catch(function(){ CF.busy=null; CF.flip=!CF.flip; /* αποτυχία: την επόμενη φορά πρώτα το άλλο κελί, για να μη μπλοκάρει το ένα το άλλο */ CF.err=Date.now(); CF.pause=Date.now()+60000; cfEmit(w.k); cfRetry(); }); }
 /* ξαναδοκιμή μετά την παύση μόνο με ανοιχτό χάρτη σε ορατή σελίδα (review: όχι ατέρμονα σε άλλες σελίδες/στο παρασκήνιο) */
 function cfRetry(){ clearTimeout(CF.rt); CF.rt=setTimeout(function(){ CF.rt=0; try{ if(typeof document!=='undefined'&&(document.hidden||!document.body.classList.contains('mapon'))) return; }catch(x){} cfGo(); },60050); }
 /* B.crossFc(lat,lng) → {k, e (τιμές του κελιού ή null), fresh, loading, offline, err}. Ζητά το κελί αν χρειάζεται (με την αναμονή). */
-B.crossFc=function(lat,lng){ cfLoad(); if(lat==null||lng==null||isNaN(lat)||isNaN(lng)) return null; var c=cfCell(lat,lng), e=CF.m[c.k]||null, off=navigator.onLine===false, fr=cfFresh(e);
+B.crossFc=function(lat,lng,slot){ cfLoad(); var W2=slot===2?'want2':'want'; if(lat==null||lng==null||isNaN(lat)||isNaN(lng)) return null; var c=cfCell(lat,lng), e=CF.m[c.k]||null, off=navigator.onLine===false, fr=cfFresh(e);
   if(e) e.used=Date.now();
-  if(!fr&&!off){ if(!CF.want||CF.want.k!==c.k){ CF.want=c; cfSched(); } else if(!CF.tm&&!CF.busy) cfSched(); } else if(CF.want&&CF.want.k===c.k&&fr) CF.want=null;
+  if(!fr&&!off){ if(!CF[W2]||CF[W2].k!==c.k){ CF[W2]=c; if(slot===2||!CF.tm||!CF.want2) cfSched(slot===2?200:0); } else if(!CF.tm&&!CF.busy) cfSched(); } else if(CF[W2]&&CF[W2].k===c.k&&fr) CF[W2]=null;
   if(e&&Date.now()-e.at>CFOLD) e=null;
   return {k:c.k,cell:c,e:e,fresh:fr,loading:!fr&&!off&&!(CF.err&&Date.now()<CF.pause),busy:!!(CF.busy&&CF.busy.k===c.k),offline:off,err:!!(CF.err&&Date.now()<CF.pause)}; };
 /* η ώρα του κελιού που περιέχει το ms (ωριαία) */
@@ -224,8 +226,9 @@ B.crossFc.on=function(fn){ CF.ls.push(fn); };
 /* m-tripstart β2: η πιο πρόσφατη πλήρης πρόγνωση κοντά σε ένα σημείο (≤ 0,2°), ΧΩΡΙΣ νέα κλήση· για τη φόρμα έναρξης εξόδου */
 B.crossFc.peek=function(lat,lng){ try{ cfLoad(); var best=null; Object.keys(CF.m).forEach(function(k){ var e=CF.m[k]; if(!e||!e.fc||!e.fc.days) return; if(lat!=null&&(Math.abs(e.lat-lat)>0.2||Math.abs(e.lng-lng)>0.25)) return; if(!best||e.at>best.at) best=e; }); return best?{fc:best.fc,at:best.at}:null; }catch(x){ return null; } };
 B.crossFc.cell=cfCell;
-B.crossFc._st=function(){ return {keys:Object.keys(CF.m),want:CF.want&&CF.want.k,busy:CF.busy&&CF.busy.k,pause:Math.max(0,CF.pause-Date.now())}; }; /* για τα tests */
-B.crossFc._reset=function(){ CF.m={}; CF.want=null; CF.busy=null; CF.pause=0; CF.err=0; clearTimeout(CF.tm); clearTimeout(CF.rt); CF.tm=0; try{ localStorage.removeItem(CFK); }catch(x){} };
+B.crossFc.drop=function(){ CF.want2=null; }; /* έκλεισε η κάρτα σημείου: το κελί της δεν ζητιέται πια */
+B.crossFc._st=function(){ return {keys:Object.keys(CF.m),want:CF.want&&CF.want.k,want2:CF.want2&&CF.want2.k,busy:CF.busy&&CF.busy.k,pause:Math.max(0,CF.pause-Date.now())}; }; /* για τα tests */
+B.crossFc._reset=function(){ CF.m={}; CF.want=null; CF.want2=null; CF.busy=null; CF.pause=0; CF.err=0; clearTimeout(CF.tm); clearTimeout(CF.rt); CF.tm=0; try{ localStorage.removeItem(CFK); }catch(x){} };
 /* m-map-wxcard-d: σημείο του πλαισίου → συντεταγμένες, και με γυρισμένο χάρτη */
 B.crossToLL=function(x,y,rot){ try{ if(!rot) return map.containerPointToLatLng([x,y]); var mc=map.getContainer(), bx=mc.parentNode&&mc.parentNode.classList.contains('mapbox')?mc.parentNode:mc, R=bx.getBoundingClientRect(), O=window.AlkyonOrient, p=O&&O.local?O.local(R.left+x,R.top+y):null; return p?map.containerPointToLatLng([p.x,p.y]):map.getCenter(); }catch(e){ return map.getCenter(); } };
 function crossAt(mc){ if(roMoving&&roXY){ var ll0=B.crossToLL(roXY.x,roXY.y,roXY.rot); B.crossLL=ll0; return ll0; }
@@ -252,6 +255,9 @@ function nearSea(Sx,la,lo){ var k=la.toFixed(2)+','+lo.toFixed(2); if(k in NS) r
 function roLater(){ if(roRaf||roT) return; var wait=roMoving?Math.max(0,160-(performance.now()-roLast)):0;
   roT=setTimeout(function(){ roT=0; roRaf=requestAnimationFrame(function(){ roRaf=0; roLast=performance.now(); try{ readout(); }catch(e){} }); },wait); }
 var numsOn=B.ls.get('alkyon-v4-wxnums',false)===true;
+/* γωνία που γυρίζει πίσω ό,τι πρέπει να μένει όρθιο (0 = χάρτης με τον βορρά πάνω) */
+B.mapRot=function(m){ try{ return parseFloat((m||map).getContainer().style.getPropertyValue('--mc'))||0; }catch(e){ return 0; } };
+window.addEventListener('alkyon-rotend',function(){ if(numsOn&&labCv) drawLabels(); });
 function drawLabels(){
   if(!ensure()) return;
   if(!numsOn){ if(labCv){ var c0=labCv.getContext('2d'); c0.setTransform(1,0,0,1,0,0); c0.clearRect(0,0,labCv.width,labCv.height); labCv.style.opacity='0'; } readout(); return; } if(!labCv){ labCv=document.createElement('canvas'); labCv.className='wxlab'; labCv.setAttribute('aria-hidden','true'); labCv.style.cssText='position:absolute;left:0;top:0;pointer-events:none'; pane('wxLabPane',370).appendChild(labCv); map.on('movestart zoomstart',function(){ if(labCv) labCv.style.opacity='0'; }); map.on('move',function(){ if(labCv) pin(labCv); }); }
@@ -262,6 +268,7 @@ function drawLabels(){
   /* 1.8.4: λιγότερα κουτάκια (πιο αραιά), για να φαίνεται ο χάρτης· όχι πάνω στον σταυρό */ var gx=sz.x<500?170:200, gy=150, row=0, cxp=null; try{ if(B.crossLL) cxp=map.latLngToContainerPoint(B.crossLL); }catch(e){} c.font='800 12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif'; c.textBaseline='middle'; c.lineCap='round'; c.lineJoin='round';
   /* v31z526: οι αριθμοί δεν μπαίνουν πάνω στα βελάκια των ρευμάτων */
   var mc0=map.getContainer(), mr=mc0.getBoundingClientRect(), avoid=[].map.call(document.querySelectorAll('#lmap .mk.cur .cw,#lmap .mk.fish,#lmap .mk.spot i,#lmap .mk.me i'),function(e){ var r=e.getBoundingClientRect(); return [r.left-mr.left,r.top-mr.top,r.right-mr.left,r.bottom-mr.top]; });
+  var rA=B.mapRot(map), rR=rA*Math.PI/180; /* m-map-labels7: με γυρισμένο χάρτη οι αριθμοί μένουν όρθιοι */
   for(var y=top;y<=bot;y+=gy,row++) for(var x=(row%2?gx*0.75:gx*0.25);x<sz.x-20;x+=gx){
     if(cxp&&Math.abs(x-cxp.x)<80&&Math.abs(y-cxp.y)<50) continue;
     if(avoid.some(function(a){ return x+48>a[0]-6&&x-48<a[2]+6&&y+22>a[1]-6&&y-22<a[3]+6; })) continue;
@@ -271,12 +278,12 @@ function drawLabels(){
     if(sOn&&!isL){ var r=null; try{ r=Sx&&Sx.pointInfo?Sx.pointInfo(ll.lat,ll.lng):null; }catch(e){} var hh=r&&r.hs>=0?r.hs:null, dd=r?r.wdir:null; if(hh==null){ var m=Sx&&Sx.modelAt?Sx.modelAt(ll.lat,ll.lng):null; if(m){ hh=m.h; dd=m.dir; } }
       if(hh!=null){ var g=Sx.grad?Sx.grad(hh):[52,168,120]; lines.push({deg:dd!=null?(dd+180)%360:null,txt:(U&&U.wave?U.wave(hh):B.num(hh,1)+' m'),col:g,wave:1,r:4+Math.min(5,hh*3.5)}); } }
     if(!lines.length) continue;
-    var w=0; lines.forEach(function(l){ w=Math.max(w,c.measureText(l.txt).width); }); var bw=w+34, bh=lines.length*19+8, bx=x-bw/2, by=y-bh/2;
+    var w=0; lines.forEach(function(l){ w=Math.max(w,c.measureText(l.txt).width); }); var bw=w+34, bh=lines.length*19+8, bx=x-bw/2, by=y-bh/2; c.save(); if(rR){ c.translate(x,y); c.rotate(rR); c.translate(-x,-y); }
     c.fillStyle='rgba(12,22,32,.68)'; rr(c,bx,by,bw,bh,9); c.fill();
     lines.forEach(function(l,i){ var cy=by+4+i*19+9.5, col='rgb('+l.col.map(Math.round).join(',')+')';
-      c.strokeStyle=l.wave?'#7fd3ff':'#fff'; c.lineWidth=1.4+(l.r-4)*0.25; if(l.deg!=null) arrowPath(c,bx+12,cy,l.deg,l.r); else { c.fillStyle='#7fd3ff'; c.fillRect(bx+7,cy-1,10,2); }
+      c.strokeStyle=l.wave?'#7fd3ff':'#fff'; c.lineWidth=1.4+(l.r-4)*0.25; if(l.deg!=null) arrowPath(c,bx+12,cy,l.deg-rA,l.r); else { c.fillStyle='#7fd3ff'; c.fillRect(bx+7,cy-1,10,2); }
       c.fillStyle='#fff'; c.textAlign='left'; c.fillText(l.txt,bx+23,cy+0.5);
-      c.fillStyle=col; c.fillRect(bx+bw-5,cy-6,3,12); });
+      c.fillStyle=col; c.fillRect(bx+bw-5,cy-6,3,12); }); c.restore();
   }
   labCv.style.opacity='1'; readout();
 }

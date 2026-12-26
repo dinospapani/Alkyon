@@ -75,11 +75,11 @@ test('η κάρτα εφαρμόζει τους κανόνες: σειρά ωρ�
 test('Β4: πρόγνωση σημείου μόνο κοντά στο κελί της (~5 km)· μακριά χωρίς νέα δεδομένα σβήνει· ο σταυρός που αλλάζει κελί χωρίς κίνηση χάρτη ζητά το σωστό', () => {
   assert.match(X, /function pfNear\(c\)\{ return !!\(pfLL&&Math\.abs\(c\.lat-pfLL\.lat\)<=0\.05&&Math\.abs\(c\.lng-pfLL\.lng\)<=0\.06\); \}/);
   assert.match(X, /function pfOk\(c\)\{ if\(!pfc\|\|!pfc\.days\) return false; return !\(B\.crossFc&&pfLL\)\|\|pfNear\(c\); \}/);
-  assert.match(X, /else if\(!efc&&pfc&&s&&s\.k!==pfKey&&!pfNear\(c\)\)\{ pfc=null; pfKey=''; pfAt=0; pfLL=null; ser=null; paint\(\); \}/);
+  assert.match(X, /else if\(!efc&&pfc&&s&&s\.k!==pfKey&&!pfNear\(c\)\)\{ pfc=null; pfKey=''; pfAt=0; pfLL=null; ser=(?:serP=)?null; paint\(\); \}/);
   assert.match(X, /var efc=e&&\(e\.fc\|\|hfc\(e\)\);/, 'κελί της μνήμης χωρίς ολόκληρη πρόγνωση: οι ώρες του δίνουν ριπές / κωδικό');
   assert.match(X, /if\(\(!pfOk\(c\)\|\|pfCellOff\(c\)\)&&!series\.pl\)\{ series\.pl=1; try\{ pfLoad\(\); \}catch\(e\)\{\} series\.pl=0; \}/);
   assert.match(X, /var pm=\{\}; if\(pfOk\(c\)\)\{/);
-  assert.match(X, /if\(k!==pfKey&&pfc\)\{ pfc=null; ser=null; \} pfBusy=true;/);
+  assert.match(X, /if\(k!==pfKey&&pfc\)\{ pfc=null; ser=(?:serP=)?null; \} pfBusy=true;/);
 });
 test('Χάρτης και CSS: ο «πιθανός» κεραυνός μένει στη θέση του (χωρίς position:relative), γραμμή καταιγίδας με δική της όψη', () => {
   assert.ok(!/\.rfcth\.q\{[^}]*position/.test(C), 'ο κανόνας έβγαζε τους δείκτες Leaflet από τη θέση τους'); assert.ok(!C.includes('.rfcth.q b{'));

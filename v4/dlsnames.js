@@ -24,7 +24,7 @@ function load(){ if(DATA) return Promise.resolve(DATA); if(DP) return DP;
 function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
 function zMin(k){ return k==='b'||k==='i'?10:12; }
-function draw(){ map=M(); if(!map) return; if(!grp){ grp=L.layerGroup(); map.on('moveend zoomend',function(){ if(on&&okNow) draw(); }); }
+function draw(){ map=M(); if(!map) return; if(!grp){ grp=L.layerGroup(); map.on('moveend zoomend',function(){ if(on&&okNow) draw(); }); window.addEventListener('alkyon-rotend',function(){ if(on&&okNow) draw(); }); /* m-map-labels7: όρθια ονόματα → άλλες επικαλύψεις μετά το γύρισμα */ }
   grp.clearLayers(); if(!on||!okNow){ if(map.hasLayer(grp)) map.removeLayer(grp); return; }
   if(!DATA){ load().then(function(){ if(on) draw(); }); return; }
   var z=map.getZoom(), bd=map.getBounds().pad(.05), used={}, n=0;
@@ -34,10 +34,11 @@ function draw(){ map=M(); if(!map) return; if(!grp){ grp=L.layerGroup(); map.on(
   var cand=[]; for(var i=0;i<DATA.length;i++){ var r0=DATA[i]; if(z<zMin(r0[4])||!bd.contains([r0[2],r0[3]])) continue; cand.push([zMin(r0[4]),i]); }
   cand.sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; });
   var boxes=[], fb=B.fcpBox&&B.fcpBox(); if(fb) boxes.push(fb); /* m-fcplace-pin: η ετικέτα του τόπου πρόγνωσης κερδίζει */ var hit=function(q){ for(var k=0;k<boxes.length;k++){ var o=boxes[k]; if(q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]) return true; } return false; };
+  /* m-map-labels7: με γυρισμένο χάρτη τα πλαίσια μετριούνται στην ΟΘΟΝΗ (ίδιο σύστημα με το fcpBox) */ var mcC=map.getContainer(), rA=-(parseFloat(mcC.style&&mcC.style.getPropertyValue('--mc'))||0)*Math.PI/180, rC=Math.cos(rA), rS=Math.sin(rA), rB=rA?mcC.getBoundingClientRect():null, rZ=rA?map.getSize():null;
   for(var ci=0;ci<cand.length&&n<120;ci++){ var r=DATA[cand[ci][1]];
-    var nm=EN&&r[1]?r[1]:r[0], big=r[4]==='b'||r[4]==='i', cp=map.latLngToContainerPoint([r[2],r[3]]), wpx=(big?0:11)+String(nm).length*(big?7.6:6.9), bx=[cp.x-5,cp.y-9,cp.x+wpx+4,cp.y+9];
+    var nm=EN&&r[1]?r[1]:r[0], big=r[4]==='b'||r[4]==='i', cp0=map.latLngToContainerPoint([r[2],r[3]]), cp=rA?{x:rB.width/2+(cp0.x-rZ.x/2)*rC-(cp0.y-rZ.y/2)*rS,y:rB.height/2+(cp0.x-rZ.x/2)*rS+(cp0.y-rZ.y/2)*rC}:cp0, wpx=(big?0:11)+String(nm).length*(big?7.6:6.9), bx=[cp.x-5,cp.y-9,cp.x+wpx+4,cp.y+9];
     if(hit(bx)) continue; boxes.push(bx); n++;
-    (function(r){ L.marker([r[2],r[3]],{keyboard:false,icon:L.divIcon({className:'dlsn k'+r[4],iconSize:null,html:'<i></i><span>'+esc(nm)+'</span>'})}).on('click',function(){ sheet(r); }).addTo(grp); })(r); }
+    (function(r){ L.marker([r[2],r[3]],{keyboard:false,icon:L.divIcon({className:'dlsn k'+r[4],iconSize:null,html:'<div class="dlsr"><i></i><span>'+esc(nm)+'</span></div>'})}).on('click',function(){ sheet(r); }).addTo(grp); })(r); }
   if(!map.hasLayer(grp)) grp.addTo(map); }
 function sheet(r){ var body=h('div',{class:'bform dlssheet'},
     h('p',{class:'dlsnm'},h('b',{text:r[0]}),r[1]?h('span',{text:' · '+r[1]}):null),
