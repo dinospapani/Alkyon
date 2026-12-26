@@ -23,8 +23,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const n = ver && dir ? notesFor(fs.readFileSync(path.join(root, 'v4/help.js'), 'utf8'), ver) : null;
   if (!n) { console.error('Δεν βρέθηκε «Τι νέο» για την έκδοση ' + ver); process.exit(1); }
+  /* χωρίς αλλαγή γραμμής στο τέλος: το Play τη μετρά στα 500 (26/12/2026, 1.14.385: 500 + 1 = απόρριψη) */
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'whatsnew-el-GR'), n.el + '\n');
-  fs.writeFileSync(path.join(dir, 'whatsnew-en-US'), n.en + '\n');
+  fs.writeFileSync(path.join(dir, 'whatsnew-el-GR'), n.el);
+  fs.writeFileSync(path.join(dir, 'whatsnew-en-US'), n.en);
   console.log('el-GR (' + [...n.el].length + '):\n' + n.el + '\n\nen-US (' + [...n.en].length + '):\n' + n.en);
 }
