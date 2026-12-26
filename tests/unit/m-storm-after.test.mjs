@@ -28,7 +28,18 @@ test('πριν: μόνο η αμέσως προηγούμενη ώρα', () => {
 test('κωδικός που λείπει ή είναι κάτω από 95 δεν μετρά· άδεια λίστα δεν σκάει· αλλαγή ημέρας', () => {
   const due = T0 + 4 * H;
   assert.deepEqual(run({ 5: { code: null }, 6: { code: 82 }, '-1': { code: undefined } }, due), [null, null]);
-  assert.deepEqual(near([], ms, T0, due, due), { before: null, after: null });
+  assert.deepEqual(near([], ms, T0, due, due), { before: null, after: null, gap: true });
   const N = Date.parse('2026-12-26T21:00:00Z'), r = Array.from({ length: 8 }, (_, i) => ({ ms: N + i * H, code: i === 5 ? 95 : 1 }));
   assert.equal(new Date(near(r, ms, N, N + 3 * H + 15 * M, N + 3 * H).after.ms).toISOString(), '2026-12-27T02:00:00.000Z');
+});
+test('gap (ChatGPT P1): λείπει ώρα ή κωδικός ως 3 ώρες μετά την επιστροφή → gap, σε κάθε λεπτό επιστροφής· πριν από το end ή μετά τις 3 ώρες όχι', () => {
+  for (const mm of [0, 15, 44, 45, 46, 59]) { const due = T0 + 4 * H + mm * M, end = due + 15 * M, g = r => near(r, ms, T0, end, due).gap;
+    assert.equal(g(row()), false, 'πλήρης ' + mm);
+    for (let h = 0; h <= 9; h++) { const inWin = T0 + h * H >= end && T0 + h * H <= due + 3 * H; if (h > 8) continue;
+      assert.equal(g(row({ [h]: { code: null } })), inWin, mm + '/null/' + h); assert.equal(g(row().filter(q => q.h !== h)), inWin, mm + '/λείπει/' + h); } }
+});
+test('καταιγίδα μέσα στην έξοδο ή στο +15′ → πάντα από το stormScan («μην ξεκινήσεις»), ποτέ μόνο «μετά την επιστροφή», ό,τι κι αν λείπει ή υπάρχει δίπλα', () => {
+  const due = T0 + 4 * H, end = due + 15 * M;
+  for (let h = 0; h <= 4; h++) for (const x of [{}, { 6: { code: null } }, { 6: { code: 95 } }, { '-1': { code: 95 } }]) assert.equal(scan(row({ ...x, [h]: { code: 95 } }).filter(q => q.ms >= T0), ms, T0, end).storm.h, h);
+  assert.match(S, /NR=st1\?\{\}:stormNear\(/);
 });
