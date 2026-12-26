@@ -12925,7 +12925,7 @@ with sync_playwright() as p:
           /* απαγόρευση: ουδέτερο κουμπί και λέει γιατί */
           window.__zb=[{n:'ΘΠΠ Χ',d:'Απαγορεύεται',p:[[-60,-130],[60,-130],[60,-70],[-60,-70]].map(q=>pt(...q))}]; S().bn=null; fix(); U.paint(); await W(80); U.paint(); await W(80); S().lnV=U.lines()[0].id; await go('mode'); await go('lines'); cut('list'); o.list=tx('.sxln'); await go('ln-'+U.lines()[0].id); o.ban=[!!K('lnban'),K('lnuse').classList.contains('next')]; window.__zb=[]; S().bn=null; await go('lnuse');
           /* το συμβάν λέει «σωσμένη» */
-          fix(); await go('drop'); await until(()=>S().last,2000); U.paint(); await W(120); U.paint(); o.keepmk=tx('.sxst'); cut('drop');
+          fix(); await go('drop'); await until(()=>S().last,2000); U.paint(); await W(120); U.paint(); o.keepmk=tx('.sxst'); cut('drop'); const ev=await S().ev.get(S().last.id); o.thr=ev&&ev.thr;
           /* μετακίνηση: μένει για λίγο, μετά φεύγει και το λέει */
           S().shSt=B.sectShore.stand(); for(let i=0;i<14;i++) fix(34,8); U.paint(); o.mv0=!!(S().caAim&&S().caAim.saved); S().lnT-=11000; st(); await W(120); const sv=st(); o.mv=[!!(S().caAim&&S().caAim.saved),sv[2]]; cut('moved'); S().lnV=U.lines()[0].id; await go('mode'); await go('lines'); await go('ln-'+U.lines()[0].id); o.far=[tx('.sxlns'),K('lnuse').classList.contains('wait')]; await go('lnuse'); o.farUse=!!(S().caAim&&S().caAim.saved); cut('far');
           await go('lndel'); await W(100); o.del=U.lines().length; await go('undo'); await W(200); o.back=U.lines().length; const x=await S().ev.exportFull(); o.bk=x.data.lines.length;
