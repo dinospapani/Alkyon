@@ -82,10 +82,10 @@ function obIndex(L){ var ix=new Map(), segs=[]; L.forEach(function(ln){ for(var 
 function obParse(j){ if(!j||!Array.isArray(j.l)||!j.l.length) throw new Error('bw'); return obIndex(j.l.map(function(a){ var p=[]; for(var i=1;i+1<a.length;i+=2){ if(!isFinite(a[i])||!isFinite(a[i+1])) throw new Error('bw'); p.push([a[i],a[i+1]]); } return {k:a[0]?1:0,p:p}; })); }
 /* → {ix} | null (έξω από περιοχή με αρχείο) | {fail:true} */
 function obstacles(bb){ var f=BW.filter(function(x){ return bb.n>=x.b[0]&&bb.s<=x.b[2]&&bb.e>=x.b[1]&&bb.w<=x.b[3]; })[0]; if(!f) return Promise.resolve(null); if(typeof fetch!=='function') return Promise.resolve({fail:true});
-  if(!bwC[f.f]){ bwC[f.f]=bwGet(base()+'coast/'+f.f+'.json').then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(obParse); bwC[f.f].then(function(o){ bwNow=o; },function(){ delete bwC[f.f]; }); }
+  if(!bwC[f.f]){ bwC[f.f]=bwGet(base()+'coast/'+f.f+'.json').then(obParse); bwC[f.f].then(function(o){ bwNow=o; },function(){ delete bwC[f.f]; }); }
   return bwC[f.f].then(null,function(){ return {fail:true}; }); }
 /* όριο χρόνου 12″: λήψη που κολλάει δεν παγώνει τη διαδρομή, γράφεται ως αποτυχία */
-function bwGet(u){ return new Promise(function(ok,no){ var t=setTimeout(function(){ no(new Error('timeout')); },12000); fetch(u).then(function(r){ clearTimeout(t); ok(r); },function(e){ clearTimeout(t); no(e); }); }); }
+function bwGet(u){ return new Promise(function(ok,no){ var t=setTimeout(function(){ no(new Error('timeout')); },12000); fetch(u).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(j){ clearTimeout(t); ok(j); },function(e){ clearTimeout(t); no(e); }); }); }
 function obNear(ob,s,w,n,e){ var out=[], seen=ob.seen=(ob.seen||0)+1; for(var y=Math.floor(s/BQ);y<=Math.floor(n/BQ);y++) for(var x=Math.floor(w/BQ);x<=Math.floor(e/BQ);x++){ var c=ob.ix.get(y*200000+x); if(c) for(var i=0;i<c.length;i++) if(c[i][5]!==seen){ c[i][5]=seen; out.push(c[i]); } } return out; }
 function ptSeg(px,py,ax,ay,bx,by){ var u=bx-ax, v=by-ay, L2=u*u+v*v, t=L2?Math.max(0,Math.min(1,((px-ax)*u+(py-ay)*v)/L2)):0; return Math.hypot(ax+u*t-px,ay+v*t-py); }
 /* κόβει ή πλησιάζει το p→q κάποιο εμπόδιο; αυστηρό: ms m, γνωστό: mk m (0 = μόνο αν το κόβει) */
