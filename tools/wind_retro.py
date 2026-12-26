@@ -19,7 +19,8 @@ Dinos 25/12/2026 09:27 «Ναι» (Ε8.12· brief claude/alkyon-wind-retro-brief
 Κλειδί: διαβάζεται ΜΟΝΟ από το περιβάλλον (OM_KEY). Η διεύθυνση με το κλειδί δεν τυπώνεται και δεν γράφεται πουθενά·
 από σφάλμα τρίτου φαίνεται μόνο ο τύπος ή ο κωδικός HTTP. Χωρίς κλειδί το script σταματά (το δωρεάν API δεν είναι για εμπορική χρήση).
 
-Χρήση: python3 tools/wind_retro.py --mode probe|write|verify --months 2026-04[,2026-05…] --out OUT [--data DIR] [--end 2026-12-21]
+Σύνολα (--set): airports (προεπιλογή), sea20-land, sea20-sea (m-wx-agree-dl, 26/12/2026: ίδιοι κανόνες, άλλα σημεία, δικοί τους φάκελοι).
+Χρήση: python3 tools/wind_retro.py --mode probe|write|verify [--set …] --months 2026-04[,2026-05…] --out OUT [--data DIR] [--end 2026-12-21]
 """
 import sys, os, re, io, json, gzip, math, time, hashlib, argparse, datetime as dt
 import urllib.request, urllib.parse, urllib.error
@@ -48,6 +49,20 @@ POINTS = (
     ('LGLM', 39.9171, 25.2363), ('LGIR', 35.3397, 25.1803), ('LGRP', 36.4054, 28.0862),
 )
 CELL_SEL = 'land'
+SET = 'airports'                           # ποιο σύνολο σημείων τρέχει· το αλλάζει μόνο το use_set()
+PFX = ''                                   # υποφάκελος κάτω από fc/ και manifest/ (κενό για τα αεροδρόμια: οι παλιές διαδρομές μένουν ίδιες)
+# m-wx-agree-dl (Dinos 26/12/2026 10:18 «Ναι», Ε8.37): 20 σημεία θάλασσας του κλειδωμένου πρωτοκόλλου wx-agree-v1 (26/12/2026 09:45:14), μία φορά με το
+# κελί που παίρνει η εφαρμογή (land) και μία με κελί θάλασσας (sea). Μόνο η έκδοση 12:00 UTC, 37 ώρες (φτάνει ως τις 19:00 τοπική της επόμενης). Χωρίς METAR.
+SEA20 = (
+    ('CY01', 35.07, 32.42), ('CY02', 34.95, 32.24), ('CY03', 34.67, 32.32), ('CY04', 34.62, 32.80), ('CY05', 34.66, 33.09),
+    ('CY06', 34.70, 33.34), ('CY07', 34.93, 33.70), ('CY08', 34.92, 34.12), ('CY09', 35.05, 34.09), ('CY10', 34.58, 33.68),
+    ('GR01', 37.72, 23.42), ('GR02', 38.28, 24.05), ('GR03', 39.25, 22.97), ('GR04', 40.05, 23.52), ('GR05', 38.05, 24.72),
+    ('GR06', 37.07, 25.31), ('GR07', 36.15, 28.17), ('GR08', 35.18, 23.58), ('GR09', 35.48, 25.17), ('GR10', 38.15, 20.27),
+)
+SEA20_MODELS = {m: {'cycles': (12,), 'hours': 37} for m in ('icon_eu', 'ecmwf_ifs', 'gfs_global')}
+SEA20_SOURCE = 'Alkyon protocol wx-agree-v1 (locked 2026-12-26 09:45:14, Asia/Nicosia): 10 sea points Cyprus, 10 Greece.'
+SEA20_RULE = 'Πρωτόκολλο wx-agree-v1: έκδοση που λείπει ή είναι άδεια = κενή μέρα σε όλα τα σημεία. Σημείο με πάνω από %g %% κενές μέρες σε ΟΛΗ την περίοδο βγαίνει· ο μήνας μόνος του δεν βγαίνει.'
+SETS = ('airports', 'sea20-land', 'sea20-sea')
 POINTS_SOURCE = 'Cyprus: Alkyon vf-collect points. Greece: IEM station catalog GR__ASOS (checked 2026-12-25), except LGPA = new Paros airport (IEM still lists the old site, 1.7 km away).'
 FAR_DEG = 0.25                             # κελί πιο μακριά από το σημείο = λάθος σημείο ή αντιμετάθεση. Το vf-collect έχει 0,6·
                                            # εδώ πιο σφιχτό, γιατί Πάρος–Σύρος απέχουν 0,41°. Ζωντανός έλεγχος 25/12: κελιά ως 0,10° μακριά.
@@ -91,6 +106,19 @@ class Retry(Exception):
 
 class ShortMetar(Retry):
     """METAR που δεν καλύπτει τα άκρα του μήνα."""
+
+
+def use_set(name):
+    """Διαλέγει σύνολο σημείων. Για «airports» δεν αλλάζει τίποτα."""
+    global SET, PFX, POINTS, POINTS_SOURCE, CELL_SEL, MODELS
+    if name not in SETS:
+        raise RetroErr('set: ' + ', '.join(SETS))
+    if name != 'airports':
+        SET, PFX, POINTS, POINTS_SOURCE, CELL_SEL, MODELS = name, name + '/', SEA20, SEA20_SOURCE, name.split('-')[1], SEA20_MODELS
+
+
+def man_rel(model, st):
+    return 'manifest/%s%s/%s.json' % (PFX, model, st)
 
 
 def log(*a):
@@ -282,16 +310,17 @@ def build_month(model, month, end, results, sha, now):
         'points': [{'code': c, 'lat': la, 'lon': lo} for c, la, lo in POINTS],
         'vars': {s: {'name': n, 'unit': u} for s, n, u in VARS},
         'expected': len(want), 'ok': len(lines) - empty, 'empty': empty, 'nodata': len(nod), 'missing_pct': pct, 'over_limit': pct > MISS_PCT,
-        'rule': 'Κριτήριο του brief §4: αν λείπουν πάνω από %g %% των εκδόσεων (nodata + empty), ο μήνας ΒΓΑΙΝΕΙ από τη μελέτη για αυτό το μοντέλο και δεν συμπληρώνεται. Τα ωμά μένουν εδώ όπως ήρθαν.' % MISS_PCT,
-        'excluded_for_model': pct > MISS_PCT,
+        'rule': (SEA20_RULE if PFX else 'Κριτήριο του brief §4: αν λείπουν πάνω από %g %% των εκδόσεων (nodata + empty), ο μήνας ΒΓΑΙΝΕΙ από τη μελέτη για αυτό το μοντέλο και δεν συμπληρώνεται. Τα ωμά μένουν εδώ όπως ήρθαν.') % MISS_PCT,
+        'excluded_for_model': pct > MISS_PCT and not PFX,
         'points_source': POINTS_SOURCE,
         'model_changes': MODEL_CHANGES.get(model, []), 'model_changes_note': 'μόνο όσες αλλαγές ελέγχθηκαν στην πηγή· κενό ΔΕΝ σημαίνει ότι το μοντέλο δεν άλλαξε',
         'cells': cells_of(lines),
         'coverage': {c: {s: sum(1 for ln in lines for x in ln['pts'][c][s] if x is not None) for s, _n, _u in VARS} for c, _la, _lo in POINTS},
-        'coverage_note': 'πλήθος τιμών που δεν είναι null, ανά αεροδρόμιο και μεταβλητή, σε όλες τις εκδόσεις του μήνα',
+        'coverage_note': 'πλήθος τιμών που δεν είναι null, ανά αεροδρόμιο και μεταβλητή, σε όλες τις εκδόσεις του μήνα' if not PFX else 'πλήθος τιμών που δεν είναι null, ανά σημείο και μεταβλητή, σε όλες τις εκδόσεις του μήνα',
         'runs': [stats[r] if isinstance(results[r], dict) else {'run': r, 'status': 'nodata', 'reason': results[r][1]} for r in want],
-        'file': 'fc/%s/%s.jsonl.gz' % (model, stem(month, end)), 'bytes': len(blob), 'sha256': hashlib.sha256(blob).hexdigest(),
+        'file': 'fc/%s%s/%s.jsonl.gz' % (PFX, model, stem(month, end)), 'bytes': len(blob), 'sha256': hashlib.sha256(blob).hexdigest(),
         'sha256_jsonl': hashlib.sha256(raw).hexdigest(),
+        **({'set': SET} if PFX else {}),
         'tool_commit': sha, 'workflow_run': os.environ.get('GITHUB_RUN_ID', ''), 'written_utc': now.strftime('%Y-%m-%dT%H:%M:%SZ'),
     }
     return blob, man
@@ -492,6 +521,7 @@ README = """# vf-retro-data · παλιές προγνώσεις ανέμου κ
 Ωμά δεδομένα, όπως ήρθαν. Τα γράφει ΜΟΝΟ το workflow «Wind retro sync» (tools/wind_retro.py). Κανένα αρχείο δεν ξαναγράφεται.
 
 - `fc/<μοντέλο>/<μήνας>.jsonl.gz`: μία γραμμή ανά έκδοση μοντέλου. `ws` άνεμος, `wg` ριπές (kn), `wd` διεύθυνση (°), ανά ώρα από την ώρα της έκδοσης (UTC).
+- `fc/sea20-land/…`, `fc/sea20-sea/…`: 20 σημεία θάλασσας (μελέτη wx-agree-v1), μόνο έκδοση 12:00 UTC, 37 ώρες· με το κελί της εφαρμογής και με κελί θάλασσας.
 - `manifest/…`: τι περιμέναμε, τι ήρθε, κελιά, παράμετροι, αποτυπώματα.
 - `metar/<ICAO>/<μήνας>.csv.gz`: μετρήσεις αεροδρομίων (μόνο αν εγκριθεί· αλλιώς μόνο κατάλογος στο `manifest/metar-catalog/`, με πλήθος γραμμών και αποτύπωμα).
 - `verify/…`: δεύτερο κατέβασμα δείγματος και σύγκριση με το πρώτο.
@@ -517,12 +547,14 @@ def main(argv=None, net=None):
     ap.add_argument('--out', required=True)
     ap.add_argument('--data', default='')
     ap.add_argument('--end', default=END_DEFAULT.isoformat())
+    ap.add_argument('--set', choices=SETS, default='airports')
     ap.add_argument('--metar', choices=('catalog', 'data'), default='catalog')
     a = ap.parse_args(argv)
+    use_set(a.set)
     key = os.environ.get('OM_KEY', '')
     now = dt.datetime.now(UTC)
     os.makedirs(a.out, exist_ok=True)
-    S, code = ['## Wind retro · %s · %s' % (a.mode, now.strftime('%Y-%m-%d %H:%M UTC'))], 0
+    S, code = ['## Wind retro · %s%s · %s' % (a.mode, ' · ' + SET if PFX else '', now.strftime('%Y-%m-%d %H:%M UTC'))], 0
     net = net or Net(key)
     try:
         if len(key) < 8:
@@ -564,26 +596,26 @@ def main(argv=None, net=None):
             stop = None
             for month in months:
                 for model in MODELS:
-                    stored_ok(a.data, 'manifest/%s/%s.json' % (model, stem(month, end)))    # κατεστραμμένο κλαδί → σταματά πριν από κάθε λήψη
+                    stored_ok(a.data, man_rel(model, stem(month, end)))    # κατεστραμμένο κλαδί → σταματά πριν από κάθε λήψη
             for month in months:
                 st = stem(month, end)
                 for model in MODELS:
                     if stop:
                         break
-                    rel = 'manifest/%s/%s.json' % (model, st)
+                    rel = man_rel(model, st)
                     if stored_ok(a.data, rel):
                         S.append('| %s | %s | υπάρχει ήδη (αποτύπωμα ίδιο), παραλείπεται |' % (model, st)); continue
                     try:
                         blob, man = build_month(model, month, end, fetch_month(net, model, month, end), sha, dt.datetime.now(UTC))
                         put(a.out, man['file'], blob); put(a.out, rel, man); done += 1; wrote += 1
-                        S.append('| %s | %s | %d από %d εκδόσεις, «δεν υπάρχει» %d, χωρίς τιμές %d (λείπει %.1f %%)%s, %d KB |' % (model, st, man['ok'], man['expected'], man['nodata'], man['empty'], man['missing_pct'], ' ⚠ ΠΑΝΩ ΑΠΟ 5 %: ο μήνας βγαίνει για το μοντέλο' if man['over_limit'] else '', man['bytes'] // 1024))
+                        S.append('| %s | %s | %d από %d εκδόσεις, «δεν υπάρχει» %d, χωρίς τιμές %d (λείπει %.1f %%)%s, %d KB |' % (model, st, man['ok'], man['expected'], man['nodata'], man['empty'], man['missing_pct'], (' ⚠ ΠΑΝΩ ΑΠΟ 5 %' + ('' if PFX else ': ο μήνας βγαίνει για το μοντέλο')) if man['over_limit'] else '', man['bytes'] // 1024))
                     except Retry as e:
                         fail += 1; S.append('| %s | %s | ΔΕΝ γράφτηκε (%s) |' % (model, st, public_err(e, 'λήψη')))
                     except Fatal as e:
                         stop = e; S.append('| %s | %s | ΔΕΝ γράφτηκε· η εκτέλεση σταμάτησε εδώ (%s) |' % (model, st, public_err(e, 'λήψη')))
                     except RetroErr as e:
                         fail += 1; S.append('| %s | %s | ΔΕΝ γράφτηκε (%s) |' % (model, st, public_err(e, 'έλεγχος')))
-                for icao, la, lo in POINTS:
+                for icao, la, lo in (() if PFX else POINTS):       # METAR μόνο για αεροδρόμια
                     if stop:
                         break
                     rel = 'manifest/metar/%s/%s.json' % (icao, st)
@@ -608,7 +640,7 @@ def main(argv=None, net=None):
                     except (Retry, NoData, Fatal) as e:
                         fail += 1; S.append('| METAR %s | %s | ΔΕΝ γράφτηκε (%s) |' % (icao, st, public_err(e, 'λήψη')))
                     net.sleep(METAR_PAUSE_S)
-            put(a.out, 'state.json', {'schema': SCHEMA, 'last_run_utc': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'months': months, 'end': end.isoformat(), 'written': done, 'failed': fail, 'requests': net.n, 'tool_commit': sha})
+            put(a.out, 'state.json', {'schema': SCHEMA, 'last_run_utc': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'months': months, 'end': end.isoformat(), **({'set': SET} if PFX else {}), 'written': done, 'failed': fail, 'requests': net.n, 'tool_commit': sha})
             S += ['', 'Γράφτηκαν %d μήνες μοντέλων· δεν γράφτηκαν %d κομμάτια (η επόμενη εκτέλεση τα ξαναπιάνει).' % (done, fail)]
             if stop or fail:                # μερική εκτέλεση: όσα ολοκληρώθηκαν φυλάγονται, αλλά το workflow βγαίνει ΚΟΚΚΙΝΟ στο τέλος
                 put(a.out, 'partial', b'1')
@@ -618,7 +650,7 @@ def main(argv=None, net=None):
             if fail and not wrote:
                 raise RetroErr('δεν γράφτηκε τίποτα')
         else:
-            rep, diff_lines = {'schema': SCHEMA, 'kind': 'verify', 'utc': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'months': months, 'models': {}}, []
+            rep, diff_lines = {'schema': SCHEMA, 'kind': 'verify', **({'set': SET} if PFX else {}), 'utc': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'months': months, 'models': {}}, []
             S += ['', '| Μοντέλο | Ελέγχθηκαν | Ίδιες | Διαφέρουν | Δεν απάντησε τώρα (παροδικό) |', '|---|---|---|---|---|']
             stop = None
             for model in MODELS:
@@ -626,7 +658,7 @@ def main(argv=None, net=None):
                 if stop:
                     break
                 for month in months:
-                    p = os.path.join(a.data, 'manifest/%s/%s.json' % (model, stem(month, end)))
+                    p = os.path.join(a.data, man_rel(model, stem(month, end)))
                     if os.path.isfile(p):
                         with open(p, encoding='utf-8') as f:
                             stored += json.load(f)['runs']
