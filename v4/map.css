@@ -2269,3 +2269,5 @@ body.stcmp2 .wxtop .mcpanel .mpc{min-height:0;padding-top:2px;padding-bottom:2px
 .stsh p{margin:0;font:500 1rem/1.45 var(--font);color:var(--ink)}.stsh .stthn{font-weight:700}.stsh ul{margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:8px;font:500 1rem/1.4 var(--font);color:var(--ink)}
 .stsh .stcl,.stbox .stcl{font-weight:700}.stsh .sub{font-size:.8125rem;color:var(--ink-2)}
 .stbox{display:flex;flex-direction:column;gap:6px}
+/* με γραμμή καταιγίδας τα μεγάλα κουμπιά δεν μικραίνουν: η σελίδα κυλά */
+body.stormline .bigtrip .btgrid,body.stormline .bigtrip .btgrid:has(~ .btsp){grid-template-rows:minmax(100px,1fr) minmax(104px,1fr)}
