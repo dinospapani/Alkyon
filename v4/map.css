@@ -2259,7 +2259,7 @@ body.stormpage:not(:has(.sheet.on)) .toast{bottom:calc(var(--nav-h) + var(--safe
 body.stormpage.kbd>.stl,body.kbopen>.stl{display:none}
 .bigtrip>.stl b{font-size:1.25rem}.bigtrip>.stl .stad{font-size:1.125rem}.bigtrip>.stl.s0 b{font-size:.9375rem}
 body.stcmp1 .wxtop .stl .stcan{display:none}
-@media (max-height:700px){.bigtrip>.stl .stcan{display:none}}
+@media (max-height:700px){.bigtrip>.stl .stcan{display:none}.bigtrip>.stl.s3 .stgo u{display:inline}}
 .wxtop.hasst .wtlim[hidden]{display:none!important}
 .stl .stgo{display:flex;flex-direction:column;align-items:center;gap:4px}.stl .stgo u{display:none;font:800 .8125rem/1 var(--font)}body.stcmp1 .wxtop .stl.s3 .stgo u{display:inline}
 .stl.s3 .stcan{font-size:.9375rem}

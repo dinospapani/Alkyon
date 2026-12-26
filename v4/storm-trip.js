@@ -29,7 +29,7 @@ function judge(I,ep){ var now=I.now, D=I.data, o={k:'ok',send:0,bye:false,ep:ep|
   if(use&&use.storm){ if(!same(ep,use.s,use.e)) ep={s:use.s,e:use.e,stage:0}; else { ep=Object.assign({},ep,{s:use.s,e:use.e}); delete ep.gone; } ep.at=use.at; ep.lab=use.lab; ep.seen=now; if(use.stage===3) ep.now=1; if(use.stage>ep.stage){ o.send=use.stage; ep.stage=use.stage; }
     o.k='storm'; o.stage=use.stage; o.lab=use.lab; o.late=use.late; o.ep=ep; return o; }
   var live=!!(ep&&!ep.gone), clean=!!(use&&!use.gap&&age!=null&&age<=3*H), fresh=clean&&age<=35*MIN&&I.online!==false;
-  if(live&&clean&&use.next&&same(ep,use.next.ms,use.next.ms+H)){ var q=use.next; ep=Object.assign({},ep,{s:q.ms,e:q.ms+H,at:q.ms,lab:q.lab,seen:now}); o.k='storm'; o.stage=1; o.lab=q.lab; o.late=false; o.ep=ep; return o; }
+  if(live&&clean&&use.next&&(same(ep,use.next.ms,use.next.ms+H)||use.next.ms-now<=12*H)){ var q=use.next, sm=same(ep,q.ms,q.ms+H); ep=Object.assign({},sm?ep:{stage:1},{s:q.ms,e:q.ms+H,at:q.ms,lab:q.lab,seen:now}); o.k='storm'; o.stage=1; o.lab=q.lab; o.late=false; o.ep=ep; return o; }
   if(!ep&&clean&&use.past){ o.k='gone'; return o; } /* η καταιγίδα της πρόγνωσης μόλις πέρασε και η εφαρμογή ήταν κλειστή: ο κανόνας των 30′, χωρίς μήνυμα */
   if(live&&fresh){ ep=Object.assign({},ep,{gone:now}); o.ep=ep; o.bye=true; }
   if(ep&&ep.gone){ if(ep.now&&now-ep.gone<30*MIN){ o.k='gone'; o.ep=ep; return o; } if(clean) return o; }

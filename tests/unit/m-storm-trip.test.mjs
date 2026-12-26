@@ -75,6 +75,10 @@ test('ίδια πρόγνωση, το λιμάνι πλησιάζει: 200′ �
   const f = fc({ 5: 95 }); let r = J(f, { home: 200, now: T0 + 5 * MIN }); assert.equal(r.k, 'storm'); r = J(f, { home: 170, now: T0 + 35 * MIN }, r.ep); assert.equal(r.k, 'storm'); assert.equal(r.bye, false); assert.equal(r.send, 0); r = J(f, { home: 130, now: T0 + 125 * MIN }, r.ep); assert.equal(r.send, 2);
   r = J(fc({ 3: 95 })); r = J(fc({ 5: 95 }), { now: T0 + 15 * MIN }, r.ep); assert.equal(r.k, 'storm'); assert.equal(r.lab, '15:00'); assert.equal(r.bye, false);
 });
+test('μεταφέρθηκε πολύ (+4 → +9 ώρες) → ποτέ «δεν δείχνει πια», η γραμμή με τη νέα ώρα, και ειδοποιεί ξανά όταν πλησιάσει· πάνω από 12 ώρες = έφυγε', () => {
+  let r = J(fc({ 4: 95 })); assert.equal(r.send, 1); r = J(fc({ 9: 95 }), { now: T0 + 15 * MIN }, r.ep); assert.equal(r.k, 'storm'); assert.equal(r.bye, false); assert.equal(r.send, 0); assert.equal(r.lab, '19:00');
+  r = J(fc({ 9: 95 }), { now: T0 + 7 * H + 5 * MIN }, r.ep); assert.equal(r.send, 2); r = J(fc({ 4: 95 })); assert.equal(J(fc({ 17: 95 }), { now: T0 + 15 * MIN }, r.ep).bye, true);
+});
 test('καταιγίδα 3 ωρών και λιμάνι 3,5 ώρες = «Γύρνα», όχι «Νωρίς»', () => assert.equal(scan(fc({ 3: 95 }), T0, 210).stage, 2));
 test('η καταιγίδα μόλις πέρασε και η εφαρμογή ήταν κλειστή → κανόνας των 30′ χωρίς μήνυμα, μετά τίποτα· δεύτερη καταιγίδα στην ίδια έξοδο ειδοποιεί', () => {
   let r = J(fc({ '-1': 95 }), { now: T0 + 10 * MIN }); assert.equal(r.k, 'gone'); assert.equal(r.send, 0); assert.equal(J(fc({ '-1': 95 }), { now: T0 + 40 * MIN }).k, 'ok');
