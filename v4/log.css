@@ -1467,7 +1467,7 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .sheet.tkform .tkacsl.on{border-color:var(--sel);box-shadow:inset 0 0 0 1.5px var(--sel);background:var(--sel-bg)}
 .sheet.tkform .tkhzg .tkhzc[aria-pressed=true]{border:1.5px solid var(--sel);background:var(--sel-bg);color:var(--ink)}.sheet.tkform .tkhzg .tkhzc[aria-pressed=true]::before{content:"✓ ";content:"✓ "/"";color:var(--sel)}
 .tkhzg .tkhzp{grid-column:span 3;min-height:44px;margin:0;padding:0 8px;justify-content:center;font-weight:600;border-style:dashed;white-space:normal;line-height:1.15}
-.tkhzg .tkhzdn{grid-column:1/-1;min-height:44px;margin:0;justify-content:center;font-weight:700;border:1.5px solid var(--ink-2)}
+.tkhz .tkhzdn{width:100%;min-height:44px;margin:6px 0 0;justify-content:center;font-weight:700;border:1.5px solid var(--ink-2)}
 .tkhzg .tkhzch{grid-column:span 2;min-height:44px;margin:0}
 /* ένα «Περισσότερα» σε όλη τη φόρμα (Λ8) */
 .sheet.tkform .tksavebar:last-child{margin-bottom:calc(-18px - var(--safe-b,0px))} /* Λ2: στο τέλος της κύλισης η μπάρα μένει ακίνητη */
@@ -1475,6 +1475,9 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .tkout{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:6px 0 0}.tkout .linkbtn{min-height:44px}
 .tkacswr{margin:8px 0 0}
 .tkshd.tkhzo{margin-top:8px}
+.bform .btn.tkmoreb{padding-top:9px;padding-bottom:9px;height:auto}
+.tkpickw.tkbadw{outline:2px solid var(--tkerr);outline-offset:4px;border-radius:12px}
+.tkcrt{display:block;margin:0 0 4px;font-weight:600}
 /* περιμένει επιλογή: ό,τι εξαρτάται κρύβεται, δεν σβήνεται */
 .bform.pndty>:not(.pkeep),.bform.pndty .tkmvbox>:not(.pkeep){display:none!important}
 .bform.pndak>.pka,.bform.pndkd>.pkl{display:none!important}
