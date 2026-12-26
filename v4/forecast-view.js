@@ -852,13 +852,13 @@ function aggGate(hs,fc){ var ks=(hs||[]).filter(function(q){ return q.safe===fal
 function missOf(hs,fc,n){ var m=B.limMiss?B.limMiss(hs,B.prof()==='lake',function(q){ return wvV(q,fc); }):null; if(n&&hs.length<n&&B.limMiss){ m=m||{wave:false,gust:false}; m.hrs=true; } return m; } /* n = πόσες ώρες έχει το παράθυρο: ώρα που λείπει ολόκληρη */
 B.fcMiss=missOf;
 /* m-near-lim: πάνω από το 80 % κάποιου ορίου σε ώρα που είναι μέσα → «!», ίδια συνάρτηση για πλακίδιο, κάρτα, Ανάλυση και γραμμές ώρας */
-function nearOf(hs,fc){ return B.limNear?B.limNear((hs||[]).filter(function(q){ return q&&q.safe!==false; }),function(q){ return q._lim||LIM(); },B.prof()==='lake',function(q){ return wvV(q,fc); }):null; }
+function nearOf(hs,fc){ return B.limNear?B.limNear((hs||[]).filter(function(q){ return q&&q.safe!==false; }),function(q){ return q._lim||LIM(); },B.prof()==='lake',function(q){ return B.nearWv(wvV(q,fc),offV(q,fc),B.prof()==='boat'); }):null; }
 B.fcNear=nearOf;
 function dayGateK(fc,d){ if(d.why==='closed') return null; var td0=today(), nh0=nowHr(), hs0=(d.hours||[]).filter(function(q){ return d.date!==td0||q.hr>=nh0; });
   var SK=B.fcStDayK, okK=function(){ var wh=d.safe&&d.win?hs0.filter(function(q){ return q.hr>=d.win.s&&q.hr<=d.win.e; }):hs0; return (SK&&SK(d))||((B.fcMiss&&B.fcMiss(wh.length?wh:hs0,fc))?'miss':(B.fcNear&&B.fcNear(wh.length?wh:hs0,fc))?'near':'ok'); }; /* m-fc-storm3: μέρα με πιθανή καταιγίδα των ημερών 3–7 δεν παίρνει «✓» */
   if(d.safe&&d.why!=='night') return okK(); var hs=hs0.filter(function(q){ return q.safe===false; }); if(!hs.length&&(d.safe||d.why==='night')) return okK(); if(!hs.length) return 'no'; return aggGate(hs,fc); }
 function dayGate(fc,d){ var k=dayGateK(fc,d); if(!k) return null; var tx={ok:['✓',T('Μέσα στα όριά σου','Within your limits')],shel:['⚠',T('Μόνο σε προφυλαγμένα νερά','Sheltered water only')],unk:['?',T('Δεν υπάρχουν αρκετά στοιχεία για το κύμα','Not enough data for local waves')],miss:['?',T('Δεν ξέρουμε αν είναι μέσα στα όριά σου: λείπουν στοιχεία','We can’t tell if it is within your limits: data missing')],near:['!',T('Κοντά στο όριό σου','Close to your limit')],no:['⛔',T('Εκτός των ορίων σου','Over your limits')],stq:['!',stqT()],st5:['!',st5T()]}[k];
-  return h('span',{class:'dgate g-'+({stq:'shel',st5:'shel',near:'shel',miss:'unk'}[k]||k),title:tx[1],'aria-label':tx[1],text:tx[0]}); }
+  return h('span',{class:'dgate g-'+({stq:'shel',st5:'shel',near:'shel nearg',miss:'unk'}[k]||k),title:tx[1],'aria-label':tx[1],text:tx[0]}); }
 /* fc-style (Η): τράβηγμα προς τα κάτω στην κορυφή της σελίδας = ανανέωση (spec §2.1) */
 function pullRefresh(page,ind,go){ var y0=null, d=0;
   page.addEventListener('touchstart',function(e){ y0=(window.scrollY||document.documentElement.scrollTop)<=0&&e.touches&&e.touches[0]?e.touches[0].clientY:null; d=0; },{passive:true});

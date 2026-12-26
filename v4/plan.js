@@ -73,7 +73,7 @@ function seaLine(p){ try{ var f=B.crossFc&&B.crossFc.peek?B.crossFc.peek(p.lat,p
     var bad=win.filter(function(q){ return q.safe===false; })[0], q0=win[0], U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; }, old=Date.now()-f.at>3*3600000;
     var vals=[(q0.dir!=null&&B.comp8?T('Άνεμος ','Wind ')+B.comp8(q0.dir)+' ':T('Άνεμος ','Wind '))+(q0.wind!=null?w(q0.wind):'–'),q0.gust!=null?T('ριπές ','gusts ')+w(q0.gust):'',q0.wave!=null&&p.prof!=='lake'?T('κύμα ','waves ')+(U&&U.wave?U.wave(q0.wave):B.num(q0.wave,1)+' m'):''].filter(Boolean).join(' · ');
     var mis=!bad&&B.limMiss?B.limMiss(win,p.prof==='lake',null,{ms:ms,from:p.dep,to:end}):null; /* m-miss-verdict */
-    var nr=!bad&&!mis&&!old&&B.limNear?B.limNear(win,function(q){ return q._lim||(window.PF&&PF.lims?PF.lims():null); },p.prof==='lake'):null; /* m-near-lim */
+    var nr=!bad&&!mis&&!old&&B.limNear?B.limNear(win,function(q){ return q._lim||(window.PF&&PF.lims?PF.lims():null); },p.prof==='lake',function(q){ return B.nearWv(q.wave,q.waveOff,p.prof==='boat'); }):null; /* m-near-lim */
     var hd=bad?'⚠ '+T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00':old?T('Πρόγνωση','Forecast'):mis?'ⓘ '+B.limMissTxt(mis):nr?'! '+B.limNearTxt(nr):'✓ '+T('Μέσα στα όριά σου','Within your limits');
     return {hd:hd,wn:(hd.charAt(0)==='✓'||!!nr)&&p.prof!=='lake',act:nr?B.limNearAct(nr):null,txt:hd+' · '+vals+' · '+T('ενημ. ','upd. ')+hmMs(f.at),cls:bad||nr?'warn':old||mis?'old':'ok'}; }catch(e){ return null; } }
 

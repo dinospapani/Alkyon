@@ -14073,7 +14073,7 @@ with sync_playwright() as p:
         if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/nr_%s_%d%s_an.png'%(_nl,_nw,_np))
         if _np=='off': check(_nn+': κλειστός διακόπτης → «✓» όπως πριν', '✓' in r['g'] and '✓' in r['t'] and 'οντά στο όρι' not in r['t'] and not pg._errs, [r,pg._errs]); c.close(); continue
         _nt=('κοντά στο όριό σου (άνεμος 12, όριο 14 kn)' if _nl=='el' else 'close to your limit (wind 12, limit 14 kn)')
-        check(_nn+': πλακίδια «!» και κάρτα «! κοντά στο όριό σου (άνεμος 12, όριο 14 kn). Ίσως βγει δυνατότερος ›», κανένα «✓», το παράθυρο μένει, χωράει', _nt in r['t'].replace('\u00a0',' ') and ('Ίσως βγει δυνατότερος' if _nl=='el' else 'It may turn out stronger') in r['t'] and '✓' not in r['t'] and '✓' not in r['g'] and '!' in r['g'] and ' near' in r['cls'] and r['win'] and r['w']<=_nw and not pg._errs, [r,pg._errs])
+        check(_nn+': πλακίδια «!» και κάρτα «! κοντά στο όριό σου (άνεμος 12, όριο 14 kn). Ίσως φυσήξει δυνατότερα ›», κανένα «✓», το παράθυρο μένει, χωράει', _nt in r['t'].replace('\u00a0',' ') and ('Ίσως φυσήξει δυνατότερα' if _nl=='el' else 'It may blow stronger') in r['t'] and '✓' not in r['t'] and '✓' not in r['g'] and '!' in r['g'] and ' near' in r['cls'] and r['win'] and r['w']<=_nw and not pg._errs, [r,pg._errs])
         check(_nn+': Ανάλυση, ίδιο συμπέρασμα', a and not any('✓' in x or 'st-ok' in x or 'g-ok' in x for x in a) and any('st-warn' in x and ('Κοντά στο όριο' if _nl=='el' else 'Close to limit') in x for x in a), a); c.close()
 
     b.close()
