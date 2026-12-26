@@ -134,7 +134,7 @@ test('R1 μέσα στην πραγματική ροή: ποσότητα −1 α
 
 test('tackle-view: η Αποθήκευση της φόρμας και οι μετονομασίες περνούν από το R1· όνομα κουτιού στις εγγραφές', () => {
   const V = SRC('v4/tackle-view.js');
-  assert.match(V, /var oM=e\?B\.tkMerge3\(e,o,S\(\)\.get\('tackle',e\.id\)\):o; if\(!put\(oM\)\) return;/);
+  assert.match(V, /var oM=e\?B\.tkMerge3\(e,o,S\(\)\.get\('tackle',e\.id\)\):o; if\(oM\.type==='acc'\)\{ if\(oM\.shp===''\) delete oM\.shp; if\(acFx\)\{ oM\.name=o\.name; if\(acBk\) delete oM\.cln; \} \} if\(!put\(oM\)\) return;/); /* m-tk-accshape (δηλωμένη αλλαγή): ανάμεσα μόνο το τελικό όνομα / σχήμα αξεσουάρ, η αποθήκευση περνά πάντα από το tkMerge3 */
   assert.match(V, /if\(e&&!S\(\)\.get\('tackle',e\.id\)\)\{ err\.textContent=T\('Το κομμάτι διαγράφηκε από άλλη συσκευή\./, 'ChatGPT P1: κομμάτι που σβήστηκε αλλού δεν ξαναζωντανεύει από ανοιχτή φόρμα');
   assert.ok(V.indexOf("if(e&&!S().get('tackle',e.id))") < V.indexOf('var oM=e?B.tkMerge3'), 'ο έλεγχος πριν από την αποθήκευση');
   assert.equal((V.match(/if\(!S\(\)\.get\('tackle',r\.id\)\) B\.toast\(T\('Διαγράφηκε από άλλη συσκευή\.','Deleted on another device\.'\)\); else (if\(v&&v!==r\.name\) )?S\(\)\.save\('tackle',B\.tkMerge3\(r,/g) || []).length, 2);

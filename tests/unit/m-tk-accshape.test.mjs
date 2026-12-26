@@ -7,7 +7,7 @@ import { ROOT } from './harness.mjs';
 const V = fs.readFileSync(path.join(ROOT, 'v4/tackle-view.js'), 'utf8'), A = fs.readFileSync(path.join(ROOT, 'v4/tackle-art.js'), 'utf8');
 const line = re => { const m = V.match(re); assert.ok(m, String(re)); return m[0]; };
 const SRC = [line(/var WACC=.*/), line(/function hasW\(.*/), line(/var LW_SUFA=.*/), line(/function lwStripA\(.*/), line(/function lwNameA\(.*/), V.slice(V.indexOf('var AC_KIND='), V.indexOf('function acHex('))].join('\n');
-const mk = EN => new Function('EN', SRC + '\nreturn {SHP:AC_SHP,shp:acShp,lab:acShL,fw:acFW,isAuto:acIsAuto,plan:acPlan,build:acBuild,clash:shClash,hay:acShHay};')(EN);
+const mk = EN => new Function('EN', SRC + '\nreturn {SHP:AC_SHP,shp:acShp,lab:acShL,fw:acFW,isAuto:acIsAuto,plan:acPlan,build:acBuild,clash:shClash,of:acShOf,hay:acShHay};')(EN);
 const el = mk(false), en = mk(true);
 
 test('σχήματα: κλειδιά, σειρά, κάθε εικόνα υπάρχει', () => {
@@ -32,6 +32,8 @@ test('δύο κινητά: το σχήμα ανήκει στο είδος για
   assert.equal(el.clash(e, { kind: 'float', shp: 'pear' }, { kind: 'sinker' }, { kind: 'sinker', shp: 'pear' }), true);
   assert.equal(el.clash(e, { kind: 'sinker' }, { kind: 'float', shp: 'pear' }, { kind: 'sinker', shp: 'pear' }), true);
   assert.equal(el.clash(e, { kind: 'float', shp: 'pear' }, { kind: 'float' }, { kind: 'float', shp: 'pear' }), false);
+  assert.equal(el.clash({ kind: 'float', shp: 'pear' }, { kind: 'sinker', shp: 'pear' }, { kind: 'float', shp: 'pear' }, { kind: 'sinker', shp: 'pear' }), false, 'ένα κινητό: φελλός σταγόνα → βαρίδι αχλάδι, ίδιο κλειδί');
+  assert.equal(el.of({ kind: 'sinker', name: 'Βαρίδι ελιά · 40 g' }), 'egg'); assert.equal(el.of({ kind: 'sinker', name: 'Rapala ελιά' }), '');
   assert.equal(el.clash(e, { kind: 'float' }, { kind: 'sinker', shp: 'pear' }, { kind: 'sinker', shp: 'pear' }), false);
 });
 test('αναζήτηση: λέξεις καταστημάτων, όχι στο όνομα', () => { assert.ok(el.hay({ kind: 'sinker', shp: 'split' }).join(' ').includes('σκάγια')); assert.ok(el.hay({ kind: 'sinker' }).includes('μολύβι')); assert.ok(el.hay({ kind: 'float', shp: 'cigar' }).join(' ').includes('πούρο')); });

@@ -48,10 +48,9 @@ def render(kind, S=4):
         k = np.clip(np.minimum((Y - y0) / bev, 1), 0, 1) * .45 + .55; k *= np.clip((y1 - Y) / bev, 0, 1) * .4 + .6; half = R * k; q = (np.abs(X) < half) & (Y > y0) & (Y < y1); u = X / np.maximum(half, 1e-3)
         fx = np.where(u < -.5, -.80, np.where(u > .5, .80, 0.)); fz = np.sqrt(1 - fx ** 2); fy = np.where(Y < y0 + bev, -.62, np.where(Y > y1 - bev, .62, 0.)); n = np.stack([fx, fy, fz], -1).astype(np.float32); N[q] = n[q]; cov[q] = True; part[q] = 1
     else:
-        rev(lambda y: np.full_like(y, 1.7), 8, 206, 3)
-        rev(lambda y: 15.5 * np.sqrt(np.clip(np.sin(np.pi * np.clip((y - 78) / 116, 0, 1) ** .82), 0, 1)) + .01, 78, 194, 2)
-        rev(lambda y: 4.6 - 1.8 * (y - 60) / 24, 60, 82, 1); rev(lambda y: np.full_like(y, 3.4), 14, 62, 1); ring(0, 202, 4, 1.4, 3)
-    if kind != 'hex': pass
+        rev(lambda y: np.full_like(y, 2.6), 4, 206, 3)   # διάφανο σωληνάκι σε όλο το μήκος: από μέσα περνά η πετονιά, κανένα κρικάκι
+        rev(lambda y: 13 * np.sqrt(np.clip(np.sin(np.pi * np.clip((y - 62) / 118, 0, 1) ** .72), 0, 1)) + .01, 62, 180, 2)
+        part[(part == 2) & (Y < 98)] = 1
     # φως: κύριο πάνω αριστερά, απαλό δεξιά· ματ μολύβι με κόκκο, γυαλιστερό πλαστικό
     L = np.array([-.52, -.55, .66]); L = L / np.linalg.norm(L); F = np.array([.75, .1, .55]); F = F / np.linalg.norm(F)
     N = np.dstack([ndi.gaussian_filter(N[..., i], S * .45) for i in range(3)]) if kind == 'hex' else N

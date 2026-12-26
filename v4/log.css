@@ -1445,7 +1445,7 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .tkth .tk3.v{height:40px}.tkcov.art .tk3.v{height:82px}.tkloss .tkrb .tklart .tk3.v,.tkloss .tklart .tk3.v{width:auto;height:46px}
 .tkshg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tkshk .tkshi{display:grid;place-items:center;height:78px;width:100%;padding:6px 4px 0;background:radial-gradient(120% 100% at 50% 35%,var(--tk-plate-1),var(--tk-plate-2))}.tkshk .tkshi .tk3.v{height:72px}.tkshk .tkshi>b{font-size:26px;color:var(--ink-2)}
-.tkshk small{width:100%;font-size:12.5px;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
+.tkshk small{width:100%;font-size:12.5px;line-height:1.2;overflow-wrap:anywhere}
 .tkshs{display:flex;flex-direction:column;gap:8px}.tkshsr{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface)}
 .tkshsa{flex:none;width:40px;height:52px;display:grid;place-items:center}.tkshsa .tk3.v{height:52px}.tkshst{flex:1;min-width:0;display:flex;flex-direction:column}.tkshst small{color:var(--ink-2)}.tkshst b{overflow-wrap:anywhere}.tkshsb{flex:none;min-height:44px}
 .tkawm,.tkshc{min-height:44px;align-self:flex-start}
