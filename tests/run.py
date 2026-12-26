@@ -779,6 +779,31 @@ with sync_playwright() as p:
         check('%s m-nc-sheet: σετ μόνο με καλάμι αφήνει τη μηχανή'%lang, r['rodOnly']==sorted(['Braid 20','Rod B','Reel A']), r['rodOnly'])
         check('%s m-nc-sheet: κάρτα σετ όσο η «Πετονιά», γκρι γραμμή μόνο ό,τι δεν λέει ο τίτλος'%lang, r['w'][0][2:]==r['w'][1][2:] and r['sub']=='Reel B', [r['w'],r['sub']])
         check('m-nc-sheet: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-avatar-uid (Dinos 26/12 03:18): φωτογραφία προφίλ ανά λογαριασμό')
+    c=ctx(b); av=[]; avdb={'uA':'uA/avatar-1.jpg','uB':''}
+    c.add_init_script("if(!sessionStorage.au){sessionStorage.au=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'a@x.com'}));localStorage.setItem('alkyon-comm-avatar',JSON.stringify('uA/avatar-1.jpg'));}")
+    def _avr(r):
+        u=r.request.url; av.append((r.request.method,u))
+        if 'community_profiles' in u and r.request.method=='GET':
+            w=u.split('user_id=eq.')[-1].split('&')[0]; return r.fulfill(json=[{'avatar':avdb.get(w,'')}] if avdb.get(w) else [])
+        if r.request.method in ('POST','PATCH','DELETE'): return r.fulfill(status=204,body='')
+        return r.fulfill(json=[])
+    c.route('**/rest/v1/**',_avr); c.route('**/storage/v1/**',lambda r: (av.append((r.request.method,r.request.url)), r.fulfill(path=_os.path.join(ROOT,'badge-96.png')) if r.request.method=='GET' else r.fulfill(status=200,json={}))[-1])
+    pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
+    _sw="""async([u,wait])=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)); if(u) AK.ls.set('alkyon-sess',{access_token:'AT'+u,refresh_token:'RT',exp:Date.now()+9e6,uid:u,email:u+'@x.com'}); else localStorage.removeItem('alkyon-sess'); AK.emit('store','alkyon-sess'); await W(wait||400); const i=document.querySelector('.phead .av img'); return {img:i?i.getAttribute('src'):'', api:AK.commAvatar?AK.commAvatar():'', old:localStorage.getItem('alkyon-comm-avatar')}; }"""
+    if not pg.evaluate("()=>!!AK.commAvatar"): pg.evaluate("()=>AK.loadScripts(['community-view.js'])")
+    a1=pg.evaluate(_sw,['uA',500]); out=pg.evaluate(_sw,['',500]); b1=pg.evaluate(_sw,['uB',2600]); n0=len(av)
+    pg.evaluate("()=>AK.commAvatarRemove()"); pg.wait_for_timeout(600); bdel=[x for x in av[n0:] if x[0]=='DELETE']
+    pg.evaluate("async()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=20; const bl=await new Promise(r=>cv.toBlob(r,'image/png')); window.__pf=new File([bl],'p.png',{type:'image/png'}); const oc=HTMLInputElement.prototype.click; HTMLInputElement.prototype.click=function(){ if(this.type==='file'){ const d=new DataTransfer(); d.items.add(window.__pf); this.files=d.files; this.dispatchEvent(new Event('change')); } else oc.call(this); }; }")
+    n1=len(av); pg.evaluate("()=>AK.commAvatarPick()"); pg.wait_for_timeout(1500); b2=pg.evaluate("()=>AK.commAvatar()"); up=[x for x in av[n1:] if x[0] in ('POST','DELETE')]
+    n2=len(av); pg.evaluate("()=>{ AK.commAvatarPick(); AK.ls.set('alkyon-sess',{access_token:'ATA',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'a@x.com'}); }"); pg.wait_for_timeout(1500); mid=[x for x in av[n2:] if x[0]=='POST' and 'community' in x[1]]
+    a2=pg.evaluate(_sw,['uA',500])
+    check('m-avatar-uid: ο Α βλέπει τη δική του (από το παλιό κλειδί, που σβήνεται)· αποσύνδεση → καμία· ο Β δεν βλέπει του Α', a1['api'].endswith('uA/avatar-1.jpg') and a1['old'] is None and out['api']=='' and out['img']=='' and b1['api']=='' and b1['img']=='', [a1,out,b1])
+    check('m-avatar-uid: αφαίρεση και αλλαγή από τον Β δεν ζητούν ΠΟΤΕ διαγραφή αρχείου του Α', bdel and not any('uA/' in x[1] for x in bdel+up) and '/uB/avatar-' in b2 and any('uB/avatar-' in x[1] for x in up), [bdel,b2,up])
+    check('m-avatar-uid: αλλαγή λογαριασμού στη μέση του ανεβάσματος → τίποτα δεν γράφεται· ο Α ξαναβρίσκει τη δική του', not mid and a2['api'].endswith('uA/avatar-1.jpg'), [mid,a2])
+    n3=len(av); pg.evaluate("()=>{ localStorage.removeItem('alkyon-comm-avatar~uC'); localStorage.setItem('alkyon-comm-avatar',JSON.stringify('uA/avatar-1.jpg')); }"); cc=pg.evaluate(_sw,['uC',2600])
+    check('m-avatar-uid: παλιό κλειδί άλλου λογαριασμού δεν αποδίδεται, σβήνεται, και ζητείται η δική του', cc['api']=='' and cc['old'] is None and any('user_id=eq.uC' in x[1] for x in av[n3:]), cc)
+    check('m-avatar-uid: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# offline-areas (§20): Χάρτες offline, διαγραφή ανά περιοχή, Έλεγχος πριν βγεις, ουρά sync χωρίς σήμα')
     for lang in ('el','en'):
         now=int(time.time()*1000)
