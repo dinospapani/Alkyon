@@ -1349,7 +1349,7 @@ B.safetyCard=function(opt){ opt=opt||{};
 };
 /* αποσύνδεση: η επαφή φεύγει από το κινητό ΜΟΝΟ εδώ (ρητή Αποσύνδεση) ή όταν μπει άλλος λογαριασμός· όχι όταν η σύνδεση λήξει μόνη της.
    Με έξοδο σε εξέλιξη ρωτά πρώτα, και τίποτα δεν σβήνεται πριν απαντήσει ο server ότι η έξοδος έκλεισε. run() = η πραγματική αποσύνδεση (store.js, δεν αλλάζει). */
-B.tripSignOut=function(run){ var fin=function(){ return Promise.resolve(run()).then(function(r){ try{ cClear(); }catch(e){} return r; }); }, s=load();
+B.tripSignOut=function(run){ var fin=function(){ if(B.tripEndPending&&B.tripEndPending()) B.pushKeep='end'; /* m-push-out: το τέλος εξόδου δεν έφτασε στον server → οι υπενθυμίσεις μένουν */ return Promise.resolve(run()).then(function(r){ try{ cClear(); }catch(e){} return r; }); }, s=load();
   /* ChatGPT P1: αλλαγή επαφής που δεν έχει σταλεί χάνεται με την αποσύνδεση → το λέει πρώτα */
   if((!s.active||!B.sheet)&&s.cpend&&B.ask) return B.ask(T('Η αλλαγή στην επαφή ασφαλείας δεν έχει σταλεί ακόμη και θα χαθεί με την αποσύνδεση. Να γίνει αποσύνδεση;','Your safety-contact change has not been sent yet and will be lost if you sign out. Sign out?'),[T('Αποσύνδεση','Sign out'),T('Πίσω','Back')],true,true).then(function(y){ return y?fin():{cancel:true}; });
   if(!s.active||!B.sheet) return fin();
@@ -1365,7 +1365,7 @@ B.tripSignOut=function(run){ var fin=function(){ return Promise.resolve(run()).t
     var endNow=function(){ var z=load(); if(z.active){ z.synced=null; save(z); quietEnd=true; back(); } var n=0, iv=setInterval(function(){ var q=load(); n++;
       if(!q.active&&!srvTrip){ clearInterval(iv); go(); } else if(!q.active&&q.synced===true){ clearInterval(iv); sure().then(function(ok){ if(done) return; if(ok) go(); else noSig(true); }); }
       else if((!q.active&&q.synced===false)||n>=60){ clearInterval(iv); noSig(!q.active); } },350); };
-    b1.addEventListener('click',function(){ if(mode===2){ go(); return; } b1.disabled=true; b2.disabled=true; msg.textContent=T('Κλείνω την έξοδο…','Closing the trip…');
+    b1.addEventListener('click',function(){ if(mode===2){ B.pushKeep=srvTrip; /* m-push-out: η έξοδος μένει ανοιχτή στον server → οι υπενθυμίσεις επιστροφής συνεχίζουν σε αυτό το κινητό ώσπου να μπει κάποιος */ go(); return; } b1.disabled=true; b2.disabled=true; msg.textContent=T('Κλείνω την έξοδο…','Closing the trip…');
       if(!srvTrip){ endNow(); return; } if(navigator.onLine===false){ noSig(false); return; }
       Promise.race([cl.rest('safety_trips?id=eq.'+encodeURIComponent(s.id)+'&select=status').then(function(){ return true; },function(){ return false; }),new Promise(function(r){ setTimeout(function(){ r(false); },6000); })]).then(function(ok){ if(done) return; if(ok) endNow(); else noSig(false); }); });
     b2.addEventListener('click',function(){ if(done) return; done=true; sh.close(); res({cancel:true}); });

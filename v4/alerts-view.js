@@ -93,12 +93,28 @@ function nightOn(n){ n=n||nt(); return n.quiet!==false&&n.night===true; }
 function frontOn(n){ return (n||nt()).front===true; }
 function writeCfg(){ var n=nt(), cfg={limits:(function(){ var L0=ls.get('alkyon-limits',null); try{ if(L0&&B.vessels&&B.vessels.blobLimits) L0=B.vessels.blobLimits(L0); }catch(e){} return L0; })()||undefined,sp:spCfg(),prof:B.prof(),lang:B.LANG,on:n.on,threshold:n.threshold,gd:gdSend(),morning:mornV(n),pressure:n.pressure!==false,turn:!!n.turn,s2d:n.s2d===true,wind:wwCfg(),notified:n.notified,server:!!n.server,quiet:n.quiet!==false,night:nightOn(n),front:frontOn(n)&&B.prof()!=='lake',units:unitsCfg()||undefined,plans:B.plans?(B.plans.pub?B.plans.pub():B.plans.list()):[],places:cfgPlaces(),pf:ls.get('alkyon-v4-pf','all'),tiles:B.tileTpl||null};
   return caches.open('alkyon-cfg').then(function(c){ return c.put(new URL('__cfg',ROOT).href,new Response(JSON.stringify(cfg))); }).catch(function(){}); }
-function pushServer(){ var cl=B.cloud&&B.cloud.session()?B.cloud:null; if(!cl) return Promise.resolve(false); var n=nt();
+/* m-push-out: pushOutG = γενιά (αλλάζει σε αποσύνδεση και σε σύνδεση)· όσο γίνεται αποσύνδεση δεν γράφεται τίποτα· η τελευταία εγγραφή που τρέχει τελειώνει πριν από το σβήσιμο */
+var pushOutG=0, pushLeaving=false, pushRuns=[], pushAct=0;
+/* σημάδι «η συνδρομή μπορεί να ανήκει ακόμη σε άλλον»: μένει ώσπου να πετύχει καθαρό σβήσιμο ή εγγραφή για τον τωρινό λογαριασμό. Όσο υπάρχει, κάθε αποτυχία ακυρώνει τη συνδρομή και η ακύρωση ξαναδοκιμάζεται στο άνοιγμα και με το σήμα */
+function pushRv(v){ try{ if(v===undefined) return localStorage.getItem('alkyon-push-revoke')==='1'; if(v) localStorage.setItem('alkyon-push-revoke','1'); else localStorage.removeItem('alkyon-push-revoke'); }catch(e){} return false; }
+/* μία εγγραφή τη φορά: αλλιώς μια αποτυχία ακύρωνε τη συνδρομή που μια άλλη, πιο αργή, μόλις είχε γράψει, και ο χρήστης έχανε σιωπηλά τις δικές του υπενθυμίσεις */
+function pushServer(){ if(pushLeaving) return Promise.resolve(false); var g=pushOutG, last=pushRuns[pushRuns.length-1], u=(B.cloud&&B.cloud.session()||{}).uid||'';
+  var p=(last?pushMax(last,20000,false):Promise.resolve()).then(function(){ if(pushLeaving||g!==pushOutG) return false; pushAct++; var end=function(){ pushAct--; }, w=pushOne(g,u); w.then(end,end); return w; });
+  pushRuns.push(p); var out=function(){ var k=pushRuns.indexOf(p); if(k>=0) pushRuns.splice(k,1); }; p.then(out,out); return p; }
+function pushOne(g,u){ var ok=function(y){ if(y&&g===pushOutG){ pushRv(0); try{ localStorage.setItem('alkyon-push-uid',u); }catch(e){} } return y; }, no=function(){ return g===pushOutG&&pushRv()&&pushAct<2?pushKill().then(function(){ return false; }):false; };
+  return pushWrite().then(ok,function(e){ if(g!==pushOutG) return false; if(!pushForeign(e)) return no();
+    /* η συνδρομή ανήκει ακόμη σε άλλον λογαριασμό (παλιά αποσύνδεση ή σύνδεση που έληξε): ακυρώνεται, για να μην έρχονται εδώ τα μηνύματά του, και γίνεται μία νέα.
+       Αν το κινητό δώσει πάλι την ίδια διεύθυνση, ακυρώνεται ξανά */
+    pushRv(1); return pushKill().then(function(){ return g===pushOutG?pushWrite():false; }).then(ok,no); }); }
+function pushForeign(e){ return /row-level security/i.test(String(e&&e.message||e)); }
+function pushKill(){ return getSub(false).then(function(sub){ return sub?sub.unsubscribe():true; }).catch(function(){ return false; }); }
+function pushMax(p,ms,v){ return Promise.race([Promise.resolve(p).catch(function(){ return v; }),new Promise(function(res){ setTimeout(function(){ res(v); },ms); })]); }
+function pushWrite(){ var cl=B.cloud&&B.cloud.session()?B.cloud:null; if(!cl) return Promise.resolve(false); var n=nt();
   return getSub(true).then(function(sub){ if(!sub) return false; return subId(sub).then(function(id){
     var body={id:id,sub:sub.toJSON(),places:cfgPlaces().map(function(p){ p.lang=B.LANG; try{ p.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||undefined; }catch(e){} /* 1.14.118: ζώνη ώρας της συσκευής για τις ώρες του server (ησυχία, πρωί/βράδυ, σύνοψη) */ p.gd=gdSend(); /* m-notif-d1 · m-notif-ux1: + ns */ p.quiet=n.quiet===false?'off':'on'; p.night=nightOn(n)?'on':'off'; /* m-notif-s3b */ p.s2d=n.s2d===true&&!!n.turn?'on':'off'; /* s2-optin */ p.morning=mornV(n); p.front=(frontOn(n)&&(B.profBase||B.prof)()!=='lake')?'on':'off'; var uu=unitsCfg(); if(uu) p.u=uu; /* m-notif-s3a */ p.prof=B.prof(); /* 1.14.87 (P1.3a): το προφίλ ψαρέματος, ώστε ο server να βγάζει τον ίδιο βαθμό με την εφαρμογή */ p.comm=n.comm===false?'off':n.comm==='follow'?'follow':'on'; if(p.comm==='follow') p.follow=(B.commFollows?B.commFollows():(function(){ var a=ls.get('alkyon-comm-follow',[]); return Array.isArray(a)?a.map(function(x){ return x&&x.u; }).filter(Boolean):[]; })()).slice(0,200); p.commre=n.commre===false?'off':'on'; var wk=wspKeys(n); if(wk.length) p.wsp=wk; /* 1.9.25 */ p.squid=n.squid===true?'on':'off'; /* 1.9.44 */ var sc=spCfg(); if(sc) p.sp=sc; /* v31z543: όρια και λιμάνι για ειδοποιήσεις κατά την έξοδο με κλειστό κινητό */ var lm=ls.get('alkyon-limits',null); if(lm) p.lim=lm; if(B.plans) p.plans=(B.plans.pub?B.plans.pub():B.plans.list()); try{ var sm=B.smart&&B.smart.state(); if(sm&&sm.home) p.home={lat:+(+sm.home.lat).toFixed(4),lon:+(+sm.home.lon).toFixed(4),name:sm.home.name||'',kn:sm.cruise||15}; }catch(e){} return p; }),threshold:n.threshold,checked_at:null,updated_at:new Date().toISOString()}, H={Prefer:'resolution=merge-duplicates,return=minimal'};
     return cl.rest('push_subs',{method:'POST',headers:H,body:JSON.stringify(Object.assign({pressure:n.pressure!==false,wind:wwCfg(),turn:!!n.turn},body))})
       .catch(function(){ return cl.rest('push_subs',{method:'POST',headers:H,body:JSON.stringify(Object.assign({pressure:n.pressure!==false},body))}); })
-      .catch(function(){ return cl.rest('push_subs',{method:'POST',headers:H,body:JSON.stringify(body)}); }).then(function(){ return true; }); }); }).catch(function(){ return false; }); }
+      .catch(function(){ return cl.rest('push_subs',{method:'POST',headers:H,body:JSON.stringify(body)}); }).then(function(){ return true; }); }); }); }
 /* 1.9.64: «Ειδοποίησέ με όταν κάποιος πιάσει…»: λίστα ειδών → κλειδιά για τον server (λατινικό + ελληνικό + αγγλικό + ψευδώνυμα, πεζά) */
 function wspKeys(n){ var K=window.SPKB||[], out=[]; (Array.isArray(n.wsp)?n.wsp:[]).forEach(function(x){ var e=x&&x.l?K.filter(function(k){ return k.l===x.l; })[0]:null;
   (e?[e.l,e.n,e.en].concat(e.a||[]):[x&&x.n]).forEach(function(v){ v=String(v||'').trim().toLowerCase(); if(v&&out.indexOf(v)<0) out.push(v); }); }); return out.slice(0,120); }
@@ -108,14 +124,30 @@ B.pushSync=function(){ var n=nt(); writeCfg(); return n.on?pushServer():Promise.
 setTimeout(function(){ try{ if(ls.get('alkyon-moved-push',0)) return; var n=nt(); writeCfg(); if(!n.on||!('Notification' in window)||Notification.permission!=='granted') return; periodic(true); pushServer().then(function(ok){ if(ok){ ls.set('alkyon-moved-push',Date.now()); var q=nt(); q.server=true; setNt(q); } }); }catch(e){} },6000);
 /* 1.9.52: αυτόματη επανασύνδεση ειδοποιήσεων (το πολύ κάθε 6 ώρες, όταν ανοίγεις την εφαρμογή). Αν ο πάροχος push (Apple/Google) είπε στον server ότι
    η συνδρομή έληξε, ο server τη σβήνει και το κινητό έπαυε να παίρνει ειδοποιήσεις χωρίς να το ξέρει κανείς. Τώρα το κινητό το βλέπει και κάνει νέα συνδρομή. */
-function psH(){ return pushServer().then(function(ok){ var q=nt(); q.server=!!ok; setNt(q); return ok; }); }
+function psH(){ return pushServer().then(function(ok){ if(ok) ls.set('alkyon-push-heal',Date.now()); else try{ localStorage.removeItem('alkyon-push-heal'); }catch(e){} /* m-push-out: το σημάδι των 6 ωρών μπαίνει μόνο με επιτυχία */ var q=nt(); q.server=!!ok; setNt(q); return ok; }); }
 function pushHeal(force){ try{ var n=nt(); if(!n.on||!('Notification' in window)||Notification.permission!=='granted') return Promise.resolve('off'); var cl=B.cloud&&B.cloud.session()?B.cloud:null; if(!cl) return Promise.resolve('nologin');
-  if(!force&&Date.now()-(ls.get('alkyon-push-heal',0)||0)<6*3600000) return Promise.resolve('recent'); ls.set('alkyon-push-heal',Date.now());
+  if(!force&&Date.now()-(ls.get('alkyon-push-heal',0)||0)<6*3600000) return Promise.resolve('recent');
   return getSub(false).then(function(sub){ if(!sub) return psH().then(function(){ return 'new'; });
     return subId(sub).then(function(id){ return cl.rest('push_subs?id=eq.'+id+'&select=id').then(function(r){ return r.ok===false?null:r.json(); }).then(function(rows){
       if(Array.isArray(rows)&&rows.length===0) return sub.unsubscribe().catch(function(){}).then(function(){ return psH(); }).then(function(){ return 'renewed'; });
-      return psH().then(function(){ return 'ok'; }); }); }); }).catch(function(){ return 'err'; }); }catch(e){ return Promise.resolve('err'); } }
-B.pushHeal=pushHeal; setTimeout(function(){ pushHeal(false); },6000);
+      return psH().then(function(){ return 'ok'; }); }); }); }).catch(function(){ try{ localStorage.removeItem('alkyon-push-heal'); }catch(e){} return pushRv()&&!pushRuns.length?pushKill().then(function(){ return 'err'; }):'err'; }); }catch(e){ return Promise.resolve('err'); } }
+B.pushHeal=pushHeal; setTimeout(function(){ pushRetry(); },6000);
+/* m-push-out (26/12/2026, απόρρητο και ασφάλεια σε κοινό κινητό): η συνδρομή push έμενε στον λογαριασμό που βγήκε. Τα μηνύματά του έρχονταν στον επόμενο, και ο επόμενος δεν έπαιρνε τα δικά του
+   (και τις υπενθυμίσεις επιστροφής), γιατί η ίδια συνδρομή ανήκε σε άλλον. Τώρα: στην αποσύνδεση σβήνεται από τον λογαριασμό· αν δεν γίνεται (χωρίς σήμα), ακυρώνεται η ίδια η συνδρομή του κινητού.
+   Στην επόμενη σύνδεση γράφεται για τον νέο λογαριασμό αμέσως. Ο διακόπτης «Ειδοποιήσεις» του κινητού δεν αλλάζει. Συνεδρία που απλώς έληξε δεν σβήνει τίποτα. */
+B.pushDrop=function(){ if(B.pushKeep==='end'&&!(B.tripEndPending&&B.tripEndPending())) B.pushKeep=false; /* το τέλος έφτασε στο μεταξύ */ if(B.pushKeep) return Promise.resolve(false);
+  pushLeaving=true; pushRv(1); var g=++pushOutG, cl=B.cloud&&B.cloud.session()?B.cloud:null;
+  return pushMax(Promise.all(pushRuns.slice()),1500).then(function(){ return pushMax(getSub(false),1500,false); }).then(function(sub){ if(g!==pushOutG) return false; if(!sub){ if(sub===null&&!pushRuns.length) pushRv(0); return false; }
+      var del=cl?subId(sub).then(function(id){ return cl.rest('push_subs?id=eq.'+id,{method:'DELETE'}); }).then(function(){ return true; }):false;
+      return pushMax(del,2500,false).then(function(ok){ if(g!==pushOutG) return ok; if(ok&&!pushRuns.length){ pushRv(0); return true; } return pushMax(sub.unsubscribe(),1500,false); }); })
+    .then(function(ok){ try{ localStorage.removeItem('alkyon-push-heal'); }catch(e){} return ok; }).catch(function(){ return false; }); };
+/* ακύρωση που δεν ολοκληρώθηκε στην αποσύνδεση (αργό κινητό, χωρίς σήμα): ξανά στο άνοιγμα και με το σήμα, και χωρίς σύνδεση */
+function pushRetry(){ if(pushRv()&&!(B.cloud&&B.cloud.session())) return pushKill(); return pushHeal(false); }
+var pushU=(B.cloud&&B.cloud.session()||{}).uid||'', pushSynced=true;
+if(B.on){ B.on('store',function(k){ if(k!=='alkyon-sess') return; var s=B.cloud&&B.cloud.session(), u=(s&&s.uid)||''; if(!u){ pushU=''; B.pushKeep=false; pushLeaving=false; pushOutG++; return; } if(u===pushU) return; pushU=u; pushLeaving=false; pushOutG++; pushSynced=false; if(localStorage.getItem('alkyon-push-uid')!==u) pushRv(1); /* ο ίδιος που ξαναμπαίνει δεν χάνει τη συνδρομή του με μια κακή στιγμή σήματος */ pushHeal(true); });
+  /* μετά τον πρώτο συγχρονισμό του νέου λογαριασμού οι τοποθεσίες και τα όρια είναι τα δικά του: ξαναγράφονται */
+  B.on('sync',function(st){ if(pushSynced||!pushU||!st||!st.t||st.err||st.ask||/^(Συγχρονισμός…|Syncing…)$/.test(st.msg||'')) return; pushSynced=true; if(nt().on) psH(); }); }
+if(window.addEventListener) window.addEventListener('online',pushRetry);
 function dropServer(){ var cl=B.cloud&&B.cloud.session()?B.cloud:null; if(!cl) return Promise.resolve();
   return getSub(false).then(function(sub){ if(!sub) return; return subId(sub).then(function(id){ return cl.rest('push_subs?id=eq.'+id,{method:'DELETE'}); }); }).catch(function(){}); }
 /* alerts-status (1.14.179, Dinos 7/12 07:26 «το κείμενο αλλάζει και η οθόνη ανεβοκατεβαίνει»): σε κάθε ρύθμιση το κείμενο γινόταν «Ενημέρωση…» (1 γραμμή)
