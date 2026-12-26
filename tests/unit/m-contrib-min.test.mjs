@@ -56,3 +56,10 @@ test('if that send fails it is tried again; with the switch off nothing is sent'
   const a = app({ bites: [FISH], sent: { 'b:b1': 'old' }, fail: true }); await a.B.contrib.sync(); assert.equal(a.store['alkyon-contrib-sent']['b:b1'], 'old'); await a.B.contrib.sync(); assert.equal(a.calls.length, 2);
   const o = app({ bites: [FISH], on: false }); await o.B.contrib.sync(); assert.equal(o.calls.length, 0);
 });
+
+test('700 old catches are cleaned in three syncs, each one once', async () => {
+  const bites = Array.from({ length: 700 }, (_, i) => ({ ...FISH, id: 'n' + i })), sent = Object.fromEntries(bites.map(b => ['b:' + b.id, 'old']));
+  const a = app({ bites, sent }); for (let i = 0; i < 4; i++) await a.B.contrib.sync();
+  assert.deepEqual(a.calls.map(c => c.b.length), [300, 300, 100]); assert.equal(new Set(a.calls.flatMap(c => c.b.map(r => r.ref))).size, 700);
+  for (const c of a.calls) for (const r of c.b) for (const k of OUT) assert.ok(!(k in r.cond));
+});
