@@ -202,7 +202,7 @@ function cfPut(c,fc,at){ var e={k:c.k,lat:c.lat,lng:c.lng,at:at||Date.now(),used
 function cfEmit(k){ CF.ls.forEach(function(fn){ try{ fn(k); }catch(x){} }); }
 function cfFresh(e){ return !!(e&&!e.cut&&e.h&&e.h.length&&Date.now()-e.at<CFAGE); }
 /* m-map-tapcard: ουρά ΔΥΟ θέσεων. want = το κελί του σταυρού, want2 = το κελί που πάτησες (πρώτο, το περιμένει ο χρήστης)· ένα αίτημα τη φορά, όπως πριν */
-function cfNext(){ var a=[CF.want2,CF.want]; for(var i=0;i<2;i++) if(a[i]&&!cfFresh(CF.m[a[i].k])) return a[i]; return null; }
+function cfNext(){ var a=CF.flip?[CF.want,CF.want2]:[CF.want2,CF.want]; for(var i=0;i<2;i++) if(a[i]&&!cfFresh(CF.m[a[i].k])) return a[i]; return null; }
 function cfSched(ms){ clearTimeout(CF.tm); CF.tm=setTimeout(cfGo,ms||CFWAIT); }
 function cfGo(){ CF.tm=0; var w=cfNext(); if(!w||CF.busy||!window.PF||!PF.getForecast||navigator.onLine===false) return; if(Date.now()<CF.pause){ if(!CF.rt) CF.rt=setTimeout(function(){ CF.rt=0; cfGo(); },CF.pause-Date.now()+50); return; }
   /* review P1: χωρίς δεδομένα (αλλά «online») ο service worker δίνει την τελευταία απάντηση για το ίδιο URL, όσο παλιά κι αν είναι.
@@ -211,7 +211,7 @@ function cfGo(){ CF.tm=0; var w=cfNext(); if(!w||CF.busy||!window.PF||!PF.getFor
   CF.busy=w; PF.getForecast(w.lat,w.lng,ff,{days:7}).then(function(fc){ CF.busy=null; if(!fc||!fc.days) throw new Error('empty');
       if(old){ cfPut(w,fc,old); CF.err=Date.now(); CF.pause=Date.now()+60000; cfEmit(w.k); cfRetry(); return; }
       CF.err=0; cfPut(w,fc); cfEmit(w.k); if(cfNext()) cfSched(CF.want2?120:0); })
-    .catch(function(){ CF.busy=null; CF.err=Date.now(); CF.pause=Date.now()+60000; cfEmit(w.k); cfRetry(); }); }
+    .catch(function(){ CF.busy=null; CF.flip=!CF.flip; /* αποτυχία: την επόμενη φορά πρώτα το άλλο κελί, για να μη μπλοκάρει το ένα το άλλο */ CF.err=Date.now(); CF.pause=Date.now()+60000; cfEmit(w.k); cfRetry(); }); }
 /* ξαναδοκιμή μετά την παύση μόνο με ανοιχτό χάρτη σε ορατή σελίδα (review: όχι ατέρμονα σε άλλες σελίδες/στο παρασκήνιο) */
 function cfRetry(){ clearTimeout(CF.rt); CF.rt=setTimeout(function(){ CF.rt=0; try{ if(typeof document!=='undefined'&&(document.hidden||!document.body.classList.contains('mapon'))) return; }catch(x){} cfGo(); },60050); }
 /* B.crossFc(lat,lng) → {k, e (τιμές του κελιού ή null), fresh, loading, offline, err}. Ζητά το κελί αν χρειάζεται (με την αναμονή). */
