@@ -93,6 +93,7 @@ function wxLims(){ var G=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:2
 B.wxAlerts={tick:function(){ return wxTick(); },on:wxOn,winOn:winOn,lims:wxLims,winSet:function(v){ ls.set('alkyon-wxwin',!!v); if(v){ askPerm(); setTimeout(wxTick,500); } },set:function(v){ ls.set('alkyon-wxal',!!v); if(v){ try{ if('Notification' in window&&Notification.permission==='default') Notification.requestPermission(); }catch(e){} setTimeout(wxTick,500); } }};
 function notify(title,body,tag){ if(B.inboxAdd) B.inboxAdd(title,body,'sea');
   try{ if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){ navigator.serviceWorker.getRegistration(new URL('../',location.href).href).then(function(r){ if(r) r.showNotification(title,{body:body,icon:'../icon-192.png',tag:tag||'alkyon-sea',vibrate:[200,100,200]}); else new Notification(title,{body:body}); }).catch(function(){ new Notification(title,{body:body}); }); return; } }catch(e){}
+  if(B.mobSearch&&B.mobSearch()) return; /* m-troll-mob (ChatGPT / ψαράς P0): όσο ψάχνεις άνθρωπο, μήνυμα κύματος / ανέμου δεν βγαίνει πάνω στις κάρτες· μένει στις Ειδοποιήσεις. Η καταιγίδα (storm-trip.js) βγαίνει */
   B.toast(title+(body?' · '+body:''));
 }
 var wxBusy=false;

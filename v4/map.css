@@ -2288,6 +2288,59 @@ body.stormline .bigtrip .btgrid,body.stormline .bigtrip .btgrid:has(~ .btsp){gri
 /* m-hz-land: βράχια δίπλα, όχι στην πορεία */
 .hzbar.soft{background:#ffd166!important;color:#3a2a00!important}.hzbar.soft *{color:#3a2a00!important}
 
+/* ---------- m-troll-mob (26/12/2026, ⚠ ασφάλεια) ---------- */
+.ckmob{display:none;position:fixed;z-index:730;top:calc(var(--safe-t,0px) + 8px);right:calc(8px + env(safe-area-inset-right,0px));width:62px;height:62px;border-radius:50%;border:3px solid #fff;outline:2px solid #000;background:#d81b1b;color:#fff;font:900 16px var(--font);box-shadow:0 4px 14px rgba(0,0,0,.5);touch-action:manipulation;cursor:pointer}
+body.trck.mapon .ckmob{display:block}
+body.lefty .ckmob{right:auto;left:calc(8px + env(safe-area-inset-left,0px))}
+html.nightred .ckmob{background:#1a0000;color:#fff}
+.trside.ck .cktop{min-height:62px;margin-right:70px;position:sticky;top:0;z-index:2;background:var(--ck-bg)}
+body.lefty .trside.ck .cktop{margin-right:0;margin-left:70px;flex-direction:row-reverse}
+.ck .cktop .ckib{width:46px;height:46px}.ck .cktop .ckib.ckstop{background:var(--ck-pn2)!important;color:var(--ck-ink)!important}
+@media (max-width:429px){.ck .cktop b{font-size:0;letter-spacing:0}}
+@media (max-width:339px){.ck .cktop{gap:4px}.ck .cktop .ckib{width:42px;height:46px}.ck .cksp{font-size:15px}}
+body.trck .sheet{max-height:calc(100dvh - var(--safe-t,0px) - 78px)!important;min-height:0!important}
+body.trck .sosbar,body.trck .hzbar{right:78px}body.trck.lefty .sosbar,body.trck.lefty .hzbar{right:12px;left:78px}
+/* «Ακύρωση» στην απέναντι πλευρά από το MOB, αχνή όσο δεν πατιέται (3″) */
+.mobok button{order:-1}.mobok.cr button{order:2}/* η «Ακύρωση» απέναντι από το MOB που πατήθηκε (χάρτης δεξιά ή αριστερόχειρας, Τομή πάνω αριστερά) */.mobok button[aria-disabled=true]{opacity:.45}
+.mobok .mobag{position:absolute;left:12px;right:12px;bottom:-34px;padding:6px 12px;border-radius:12px;background:#fff;color:#b00;font:900 14px var(--font);text-align:center}
+.mobundo{position:fixed;left:12px;right:84px;top:calc(var(--safe-t,0px) + 12px);z-index:99999;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;border-radius:14px;background:#0A2633;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.4);font:800 14px var(--font)}
+.mobundo b{flex:1;min-width:110px}.mobundo button{min-height:48px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:#fff;color:#b00;font:900 14px var(--font)}
+body.lefty .mobundo{left:84px;right:12px}
+.mobend{display:none;position:fixed;left:12px;right:84px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 22px);z-index:40;padding:8px;border-radius:16px;background:rgba(10,38,51,.95);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+body.mapon.mobsearch .mobend{display:block}body.lefty .mobend{left:84px;right:12px}
+.mobend b,.mobend span{display:block;padding:2px 6px 8px;font:800 14px/1.3 var(--font)}.mobend b{color:#FFD27A}.mobend [hidden]{display:none}
+.mobend .merow{display:flex;gap:16px}.mobend button{flex:1;min-width:0;min-height:52px;padding:4px 8px;border-radius:12px;border:2px solid #fff;font:800 14px/1.2 var(--font);cursor:pointer}
+.mobend .mehelp{background:#fff;color:#0A2633}.mobend .meend{background:transparent;color:#fff}
+body.mobsearch .fishbtns,body.mobsearch .trwrap,body.mobsearch .rtwrap{display:none!important}
+/* φύλλο βοήθειας στη μισή οθόνη όσο ψάχνεις: MOB, απόσταση και χάρτης μένουν ελεύθερα */
+body.mobsearch .sheet:has(.sosmob){max-height:46dvh!important;min-height:0!important}
+body.mobsearch:has(.sheet .sosmob) .scrim{background:transparent;pointer-events:none}
+body.mobsearch .dtbar .dtinfo,body.mobsearch .mcpanel .mpnav .mpin{font-size:20px;font-weight:900;white-space:normal}
+@media (orientation:landscape) and (max-height:500px){body.mobsearch .sheet:has(.sosmob){left:auto;right:84px;width:min(420px,50vw);max-height:calc(100dvh - 90px)!important}}
+/* η απόσταση ποτέ πίσω από την πάνω κάρτα: σε αναζήτηση η κάρτα καιρού υποχωρεί (όχι με γραμμή καταιγίδας) */
+body.mobsearch:not(.stormline) .wxtop{display:none!important}
+body.mapon.mobsearch .endpend{display:none} /* η ένδειξη για την προηγούμενη έξοδο ξαναβγαίνει στο τέλος της αναζήτησης· αλλιώς σκεπάζει απόσταση και πορεία προς τον άνθρωπο */
+body.mapon.mobsearch .dtbar{top:max(calc(var(--safe-t,0px) + 12px),calc(var(--wxtoph,0px) + 8px))!important;left:12px;right:84px}
+body.lefty.mapon.mobsearch .dtbar{left:84px;right:12px}
+body.mobsearch .dtbar .dtinfo{order:-1}body.mobsearch .dtbar .dtack,body.mobsearch .dtbar .dtmore{display:none}
+body.lefty .mobok.mini{left:auto;right:12px}
+body.mapon.mobsearch .toast{top:auto!important;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 32px + var(--mobeh,110px))!important;left:12px!important;right:89px!important;transform:none!important;max-width:none!important;width:auto!important}
+body.lefty.mapon.mobsearch .toast{left:89px!important;right:12px!important}
+body.mobsearch .mobundo{top:auto;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 32px + var(--mobeh,110px))}
+body.mobsearch .mobok.mini{max-width:none;width:auto;left:12px;right:84px}body.lefty.mobsearch .mobok.mini{left:84px;right:12px}body.mobsearch .mobok.mini b{flex:1;min-width:0;overflow-wrap:break-word}
+body.mobsearch .dtbar .dtx,body.mobsearch .mcpanel .mpstop{display:none} /* η αναζήτηση τελειώνει μόνο με «Τέλος αναζήτησης» ή «Ακύρωση» */
+@media (orientation:landscape) and (max-height:500px){body.mapon.mobsearch .dtbar,body.mobsearch .mobok.mini{right:auto!important;width:calc(50vw - 120px);max-width:none}body.mobsearch .dtbar .dtnote{display:none}body.mobsearch .mobend{right:auto;width:calc(50vw - 120px)}body.lefty.mobsearch .sheet:has(.sosmob){right:12px}}
+@media (orientation:landscape) and (max-height:500px){body.mapon.mobsearch .toast{left:calc(50vw - 96px)!important;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 24px)!important}body.lefty.mapon.mobsearch .toast{left:89px!important;right:calc(50vw - 96px)!important}}
+
+.sosact .sosrig{display:block;margin-top:6px;color:#fff;font-weight:900}
+@media (orientation:landscape) and (max-height:500px){body.mobsearch .mobundo{right:auto;left:calc(50vw - 96px);width:calc(50vw - 0px);max-width:calc(50vw - 0px);bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 24px)}body.lefty.mobsearch .mobundo{left:84px}}
+body.mobsearch .sheet:has(.sosmob) .sosact{padding-top:8px;padding-bottom:8px;margin:0}
+body.mobsearch .sheet:has(.sosmob) .sosact b{font-size:19px;line-height:1.2}body.mobsearch .sheet:has(.sosmob) .sosact{font-size:15px;line-height:1.25}
+body.mobsearch .dtbar .dtinfo,body.mobsearch .mcpanel .mpnav .mpin{white-space:pre-line}
+@media (orientation:landscape) and (max-height:500px){body.mapon.mobsearch .dtbar{top:4px!important}body.mobsearch:has(.mobok.mini) .dtbar .dtwarn,body.mobsearch .mobok.mini small{display:none!important}}
+body.mobsearch .sheet:has(.sosmob) .sosvhf{padding-top:8px}
+body.mobsearch .sheet:has(.sosmob) .sosact{padding:6px 12px}@media (max-width:350px){body.mobsearch .sheet:has(.sosmob) .sosact{font-size:14px}body.mobsearch .sheet:has(.sosmob){max-height:49dvh!important}}
+body:has(.sx:not(.stl):not([hidden])) .mobundo{top:calc(var(--safe-t,0px) + 84px);bottom:auto;left:12px;right:12px;width:auto;max-width:none}/* όσο ΦΑΙΝΕΤΑΙ η Τομή (ανοίγει και κρύβεται μέσα στα 60″): κάτω από το δικό της MOB */
 /* m-own-big (26/12/2026): «Κύμα Alkyon» και «Ανοιχτά» δίπλα δίπλα */
 .wxcard .wcnums.o4 .wcn{padding:0 1px}.wxcard .wcnums.o4 .wcn:first-child{flex:1.12}.wxcard .wcnums.o4 .wcn:nth-child(2){flex:.74}
 .wxcard .wcnums.o4 .wcn.own{flex:1.34}.wxcard .wcnums.o4 .wcn:nth-child(4){flex:1.12;border-left:1.5px solid rgba(var(--wt-rgb),.35);padding-left:6px}
