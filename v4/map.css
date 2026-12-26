@@ -2340,4 +2340,4 @@ body.mobsearch .dtbar .dtinfo,body.mobsearch .mcpanel .mpnav .mpin{white-space:p
 @media (orientation:landscape) and (max-height:500px){body.mapon.mobsearch .dtbar{top:4px!important}body.mobsearch:has(.mobok.mini) .dtbar .dtwarn,body.mobsearch .mobok.mini small{display:none!important}}
 body.mobsearch .sheet:has(.sosmob) .sosvhf{padding-top:8px}
 body.mobsearch .sheet:has(.sosmob) .sosact{padding:6px 12px}@media (max-width:350px){body.mobsearch .sheet:has(.sosmob) .sosact{font-size:14px}body.mobsearch .sheet:has(.sosmob){max-height:49dvh!important}}
-.mobundo.insx{top:calc(var(--safe-t,0px) + 84px);bottom:auto;left:12px;right:12px}/* Τομή: κάτω από το δικό της MOB */
+body:has(.sx:not(.stl):not([hidden])) .mobundo{top:calc(var(--safe-t,0px) + 84px);bottom:auto;left:12px;right:12px;width:auto;max-width:none}/* όσο ΦΑΙΝΕΤΑΙ η Τομή (ανοίγει και κρύβεται μέσα στα 60″): κάτω από το δικό της MOB */

@@ -1483,8 +1483,7 @@ function mobOk(t,pos){ [].forEach.call(document.querySelectorAll(mobS()?'.mobok'
   return bar; }
 B.mobOk=mobOk;
 /* m-troll-mob: 60″ μετά την «Ακύρωση», «Επαναφορά» με την ΑΡΧΙΚΗ θέση και ώρα (και την αναζήτηση, αν υπήρχε) */
-function sxOn(){ var e=document.querySelector('.sx'); if(!e||!e.getBoundingClientRect().height) return false; var c=getComputedStyle(e); return c.display!=='none'&&c.visibility!=='hidden'; } /* η Τομή μένει στο DOM και κρυμμένη */
-function mobUndo(t,rec,keep,bar,nm0){ var n=60, b=h('button',{type:'button',text:T('Επαναφορά ','Restore ')+(nm0||'MOB')+' (60)'}), el=h('div',{class:'mobundo'+(sxOn()?' insx':''),role:'status'},h('b',{text:T('Το '+(nm0||'MOB')+' ακυρώθηκε',(nm0||'MOB')+' cancelled')+(mobS()?T(' · η αναζήτηση για το πρώτο συνεχίζει',' · the search for the first one continues'):'')}),b);
+function mobUndo(t,rec,keep,bar,nm0){ var n=60, b=h('button',{type:'button',text:T('Επαναφορά ','Restore ')+(nm0||'MOB')+' (60)'}), el=h('div',{class:'mobundo',role:'status'},h('b',{text:T('Το '+(nm0||'MOB')+' ακυρώθηκε',(nm0||'MOB')+' cancelled')+(mobS()?T(' · η αναζήτηση για το πρώτο συνεχίζει',' · the search for the first one continues'):'')}),b);
   var iv=setInterval(function(){ if(--n<=0||!el.isConnected){ clearInterval(iv); el.remove(); return; } b.textContent=T('Επαναφορά ','Restore ')+(nm0||'MOB')+' ('+n+')'; },1000);
   b.addEventListener('click',function(){ clearInterval(iv); el.remove(); try{ if(keep&&B.closeSheet) B.closeSheet(); }catch(e){} if(rec){ var m=B.mobs().filter(function(x){ return x.t!==t; }); m.push(rec); m.sort(function(a,c){ return a.t-c.t; }); ls.set('alkyon-mob',m.slice(-10)); }
     bar._cx=false; /* αν η θέση δεν είχε έρθει ακόμη, μπορεί να έρθει */ var tr=load();
