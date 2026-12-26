@@ -41,6 +41,41 @@ var pT=0; function ping(){ if(pT) return; pT=setTimeout(function(){ pT=0; ['alky
 function ask(la,lo,ms){ var n=now(la,lo), S=SC(); if(!n.cov) return Promise.resolve(n); var need=keys(S,la,lo).filter(function(k){ return S.hasTile(k)&&!tile(S,k); }); if(!need.length) return Promise.resolve(n);
   var P=Promise.all(need.map(function(k){ return load(S,k); })).then(function(){ var r=now(la,lo); if(r.k!==n.k||r.near!==n.near) ping(); return r; },function(){ return n; });
   return Promise.race([P,new Promise(function(res){ setTimeout(function(){ res(n); },ms||WAIT); })]); }
+/* ---------- m-hz-land (⚠ ασφάλεια, Dinos 26/12 00:23): ακριβής ακτή ΜΠΡΟΣΤΑ στην πορεία ----------
+   Σύγχρονα, από ό,τι έχει φορτωθεί. o = {la,lo,hd (μοίρες),L (m μπροστά),W (μισό πλάτος διαδρόμου, m),direct (μόνο ευθεία σύγκρουση)}
+   → {st:'ok'|'miss'|'none', hit:{d,la,lo,ring,isle}|null, box}. miss = υπάρχει ακριβής ακτή αλλά λείπει πλακίδιο, none = δεν υπάρχει για εδώ. Η απουσία hit ΔΕΝ σημαίνει «καθαρό» όταν st δεν είναι ok.
+   Κάθε τμήμα ακτής κρίνεται μόνο του: αγνοείται μόνο όποιο είναι ως 60 m από τη βάρκα ΚΑΙ η πορεία δεν το πλησιάζει (πίσω ή δίπλα). Ακρωτήρι της ίδιας ακτής μπροστά μετρά κανονικά. */
+function dest(la,lo,hd,m){ var r=hd*Math.PI/180; return [la+m*Math.cos(r)/111320,lo+m*Math.sin(r)/(111320*Math.cos(la*Math.PI/180))]; }
+function corr(S,la,lo,hd,L,pad){ var e=dest(la,lo,hd,L), y=pad/111320, x=y/Math.max(0.2,Math.cos(la*Math.PI/180)), o={}; for(var a=Math.floor(Math.min(la,e[0])-y);a<=Math.floor(Math.max(la,e[0])+y);a++) for(var b=Math.floor(Math.min(lo,e[1])-x);b<=Math.floor(Math.max(lo,e[1])+x);b++) o[S.tkey(a,b)]=1; return Object.keys(o); }
+function ahead(o){ var S=SC(), la=+o.la, lo=+o.lo; if(!S||!S.hasTile||!isFinite(la)||!isFinite(lo)||!isFinite(o.hd)) return {st:'none',hit:null};
+  var K=corr(S,la,lo,o.hd,o.L,o.W), own=S.tkey(Math.floor(la),Math.floor(lo)), miss=false, my=111320, mx=my*Math.cos(la*Math.PI/180), r=o.hd*Math.PI/180, ux=Math.sin(r), uy=Math.cos(r), best=null, L=o.L, W=o.direct?3:o.W, ins=false, exit=Infinity, H=[], isl=null, dir=null, disl=null;
+  var none=!S.hasTile(own); /* κοντά σε όριο 1° το διπλανό πλακίδιο μπορεί να έχει ακτή */
+  var e=dest(la,lo,o.hd,L), px=W/mx, py=W/my, bx0=Math.min(lo,e[1])-px, bx1=Math.max(lo,e[1])+px, by0=Math.min(la,e[0])-py, by1=Math.max(la,e[0])+py;
+  K.forEach(function(k){ if(!S.hasTile(k)) return; var t=tile(S,k); if(!t){ miss=true; return; } if(!t.hasLand) return;
+    t.rings.forEach(function(q){ var b=q.b; if(b[0]>bx1||b[2]<bx0||b[1]>by1||b[3]<by0) return; var xy=q.xy, n=xy.length>>1, c=false, sz0=Math.max((b[2]-b[0])*mx,(b[3]-b[1])*my), isle=sz0<400;
+      for(var i=0,j=n-1;i<n;j=i++){ var xi=xy[2*i], yi=xy[2*i+1], xj=xy[2*j], yj=xy[2*j+1];
+        if(k===own&&((yi>la)!==(yj>la))&&(lo<(xj-xi)*(la-yi)/(yj-yi)+xi)) c=!c;
+        if((xi<bx0&&xj<bx0)||(xi>bx1&&xj>bx1)||(yi<by0&&yj<by0)||(yi>by1&&yj>by1)) continue; if(cut(xi,xj)||cut(yi,yj)) continue;
+        var ax=(xi-lo)*mx, ay=(yi-la)*my, cx=(xj-lo)*mx, cy=(yj-la)*my, s0=ax*ux+ay*uy, t0=ax*uy-ay*ux, s1=cx*ux+cy*uy, t1=cx*uy-cy*ux; /* s = μπροστά, t = πλάι */
+        var a=0, z=1, dt=t1-t0, ds=s1-s0, f; if(Math.abs(dt)<1e-9){ if(Math.abs(t0)>W) continue; } else { f=(-W-t0)/dt; var g=(W-t0)/dt; a=Math.max(a,Math.min(f,g)); z=Math.min(z,Math.max(f,g)); }
+        if(Math.abs(ds)<1e-9){ if(s0<0||s0>L) continue; } else { f=(0-s0)/ds; g=(L-s0)/ds; a=Math.max(a,Math.min(f,g)); z=Math.min(z,Math.max(f,g)); } if(a>z) continue;
+        var sa=s0+a*ds, ta=t0+a*dt, sz=s0+z*ds, tz=t0+z*dt, cross=(ta<=0&&tz>=0)||(ta>=0&&tz<=0), sc=cross&&Math.abs(tz-ta)>1e-9?sa+(sz-sa)*(-ta)/(tz-ta):null, dmin=cross?0:Math.min(Math.abs(ta),Math.abs(tz)), en=Math.min(sa,sz), et=sa<=sz?ta:tz;
+        var l2=dt*dt+ds*ds, u=l2?Math.max(0,Math.min(1,-(s0*ds+t0*dt)/l2)):0, d0=Math.sqrt(Math.pow(s0+u*ds,2)+Math.pow(t0+u*dt,2)); /* απόσταση τώρα */
+        if(d0<=60&&dmin>=d0-1) continue; if(en<5&&!cross){ en=Math.abs(ta)<=Math.abs(tz)?sa:sz; et=Math.abs(ta)<=Math.abs(tz)?ta:tz; }
+        if(sc!=null&&sc<exit) exit=sc; H.push({s:en,t:et,sc:sc,m:dmin,sz:sz0,ring:k+':'+b[0].toFixed(5)+','+b[1].toFixed(5),isle:isle}); }
+      if(c) ins=!ins; }); });
+  H.forEach(function(h){ if(ins&&(!isFinite(exit)||(h.sc!=null?h.sc<=exit+0.01:h.s<=exit+W))) return; /* το GPS δείχνει μέσα στη στεριά (προβλήτα, σφάλμα): η ακτή από όπου βγαίνεις δεν είναι εμπόδιο */ if(!best||h.s<best.s) best=h; if(h.isle&&(!isl||h.s<isl.s)) isl=h; if(h.m<=(o.tight||25)){ if(!dir||h.s<dir.s) dir=h; if(h.isle&&(!disl||h.s<disl.s)) disl=h; } });
+  function out(h){ if(!h) return null; var q=dest(la,lo,o.hd,h.s), p2=dest(q[0],q[1],o.hd+90,h.t); return {d:Math.max(0,h.s),la:p2[0],lo:p2[1],ring:h.ring,isle:h.isle,size:h.sz,m:h.m,side:h.t>0?'R':'L'}; }
+  return {st:none?'none':miss?'miss':'ok',hit:out(best),isle:out(isl),dir:out(dir),dirIsle:out(disl),ins:ins}; } /* hit = το πιο κοντινό, isle = το πιο κοντινό νησάκι / βράχος (< 400 m)· dir / dirIsle = όσα η πορεία κόβει ή περνά ως 25 m (o.tight) δίπλα τους */
+/* πόσο κλεισμένο από ακτή είναι το σημείο: από 12 ακτίνες των R m πόσες βρίσκουν ακτή (λιμάνι / μαρίνα ≥ 9) */
+function closed(la,lo,R){ var n=0; for(var i=0;i<12;i++){ var S=SC(), a=i*30, e=dest(la,lo,a,R), k=S&&S.tkey(Math.floor(la),Math.floor(lo)), t=k&&S.hasTile(k)&&tile(S,k), f=false; if(!t||!t.hasLand) return 0;
+    for(var q=0;q<t.rings.length&&!f;q++){ var b=t.rings[q].b, xy=t.rings[q].xy, m=xy.length>>1; if(b[0]>Math.max(lo,e[1])||b[2]<Math.min(lo,e[1])||b[1]>Math.max(la,e[0])||b[3]<Math.min(la,e[0])) continue;
+      for(var u=0,v=m-1;u<m&&!f;v=u++){ var x1=xy[2*v]-lo, y1=xy[2*v+1]-la, x2=xy[2*u]-lo, y2=xy[2*u+1]-la, dx=e[1]-lo, dy=e[0]-la, D=dx*(y2-y1)-dy*(x2-x1); if(!D) continue; var tt=(x1*(y2-y1)-y1*(x2-x1))/D, ss=(x1*dy-y1*dx)/D; if(tt>0&&tt<=1&&ss>=0&&ss<=1) f=true; } }
+    if(f) n++; } return n; }
+/* προφόρτωση για την πορεία: 2 km γύρω και όλο το μήκος μπροστά */
+function pre(la,lo,hd,L){ var S=SC(); if(!S||!S.hasTile) return; corr(S,la,lo,isFinite(hd)?hd:0,L||0,2000).forEach(function(k){ if(S.hasTile(k)&&!tile(S,k)) load(S,k); }); }
+function near(la,lo,R){ var S=SC(), k=S&&S.tkey(Math.floor(la),Math.floor(lo)), t=k&&S.hasTile(k)&&tile(S,k); return t&&t.hasLand?scan(t.rings,la,lo,R).d:Infinity; } /* απόσταση από ακτή ως R m, αλλιώς Infinity */
+B.landNear=near; B.landAhead=ahead; B.landClosed=closed; B.landPre=pre;
 B.landPt=ask; B.landPtNow=now; B._landScan=scan; B._landTL=TL;
 /* στεριά για κάρτες και σταυρό: η ακριβής ακτή όπου υπάρχει (στεριά = land), αλλιώς η χοντρή μάσκα. edge = βράχια: δεν λέγεται «Στεριά» */
 B.landIs=function(la,lo){ var n=now(la,lo); if(n.k==='land') return true; if(n.k==='edge'||n.k==='sea') return false; if(n.cov) ask(la,lo); var ld=null; try{ ld=B.landAt?B.landAt(la,lo):null; }catch(e){} return ld===1||ld===true; };

@@ -739,7 +739,7 @@ function drawDirect(){
     if(AlkyonRoute.nearBw([f.lat,f.lon],[la2,lo2],12)){ dtPlan.bwAt=Date.now(); dtPlan.bwP={lat:f.lat,lon:f.lon}; B.toast(T('⚠ Κυματοθραύστης μπροστά ή δίπλα σου','⚠ Breakwater ahead or beside you'),6000); try{ navigator.vibrate&&navigator.vibrate([400,150,400,150,400]); }catch(e){} if(B.say) B.say(T('Κυματοθραύστης κοντά','Breakwater close'),'nav','bw'+Date.now(),1000); } }
   if(kn!=null&&kn>=2&&d>80&&d/dtSpd<=130&&B.say&&!noDir&&!pE) B.say(T('Φτάνεις σε δύο λεπτά','Arriving in two minutes'),'nav','eta'+key,600000);
   /* m-mob-clear: προς άνθρωπο στη θάλασσα ποτέ «Έφτασες»· μόνο όταν απομακρύνθηκες και ξαναγυρίζεις, «ψάξε γύρω» */
-  if(t.mob){ var dM=hav(f,t); if(dM>60) dtFar=true; else if(dM<40&&dtFar){ dtFar=false; var nM=T('Κοντά στο σημείο MOB. Κόψε ταχύτητα, ψάξε γύρω.','Near the MOB point. Slow down, search around.'); if(B.say) B.say(nM,'nav','mob'+t.mob+Date.now(),1000); B.toast(nM,6000); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} } }
+  if(t.mob){ var dM=hav(f,t); if(dM>60) dtFar=true; else if(dM<40&&dtFar&&!(dtPlan.bwAt&&Date.now()-dtPlan.bwAt<6000)){ dtFar=false; var nM=T('Κοντά στο σημείο MOB. Κόψε ταχύτητα, ψάξε γύρω.','Near the MOB point. Slow down, search around.'); if(B.say) B.say(nM,'nav','mob'+t.mob+Date.now(),1000); B.toast(nM,6000); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} } }
   else if(hav(f,t)<40&&!dtArr){ dtArr=true; if(B.say) B.say(T('Έφτασες','Arrived')+(t.name?', '+t.name:''),'nav','arr'+key,600000); B.toast(T('Έφτασες: ','Arrived: ')+(t.name||'')); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} }
 }
 B.goTo=function(lat,lon,name,mob){ var o={lat:+lat,lon:+lon,name:String(name||'').slice(0,40)}; if(mob) o.mob=mob; /* m-mob-clear: ποιο MOB είναι ο προορισμός (ώρα του) */ ls.set('alkyon-direct',o); dtArr=false; dtFar=false; dtSpd=null; dtPrev=null; dtDev=false; if(!dtPlan.busy){ dtPlan.key=null; dtPlan.from=null; } /* nav-safety: νέο «Πήγαινε εκεί» = νέος υπολογισμός διαδρομής */ B.closeSheet&&B.closeSheet();
@@ -1552,7 +1552,7 @@ function modePaint(){ if(!root) return; var m=md.m;
   function tgt(){ var t=dtTarget(), f=fixNow; if(!t||!f) return; md.el.append(navRow(t,f,true),navSafeRow()); }
   if(m==='run'){ var t=dtTarget(), f=fixNow, hd=youHead;
     md.el.className='mcpanel run'; md.el.append(cell(T('ΤΑΧΥΤΗΤΑ','SPEED'),kn!=null?B.num(kn,1):'–','kn'),cell(T('ΠΟΡΕΙΑ','HEADING'),hd!=null?Math.round(hd)+'°':'–',hd!=null?COMP[Math.round(hd/45)%8]:''));
-    if(t&&f){ var d=hav(f,t), nmv=d/1852; md.el.append(cell(T('ΑΠΟΣΤΑΣΗ','DISTANCE'),nmv<10?B.num(nmv,1):String(Math.round(nmv)),'nm'));
+    if(t&&f){ var d=hav(f,t), nmv=d/1852; md.el.append(cell(T('ΑΠΟΣΤΑΣΗ','DISTANCE'),nmv<10?B.num(nmv,1):String(Math.round(nmv)),'nm')); if(t.mob&&d<1000){ var mcL=md.el.lastChild; md.el.replaceChild(cell(T('ΑΠΟΣΤΑΣΗ','DISTANCE'),String(Math.round(d)),'m'),mcL); } /* m-mob-clear: και ο μεγάλος αριθμός σε μέτρα */
       md.el.append(navRow(t,f,!!t.mob),navSafeRow()); } /* προς MOB η απόσταση και σε μέτρα: «0,0 nm» δεν βοηθά κοντά στον άνθρωπο */
     else md.el.append(cell(T('ΠΡΟΣ','TO'),'—',T('κράτα πατημένο στον χάρτη › Πήγαινε εκεί','long-press the map › Go there'),'wide')); }
   else if(m==='anchor'){ var a=md.anc||ls.get('alkyon-anchor',null)||{}, dd=a.d!=null?a.d:null, bad=dd!=null&&a.r&&dd>a.r;
