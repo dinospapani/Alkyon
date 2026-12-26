@@ -105,16 +105,29 @@ function likersSheet(p){ var a=F.lk[p.id]||[], body=h('div',{class:'bform cmlks'
 B.commLikers=likersSheet;
 function avUrl(path){ return SUPA+'/storage/v1/object/public/community/'+path; }
 function avEl(u,name,cls){ var a=F.prof[u]; var el=h('span',{class:'cmav'+(cls?' '+cls:'')}); if(a) el.append(h('img',{src:avUrl(a),alt:'',loading:'lazy'})); else el.textContent=(name||'?').charAt(0).toUpperCase(); return el; }
-B.commAvatar=function(){ var u=uid(); return u&&F.prof[u]?avUrl(F.prof[u]):(ls.get('alkyon-comm-avatar','')?avUrl(ls.get('alkyon-comm-avatar','')):''); };
-function pickAvatar(){ if(!sess()){ needAcc(); return; } var fi=h('input',{type:'file',accept:'image/*'}); fi.addEventListener('change',function(){ var f=fi.files&&fi.files[0]; if(!f) return; B.toast(T('Ανεβαίνει…','Uploading…'));
-    squareJpeg(f,320).then(function(jb){ var path=uid()+'/avatar-'+Date.now().toString(36)+'.jpg', old=F.prof[uid()]||ls.get('alkyon-comm-avatar','');
-      return C().storage('POST','community/'+path,jb,'image/jpeg').then(function(r){ if(!r.ok) throw new Error('photo '+r.status); return rest('community_profiles',{method:'POST',body:JSON.stringify(Object.assign({user_id:uid(),avatar:path,updated_at:new Date().toISOString()},NAMECOL?{name:author()}:{})),headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}}); })
-        .then(function(){ F.prof[uid()]=path; ls.set('alkyon-comm-avatar',path); if(old&&old!==path) C().storage('DELETE','community/'+old).catch(function(){}); B.toast(T('Η φωτογραφία προφίλ άλλαξε.','Profile photo updated.')); draw(); try{ B.emit('store','alkyon-comm-avatar'); }catch(e){} }); })
-    .catch(function(){ B.toast(T('Δεν ανέβηκε η φωτογραφία.','Photo upload failed.')); }); }); fi.click(); }
-function removeAvatar(){ var old=F.prof[uid()]||ls.get('alkyon-comm-avatar',''); rest('community_profiles?user_id=eq.'+esc(uid()),{method:'DELETE'}).then(function(){ if(old) C().storage('DELETE','community/'+old).catch(function(){}); F.prof[uid()]=undefined; ls.set('alkyon-comm-avatar',''); draw(); try{ B.emit('store','alkyon-comm-avatar'); }catch(e){} B.toast(T('Αφαιρέθηκε.','Removed.')); }).catch(function(){ B.toast(T('Δεν έγινε.','Failed.')); }); }
+/* m-avatar-uid (Dinos 26/12 03:18, απόρρητο): η φωτογραφία προφίλ κρατιέται ανά λογαριασμό (alkyon-comm-avatar~<uid>)· χωρίς σύνδεση καμία.
+   Το παλιό κοινό κλειδί δεν αποδίδεται σε κανέναν, εκτός αν η διαδρομή του είναι του συνδεδεμένου (uid/avatar-…), και μετά σβήνεται. */
+var AVK='alkyon-comm-avatar';
+function avMine(u,path){ return !!(u&&typeof path==='string'&&path.indexOf(u+'/')===0); }
+function avGet(u){ if(!u) return null; var old=ls.get(AVK,null), v=ls.get(AVK+'~'+u,null);
+  if(old!==null){ if(v===null&&avMine(u,old)){ v=old; ls.set(AVK+'~'+u,v); } try{ localStorage.removeItem(AVK); }catch(e){} }
+  return v===null?null:avMine(u,v)?v:''; }
+function avSet(u,v){ ls.set(AVK+'~'+u,v||''); F.prof[u]=v||undefined; if(uid()===u){ draw(); try{ B.emit('store',AVK); }catch(e){} } }
+function avDel(u,path){ if(avMine(u,path)&&uid()===u) C().storage('DELETE','community/'+path).catch(function(){}); } /* ποτέ αρχείο άλλου λογαριασμού */
+function avSame(u){ if(uid()!==u) throw new Error('account'); } /* ο λογαριασμός άλλαξε στη μέση: σταμάτα, μη γράψεις τίποτα */
+B.commAvatar=function(){ var u=uid(), v; if(!u) return ''; v=avGet(u); if(F.prof[u]) v=F.prof[u]; return v?avUrl(v):''; };
+function pickAvatar(){ if(!sess()){ needAcc(); return; } var u=uid(), fi=h('input',{type:'file',accept:'image/*'}); fi.addEventListener('change',function(){ var f=fi.files&&fi.files[0]; if(!f) return; B.toast(T('Ανεβαίνει…','Uploading…'));
+    squareJpeg(f,320).then(function(jb){ avSame(u); var path=u+'/avatar-'+Date.now().toString(36)+'.jpg', old=F.prof[u]||avGet(u);
+      return C().storage('POST','community/'+path,jb,'image/jpeg').then(function(r){ if(!r.ok) throw new Error('photo '+r.status); avSame(u); return rest('community_profiles',{method:'POST',body:JSON.stringify(Object.assign({user_id:u,avatar:path,updated_at:new Date().toISOString()},NAMECOL?{name:author()}:{})),headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}}); })
+        .then(function(){ avSet(u,path); if(old!==path) avDel(u,old); if(uid()===u) B.toast(T('Η φωτογραφία προφίλ άλλαξε.','Profile photo updated.')); }); })
+    .catch(function(){ if(uid()===u) B.toast(T('Δεν ανέβηκε η φωτογραφία.','Photo upload failed.')); }); }); fi.click(); }
+function removeAvatar(){ var u=uid(); if(!u) return; var old=F.prof[u]||avGet(u); rest('community_profiles?user_id=eq.'+esc(u),{method:'DELETE'}).then(function(){ avDel(u,old); avSet(u,''); if(uid()===u) B.toast(T('Αφαιρέθηκε.','Removed.')); }).catch(function(){ if(uid()===u) B.toast(T('Δεν έγινε.','Failed.')); }); }
 B.commAvatarPick=pickAvatar; B.commAvatarRemove=removeAvatar; /* forms-1202: και από το Προφίλ */
-/* νέο κινητό: φέρνει τη δική σου φωτογραφία προφίλ μία φορά */
-setTimeout(function(){ try{ if(!sess()||ls.get('alkyon-comm-avatar',null)!==null) return; rest('community_profiles?select=avatar&user_id=eq.'+esc(uid())).then(function(r){ return r.json(); }).then(function(a){ var v=(a&&a[0]&&a[0].avatar)||''; ls.set('alkyon-comm-avatar',v); if(v){ F.prof[uid()]=v; try{ B.emit('store','alkyon-comm-avatar'); }catch(e){} } }).catch(function(){}); }catch(e){} },4000);
+/* νέο κινητό ή νέος λογαριασμός: φέρνει τη δική σου φωτογραφία προφίλ μία φορά ανά λογαριασμό */
+var avBusy='';
+function avFetch(){ try{ var u=uid(); if(!u||avBusy===u||avGet(u)!==null) return; avBusy=u; rest('community_profiles?select=avatar&user_id=eq.'+esc(u)).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(a){ avBusy=''; if(uid()!==u||avGet(u)!==null) return; var v=(a&&a[0]&&a[0].avatar)||''; avSet(u,avMine(u,v)?v:''); }).catch(function(){ if(avBusy===u) avBusy=''; }); }catch(e){} }
+setTimeout(avFetch,4000);
+B.on('store',function(k){ if(k==='alkyon-sess') setTimeout(avFetch,1500); });
 function squareJpeg(blob,S){ return new Promise(function(res,rej){ var u=URL.createObjectURL(blob), im=new Image(); im.onload=function(){ var m=Math.min(im.width,im.height), cv=document.createElement('canvas'); cv.width=S; cv.height=S;
   cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S); URL.revokeObjectURL(u); cv.toBlob(function(b){ if(b) res(b); else rej(new Error('jpeg')); },'image/jpeg',0.85); }; im.onerror=function(){ URL.revokeObjectURL(u); rej(new Error('img')); }; im.src=u; }); }
 /* 1.9.65: διαχειριστής (app_admins): αναφορές, απόκρυψη */
