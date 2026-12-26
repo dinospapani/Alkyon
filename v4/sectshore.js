@@ -6,7 +6,7 @@
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), A=root&&root.AK||{}, geo=node?require('./sectgeo.js'):(root.AKSectGeo||A.sectGeo), cast=node?require('./sectcast.js'):(root.AKSectCast||A.sectCast);
   if(!geo||!cast) throw new Error('sectshore: λείπει sectgeo.js ή sectcast.js'); var X=factory(geo,cast); if(node) module.exports=X; else { root.AKSectShore=X; if(root.AK) root.AK.sectShore=X; } })(typeof globalThis!=='undefined'?globalThis:this,function(G,K){
 'use strict';
-var CFG={L:200,near:600,cell:46,backM:30,pierM:50,poorAcc:50,moveM:200,fanDeg:11,fanStep:1,aimN:24,edgeMin:120,edgeMax:375,handMax:100,handAcc:10,handM:40,handK:3,askM:25,askK:2,accCap:30,handHoldMs:30000,handN:10,handMs:10800000,seaIn:60,step:4,min:10,max:200};
+var CFG={fineMin:20,ownM:10,estMax:100,estP:0.3,L:200,near:600,cell:46,backM:30,pierM:50,poorAcc:50,moveM:200,fanDeg:11,fanStep:1,aimN:24,edgeMin:120,edgeMax:375,handMax:100,handAcc:10,handM:40,handK:3,askM:25,askK:2,accCap:30,handHoldMs:30000,handN:10,handMs:10800000,seaIn:60,step:4,min:10,max:200};
 function clean(m){ m=Math.round(m/5)*5; return G.num(m)&&m>=CFG.min&&m<=CFG.max?m:null; }
 
 /* ---------- ακτογραμμή ----------
@@ -52,14 +52,32 @@ function spot(o){ var C=o.C, r=rad(o), fan=Math.max(CFG.fanDeg,G.num(o.band)?Mat
   out.d0=q.d0; if(q.d0==null){ out.st='nowater'; return out; } if(q.d0>backMax(o)){ out.st='far'; return out; } if(o.m<=q.d0){ out.st='short'; return out; }
   if(q.dl!=null&&q.dl<o.m+r){ out.st='land'; out.d=q.dl; out.past=q.dl>=o.m; return out; }
   for(k=-fan;k<=fan;k+=CFG.fanStep){ if(!k) continue; var s=ray(C,w,o.brg+k,CFG.L);   /* κάθε μοίρα: 2 m ανάμεσα στις ακτίνες στα 120 m, για στενό κυματοθραύστη */ if(s.d0!=null&&s.dl!=null&&s.dl<o.m){ out.st='land'; out.d=s.dl; out.side=true; return out; } }
-  var c=G.dest(o.lat,o.lon,o.brg,o.m), d=coastDist(C,C.pl.toXY(c.lat,c.lon)); if(d<Math.max(CFG.cell,r)){ out.st='near'; out.known=known(o,q,w); return out; }
+  var c=G.dest(o.lat,o.lon,o.brg,o.m), d=coastDist(C,C.pl.toXY(c.lat,c.lon)), ow=o.near&&o.near(c.lat,c.lon); if(ow&&ow.src==='own'){ out.st='ok'; out.src='own'; out.t=ow.t; out.z=ow.z; ownDisc(o,c,r,out,ow); return out; }
+  if(d<Math.max(CFG.cell,r)){ var f1=fineSpot(o,c,r,out); if(f1) return f1; out.st='near'; out.known=known(o,q,w); return out; }
   var pts=[[0,0]], i, lo=Infinity, hi=-Infinity, elo=Infinity, ehi=-Infinity, z0=null, gap=false, coarse=false; for(i=0;i<8;i++){ pts.push([i*45,r/2]); pts.push([i*45,r]); }
   pts.forEach(function(a,n){ var e=a[1]?G.dest(c.lat,c.lon,a[0],a[1]):c, v=o.at(e.lat,e.lon); if(!(v.z>0)){ gap=true; return; } if(!v.fine) coarse=true; if(!n) z0=v.z; var er=v.err>0?v.err:0; lo=Math.min(lo,v.z); hi=Math.max(hi,v.z); elo=Math.min(elo,v.z-er); ehi=Math.max(ehi,v.z+er); });
-  if(gap){ out.st='gap'; out.known=known(o,q,w); return out; } if(coarse){ out.st='coarse'; return out; } out.st='ok'; out.z=z0; out.lo=lo; out.hi=hi; out.elo=elo; out.ehi=ehi; out.wide=hi-lo>K.CFG.flat; return out; }
-function known(o,q,w){ var L=q.dl==null?CFG.L:q.dl, d, e, v; for(d=Math.ceil(q.d0/CFG.step)*CFG.step;d<=L;d+=CFG.step){ e=G.dest(o.lat,o.lon,o.brg,d); if(coastDist(o.C,o.C.pl.toXY(e.lat,e.lon))<CFG.cell) continue; v=o.at(e.lat,e.lon); if(v.z>0&&v.fine) return {d:d,z:v.z}; } return null; }
+  if(gap||coarse){ var f2=fineSpot(o,c,r,out); if(f2) return f2; } if(gap){ out.st='gap'; out.known=known(o,q,w); return out; } if(coarse){ out.st='coarse'; return out; } out.st='ok'; out.z=z0; out.lo=lo; out.hi=hi; out.elo=elo; out.ehi=ehi; out.wide=hi-lo>K.CFG.flat; return out; }
+/* ---------- κοντά στην ακτή (m-sect-shore-j) ----------
+   o.near(lat, lon) → {z, err, src: own | sat} ή null: δικές του μετρήσεις και δορυφόρος στα 10 m. Ο δορυφόρος μετρά ΜΟΝΟ από fineMin m από την ακτογραμμή (όχι μέτρα βολής: λοξή βολή) και πέρα:
+   πιο κοντά το κελί έχει μέσα και στεριά ή αφρό (1.500 γραμμές Κύπρου: βαθύτερο προς την ακτή στο 14 % στα 10 m, 8 % στα 20 m). Αριθμός μόνο αν ισχύει για ΟΛΟ τον δίσκο της βολής, πάντα εύρος. */
+function nearAt(o,e){ var v=o.near?o.near(e.lat,e.lon):null, d; if(!v||!(v.z>0)) return null; if(v.src==='own') return v; d=coastDist(o.C,o.C.pl.toXY(e.lat,e.lon)); return d>=CFG.fineMin?v:null; }
+/* δικό του βάθος στο κέντρο: το εύρος πιάνει και ό,τι ξέρουμε για τον υπόλοιπο δίσκο της βολής (αλλιώς «~2 m» για βολή που πέφτει και στα 5). Άγνωστα ή δορυφορικά σημεία → soft: μόνο «ίσως στη ζώνη» */
+function ownDisc(o,c,r,out,ow){ var i, e, v, g, lo=ow.z-ow.err, hi=ow.z+ow.err, miss=false; for(i=0;i<16;i++){ e=G.dest(c.lat,c.lon,(i>>1)*45,i&1?r:r/2); v=nearAt(o,e); if(!v&&coastDist(o.C,o.C.pl.toXY(e.lat,e.lon))>=CFG.cell){ g=o.at(e.lat,e.lon); if(g.z>0&&g.fine) v={z:g.z,err:g.err||0}; } if(!v){ miss=true; continue; } if(v.src==='sat') miss=true; lo=Math.min(lo,v.z-v.err); hi=Math.max(hi,v.z+v.err); } out.lo=out.elo=Math.max(0,lo); out.hi=out.ehi=hi; out.wide=hi-lo>1.5; out.soft=miss; }
+function fineSpot(o,c,r,out){ if(!o.near) return null; var i, j, e, v, g, z0=null, lo=Infinity, hi=-Infinity, own=0; for(i=-1;i<16;i++){ e=i<0?c:G.dest(c.lat,c.lon,(i>>1)*45,i&1?r:r/2); v=nearAt(o,e); if(!v&&coastDist(o.C,o.C.pl.toXY(e.lat,e.lon))>=CFG.cell){ g=o.at(e.lat,e.lon); if(g.z>0&&g.fine) v={z:g.z,err:Math.max(1,g.err||0)}; } if(!v) return null; if(i<0) z0=v.z; lo=Math.min(lo,v.z-v.err); hi=Math.max(hi,v.z+v.err); }
+  var s={}; for(j in out) s[j]=out[j]; s.st='ok'; s.src='sat'; s.soft=true; s.z=z0; s.lo=s.elo=Math.max(0,lo); s.hi=s.ehi=hi; s.wide=true; return s; }
+function known(o,q,w){ var L=q.dl==null?CFG.L:q.dl, d, e, v; for(d=Math.ceil(q.d0/CFG.step)*CFG.step;d<=L;d+=CFG.step){ e=G.dest(o.lat,o.lon,o.brg,d); v=nearAt(o,e); if(v) return {d:d,z:v.z,err:v.err,src:v.src}; if(coastDist(o.C,o.C.pl.toXY(e.lat,e.lon))<CFG.cell) continue; v=o.at(e.lat,e.lon); if(v.z>0&&v.fine) return {d:d,z:v.z}; } return null; }
 /* τομή για το σχέδιο: [{d, z, why}] από 0 ως L· why: land (πριν από το νερό ή νησάκι) | shal (πιο κοντά από ένα κελί: νερό με άγνωστο βάθος) | gap */
 function profile(o){ var w=o.w||where(o.C,o); if(!w.p||!G.num(o.brg)) return []; var q=ray(o.C,w,o.brg,CFG.L), n=o.n||51, out=[], i, j, d, e, on, v; for(i=0;i<n;i++){ d=i*CFG.L/(n-1); on=w.on; for(j=0;j<q.x.length&&q.x[j]<=d;j++) on=!on; e=G.dest(o.lat,o.lon,o.brg,d); if(on){ out.push({d:d,z:null,why:'land'}); continue; }
-    if(coastDist(o.C,o.C.pl.toXY(e.lat,e.lon))<CFG.cell){ out.push({d:d,z:null,why:'shal'}); continue; } v=o.at(e.lat,e.lon); out.push(v.z>0?{d:d,z:v.z,why:'',err:v.err}:{d:d,z:null,why:'gap'}); } return out; }
+    var cd=coastDist(o.C,o.C.pl.toXY(e.lat,e.lon)), nv=nearAt(o,e); v=cd<CFG.cell?{}:o.at(e.lat,e.lon); if(nv&&nv.src==='sat'&&v.z>0&&cd<CFG.cell+20){ var kk=(cd-CFG.cell)/20; nv={z:nv.z*(1-kk)+v.z*kk,err:Math.max(nv.err,v.err||0),src:'sat'}; }   /* ομαλό πέρασμα στο πλέγμα, 46–66 m */ else if(nv&&nv.src==='sat'&&v.z>0) nv=null;
+    if(nv){ out.push({d:d,z:nv.z,why:'',err:nv.err,src:nv.src}); continue; } out.push(v.z>0?{d:d,z:v.z,why:'',err:v.err}:{d:d,z:null,why:cd<CFG.cell?'shal':'gap'}); }
+  /* μεμονωμένα εικονοστοιχεία του δορυφόρου (κομμάτι < 8 m) αγνοούνται· εξομάλυνση ±8 m, μόνο ανάμεσα σε γνωστά */
+  for(i=0;i<out.length;i++){ if(out[i].src!=='sat') continue; for(j=i;j+1<out.length&&out[j+1].src==='sat';j++); if(out[j].d-out[i].d<8&&!(out[j+1]&&out[j+1].z!=null)) for(;i<=j;i++) out[i]={d:out[i].d,z:null,why:'shal'}; i=j; }
+  var S0=out.map(function(p){ return p.z; }); out.forEach(function(p,n){ if(p.src!=='sat') return; var sw=0, sz=0; for(var m=n-2;m<=n+2;m++) if(out[m]&&out[m].src==='sat'&&Math.abs(out[m].d-p.d)<=8.1){ var k=1-Math.abs(out[m].d-p.d)/9; sw+=k; sz+=k*S0[m]; } if(sw) p.z=sz/sw; });
+  return est(o,w,q,out); }
+/* εκτίμηση: μόνο ΣΧΗΜΑ (πεδίο e, το z μένει null: κανένας αριθμός, καμία ζώνη στόχου) από το νερό ως το πρώτο γνωστό βάθος, ως 100 m. Όχι από μόλο ή κυματοθραύστη: εκεί δεν ξεκινά ρηχά.
+   Καμπύλη z1·(d/D)^0,3: μετρήθηκε στα 20–30 m, μέσα στο ±60 % στο 92–97 % (το 0,8 της παλιάς Τομής 58–88 %, έβγαζε την ακτή πολύ ρηχή). */
+function est(o,w,q,P){ if(o.pier||w.st==='pier'||q.d0==null) return P; var i, k=-1, a=-1; for(i=0;i<P.length;i++){ if(P[i].d<q.d0) continue; if(P[i].why==='land') return P; if(P[i].z!=null){ k=i; break; } if(a<0) a=i; } if(k<0||a<0||P[k].d-q.d0>CFG.estMax) return P;
+  for(i=a;i<k;i++){ P[i].e=Math.max(0.2,P[k].z*Math.pow(Math.max(0.02,(P[i].d-q.d0)/(P[k].d-q.d0)),CFG.estP)); P[i].why='est'; } return P; }
 
 /* ---------- αρχική κατεύθυνση ----------
    Η μέση του πιο ανοιχτού τόξου προς το νερό (σε ίσια παραλία = κάθετα στην ακτή). Με ζώνη: η ανοιχτή κατεύθυνση που τη βρίσκει πιο κοντά.
@@ -130,7 +148,7 @@ function bans(o){ var pl=G.plane(o.me.lat,o.me.lon), p={x:0,y:0}, g=o.gps?pl.toX
    Ποτέ «έχει ψάρι», ποτέ πιο μακριά από όσο δήλωσε ο ψαράς, ποτέ μετακίνηση.
    need({spot, bn, zone}) → 'clear' (η τωρινή έχει πρόβλημα: στεριά, χωρίς νερό, δεν φτάνει, απαγόρευση στη βολή ή στη γραμμή) | 'zone' (καθαρή αλλά έξω από τη ζώνη στόχου) | '' (τίποτα να προτείνει).
    Χωρίς ζώνη και χωρίς πρόβλημα δεν ξέρουμε τι είναι καλύτερο: σιωπή. */
-function zoneFit(s,zn){ return !zn||!s||s.st!=='ok'?0:s.elo>=zn.lo&&s.ehi<=zn.hi?2:s.lo>=zn.lo&&s.hi<=zn.hi?1:s.hi>=zn.lo&&s.lo<=zn.hi?0.5:0; }   /* 2 = και με το σφάλμα του χάρτη, 1 = κατά τον χάρτη, 0,5 = ίσως (ένα μέρος της περιοχής) */
+function zoneFit(s,zn){ return !zn||!s||s.st!=='ok'?0:s.soft?s.hi>=zn.lo&&s.lo<=zn.hi?0.5:0:s.elo>=zn.lo&&s.ehi<=zn.hi?2:s.lo>=zn.lo&&s.hi<=zn.hi?1:s.hi>=zn.lo&&s.lo<=zn.hi?0.5:0; }   /* 2 = και με το σφάλμα του χάρτη, 1 = κατά τον χάρτη, 0,5 = ίσως (ένα μέρος της περιοχής) */
 function need(o){ var s=o.spot, b=o.bn||{near:[]}; if(!s||b.hit&&b.hit.w==='me'||b.near.some(function(x){ return x.w!=='line'&&x.w!=='cast'; })) return ''; if(/^(land|nowater|short)$/.test(s.st)||b.hit||b.near.length) return 'clear'; return o.zone&&/^(ok|near|gap|coarse)$/.test(s.st)&&zoneFit(s,o.zone)<1?'zone':''; }
 /* better(o) → αναζήτηση σε κομμάτια: {step(ms) → true όταν τελείωσε, res: {brg, m, turn, why: zone | clear, fit, spot} | null}. o: {lat, lon, acc, pier, C, at, zone, m, brg, why: από το need, list, gps}
    Κάθε 5° σε όλο τον κύκλο. Δεκτή μόνο αν και ±5°, ±10° δίπλα δεν έχουν στεριά ή απαγόρευση, πάνω από τη βεντάλια ±11° και τον δίσκο σφάλματος που ελέγχει ήδη η spot: θα ρίξει με το μάτι. Στη ζώνη πρέπει να πέφτουν και οι ±5°.
