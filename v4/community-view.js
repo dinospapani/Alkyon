@@ -69,8 +69,8 @@ function load(reset){
   if(F.user) q+='&user_id=eq.'+esc(F.user.u);
   if(F.sp) q+='&species=eq.'+esc(F.sp);
   if(F.tech) q+='&tech=eq.'+esc(F.tech);
-  F.loading=true; F.err=''; F.errSoon=false; draw();
-  rest(q).then(function(r){ return r.json(); }).then(function(arr){
+  F.loading=true; F.err=''; F.errSoon=false; draw(); var g=F.gen;   /* απάντηση που ζητήθηκε από τον προηγούμενο λογαριασμό πετιέται */
+  rest(q).then(function(r){ return r.json(); }).then(function(arr){ if(F.gen!==g) return;
     if(keep){ F.items=[]; F.cached=false; } if(arr.length<PAGE) F.end=true; F.offset+=arr.length; F.items=F.items.concat(arr); var ids=arr.map(function(p){ return p.id; });
     if(plain) try{ ls.set('alkyon-comm-cache',{t:Date.now(),items:arr.slice(0,PAGE).map(function(p){ var o=Object.assign({},p); delete o._c; return o; })}); }catch(e){}
     if(!ids.length) return; profs(arr.map(function(p){ return p.user_id; })); likers(ids).then(draw);
@@ -78,9 +78,9 @@ function load(reset){
     /* 1.9.63: «Τι ψάρι είναι;» → η απάντηση που διάλεξε ο κάτοχος (σχόλιο του κατόχου που αρχίζει με ✓) */
     var qi=arr.filter(function(p){ return p.cond&&p.cond.k==='id'; }).map(function(p){ return p.id; });
     var pa=qi.length?rest('community_comments?select=post_id,user_id,body&post_id=in.('+qi.join(',')+')&body=like.'+esc('✓*')+'&order=created_at.asc').then(function(r){ return r.json(); }).then(function(c){ c.forEach(function(x){ var p=arr.filter(function(y){ return y.id===x.post_id; })[0]; if(p&&x.user_id===p.user_id) F.ans[p.id]=String(x.body).replace(/^✓\s*/,'').slice(0,60); }); }).catch(function(){}):null;
-    return Promise.all([pa,rest('community_likes?select=post_id&user_id=eq.'+esc(uid())+'&post_id=in.('+ids.join(',')+')').then(function(r){ return r.json(); }).then(function(l){ l.forEach(function(x){ F.liked[x.post_id]=1; }); }).catch(function(){})]); })
-    .catch(function(e){ F.errSoon=/HTTP 404|relation|does not exist/i.test(String(e&&e.message)); F.err=F.errSoon?T('Η Κοινότητα ανοίγει σύντομα. Μέχρι τότε μοιράσου ψάρια και σημεία με τους Φίλους σου.','Community is opening soon. Until then, share catches and spots with your Friends.'):T('Δεν φόρτωσαν οι αναρτήσεις. Έλεγξε τη σύνδεση.','Posts did not load. Check your connection.'); })
-    .then(function(){ F.loading=false; draw(); });
+    return Promise.all([pa,rest('community_likes?select=post_id&user_id=eq.'+esc(uid())+'&post_id=in.('+ids.join(',')+')').then(function(r){ return r.json(); }).then(function(l){ if(F.gen!==g) return; l.forEach(function(x){ F.liked[x.post_id]=1; }); }).catch(function(){})]); })
+    .catch(function(e){ if(F.gen!==g) return; F.errSoon=/HTTP 404|relation|does not exist/i.test(String(e&&e.message)); F.err=F.errSoon?T('Η Κοινότητα ανοίγει σύντομα. Μέχρι τότε μοιράσου ψάρια και σημεία με τους Φίλους σου.','Community is opening soon. Until then, share catches and spots with your Friends.'):T('Δεν φόρτωσαν οι αναρτήσεις. Έλεγξε τη σύνδεση.','Posts did not load. Check your connection.'); })
+    .then(function(){ if(F.gen!==g) return; F.loading=false; draw(); });
 }
 function cnt(p,k){ return (p[k]&&p[k][0]&&p[k][0].count)||0; }
 /* 1.9.65: τελευταία λίστα από την αποθήκη, για να ανοίγει αμέσως (και χωρίς σήμα) */
@@ -92,7 +92,7 @@ function profs(ids){ var need=[]; ids.forEach(function(u){ if(u&&F.prof[u]===und
   (NAMECOL?q(true).catch(function(){ NAMECOL=false; return q(false); }):q(false)).then(function(a){ var ch=0; (a||[]).forEach(function(x){ if(x.avatar){ F.prof[x.user_id]=x.avatar; ch=1; } if(x.name){ F.pname[x.user_id]=x.name; ch=1; } }); if(ch) draw(); }).catch(function(){}); }
 /* το όνομά σου στο προφίλ της Κοινότητας (μία φορά ανά άνοιγμα), για να φαίνεται στη λίστα «Άρεσε σε» */
 function myProfile(){ if(!sess()||F.myp||!NAMECOL) return; F.myp=1; var o={user_id:uid(),name:author(),updated_at:new Date().toISOString()};
-  rest('community_profiles',{method:'POST',body:JSON.stringify(o),headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}}).then(function(){ F.pname[uid()]=o.name; }).catch(function(){ F.myp=0; }); }
+  rest('community_profiles',{method:'POST',body:JSON.stringify(o),headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}}).then(function(){ F.pname[o.user_id]=o.name; }).catch(function(){ if(uid()===o.user_id) F.myp=0; }); }
 /* ποιος έκανε like: όνομα από το προφίλ, αλλιώς από αναρτήσεις/σχόλια του */
 function nameOf(u){ if(F.pname[u]) return F.pname[u]; if(u===uid()) return author(); var p=(F.all||[]).concat(F.items).filter(function(x){ return x.user_id===u&&x.author; })[0]; if(p) return p.author;
   var c=null; F.items.forEach(function(x){ (x._c||[]).forEach(function(y){ if(!c&&y.user_id===u&&y.author) c=y.author; }); }); return c||T('Ψαράς','Angler'); }
@@ -131,8 +131,16 @@ B.on('store',function(k){ if(k==='alkyon-sess') setTimeout(avFetch,1500); });
 function squareJpeg(blob,S){ return new Promise(function(res,rej){ var u=URL.createObjectURL(blob), im=new Image(); im.onload=function(){ var m=Math.min(im.width,im.height), cv=document.createElement('canvas'); cv.width=S; cv.height=S;
   cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S); URL.revokeObjectURL(u); cv.toBlob(function(b){ if(b) res(b); else rej(new Error('jpeg')); },'image/jpeg',0.85); }; im.onerror=function(){ URL.revokeObjectURL(u); rej(new Error('img')); }; im.src=u; }); }
 /* 1.9.65: διαχειριστής (app_admins): αναφορές, απόκρυψη */
-function checkAdmin(){ if(!sess()||F.admin!==null) return; F.admin=false; rest('rpc/community_is_admin',{method:'POST',body:'{}'}).then(function(r){ return r.json(); }).then(function(v){ F.admin=v===true; if(F.admin) loadReports(); }).catch(function(){}); }
-function loadReports(){ rest('rpc/community_reports_list',{method:'POST',body:'{}'}).then(function(r){ return r.json(); }).then(function(a){ F.reports=Array.isArray(a)?a:[]; draw(); }).catch(function(){}); }
+/* m-comm-uid: άλλος λογαριασμός χωρίς επαναφόρτωση → τίποτα του προηγούμενου δεν μένει στην οθόνη (αναφορές και κουμπιά διαχειριστή, «μου αρέσει», «Σωσμένα» / «Δικές μου») */
+var seenU=uid()||'';
+function userChanged(){ var u=uid()||''; if(u===seenU) return; seenU=u; F.gen=(F.gen||0)+1;
+  F.admin=null; F.reports=null; F.liked={}; F.cliked={}; F.open={}; F.myp=0; F.loading=false; if(repSh){ try{ repSh.close(); }catch(e){} repSh=null; }
+  F.mode='all'; F.user=null; F.sp=''; F.tech=''; F.items=[]; F.offset=0; F.end=false; F.cached=false;
+  if(root){ checkAdmin(); myProfile(); load(true); } }
+var repSh=null;
+B.on('store',function(k){ if(k==='alkyon-sess') userChanged(); });
+function checkAdmin(){ if(!sess()||F.admin!==null) return; var g=F.gen; F.admin=false; rest('rpc/community_is_admin',{method:'POST',body:'{}'}).then(function(r){ return r.json(); }).then(function(v){ if(F.gen!==g) return; F.admin=v===true; if(F.admin) loadReports(); }).catch(function(){}); }
+function loadReports(){ var g=F.gen; rest('rpc/community_reports_list',{method:'POST',body:'{}'}).then(function(r){ return r.json(); }).then(function(a){ if(F.gen!==g) return; F.reports=Array.isArray(a)?a:[]; draw(); }).catch(function(){}); }
 function hide(kind,id,on){ return rest('rpc/community_hide',{method:'POST',body:JSON.stringify({kind:kind,target:id,hide:on})}).then(function(){ B.toast(on?T('Κρύφτηκε.','Hidden.'):T('Επανήλθε.','Restored.')); if(kind==='post'&&on) F.items=F.items.filter(function(x){ return x.id!==id; }); F.items.forEach(function(p){ if(p._c) p._c=p._c.filter(function(c){ return !(kind==='comment'&&on&&c.id===id); }); }); loadReports(); draw(); }).catch(function(){ B.toast(T('Δεν έγινε.','Failed.')); }); }
 function reportsSheet(){ var body=h('div',{class:'bform cmreps'}), sh;
   function paint(){ body.replaceChildren(); var a=F.reports||[]; if(!a.length){ body.append(h('p',{class:'sub',text:T('Δεν υπάρχουν αναφορές.','No reports.')})); return; }
@@ -140,7 +148,7 @@ function reportsSheet(){ var body=h('div',{class:'bform cmreps'}), sh;
       c.append(h('div',{class:'cmrept'},h('b',{text:(r.kind==='post'?T('Ανάρτηση','Post'):T('Σχόλιο','Comment'))+' · '+(r.author||'')}),h('p',{class:'noik',text:r.body||r.species||''}),h('small',{text:r.reporters+T(' αναφορές · ',' reports · ')+ago(r.created_at)+(r.hidden?T(' · κρυμμένο',' · hidden'):'')}),
         h('div',{class:'cmrepa'},h('button',{class:'btn sm'+(r.hidden?'':' del'),type:'button',text:r.hidden?T('Επαναφορά','Restore'):T('Απόκρυψη','Hide'),onclick:function(){ hide(r.kind,r.target,!r.hidden).then(function(){ setTimeout(paint,600); }); }}),
           h('button',{class:'btn sm',type:'button',text:T('Απόρριψη αναφοράς','Dismiss'),onclick:function(){ rest('rpc/community_report_dismiss',{method:'POST',body:JSON.stringify({kind:r.kind,target:r.target})}).then(function(){ F.reports=F.reports.filter(function(x){ return x!==r; }); paint(); draw(); }).catch(function(){ B.toast(T('Δεν έγινε.','Failed.')); }); }})))); body.append(c); }); }
-  paint(); sh=B.sheet({title:T('Αναφορές','Reports'),body:body}); }
+  paint(); repSh=sh=B.sheet({title:T('Αναφορές','Reports'),body:body}); }
 B.commReports=reportsSheet;
 /* 1.9.65: επεξεργασία δικής σου ανάρτησης */
 function editPost(p){ var body=h('div',{class:'bform'}), sh; function fld(lab,el){ return h('label',{class:'fld'},h('span',{text:lab}),el); }
@@ -154,9 +162,9 @@ function editPost(p){ var body=h('div',{class:'bform'}), sh; function fld(lab,el
   sh=B.sheet({title:T('Επεξεργασία ανάρτησης','Edit post'),body:body}); }
 B.commEdit=editPost;
 /* 1.9.65: like σε σχόλια */
-function likeC(c){ if(!sess()){ needAcc(); return; } var on=!!F.cliked[c.id], n=F.clk[c.id]||0; F.cliked[c.id]=on?0:1; F.clk[c.id]=Math.max(0,n+(on?-1:1)); draw();
+function likeC(c){ if(!sess()){ needAcc(); return; } var g=F.gen, on=!!F.cliked[c.id], n=F.clk[c.id]||0; F.cliked[c.id]=on?0:1; F.clk[c.id]=Math.max(0,n+(on?-1:1)); draw();
   (on?rest('community_comment_likes?comment_id=eq.'+c.id+'&user_id=eq.'+esc(uid()),{method:'DELETE'}):rest('community_comment_likes',{method:'POST',body:JSON.stringify({comment_id:c.id}),headers:{'Content-Type':'application/json',Prefer:'return=minimal'}}))
-    .catch(function(){ F.cliked[c.id]=on?1:0; F.clk[c.id]=n; draw(); B.toast(T('Δεν έγινε.','Failed.')); }); }
+    .catch(function(){ if(F.gen!==g) return; F.cliked[c.id]=on?1:0; F.clk[c.id]=n; draw(); B.toast(T('Δεν έγινε.','Failed.')); }); }
 /* 1.9.65: πρόσκληση φίλου */
 var APPURL=(window.AKN||/(^|\.)alkyonfishing\.com$/.test(location.hostname)?'https://alkyonfishing.com':'https://dinospapani.github.io/Alkyon')+'/?inv=1#community'; /* m-v4-close: χωρίς /v4/ (κλειστό για το κοινό)· με την εφαρμογή ανοίγει η εφαρμογή (App Links), αλλιώς η σελίδα «Σύντομα» */ /* 1.12.0: νέο domain */
 function invite(){ var txt=cyGr()?T('Έλα στο Alkyon: πρόγνωση για ψάρεμα, ημερολόγιο και Κοινότητα ψαράδων σε Κύπρο και Ελλάδα. Δωρεάν.','Join me on Alkyon: fishing forecast, logbook and an anglers’ Community in Cyprus and Greece. Free.'):T('Έλα στο Alkyon: πρόγνωση για ψάρεμα, ημερολόγιο και Κοινότητα ψαράδων. Δωρεάν.','Join me on Alkyon: fishing forecast, logbook and an anglers’ Community. Free.');
@@ -285,12 +293,12 @@ B.commCompare=compare;
 function pingComm(){ try{ var s=B.cloud&&B.cloud.session&&B.cloud.session(); if(!s||!s.access_token) return;
   setTimeout(function(){ fetch('https://sgfohmqwdwtkhtrebnix.supabase.co/functions/v1/quick-processor',{method:'POST',headers:{apikey:'sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA','Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({action:'comm'})}).catch(function(){}); },1500); }catch(e){} }
 B.pingComm=pingComm;
-function like(p){ if(!sess()){ needAcc(); return; } myProfile(); var on=!!F.liked[p.id], n=cnt(p,'likes'); F.liked[p.id]=on?0:1;
+function like(p){ if(!sess()){ needAcc(); return; } var g=F.gen; myProfile(); var on=!!F.liked[p.id], n=cnt(p,'likes'); F.liked[p.id]=on?0:1;
   var L=F.lk[p.id]||[]; F.lk[p.id]=on?L.filter(function(u){ return u!==uid(); }):[uid()].concat(L.filter(function(u){ return u!==uid(); })); p.likes=[{count:Math.max(0,n+(on?-1:1))}]; draw();
   (on?rest('community_likes?post_id=eq.'+p.id+'&user_id=eq.'+esc(uid()),{method:'DELETE'}):rest('community_likes',{method:'POST',body:JSON.stringify({post_id:p.id}),headers:{'Content-Type':'application/json',Prefer:'return=minimal'}}).then(function(r){ pingComm(); return r; }))
-    .catch(function(){ F.liked[p.id]=on?1:0; p.likes=[{count:n}]; draw(); B.toast(T('Δεν έγινε. Δοκίμασε ξανά.','Failed. Try again.')); }); }
-function comments(p){ return rest('community_comments?select=*,likes:community_comment_likes(count)&post_id=eq.'+p.id+'&order=created_at.asc&limit=100').then(function(r){ return r.json(); }).then(function(c){ p._c=c; p._cerr=0; c.forEach(function(x){ F.clk[x.id]=cnt(x,'likes'); }); profs(c.map(function(x){ return x.user_id; }));
-    if(sess()&&c.length) return rest('community_comment_likes?select=comment_id&user_id=eq.'+esc(uid())+'&comment_id=in.('+c.map(function(x){ return x.id; }).join(',')+')').then(function(r){ return r.json(); }).then(function(l){ l.forEach(function(x){ F.cliked[x.comment_id]=1; }); }).catch(function(){}); })
+    .catch(function(){ if(F.gen!==g) return; F.liked[p.id]=on?1:0; p.likes=[{count:n}]; draw(); B.toast(T('Δεν έγινε. Δοκίμασε ξανά.','Failed. Try again.')); }); }
+function comments(p){ var g=F.gen; return rest('community_comments?select=*,likes:community_comment_likes(count)&post_id=eq.'+p.id+'&order=created_at.asc&limit=100').then(function(r){ return r.json(); }).then(function(c){ p._c=c; p._cerr=0; c.forEach(function(x){ F.clk[x.id]=cnt(x,'likes'); }); profs(c.map(function(x){ return x.user_id; }));
+    if(sess()&&c.length) return rest('community_comment_likes?select=comment_id&user_id=eq.'+esc(uid())+'&comment_id=in.('+c.map(function(x){ return x.id; }).join(',')+')').then(function(r){ return r.json(); }).then(function(l){ if(F.gen!==g) return; l.forEach(function(x){ F.cliked[x.comment_id]=1; }); }).catch(function(){}); })
   .catch(function(){ p._c=[]; p._cerr=1; }).then(draw); }
 function comment(p,txt){ txt=(txt||'').trim(); if(!txt) return;
   rest('community_comments',{method:'POST',body:JSON.stringify({post_id:p.id,author:author(),body:txt.slice(0,300)}),headers:{'Content-Type':'application/json',Prefer:'return=minimal'}}).then(function(){ pingComm(); p.comments=[{count:cnt(p,'comments')+1}]; return comments(p); })
@@ -500,15 +508,16 @@ B.commShare=function(b){
     body.append(h('label',{class:'tg'},cb,h('span',{text:T('Να φαίνονται και οι συνθήκες (άνεμος, κύμα, πίεση)','Also show conditions (wind, waves, pressure)')})),cr); }
   body.append(h('p',{class:'sub',text:T('Θα φαίνονται: το όνομά σου, είδος, βάρος, δόλωμα και τεχνική, ημερομηνία και η φωτογραφία (περιοχή και συνθήκες μόνο αν το επιλέξεις). ΔΕΝ θα φαίνεται θέση ή όνομα σημείου. Πρόσεξε να μη δείχνει η φωτογραφία χαρακτηριστικό τοπίο.','Visible: your name, species, weight, bait and technique, date and the photo (area and conditions only if you tick them). NO location or spot name is shared. Make sure the photo does not show a recognisable landmark.')}));
   var go=h('button',{class:'btn pri full',type:'button',text:T('Δημοσίευση','Publish'),onclick:function(){
-    (ls.get('alkyon-comm-ok',false)?Promise.resolve(true):B.ask(T('Η ανάρτηση θα είναι ορατή σε όλους τους χρήστες του Alkyon. Δεν περιλαμβάνει θέση. Μπορείς να τη διαγράψεις όποτε θέλεις. Συνέχεια;','The post will be visible to all Alkyon users. It does not include a location. You can delete it any time. Continue?'),T('Συνέχεια','Continue'))).then(function(y){ if(!y) return; ls.set('alkyon-comm-ok',true);
+    var shU=uid(); (ls.get('alkyon-comm-ok',false)?Promise.resolve(true):B.ask(T('Η ανάρτηση θα είναι ορατή σε όλους τους χρήστες του Alkyon. Δεν περιλαμβάνει θέση. Μπορείς να τη διαγράψεις όποτε θέλεις. Συνέχεια;','The post will be visible to all Alkyon users. It does not include a location. You can delete it any time. Continue?'),T('Συνέχεια','Continue'))).then(function(y){ if(!y) return; ls.set('alkyon-comm-ok',true);
       go.disabled=true; go.textContent=T('Αποστολή…','Sending…'); var path=null;
       var th=false;
       rest('community_posts?select=id&limit=1').then(function(){ if(!blob) return; return jpeg(blob).then(function(jb){ path=uid()+'/'+uuid()+'.jpg'; return C().storage('POST','community/'+path,jb,'image/jpeg'); }).then(function(r){ if(!r.ok) throw new Error('photo '+r.status); return upThumb(blob,path).then(function(ok){ th=ok; }); }); })
         .then(function(){ var cond=withCond?{wind:b.wind,wave:b.wave,press:b.press,ptrend:b.ptrend,sst:b.sst,temp:b.temp,moon:moonIdx(b)}:{}; Object.keys(cond).forEach(function(k){ if(cond[k]==null||cond[k]==='') delete cond[k]; else if(typeof cond[k]==='number') cond[k]=Math.round(cond[k]*10)/10; });
           var M=mainOf(), mo=[b].concat(others.filter(function(x){ return pick[x.id]; })).filter(function(x){ return x!==M; }).map(function(x){ var o={s:String(x.species).slice(0,40)}; if(x.kg!=null&&x.kg!==''&&isFinite(+x.kg)) o.kg=+x.kg; if(x.len!=null&&x.len!==''&&isFinite(+x.len)) o.len=+x.len; return o; }); if(mo.length) cond.more=mo;
           var ar=withArea?areaIn.value.trim().slice(0,40):''; if(ar) cond.area=ar; if(b.rel) cond.rel=true; if(th) cond.th=1;
+          if(uid()!==shU) throw new Error('account'); /* m-comm-uid: ποτέ ανάρτηση του ενός με τη σύνδεση του άλλου */
           return rest('community_posts',{method:'POST',body:JSON.stringify({src:b.id,author:author(),species:M.species,latin:M.latin||null,kg:M.kg!=null&&M.kg!==''?+M.kg:null,len:M.len!=null&&M.len!==''?+M.len:null,bait:M.bait||b.bait||null,tech:M.tech||b.tech||null,day:b.date||null,cond:cond,photo:path}),headers:{'Content-Type':'application/json',Prefer:'return=representation'}}).then(function(r){ return r.json(); }); })
-        .then(function(rows){ pingComm(); var s=ls.get('alkyon-comm-shared',{})||{}; s[b.id]=(rows&&rows[0]&&rows[0].id)||1; ls.set('alkyon-comm-shared',s); sh.close(); B.toast(T('Δημοσιεύτηκε στην κοινότητα.','Shared to the community.')); F.items=[]; F.end=false; F.offset=0; F.all=null; })
+        .then(function(rows){ pingComm(); var sk='alkyon-comm-shared'+(uid()===shU?'':'~'+shU), s=ls.get(sk,{})||{}; s[b.id]=(rows&&rows[0]&&rows[0].id)||1; ls.set(sk,s); /* m-comm-uid: στον λογαριασμό που το έστειλε */ sh.close(); B.toast(T('Δημοσιεύτηκε στην κοινότητα.','Shared to the community.')); F.items=[]; F.end=false; F.offset=0; F.all=null; })
         .catch(function(e){ if(path) C().storage('DELETE','community/'+path).catch(function(){}); var m=String(e&&e.message||e); go.disabled=false; go.textContent=T('Δημοσίευση','Publish');
           B.toast(/409|duplicate/i.test(m)?T('Έχει ήδη μοιραστεί.','Already shared.'):/rate/i.test(m)?T('Πολλές αναρτήσεις σήμερα.','Too many posts today.'):/404|relation|does not exist/i.test(m)?T('Η κοινότητα δεν έχει ενεργοποιηθεί ακόμη.','Community is not enabled yet.'):T('Δεν στάλθηκε. Έλεγξε τη σύνδεση.','Not sent. Check your connection.')); }); }); }});
   body.append(go); sh=B.sheet({title:T('Μοίρασμα στην κοινότητα','Share to the community'),body:body});

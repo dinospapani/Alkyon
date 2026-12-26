@@ -804,6 +804,39 @@ with sync_playwright() as p:
     n3=len(av); pg.evaluate("()=>{ localStorage.removeItem('alkyon-comm-avatar~uC'); localStorage.setItem('alkyon-comm-avatar',JSON.stringify('uA/avatar-1.jpg')); }"); cc=pg.evaluate(_sw,['uC',2600])
     check('m-avatar-uid: παλιό κλειδί άλλου λογαριασμού δεν αποδίδεται, σβήνεται, και ζητείται η δική του', cc['api']=='' and cc['old'] is None and any('user_id=eq.uC' in x[1] for x in av[n3:]), cc)
     check('m-avatar-uid: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-comm-uid (Dinos 26/12 11:04, Μ13.23): στοιχεία κοινότητας ανά λογαριασμό, χωρίς επαναφόρτωση')
+    c=ctx(b); cu=[]; held=[]; hold={'on':False}
+    c.add_init_script("if(!sessionStorage.cu){sessionStorage.cu=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'ATuA',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'a@x.com'}));localStorage.setItem('alkyon-owner',JSON.stringify({uid:'uA'}));localStorage.setItem('alkyon-comm-block',JSON.stringify(['uX']));localStorage.setItem('alkyon-comm-blockn',JSON.stringify({uX:'Κακός'}));localStorage.setItem('alkyon-comm-saved',JSON.stringify(['p1']));localStorage.setItem('alkyon-comm-follow',JSON.stringify([{u:'uY',n:'Φίλος'}]));}")
+    _cp=[{'id':'p1','user_id':'uY','author':'Φίλος','species':'Σαργός','created_at':'2026-12-20T10:00:00Z','cond':{},'likes':[{'count':1}],'comments':[{'count':0}]}]
+    def _cur(r):
+        u=r.request.url; who=(r.request.headers.get('authorization') or '')[-2:]; cu.append((who,r.request.method,u,r.request.post_data or ''))
+        if hold['on'] and who=='uA' and ('community_reports_list' in u or 'community_likes?select=post_id&' in u): held.append(r); return
+        if 'community_is_admin' in u: return r.fulfill(json=who=='uA')
+        if 'community_reports_list' in u: return r.fulfill(json=[{'kind':'post','target':'p1','author':'Μυστικός','body':'αναφορά','reporters':1,'created_at':'2026-12-20T10:00:00Z'}])
+        if 'community_likes?select=post_id&' in u: return r.fulfill(json=[{'post_id':'p1'}] if who=='uA' else [])
+        if 'community_posts' in u and r.request.method=='GET': return r.fulfill(json=_cp)
+        if r.request.method in ('POST','PATCH','DELETE'): return r.fulfill(status=204,body='')
+        return r.fulfill(json=[])
+    c.route('**/rest/v1/**',_cur)
+    pg=page(c); pg.goto(BASE+'/v4/#community'); pg.wait_for_function("()=>window.AK&&AK.commBlocked&&document.querySelector('.cmrepb')&&document.querySelectorAll('.cmbtn.on').length>=2",timeout=20000)
+    _cs="""()=>({rep:!!document.querySelector('.cmrepb'), like:document.querySelectorAll('.cmbtn.on').length, btn:document.querySelectorAll('.cmbtn').length, blocked:AK.commBlocked().length, follows:AK.commFollows().length, saved:(AK.ls.get('alkyon-comm-saved',[])||[]).length, txt:document.body.innerText.indexOf('Μυστικός')>=0})"""
+    ca=pg.evaluate(_cs); pg.evaluate("()=>AK.commReports()"); pg.wait_for_function("()=>document.body.innerText.indexOf('Μυστικός')>=0",timeout=8000)
+    _cl="""async(u)=>{ const f=window.fetch; window.fetch=async(a,o)=>String(a).includes('grant_type=password')?new Response(JSON.stringify({access_token:'AT'+u,refresh_token:'RT',expires_in:3600,user:{id:u,email:u+'@x.com'}}),{status:200}):f(a,o); await AK.cloud.signIn(u+'@x.com','p'); if(AK.cloud.state().ask) await AK.cloud.ownerChoice('separate'); window.fetch=f; }"""
+    # αναφορές και «μου αρέσει» του Α που αργούν: απαντούν αφού έχει μπει ο Β
+    hold['on']=True; pg.evaluate("()=>{ const b=document.querySelector('[aria-label=\"Ανανέωση\"]'); if(b) b.click(); }"); pg.wait_for_timeout(500); pg.evaluate(_cl,'uB'); hold['on']=False; nheld=len(held)
+    for _r in held: _r.fulfill(json=[{'post_id':'p1','kind':'post','target':'p1','author':'Μυστικός','body':'x','reporters':1,'created_at':'2026-12-20T10:00:00Z'}])
+    pg.wait_for_function("()=>document.querySelectorAll('.cmbtn').length>=2",timeout=15000); pg.wait_for_timeout(700); cb=pg.evaluate(_cs)
+    pg.evaluate("async()=>{ AK.ls.set('alkyon-maint',[{id:'m1',n:'δικό του'}]); await AK.cloud.sync(true); }"); bp=[x for x in cu if x[0]=='uB' and x[1]=='POST' and '/records' in x[2]]
+    # είσοδος του Α από άλλη σελίδα: η Κοινότητα ξαναφορτώνει τα δικά του «μου αρέσει»
+    pg.evaluate("()=>{ location.hash='#profile'; }"); pg.wait_for_timeout(500); pg.evaluate(_cl,'uA'); pg.evaluate("()=>{ location.hash='#community'; }")
+    try: pg.wait_for_function("()=>document.querySelector('.cmrepb')&&document.querySelectorAll('.cmbtn.on').length>=2",timeout=15000)
+    except Exception: pass
+    ca2=pg.evaluate(_cs)
+    check('m-comm-uid: ο Α (διαχειριστής) βλέπει αναφορές, «μου αρέσει», αποκλεισμένους, σωσμένα', ca['rep'] and ca['like']>=2 and ca['blocked']==1 and ca['follows']==1 and ca['saved']==1, ca)
+    check('m-comm-uid: ο Β στο ίδιο κινητό, χωρίς επαναφόρτωση και με αργές απαντήσεις του Α, βλέπει αναρτήσεις αλλά τίποτα του Α', nheld>=1 and cb['btn']>=2 and not cb['rep'] and not cb['txt'] and cb['like']==0 and cb['blocked']==0 and cb['follows']==0 and cb['saved']==0, [nheld,cb])
+    check('m-comm-uid: οι ρυθμίσεις του Β ανεβαίνουν χωρίς τίποτα του Α', any('alkyon-maint' in x[3] for x in bp) and not any('uX' in x[3] or 'uY' in x[3] for x in bp), [x[3][:300] for x in bp])
+    check('m-comm-uid: ο Α ξαναμπαίνει από το Προφίλ και τα βρίσκει όλα', ca2['rep'] and ca2['like']>=2 and ca2['blocked']==1 and ca2['follows']==1 and ca2['saved']==1, ca2)
+    check('m-comm-uid: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# offline-areas (§20): Χάρτες offline, διαγραφή ανά περιοχή, Έλεγχος πριν βγεις, ουρά sync χωρίς σήμα')
     for lang in ('el','en'):
         now=int(time.time()*1000)
