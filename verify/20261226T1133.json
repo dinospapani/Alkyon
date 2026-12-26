@@ -1,0 +1,32 @@
+{
+ "complete": true,
+ "kind": "verify",
+ "models": {
+  "ecmwf_ifs": {
+   "checked": 20,
+   "diff": [],
+   "gone": [],
+   "same": 20
+  },
+  "gfs_global": {
+   "checked": 21,
+   "diff": [],
+   "gone": [],
+   "same": 21
+  },
+  "icon_eu": {
+   "checked": 20,
+   "diff": [],
+   "gone": [],
+   "same": 20
+  }
+ },
+ "months": [
+  "2026-08",
+  "2026-09",
+  "2026-10"
+ ],
+ "schema": 1,
+ "set": "sea20-land",
+ "utc": "2026-12-26T11:33:43Z"
+}
