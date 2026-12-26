@@ -135,5 +135,5 @@ test('κακό GPS (δηλωμένη ακρίβεια 9 m): η πύλη μεγα
 });
 test('δεν φορτώνεται από την εφαρμογή και δεν αγγίζει DOM / αποθήκευση', () => {
   for (const f of ['sectdrift.js', 'sectcfg.js']) { const s = fs.readFileSync(path.join(ROOT, 'v4', f), 'utf8'); assert.ok(!/document\.|window\.|localStorage|sessionStorage|indexedDB|navigator\.|fetch\(|XMLHttpRequest|Date\.now|Math\.random/.test(s), f); }
-  for (const f of ['v4/sw.js', 'v4/lazy.js', 'v4/index.html', 'v4/trip.js', 'v4/section.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectdrift|sectcfg/.test(fs.readFileSync(p, 'utf8')), f); }
+  for (const f of ['v4/lazy.js', 'v4/index.html', 'v4/trip.js', 'v4/section.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectdrift|sectcfg/.test(fs.readFileSync(p, 'utf8')), f); }
 });

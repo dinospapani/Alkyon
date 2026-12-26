@@ -1415,3 +1415,12 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .tsone .tsafe .tcond.old b,.tsone .tsafe .tcond.old .tcico{color:var(--fair-ink)}
 .tsone .tsnight{color:var(--fair-ink);font-weight:600}  /* 600, όχι 700: η γραμμή «! κοντά στα όριά σου» μένει η πιο έντονη */
 .tsone .tsnight .tsmoon{stroke:var(--fair-ink)}
+/* m-storm-start: καταιγίδα / ελλιπής πρόγνωση στην Έναρξη· διπλώνει, ποτέ «…» */
+.tcond .tcx{display:block;font-weight:700}
+.tsone .tsafe .tcond.gap b{white-space:normal;overflow:visible}
+.tsone .tsfoot .tcond.storm{position:relative;z-index:4; /* πάνω από τη σκιά του ▶ */ display:flex;align-items:flex-start;gap:8px;margin:0 0 8px;padding:8px 12px}
+.tsone .tsfoot .tcond.storm[hidden]{display:none}
+.tsone .tsfoot .tcond.storm .tcico{flex:none;width:18px;text-align:center;font:700 16px/1.3 var(--font);color:var(--fair-ink)}
+.tsone .tsfoot .tcond.storm .tcbd{flex:1;min-width:0}
+.tsone .tsfoot .tcond.storm b{display:block;font:700 16px/1.3 var(--font);color:var(--ink);overflow-wrap:break-word}
+.tsone .tsfoot .tcond.storm .tcx,.tsone .tsfoot .tcond.storm .tcv{display:block;color:var(--ink)}

@@ -62,7 +62,7 @@ test('σύνοψη «✓ … ως …»: λέει μόνο ό,τι κρίθηκ�
   const lv5 = {}; for (let h = 0; h < 60; h++) if (h < 20 || h > 30) lv5[NOW + h * HR] = 0; assert.equal(B.okUntil(lv5, NOW), '✓ Μέσα στα όριά σου ως D20h', 'ούτε μέσα από ώρες που λείπουν');
 });
 test('η κάρτα εφαρμόζει τους κανόνες: σειρά ωρών, εφεδρική σειρά, όριο «!» σε μέρα με ⚡, κείμενα χωρίς «⚡?»', () => {
-  assert.match(X, /var mi=lvv<0\?'':miss\(o\.w\[j\],o\.g\[j\],o\.h\[j\],sea,o\.code\[j\]\); lvv=lvFix\(lvv,mi,o\.code\[j\],uj\); o\.miss\.push\(lvv<0\?'':mi\); o\.lv\.push\(lvv\);/);
+  assert.match(X, /var mi=lvv<0\?'':miss\(o\.w\[j\],o\.g\[j\],o\.h\[j\],sea,o\.code\[j\]\);[^\n]*lvv=lvFix\(lvv,mi,o\.code\[j\],uj\);[^\n]*o\.miss\.push\(lvv<0\?'':mi\); o\.lv\.push\(lvv\);/);
   assert.match(X, /var SDp=stormDays\(o\.ms\.map\(function\(m,i2\)\{ return \[m,o\.code\[i2\]\]; \}\),NW\); for\(j=0;j<hs\.length;j\+\+\)\{ var cp=o\.lv\[j\]>=0&&SDp\[dayKey\(o\.ms\[j\]\)\]\?1:0; o\.cap\.push\(cp\); if\(cp&&o\.lv\[j\]===0\) o\.lv\[j\]=1; \}/);
   assert.match(X, /function lvMap\(s\)\{ var o=lvMap0\(s\), SD=sdMap\(s\); Object\.keys\(o\)\.forEach\(function\(m\)\{ if\(o\[m\]===0&&SD\[dayKey\(\+m\)\]\) o\[m\]=1; \}\); return o; \}/);
   assert.match(X, /var l0=lvFix\(level\(L,q\.wind,q\.gust,q\.wave,q\.period,codeAt\(q\.code,qm\)\),miss\(q\.wind,q\.gust,q\.wave,sea0,q\.code\),q\.code,uq\); if\(l0>=0\) o\[qm\]=l0;/);
@@ -75,11 +75,11 @@ test('η κάρτα εφαρμόζει τους κανόνες: σειρά ωρ�
 test('Β4: πρόγνωση σημείου μόνο κοντά στο κελί της (~5 km)· μακριά χωρίς νέα δεδομένα σβήνει· ο σταυρός που αλλάζει κελί χωρίς κίνηση χάρτη ζητά το σωστό', () => {
   assert.match(X, /function pfNear\(c\)\{ return !!\(pfLL&&Math\.abs\(c\.lat-pfLL\.lat\)<=0\.05&&Math\.abs\(c\.lng-pfLL\.lng\)<=0\.06\); \}/);
   assert.match(X, /function pfOk\(c\)\{ if\(!pfc\|\|!pfc\.days\) return false; return !\(B\.crossFc&&pfLL\)\|\|pfNear\(c\); \}/);
-  assert.match(X, /else if\(!efc&&pfc&&s&&s\.k!==pfKey&&!pfNear\(c\)\)\{ pfc=null; pfKey=''; pfAt=0; pfLL=null; ser=null; paint\(\); \}/);
+  assert.match(X, /else if\(!efc&&pfc&&s&&s\.k!==pfKey&&!pfNear\(c\)\)\{ pfc=null; pfKey=''; pfAt=0; pfLL=null; ser=(?:serP=)?null; paint\(\); \}/);
   assert.match(X, /var efc=e&&\(e\.fc\|\|hfc\(e\)\);/, 'κελί της μνήμης χωρίς ολόκληρη πρόγνωση: οι ώρες του δίνουν ριπές / κωδικό');
   assert.match(X, /if\(\(!pfOk\(c\)\|\|pfCellOff\(c\)\)&&!series\.pl\)\{ series\.pl=1; try\{ pfLoad\(\); \}catch\(e\)\{\} series\.pl=0; \}/);
   assert.match(X, /var pm=\{\}; if\(pfOk\(c\)\)\{/);
-  assert.match(X, /if\(k!==pfKey&&pfc\)\{ pfc=null; ser=null; \} pfBusy=true;/);
+  assert.match(X, /if\(k!==pfKey&&pfc\)\{ pfc=null; ser=(?:serP=)?null; \} pfBusy=true;/);
 });
 test('Χάρτης και CSS: ο «πιθανός» κεραυνός μένει στη θέση του (χωρίς position:relative), γραμμή καταιγίδας με δική της όψη', () => {
   assert.ok(!/\.rfcth\.q\{[^}]*position/.test(C), 'ο κανόνας έβγαζε τους δείκτες Leaflet από τη θέση τους'); assert.ok(!C.includes('.rfcth.q b{'));

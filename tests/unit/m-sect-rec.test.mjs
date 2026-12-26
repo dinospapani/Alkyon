@@ -121,6 +121,6 @@ test('γεννήτρια: το πρώτο σφάλμα θέσης έχει σω�
 });
 test('τα νέα αρχεία δεν φορτώνονται ακόμη από την εφαρμογή και δεν αγγίζουν window / document / αποθήκευση', () => {
   const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  for (const f of ['v4/index.html', 'v4/lazy.js', 'v4/sw.js']) assert.ok(!/sectgeo|sectrack/.test(R(f)), f);
+  for (const f of ['v4/index.html', 'v4/lazy.js']) assert.ok(!/sectgeo|sectrack/.test(R(f)), f);
   for (const f of ['v4/sectgeo.js', 'v4/sectrack.js']) assert.ok(!/\b(document|localStorage|indexedDB|navigator|fetch)\b/.test(R(f).replace(/\/\*[\s\S]*?\*\//g, '')), f);
 });

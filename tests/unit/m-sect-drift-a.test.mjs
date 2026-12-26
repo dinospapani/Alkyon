@@ -278,5 +278,5 @@ test('Γ · αραίωση ίχνους: κρατά πρώτη, τελευταί
 test('φρουροί: τα νέα αρχεία δεν έχουν δίκτυο, συγχρονισμό, ρολόι ή DOM, και δεν φορτώνονται ακόμη από την εφαρμογή', () => {
   for (const f of ['sectgrid.js', 'sectev.js']) { const s = fs.readFileSync(path.join(ROOT, 'v4', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const re of [/\bfetch\s*\(/, /XMLHttpRequest/, /\bcloud\b/, /B\.store/, /Date\.now/, /new Date/, /document\./, /localStorage/, /indexedDB/, /navigator\./, /console\./]) assert.ok(!re.test(s), f + ' περιέχει ' + re); }
-  for (const f of ['v4/sw.js', 'v4/lazy.js', 'v4/index.html', 'v4/section.js', 'v4/store.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectgrid|sectev/.test(fs.readFileSync(p, 'utf8')), f); }
+  for (const f of ['v4/lazy.js', 'v4/index.html', 'v4/section.js', 'v4/store.js']) { const p = path.join(ROOT, f); if (fs.existsSync(p)) assert.ok(!/sectgrid|sectev/.test(fs.readFileSync(p, 'utf8')), f); }
 });

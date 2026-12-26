@@ -52,7 +52,8 @@ test('save: one record per weight in grams, name «… · 80 g», all or nothing
 });
 
 test('duplicates: kind + brand + name (shape) + grams; old multi-weight records keep their shared quantity', () => {
-  assert.match(blk, /function awKeyOf\(x\)\{ return \[lwStripA\(x\.name\)\.toLowerCase\(\),String\(x\.brand\|\|''\)\.trim\(\)\.toLowerCase\(\),String\(x\.kind\|\|''\)\]\.join\('\|'\); \}/); /* m-tk-p2fix (δηλωμένη) */
+  assert.match(blk, /function awKeyOf\(x\)\{ return \[acBase\(x\)\.toLowerCase\(\),String\(x\.brand\|\|''\)\.trim\(\)\.toLowerCase\(\),String\(x\.kind\|\|''\),acSig\(x\)\]\.join\('\|'\); \}/); /* m-tk-p2fix (δηλωμένη)· m-tk-acccol (δηλωμένη): + χρώματα με τη σειρά και φωσφοριζέ· χωρίς πεδία χρώματος το acBase είναι το lwStripA */
+  assert.match(V, /function acBase\(x\)\{ return acCut\(lwStripA\(x&&x\.name\),x\|\|\{\}\)\[0\]; \}/);
   assert.match(blk, /T\(' βάρη μαζί, κοινή ποσότητα',' weights share one quantity'\)\+\(e\.qty!=null\?' \('\+e\.qty\+'\)':''\)/);
   assert.match(V, /else if\(awTouched&&awK0\.length\) o\.w=awMulti\?awK0:\[awK0\[0\]\];/);
 });

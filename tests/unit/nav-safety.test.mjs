@@ -54,7 +54,7 @@ test('nav-safety route: OSM rock with unknown depth is avoided; wreck at 17 m is
   const near = Math.min(...a.pts.flatMap((p, k) => k ? Array.from({ length: 41 }, (_, s) => { const q = a.pts[k - 1]; const lat = q[0] + (p[0] - q[0]) * s / 40, lon = q[1] + (p[1] - q[1]) * s / 40; return Math.hypot((lat - 34.6) * 111320, (lon - 33.10) * 111320 * Math.cos(34.6 * Math.PI / 180)); }) : []));
   assert.ok(near >= 45, 'keeps ~50 m from the rock: ' + near);
   assert.equal(a.safety.shoals, 1);
-  assert.deepEqual(J(await R.plan(FROM, TO, 200, 1, { minDepth: 3, shoals: wreck })), { straight: true, safety: { shallow: 0, shoals: 0 } });
+  assert.deepEqual(J(await R.plan(FROM, TO, 200, 1, { minDepth: 3, shoals: wreck })), { straight: true, bw: 'fail', safety: { shallow: 0, shoals: 0 } }); /* m-breakwater: στην Κύπρο χωρίς το αρχείο κυματοθραυστών (εδώ δεν φορτώνεται) η διαδρομή το λέει */
 });
 
 test('nav-safety route: shallows near the start (port) are allowed', async () => {

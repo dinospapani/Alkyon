@@ -762,6 +762,12 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* m-tk-fix 3 (brief §1.3): αδιαφανής μπάρα σε όλο το πλάτος, όπως η .bfsavebar (app.css)· το Camera/Gallery φαίνεται ολόκληρο στο τέλος, χωρίς «◤» */
 .bform .tksavebar{position:sticky;bottom:calc(-18px - var(--safe-b,0px));z-index:3;margin:6px -16px 0;padding:10px 16px calc(28px + max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)));background:var(--bg);box-shadow:0 -8px 16px -6px rgba(0,0,0,.35)}
 .bform .tksavebar>.btn{margin:0}
+/* m-tk-accsave: μήνυμα κάτω από το πεδίο και μέσα στην μπάρα· χρώμα με αντίθεση ≥ 4,5:1 σε φωτεινό, σκούρο και «Ήλιος» */
+.sheet.tkform{--tkerr:color-mix(in srgb,var(--poor) 80%,var(--ink))}
+.tkferr{margin:-4px 0 0;color:var(--poor);color:var(--tkerr);font-weight:600;font-size:14.5px;line-height:1.3;scroll-margin:80px}
+.bform .tkbad,.sheet .bform .tkbad.tkbad:focus,.sheet .bform .tkbad.tkbad:focus-visible{outline:2px solid var(--tkerr);outline-offset:-2px}
+.bform .tksavebar .err{margin:0 0 8px;color:var(--tkerr);font-size:14px;line-height:1.25}
+.tkferr::before,.bform .tksavebar .err:not(:empty)::before{content:"⚠ ";content:"⚠ "/""}
 .sheet.tkform .body{scroll-padding-bottom:96px}
 .sheet.tkform{padding-bottom:0}.sheet.tkform .body{padding-bottom:calc(18px + var(--safe-b,0px))} /* έλεγχος agent: Αρχειοθέτηση/Διαγραφή κάτω από τη μπάρα δεν πέφτουν κάτω από τη γραμμή του iPhone */ /* η μπάρα κρατά μόνη της την περιοχή ασφαλείας (όπως .bfsavebar) */
 body.kbon .sheet .bform .tksavebar{display:none!important}
@@ -1356,3 +1362,91 @@ body:not(.mapon) .btn.rmore,body:not(.mapon) .recs .btn.recmore{width:100%;min-h
 .recs .rec.rec1{border-bottom:0;padding-bottom:0}.recs .rec.rec2{padding-top:4px}
 .recs .rec .recl{font-style:normal;font-size:12.5px;color:var(--ink-2)}
 html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-offset:-1px}
+/* m-tk-lossn (Dinos 25/12/2026 07:16 «Ναι», 07:22 «Είναι εντάξει» στο mockup): «Έχασα εξοπλισμό» σε μία στήλη — τίτλος ανά είδος, γραμμή ≥ 64 px με το διακριτικό έντονο,
+   2η σειρά «Πόσα έχασες; − n +» (48 px), μέτρα ή «Δεν ξέρω» μέσα στη γραμμή, επιλογή με --sel + ✓, κάτω μπάρα με πάντα ορατή «Αποθήκευση». Το κοινό .lqm δεν αλλάζει. */
+.sheet.tklsheet>.body{padding-bottom:8px}
+.tkloss .tklintro{margin:0 0 10px}
+.tkloss .tkl2{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px;padding:0;list-style:none}
+.tkloss .tkl2h{margin:10px 2px 0;color:var(--ink-2);font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.tkloss .tkl2h:first-child{margin-top:0}
+.tkloss .tkr{border:1.5px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.tkloss .tkr.inbox{border-color:color-mix(in srgb,var(--sea) 40%,var(--line))}
+.tkloss .tkr.on{border-color:var(--sel);background:var(--sel-bg);box-shadow:inset 0 0 0 1px var(--sel)}
+.tkloss .tkrb{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:8px 12px;border:0;background:none;color:var(--ink);text-align:left;font:inherit}
+.tkloss .tkrb .tklart{flex:0 0 50px;width:50px}.tkloss .tkrb .tklart .tk3{width:50px}
+.tkloss .tkrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tkloss .tkrt b{font-size:15.5px;font-weight:650;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tkloss .tkrt small{font-size:13.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.tkloss .tkrt small strong{color:var(--ink);font-weight:800;font-size:15px}
+.tkloss .tkck{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sel);color:var(--surface);font-weight:900;font-size:18px;visibility:hidden}
+.tkloss .tkr.on .tkck{visibility:visible}
+.tkloss .tkq{display:flex;align-items:center;gap:12px;padding:2px 12px 12px;flex-wrap:wrap}
+.tkloss .tkq>span:first-child{font-size:14px;color:var(--ink);font-weight:600;flex:1;min-width:92px}
+.tkloss .tkq .qb{flex:none;width:48px;height:48px;min-height:48px;padding:0;border-radius:14px;border:0;background:var(--surface-2);color:var(--ink);font-size:26px;font-weight:700;line-height:1}
+.tkloss .tkq .qb[aria-disabled=true]{opacity:.35}
+.tkloss .tkq input{flex:none;width:64px;height:48px;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;font:inherit;font-size:20px;font-weight:800;padding:0}
+.tkloss .tkq .qof{flex-basis:100%;text-align:right;font-size:12.5px;color:var(--ink-2);margin-top:-4px}
+.tkloss .tkq .qof.max{color:var(--fair-ink,var(--fair));font-weight:700}
+.tkloss .tkq.len input{width:86px}
+.tkloss .tkq.len .qof{text-align:left;margin:0}
+.tkloss .tkq .tkdk{flex:none;min-height:48px;padding:0 16px;border:1.5px solid var(--ink-2);background:transparent;color:var(--ink);font-weight:700;font-size:15px}
+.tkloss .tkq .tkdk[aria-pressed=true]{border-color:var(--sel);background:var(--sel-bg);color:var(--ink)}
+.tkloss .tkz{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:var(--surface-2);color:var(--fair-ink,var(--fair));font-size:11.5px;font-weight:700}
+.tklfoot{flex:none;padding:8px 16px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.tklfoot .tklsum{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:650;padding:2px 0 8px;text-align:left}
+.tklfoot .tklsum span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tklfoot .tklsum em{font-style:normal;color:var(--sea);font-weight:700;flex:none}
+.tklfoot .tklwhy{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:0 -16px 10px;padding:0 34px 0 16px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.tklfoot .tklwhy::-webkit-scrollbar{display:none}
+.tklfoot .tklwhy .chip{flex:none;min-height:44px;white-space:nowrap}
+.tklfoot .tklwhy .chip[aria-pressed=true]{border-color:var(--sel);background:var(--sel-bg);color:var(--ink)}
+.tklfoot .hint{font-size:13px;color:var(--ink-2);text-align:center;margin:0 0 8px}
+.tklfoot .hint.warn{color:var(--fair-ink,var(--fair));font-weight:700;font-size:14px}
+.sheet .tklfoot .btn.tklsv{width:100%;height:52px;min-height:52px;font-size:17px}
+.tklfoot .tklsv:disabled{opacity:.4}
+.tklfoot.kb .tklsum,.tklfoot.kb .tklwhy,.tklfoot.kb .hint{display:none}
+/* m-tk-acccol (Μ7.38): χρώμα 1 ή 2 στα αξεσουάρ — δύο σταθερές θέσεις με ✕, πλέγμα 4 στηλών (και στα 360), πατήματα ≥ 44 px */
+.tkac .tkacs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.tkacsl{display:flex;align-items:stretch;min-width:0;min-height:52px;border:1.5px solid var(--line,#ccd);border-radius:12px;background:var(--surface,#fff)}
+.tkacsl.on{border-color:var(--acc,#0a7);box-shadow:0 0 0 2px var(--acc,#0a7) inset}
+.tkacsb{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 4px 6px 8px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tkacsw{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ink-3,#678);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.tkacsw.no{border-style:dashed;background:none}
+.tkacsx{display:flex;flex-direction:column;min-width:0}
+.tkacsx small{font-size:12px;line-height:1.2;color:var(--ink-2,#456)}
+.tkacsx b{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.tkacx{flex:none;min-width:44px;min-height:44px}
+.tkact{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tkact .chip,.tkacgl{min-height:44px}
+.tkact .chip:disabled{opacity:.45}
+.tkcolg.tkacg{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tkacg .tkcol{min-height:48px;padding:4px 2px}
+.tkcolg.tkacg .tkcol.tkacc .tkcolsw:not(.x){position:relative;width:100%;max-width:none;aspect-ratio:auto;height:28px;border:1px solid var(--line,#ccd)}
+.tkacg .tkcol[aria-pressed=true]::after{content:none}
+.tkcolg.tkacg .tkcol.tkacc small{font-size:12px;min-height:0;display:block}
+.tkacg .tkcol[aria-pressed="true"]{border-width:3px}
+.tkacn{position:absolute;top:-6px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--ink,#012);color:var(--surface,#fff);font-size:12px;line-height:20px;text-align:center}
+.tkacgl{margin-top:8px}
+.tkacgl[aria-checked="true"]{border-color:var(--acc,#0a7);box-shadow:0 0 0 2px var(--acc,#0a7) inset;font-weight:600}
+.tkacgl[aria-checked="true"] span::before{content:'✓ '}
+.tkacpv{margin:8px 0 0}
+.tkacpv b{overflow-wrap:anywhere}
+.tkacd{display:inline-flex;flex-direction:column;width:13px;height:13px;margin-right:6px;border-radius:50%;overflow:hidden;border:1px solid var(--ink-3,#678);vertical-align:-1px}
+.tkacd i{flex:1;display:block}
+.tkacnx{display:block;margin:6px 0 0}
+.tkacx{margin-left:4px}
+.tkacd.two i+i{border-top:1px solid var(--ink-3,#678)}
+.tkcolg.tkacg .tkcol.tkacc .tkcolsw:not(.x){border-color:var(--ink-3,#678)}
+.tkact{gap:12px}
+/* m-tk-acccol (Dinos 25/12 13:32): πλέγμα κλειστό ώσπου να πατήσεις θέση */
+.tkact .chip.tkacdn{margin-left:auto;font-weight:700;color:var(--ink);border:1.5px solid var(--ink-2)}
+/* m-tk-accshape: σχήμα φελλού / βαριδιού */
+.tk3.v{width:auto;height:100%;max-width:100%;aspect-ratio:5/7;margin:0 auto}
+.tkth .tk3.v{height:40px}.tkcov.art .tk3.v{height:82px}.tkloss .tkrb .tklart .tk3.v,.tkloss .tklart .tk3.v{width:auto;height:46px}
+.tkshg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tkshk .tkshi{display:grid;place-items:center;height:78px;width:100%;padding:6px 4px 0;background:radial-gradient(120% 100% at 50% 35%,var(--tk-plate-1),var(--tk-plate-2))}.tkshk .tkshi .tk3.v{height:72px}.tkshk .tkshi>b{font-size:26px;color:var(--ink-2)}
+.tkshk small{width:100%;font-size:12.5px;line-height:1.2;overflow-wrap:anywhere}
+.tkshs{display:flex;flex-direction:column;gap:8px}.tkshsr{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface)}
+.tkshsa{flex:none;width:40px;height:52px;display:grid;place-items:center}.tkshsa .tk3.v{height:52px}.tkshst{flex:1;min-width:0;display:flex;flex-direction:column}.tkshst small{color:var(--ink-2)}.tkshst b{overflow-wrap:anywhere}.tkshsb{flex:none;min-height:44px}
+.tkawm,.tkshc{min-height:44px;align-self:flex-start}
+@media (max-width:300px){.tkshg{grid-template-columns:repeat(2,minmax(0,1fr))}}

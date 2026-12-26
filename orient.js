@@ -50,11 +50,16 @@ function target(){ var a=autoT(); return a!=null?a:man; }
 function apply(){
   if(popOpen&&isOn&&mode!=='NU') return; /* όσο είναι ανοιχτό το μενού, ο χάρτης δεν γυρίζει */
   var t=target();
-  if(t==null){ if(isOn) setOn(false); lm.style.removeProperty('--mc'); updBtn(); return; }
+  if(t==null){ var was=isOn; if(isOn) setOn(false); lm.style.removeProperty('--mc'); updBtn(); if(was) rotSay(); return; }
   if(!isOn){ setOn(true); shown=-t; }
   var want=-t; shown+=delta(want,shown); /* συνεχής γωνία, χωρίς άλματα στο 360° */
-  lm.style.transform='rotate('+shown.toFixed(1)+'deg)'; lm.style.setProperty('--mc',(-shown).toFixed(1)+'deg'); updBtn();
+  lm.style.transform='rotate('+shown.toFixed(1)+'deg)'; lm.style.setProperty('--mc',(-shown).toFixed(1)+'deg'); updBtn(); rotSay();
 }
+/* m-map-labels7: «alkyon-rotend» όταν ο χάρτης σταματήσει να γυρίζει (350 ms), ή το πολύ κάθε 5″ όσο γυρίζει συνέχεια (πορεία / πυξίδα): ξαναζωγραφίζονται όρθιες οι ετικέτες. Αλλαγή ≥ 3° όταν σταμάτησε, ≥ 8° όσο γυρίζει. Ποτέ με σβηστή οθόνη ή σε άλλη σελίδα· μία φορά στην επιστροφή */
+var reT=0, reA=0, reL=0; function rotOk(){ return !document.hidden&&document.body.classList.contains('mapon'); }
+function rotEnd(){ if(!rotOk()) return; clearTimeout(reT); if(!reL) reL=Date.now(); var left=5000-(Date.now()-reL), run=left<350; reT=setTimeout(function(){ reT=0; reL=0; if(!rotOk()) return; var a=isOn?shown:0; if(Math.abs(delta(a,reA))<(run?8:3)&&!(a===0&&reA!==0)) return; reA=a; try{ window.dispatchEvent(new Event('alkyon-rotend')); }catch(e){} },Math.max(0,Math.min(350,left))); }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) rotEnd(); }); window.addEventListener('hashchange',function(){ setTimeout(rotEnd,300); });
+var rsT=0; function rotSay(){ rotEnd(); if(rsT) return; rsT=setTimeout(function(){ rsT=0; try{ window.dispatchEvent(new Event('alkyon-rot')); }catch(e){} },160); } /* m-map-wxcard-d: ο χάρτης γύρισε → άλλο σημείο κάτω από τον σταυρό */
 var btn=document.createElement('button'); btn.type='button'; btn.id='bOrient'; btn.className='mo-btn';
 btn.addEventListener('click',function(){ setMode(MODES[(MODES.indexOf(mode)+1)%3],true); });
 box.appendChild(btn);
@@ -143,7 +148,9 @@ window.addEventListener('resize',function(){ if(isOn) layout(true); });
 window.addEventListener('orientationchange',function(){ setTimeout(function(){ if(isOn) layout(true); },300); });
 
 /* Δεν φορτώνει τίποτα ακόμα; ο χάρτης δημιουργείται από το app.js, οπότε περιμένουμε λίγο */
-window.AlkyonOrient={mode:function(){ return document.body.classList.contains('ontrip')?mode:'NU'; }};
+window.AlkyonOrient={mode:function(){ return document.body.classList.contains('ontrip')?mode:'NU'; },
+  /* m-map-wxcard-d: σημείο οθόνης → σημείο του (γυρισμένου) χάρτη. ΜΙΑ μετατροπή για σταυρό, καιρό, βάθος, αποθήκευση σημείου και «Θέση» */
+  on:function(){ return isOn; },local:function(cx,cy){ return isOn?toLocal(cx,cy):null; }};
 try{ new MutationObserver(function(){ apply(); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
 var tries=0; (function wait(){ if(getMap()||tries++>40){ hoist(); patch(); if(mode==='HU') startCompass(); apply(); updBtn(); } else setTimeout(wait,250); })();
 })();

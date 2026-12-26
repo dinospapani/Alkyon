@@ -143,7 +143,7 @@ test('διακόπτης coastw2: κλειστός = ακριβώς ο παλι�
   assert.match(SRC('v4/flags.js'), /coastw2:/);
 });
 test('όπου φαίνεται το κύμα ακτής γράφεται ότι είναι εκτίμηση και μπορεί να είναι ψηλότερο', () => {
-  assert.match(SRC('v4/forecast-view.js'), /εκτίμηση, ίσως ψηλότερο/); assert.match(SRC('v4/map-view.js'), /μπορεί να είναι ψηλότερο: δες και το κύμα ανοιχτά/); assert.match(SRC('v4/wxtop.js'), /Το πραγματικό μπορεί να είναι ψηλότερο/);
+  assert.match(SRC('v4/forecast-view.js'), /εκτίμηση, ίσως ψηλότερο/); assert.match(SRC('v4/map-view.js'), /μπορεί να είναι ψηλότερο: δες και το κύμα ανοιχτά/); assert.match(SRC('v4/wxtop.js'), /δοκιμαστική εκτίμηση: το πραγματικό κύμα μπορεί να είναι ψηλότερο/);
   for (const f of ['seastate.js', 'v4/forecast-view.js', 'v4/map-view.js']) assert.doesNotMatch(SRC(f), /επαληθευμένο κύμα|verified wave/i);
 });
 test('nearPlan + nearAt (Χάρτης) = ο τύπος με swellExpo, σε τυχαία κελιά, διευθύνσεις και βάθη', async () => {
@@ -156,4 +156,15 @@ test('nearPlan + nearAt (Χάρτης) = ο τύπος με swellExpo, σε τυ
 test('κλειστός διακόπτης: η διόρθωση από τις δικές σου παρατηρήσεις μετρά όλες, όπως πριν· ο Χάρτης δεν ψάχνει κόμβους', () => {
   const F = fnSrc(SRC('v4/forecast-view.js'), 'waveFactor'), run = alg => { const b = { Math, Date, Array, String, window: { AlkyonSeaCore: { ALG: alg } }, ls: { get: () => [1, 2, 3].map(() => ({ t: Date.now(), lat: 35, lon: 33, f: 1, src: 'coast' })) } }; vm.createContext(b); return vm.runInContext('(' + F + ')', b)(35, 33); };
   assert.ok(run('w1a') > 1.1); assert.equal(run('w2a'), 1); assert.match(SRC('seastate.js'), /SC\.ALG!=='w1a'/);
+});
+test('μαζί με το m-map-swell: μοντέλο χωρίς swell δεν δίνει κύμα ακτής και δεν κατεβάζει των άλλων· κανένα swell = κύμα ανοιχτά', async () => {
+  const c = { atob, console, Math, Date, Object, Promise, isFinite, parseInt, setTimeout, navigator: { onLine: true }, localStorage: { getItem() { return null; }, setItem() {} }, document: { querySelector() { return null; }, createElement() { return { style: {}, setAttribute() {}, appendChild() {} }; }, addEventListener() {} }, addEventListener() {}, fetch: async u => ({ ok: true, json: async () => JSON.parse(SRC(u.split('/').pop())) }) };
+  c.window = c; c.ALKYON_BASE = ''; vm.createContext(c); vm.runInContext(SRC('seastate-core.js'), c); vm.runInContext(SRC('seastate.js'), c);
+  const SS = c.AlkyonSeaState, cl2 = await c.AlkyonSeaCore.cellLoad(34.975, 33.985), T0 = '2026-12-27T11:00', L = { la0: 34, la1: 36, lo0: 33, lo1: 35, nla: 3, nlo: 3 }, F9 = v => Array(9).fill([v]);
+  const mk = (name, sw, dir) => ({ name, L, t: [T0], h: F9(1.6), tp: F9(6), wd: F9(180), sh: F9(sw), sd: F9(dir), st: F9(sw == null ? null : 8), vh: F9(1.2), vd: F9(180), vt: F9(5) });
+  const at = w => SS.calc(cl2, 34.975, 33.985, { sp: 4, dir: 180 }, [], SS.prep(T0, { wind: null, waves: w }));
+  const one = at([mk('MF', 1, 180)]), two = at([mk('EC', null, null), mk('MF', 1, 180)]), nodir = at([mk('X', 1, null), mk('MF', 1, 180)]), none = at([mk('EC', null, null)]);
+  assert.ok(one.byModel && one.near > 0.8); assert.ok(Math.abs(two.near - one.near) < 1e-9 && Math.abs(two.hs - one.hs) < 1e-9); assert.ok(Math.abs(nodir.near - one.near) < 1e-9);
+  assert.equal(none.near, null); assert.equal(none.noSwell, true); assert.ok(!none.byModel && Math.abs(none.hs - 1.6) < 0.011);
+  c.AK = { flag: k => k !== 'coastw2' }; const off = at([mk('EC', null, null), mk('MF', 1, 180)]); assert.equal(off.near, null); assert.ok(off.hs <= two.hs);
 });
