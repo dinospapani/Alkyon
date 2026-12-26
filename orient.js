@@ -142,13 +142,16 @@ nb.addEventListener('click',function(){ if(man==null) return; lm.style.transitio
 box.appendChild(nb);
 function updN(){ var on=isOn&&man!=null&&autoT()==null; nb.hidden=!on; if(!on) return; nb.style.setProperty('--nr',shown.toFixed(1)+'deg');
   /* θέση: κάτω από το κουμπί NU/CU/HU αν φαίνεται, αλλιώς κάτω από την αριστερή στήλη (άγκυρα κ.λπ.) */
-  var y=0; [btn,document.querySelector('.seabar'),document.querySelector('.mcbar'),document.querySelector('.dtbar'),document.querySelector('.mcpanel')].forEach(function(el){ /* 1.14.11: και κάτω από τη μπάρα καιρού (mcbar), αλλιώς στο κινητό κρυβόταν μισό από κάτω της */ if(!el) return; var r=el.getBoundingClientRect(); if(r.height>0&&getComputedStyle(el).display!=='none'&&r.bottom>y) y=r.bottom; });
-  nb.style.top=Math.round((y||60)+10)+'px'; }
+  var y=0; [btn,document.querySelector('.seabar'),document.querySelector('.mcbar'),document.querySelector('.dtbar'),document.querySelector('.mcpanel'),document.querySelector('.wxtop')].forEach(function(el){ /* 1.14.11: και κάτω από τη μπάρα καιρού (mcbar), αλλιώς στο κινητό κρυβόταν μισό από κάτω της */ if(!el) return; var r=el.getBoundingClientRect(); if(r.height>0&&getComputedStyle(el).display!=='none'&&r.bottom>y) y=r.bottom; });
+  /* m-map-overlap: με «κουμπιά αριστερά» η πυξίδα πάει κάτω από όποιο κουμπί θα έπεφτε πάνω της */
+  y=Math.round((y||60)+10); var y0=y, x=0; [].slice.call(document.querySelectorAll('.gpsb,.mclay,.mapbar>.bellb')).map(function(e){ return e.getBoundingClientRect(); }).filter(function(r){ return r.height>0&&r.left<70; }).sort(function(a,b){ return a.top-b.top; }).forEach(function(r){ if(r.top<y+58&&r.bottom>y-10){ y=Math.round(r.bottom+10); x=Math.max(x,r.right+10); } });
+  var nv=document.querySelector('.nav'), nr=nv&&nv.getBoundingClientRect(), lim=(nr&&nr.height>0&&nr.top>window.innerHeight*0.5?nr.top:window.innerHeight)-56; if(y>lim&&x) y=y0; else x=0; /* δεν χωρά από κάτω (οριζόντια, έξοδος): δίπλα στη στήλη */
+  nb.style.left=x?Math.round(x)+'px':''; nb.style.top=Math.max(8,Math.min(y,Math.max(lim,y0>lim?window.innerHeight-56:0)))+'px'; }
 window.addEventListener('resize',function(){ if(isOn) layout(true); });
 window.addEventListener('orientationchange',function(){ setTimeout(function(){ if(isOn) layout(true); },300); });
 
 /* Δεν φορτώνει τίποτα ακόμα; ο χάρτης δημιουργείται από το app.js, οπότε περιμένουμε λίγο */
-window.AlkyonOrient={mode:function(){ return document.body.classList.contains('ontrip')?mode:'NU'; },
+window.AlkyonOrient={pos:function(){ try{ updN(); }catch(e){} }, /* m-map-overlap: η πάνω κάρτα άλλαξε ύψος (wxtop.js posVar) */ mode:function(){ return document.body.classList.contains('ontrip')?mode:'NU'; },
   /* m-map-wxcard-d: σημείο οθόνης → σημείο του (γυρισμένου) χάρτη. ΜΙΑ μετατροπή για σταυρό, καιρό, βάθος, αποθήκευση σημείου και «Θέση» */
   on:function(){ return isOn; },local:function(cx,cy){ return isOn?toLocal(cx,cy):null; }};
 try{ new MutationObserver(function(){ apply(); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}

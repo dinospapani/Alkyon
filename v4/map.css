@@ -2367,3 +2367,10 @@ body:has(.sx:not(.stl):not([hidden])) .mobundo{top:calc(var(--safe-t,0px) + 84px
 /* m-own-zone */
 .ozmk{pointer-events:auto}.ozl span{position:absolute;transform:translate(-50%,-50%);display:block;white-space:nowrap;text-align:center;padding:5px 10px;min-height:32px;box-sizing:border-box;border-radius:11px;background:rgba(11,27,36,.84);color:#fff}
 .ozl b{display:block;font:700 12.5px/1.25 var(--font)}.ozl i{display:block;font:600 12px/1.25 var(--font)}
+/* ---------- m-map-overlap (26/12/2026): ώρα στους σταθμούς όταν ο χάρτης δείχνει άλλη ώρα · η πινέζα πρόγνωσης γυρίζει γύρω από το σημείο της ---------- */
+.wstt{position:absolute;left:50%;top:31px;translate:-50% 0;margin-top:1px;padding:1px 6px 2px;border-radius:7px;background:rgba(11,27,36,.88);color:#fff;font:600 12px/1.2 var(--font);white-space:nowrap;text-shadow:none;text-align:center}
+.wstt b{font:800 13px/1.2 var(--font)}
+.wstt.up{top:auto;bottom:100%;margin:0 0 3px}
+.wsthit{background:none;border:0}
+.mapbox.mrot .leaflet-marker-icon.mk.fcpmk:not(.me)>.fcpt{transform-origin:16px 16px}
+.mapbox.mrot .leaflet-marker-icon.mk.fcpmk:not(.me)>b{transform-origin:-21px 12px}
