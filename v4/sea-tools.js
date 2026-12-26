@@ -32,7 +32,7 @@ function fillDepths(){
   var boatOf=function(b){ return b.prof?b.prof==='boat':(B.prof?B.prof():'boat')==='boat'; };
   var list=B.store.raw('bites').filter(function(b){ return !b.deleted&&typeof b.lat==='number'&&typeof b.lon==='number'&&(b.depth==null||b.depth==='')&&!tried[b.id]&&boatOf(b)&&!b.gear; }).slice(0,12), i=0;
   (function next(){ if(i>=list.length){ dBusy=false; return; } var b=list[i++];
-    B.depthAt(b.lat,b.lon).then(function(d){ tried[b.id]=1; var cur=B.store.get('bites',b.id); if(!cur||(cur.depth!=null&&cur.depth!=='')) return; if(d!=null&&d>0) B.store.save('bites',Object.assign({},cur,{depth:d,depthSrc:'chart'})); })
+    B.depthAt(b.lat,b.lon).then(function(d){ var Lp=B.landPtNow?B.landPtNow(b.lat,b.lon):null; /* m-depth-land: ίδιος κανόνας με το Νέο ψάρι — στεριά / βράχια → μένει κενό· η ακτή δεν φόρτωσε → ξαναδοκιμάζει άλλη φορά */ if(Lp&&Lp.k==='unknown'&&Lp.cov) return; tried[b.id]=1; if(Lp&&(Lp.k==='land'||Lp.k==='edge')) return; var cur=B.store.get('bites',b.id); if(!cur||(cur.depth!=null&&cur.depth!=='')) return; if(d!=null&&d>0) B.store.save('bites',Object.assign({},cur,{depth:d,depthSrc:'chart'})); })
       .catch(function(){}).then(function(){ setTimeout(next,1200); }); })();
 }
 /* m-fc-fix3 E2 (Dinos 17/12 05:23): μία φορά σε κάθε κινητό, για όλους — ψάρια σκάφους με βάθος από το ωμό EMODnet → καλύτερη πηγή (ΤΚΧ/δορυφόρος/Copernicus).

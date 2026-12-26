@@ -42,3 +42,13 @@ test('όλα τα νησάκια Κύπρου ως 5 km² (χωρίς τα κο�
     for (const r of m.B._landTL[k].t.rings) { if (r.b[0] < lo0 || r.b[1] < la0 || r.b[2] > lo0 + 1 || r.b[3] > la0 + 1 || r.b[2] - r.b[0] > 0.02) continue; let hit = ''; for (let i = 1; i < 24 && !hit; i++) for (let j = 1; j < 24; j++) { const q = m.B.landPtNow(r.b[1] + (r.b[3] - r.b[1]) * i / 24, r.b[0] + (r.b[2] - r.b[0]) * j / 24).k; if (q !== 'sea') { hit = q; break; } } assert.ok(hit === 'land' || hit === 'edge', k); n++; } }
   assert.ok(n > 40, 'νησάκια ' + n);
 });
+test('ταινία πάνω κάρτας: στεριά / βράχια / άγνωστη ακτή → φεύγει μόνο το «✓»· «!» και «✕» μένουν', () => {
+  const W = SRC('v4/wxtop.js'), i = W.indexOf('function lvMap0(s){'), f = new Function(W.slice(i, W.indexOf('\n', i)) + '}\nreturn lvMap0;')();
+  for (const k of ['land', 'edge', 'unk']) assert.deepEqual(f({ ms: [1, 2, 3], lv: [0, 1, 2], [k]: true }), { 1: -1, 2: 1, 3: 2 }); assert.deepEqual(f({ ms: [1, 2, 3], lv: [0, 1, 2] }), { 1: 0, 2: 1, 3: 2 });
+});
+test('ψάρι χωρίς βάθος, συμπλήρωση μετά την αποθήκευση: στεριά / βράχια → κενό· ακτή που δεν φόρτωσε → κενό και ξαναδοκιμάζει· θάλασσα → γράφει', async () => {
+  const S = SRC('v4/sea-tools.js'), i = S.indexOf('function fillDepths(){'), j = S.indexOf('\n}\n', i) + 3;
+  for (const [L, saved, tr] of [[{ k: 'land', cov: true }, 0, 1], [{ k: 'edge', cov: true }, 0, 1], [{ k: 'unknown', cov: true }, 0, 0], [{ k: 'unknown', cov: false }, 1, 1], [{ k: 'sea', cov: true }, 1, 1]]) { const sv = [], tried = {}, b = { id: 'a', lat: 35, lon: 33, prof: 'boat' };
+    const B = { landPtNow: () => L, depthAt: async () => 7.5, store: { raw: () => [b], get: () => b, save: (k, r) => sv.push(r) } };
+    new Function('B', 'tried', 'navigator', 'setTimeout', 'dBusy', S.slice(i, j) + '\nfillDepths();')(B, tried, { onLine: true }, () => {}, false); await new Promise(r => setTimeout(r, 5)); assert.equal(sv.length, saved, L.k); assert.equal(+!!tried.a, tr, L.k); }
+});
