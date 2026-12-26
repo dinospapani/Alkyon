@@ -115,7 +115,7 @@ test('«Πού είναι ήρεμα τώρα»: μέρος στη στεριά 
 
 test('παλιό «ήταν πιο πολύ» για ακτή δεν ανεβάζει ξανά τη νέα τιμή· όλα τα άλλα μετρούν όπως πριν', () => {
   const F = fnSrc(SRC('v4/forecast-view.js'), 'waveFactor'), run = a => { const b = { Math, Date, Array, String, window: { AlkyonSeaCore: { ALG: 'w2a' } }, ls: { get: () => a } }; vm.createContext(b); return vm.runInContext(F + ';waveFactor(35,33)', b); };
-  const o = x => ({ t: Date.now(), lat: 35, lon: 33, f: 1, src: 'coast', ...x }); assert.equal(run([o(), o()]), 1); assert.ok(run([o({ alg: 'w2a' }), o({ alg: 'w2a' })]) > 1); assert.ok(run([o({ src: 'model' }), o({ src: 'model' })]) > 1); assert.ok(run([o({ f: -1 }), o({ f: -1 })]) < 1);
+  const o = x => ({ t: Date.now(), lat: 35, lon: 33, f: 1, src: 'coast', ...x }); assert.equal(run([o(), o()]), 1); assert.ok(run([o({ alg: 'w2a' }), o({ alg: 'w2a' })]) > 1); assert.ok(run([o({ src: 'model' }), o({ src: 'model' })]) > 1); assert.equal(run([o({ f: -1 }), o({ f: -1 })]), 1); /* δηλωμένη αλλαγή m-wave-nolow: το «πιο ήρεμη» δεν χαμηλώνει πια */
   assert.match(SRC('v4/trip.js'), /ob\.alg=wn\.alg/);
 });
 test('swell χωρίς έγκυρη διεύθυνση (NaN) δεν δίνει NaN, και το condat περνά κυκλικά τη διεύθυνση swell',()=>{

@@ -640,8 +640,8 @@ B.seaAsk={cats:SEAC,ico:seaIco,f:seaF,rec:seaRec,worth:seaWorth,asked:seaAsked,r
 function seaQuestion(id,pos,next){ var done=false, fin=function(){ if(done) return; done=true; if(next) setTimeout(next,250); };   /* trip-type: ο τύπος της εξόδου που μόλις έκλεισε (load().prof) */
   if((load().prof||B.prof())==='lake'||!pos){ fin(); return; } var body=h('div',{class:'bform'}), sh, at={lat:pos.lat,lon:pos.lon,ms:Date.now()};
   try{ B.store.raw('bites').forEach(function(b){ if(b.deleted||b.trip!==id||b.seaObs||typeof b.lat!=='number'||!b.date) return; var t=Date.parse(b.date+'T'+(b.time||'12:00')+':00'); if(isFinite(t)&&(!at.b||t>at.ms)) at={lat:b.lat,lon:b.lon,ms:t,b:1}; }); }catch(x){}
-  body.append(h('p',{class:'sub',text:at.b?T('Την ώρα του τελευταίου ψαριού (','At the time of your last catch (')+hm(at.ms)+')':T('Ένα πάτημα. Βοηθά την πρόγνωση κύματος εδώ.','One tap. It helps the wave forecast here.')}),
-    seaRow(function(i){ if(i==null) return; seaRec(i,{lat:at.lat,lon:at.lon,trip:id,kind:'trip',hr:new Date(at.ms).getHours(),ms:at.ms}); sh.close(); B.toast(T('Ευχαριστώ. Η πρόγνωση κύματος εδώ θα προσαρμόζεται.','Thanks. The wave forecast here will adapt.')); }));
+  body.append(h('p',{class:'sub',text:at.b?T('Την ώρα του τελευταίου ψαριού (','At the time of your last catch (')+hm(at.ms)+')':T('Ένα πάτημα. Αν βρήκες πιο άγρια θάλασσα, το κύμα που δείχνουμε εδώ ανεβαίνει.','One tap. If you found rougher seas, the waves we show here go up.')}),
+    seaRow(function(i){ if(i==null) return; seaRec(i,{lat:at.lat,lon:at.lon,trip:id,kind:'trip',hr:new Date(at.ms).getHours(),ms:at.ms}); sh.close(); B.toast(T('Ευχαριστούμε. Κρατήσαμε την απάντησή σου.','Thanks. Your answer is saved.')); }));
   sh=B.sheet({title:T('Πώς ήταν η θάλασσα εκεί που ψάρευες;','How was the sea where you fished?'),body:body,onclose:fin}); }
 /* ---------- r-overdue Πακέτο Α (Dinos 15/12 15:16 «Ναι και στα 2») ----------
    Α1 · 15′ πριν την ώρα επιστροφής: ειδοποίηση στο κινητό (LocalNotifications, iOS + Android) «Επιστροφή στις 17:00;» [+30′ → 17:30][+1 ώρα → 18:00][Άνοιξε]

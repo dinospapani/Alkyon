@@ -50,13 +50,15 @@ function spCfg(){ var n=ls.get('alkyon-advsp',''); if(!n) return null; var e=(wi
 /* διόρθωση κύματος από τις δικές σου παρατηρήσεις (ίδιος κανόνας με την κλασική, alkyon-seaobs) */
 function waveFactor(lat,lon){
   var a=ls.get('alkyon-seaobs',[]); if(!Array.isArray(a)) return 1;
-  var V={'-1':0.75,'0':1,'1':1.3}, now=Date.now(), sw=0, sv=0, n=0;
+  /* m-wave-nolow (Dinos 26/12 15:54, ασφάλεια): οι απαντήσεις μιλούν για αφρούς, δηλαδή άνεμο, όχι ύψος· φουσκοθαλασσιά χωρίς αφρούς φαίνεται «πιο ήρεμη».
+     Γι' αυτό δεν ΧΑΜΗΛΩΝΟΥΝ ποτέ το κύμα: το «πιο ήρεμη» (−1) μετρά όπως το «όπως έλεγε» (1). Η εγγραφή στο κινητό μένει όπως ήταν. */
+  var V={'-1':1,'0':1,'1':1.3}, now=Date.now(), sw=0, sv=0, n=0;
   var ALG=window.AlkyonSeaCore&&window.AlkyonSeaCore.ALG;
   /* m-coastwave-2: «ήταν πιο πολύ» (f=1) για εκτίμηση ΑΚΤΗΣ παλιάς έκδοσης δεν μετρά πια (η νέα τιμή έχει ήδη ανέβει, αλλιώς διπλή αύξηση)· όλα τα άλλα όπως πριν */
   if(ALG==='w2a') a=a.filter(function(o){ return !(o&&+o.f===1&&o.src==='coast'&&o.alg!==ALG); }); /* κλειστός διακόπτης coastw2: μετρούν όλες, όπως πριν */
   a.forEach(function(o){ var dy=(lat-o.lat)*111.2, dx=(lon-o.lon)*111.2*Math.cos(lat*Math.PI/180); if(Math.sqrt(dx*dx+dy*dy)>15) return;
     var w=Math.pow(0.5,(now-o.t)/(180*86400000)); sw+=w; sv+=w*(V[String(o.f)]||1); n++; });
-  if(n<2||!sw) return 1; var avg=sv/sw, f=1+(avg-1)*n/(n+2); return Math.max(0.6,Math.min(1.5,f));
+  if(n<2||!sw) return 1; var avg=sv/sw, f=1+(avg-1)*n/(n+2); return Math.max(1,Math.min(1.5,f));
 }
 
 /* cond-v2 Α4 (Στάδιο Α, Dinos 14/12 19:01): η διόρθωση εφαρμόζεται στο ΤΕΛΙΚΟ κύμα. Πριν κλιμακωνόταν μόνο το wave_height, ενώ το localWave
