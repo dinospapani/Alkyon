@@ -1434,6 +1434,11 @@ B.mobOk=mobOk;
 /* m-safety-ui (17/12/2026): το MOB σημειώνεται ΑΜΕΣΩΣ με την τελευταία γνωστή θέση (σημάδι, δόνηση, μπάρα «Ακύρωση»), με την ηλικία της θέσης.
    Μετά ζητά φρέσκια θέση (έως 10″ παλιά, timeout 15″)· όταν έρθει, το σημάδι μετακινείται εκεί. Πριν περίμενε το GPS (έως 15″) χωρίς καμία ένδειξη
    και μπορούσε να κρατήσει θέση 60″ (≈185 m στους 6 κόμβους). Το φύλλο VHF 16 / 112 ανοίγει αμέσως αν η θέση είναι ≤ 60″, αλλιώς με τη φρέσκια (ή χωρίς θέση). */
+/* m-mob-clear: τι ξέρουμε για το σημάδι, δίπλα στην πλοήγηση και μετά τα 10″: late = η θέση ήρθε τόσα δευτ. ΜΕΤΑ το πάτημα (το σκάφος είχε προχωρήσει), age = ήταν τόσο παλιά ΠΡΙΝ */
+function lateTxt(sec){ return sec<=1?T('θέση τη στιγμή του MOB','position at the MOB moment'):T('θέση ','position ')+sec+T('″ μετά το πάτημα','″ after the tap'); }
+B.mobNote=function(t){ var m=B.mobs().filter(function(x){ return x.t===t; })[0], D=T('Το σημάδι δεν κινείται· ο άνθρωπος παρασύρεται.','The mark does not move; the person drifts.'); if(!m) return D;
+  function u(s){ return s<120?s+'″':Math.round(s/60)+'′'; }
+  return (m.late>=3?T('⚠ Θέση ','⚠ Position ')+u(m.late)+T(' μετά το πάτημα: ο άνθρωπος μπορεί να είναι πιο πίσω. ',' after the tap: the person may be further back. '):m.age>=10?T('⚠ Θέση ','⚠ Position ')+u(m.age)+T(' πριν από το πάτημα: μπορεί να μην είναι εδώ. ',' before the tap: they may not be here. '):'')+D; };
 function ageTxt(sec){ return sec<=1?T('θέση τη στιγμή του MOB','position at the MOB moment'):sec<120?T('θέση πριν ','position ')+sec+T('″','″ ago'):T('θέση πριν ','position ')+Math.round(sec/60)+T('′','′ ago'); }
 B.mob=function(){ if(B.toastClear) B.toastClear(); vib([200,100,200]); var t0=Date.now(), p0=null, sheetDone=false;
   try{ if(fixP) p0={lat:fixP.lat,lon:fixP.lon,t:fixP.t}; else { var lp=ls.get('alkyon-v4-pos',null); if(lp&&typeof lp.lat==='number') p0={lat:lp.lat,lon:lp.lon,t:+lp.t||0}; } }catch(e){}
@@ -1447,10 +1452,11 @@ B.mob=function(){ if(B.toastClear) B.toastClear(); vib([200,100,200]); var t0=Da
     /* ChatGPT P0: το σημάδι είναι η θέση τη στιγμή του MOB· κρατά όποια θέση είναι πιο κοντά χρονικά στο πάτημα (όχι όπου πήγε μετά το σκάφος) */
     if(p0&&p0.t&&Math.abs(p0.t-t0)<=Math.abs(ft-t0)){ if(bar&&bar._pos) bar._pos(ageTxt(age0)+' ✓'); sheet(p0); return; }
     var acc=p.coords&&p.coords.accuracy>0?Math.round(p.coords.accuracy):null;
-    var m=B.mobs(), x=m.filter(function(q){ return q.t===t0; })[0];
-    if(x){ x.lat=fixP.lat; x.lon=fixP.lon; x.age=0; ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',x); if(B.goMob) B.goMob(x); /* η πλοήγηση ακολουθεί το σημάδι */ }
-    else { m.push({lat:fixP.lat,lon:fixP.lon,t:t0,age:0}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); }
-    if(bar&&bar._pos) bar._pos(ageTxt(Math.max(0,Math.round((ft-t0)/1000)))+(acc?' · ±'+acc+' m':'')+' ✓'); sheet(fixP); }
+    var m=B.mobs(), x=m.filter(function(q){ return q.t===t0; })[0], late=Math.max(0,Math.round((ft-t0)/1000)), ago=Math.max(0,Math.round((t0-ft)/1000));
+    if(!x&&p0) return; /* το σημάδι υπήρχε και το έσβησε ο χρήστης («Διαγραφή»): δεν ξαναγυρίζει */
+    if(x){ x.lat=fixP.lat; x.lon=fixP.lon; x.age=ago; x.late=late; ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',x); if(B.goMob) B.goMob(x); /* η πλοήγηση ακολουθεί το σημάδι */ }
+    else { m.push({lat:fixP.lat,lon:fixP.lon,t:t0,age:ago,late:late}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); }
+    if(bar&&bar._pos) bar._pos((ago>1?ageTxt(ago):lateTxt(late))+(acc?' · ±'+acc+' m':'')+' ✓'); sheet(fixP); }
   function none(){ if(bar&&bar._cx) return; if(bar&&bar._pos) bar._pos(p0?ageTxt(Math.round((Date.now()-p0.t)/1000)):T('Δεν βρέθηκε θέση GPS.','No GPS fix.'));
     if(p0) sheet(p0,T('Η θέση είναι πριν ','The position is from ')+Math.max(1,Math.round((Date.now()-p0.t)/60000))+T('′· το σκάφος μπορεί να έχει μετακινηθεί.','′ ago; the boat may have moved.'));
     else { B.toast(T('Δεν βρέθηκε θέση GPS.','No GPS fix.')); sheet(null,T('Δεν βρέθηκε θέση GPS. Δώσε όσο πιο ακριβή περιγραφή μπορείς.','No GPS fix. Give as exact a description as you can.')); } }
