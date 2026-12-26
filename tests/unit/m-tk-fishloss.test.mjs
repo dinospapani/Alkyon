@@ -165,7 +165,8 @@ test('ψάρι χωρίς απώλεια: κανένα νέο πεδίο, καν
   const a = one(), h = a.item(), id = a.fish([]); assert.deepEqual(Object.keys(a.f(id)).filter(k => /^tk/.test(k)), []); a.edit(id, []); a.del(id); assert.equal(a.recs('stock').length, 0); assert.equal(a.pend(), 0); assert.equal(a.q(h), 6);
 });
 test('όλοι οι δρόμοι διαγραφής ψαριού περνούν από την ίδια επιστροφή· η ουρά δεν συγχρονίζεται', () => {
-  const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), body = BF.slice(BF.indexOf('/* <<< m-tk-fishloss */')).replace("S.remove('bites',id,{quiet:true})", ''); // μόνη εξαίρεση: η σκέτη εγγραφή του quickPest, πριν πάρει απώλεια
+  const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), body = BF.slice(BF.indexOf('/* <<< m-tk-fishloss */'));
+  assert.match(BF, /if\(extra&&extra\.pest&&!miss\) rec\.pest=extra\.pest;/); assert.match(BF, /B\.quickRec\(false,null,null,true,x\)/, 'λαγοκέφαλος από την πρώτη εγγραφή');
   assert.doesNotMatch(body, /adjLost\(|remove\('bites'/); for (const f of ['v4/store.js', 'v4/cards.js', 'v4/quicklog.js', 'v4/rodkey.js']) assert.match(R(f), /tkFish/, f);
   assert.doesNotMatch(R('v4/store.js').match(/var SETS=\[[^\]]*\]/)[0], /tkfish/);
 });

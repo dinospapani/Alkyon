@@ -1748,6 +1748,7 @@ B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, lat
   if(miss) rec.miss=true; /* 1.8.23: πριν το adjust, για το σημάδι «χαμένο» στο διάγραμμα συρτής */ var tr=false; if(p){ rec.lat=+(+p.lat).toFixed(5); rec.lon=+(+p.lon).toFixed(5); tr=!at&&B.troll&&B.troll.adjust(rec); /* 1.8.7: και το τσίμπημα στη συρτή μπαίνει εκεί που είναι το δόλωμα */ if(!tr){ var ns=nearSpot(rec.lat,rec.lon); if(ns){ rec.lat=ns.lat; rec.lon=ns.lon; rec.place=ns.name||''; } } }
   if(miss) rec.miss=true;
   if(extra&&!miss) ['species','latin','rel','spq'].forEach(function(k){ if(extra[k]!=null&&extra[k]!=='') rec[k]=extra[k]; });
+  if(extra&&extra.pest&&!miss) rec.pest=extra.pest; /* m-tk-fishloss */
   /* m-maprail 3: χαμένο ψάρι που το είδες. Το είδος γράφεται σε ΧΩΡΙΣΤΑ πεδία (lostSp / lostLa), όχι στο species, ώστε κανένας μετρητής ειδών, ορίου kg ή σημείων να μην το δει ποτέ ως ψάρι. */
   if(extra&&miss) ['lostSp','lostLa'].forEach(function(k){ if(extra[k]!=null&&extra[k]!=='') rec[k]=extra[k]; });
   if(!miss&&B.gearTag) B.gearTag(rec,{force:true});   /* m-fishctx-data: γρήγορη καταγραφή όσο ανεβαίνει εργαλείο → στο εργαλείο, ΧΩΡΙΣ εξοπλισμό καλαμιού (ούτε lastTk ούτε τεχνητό στο νερό) */
@@ -1774,9 +1775,9 @@ B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, lat
 };
 /* v31z542: λαγοκέφαλος με ένα πάτημα: kind 'fish' = τον έβγαλα, 'stolen' = έφαγε το δόλωμα / έκοψε (δεν τον είδα). cut = έκοψε αγκίστρι/τεχνητό (−1). */
 B.quickPest=function(kind,cutId){
-  var S=st(), id=B.quickRec(false,null,null,true), r=S.get('bites',id); if(!r) return;
-  var o=Object.assign({},r,kind==='stolen'?{species:T('Έφαγε το δόλωμα / έκοψε','Bait taken / cut'),latin:'',pest:'stolen'}:{species:T('Λαγοκέφαλος','Silver-cheeked toadfish'),latin:'Lagocephalus sceleratus',pest:true}), msg=[];
-  (function fin(){ var q=fishPut(o,[],cutId?[cutId]:[],{retry:fin}); if(!q){ if(S.get('bites',id)&&!S.get('bites',id).pest){ S.remove('bites',id,{quiet:true}); if(S.recountTrip) S.recountTrip(r.trip); B.emit('store','alkyon-bites'); B.emit('trip'); } return; } /* δεν γράφτηκε ο λαγοκέφαλος: ούτε σκέτο ψάρι χωρίς είδος που θα μετρούσε στα αλιεύματα (ChatGPT P1)· το «Δοκίμασε ξανά» τον γράφει ολόκληρο */ msg=q.lost; B.emit('store','alkyon-bites'); B.emit('trip');
+  var x=kind==='stolen'?{species:T('Έφαγε το δόλωμα / έκοψε','Bait taken / cut'),pest:'stolen'}:{species:T('Λαγοκέφαλος','Silver-cheeked toadfish'),latin:'Lagocephalus sceleratus',pest:true}, msg=[];
+  var S=st(), id=B.quickRec(false,null,null,true,x), r=id&&S.get('bites',id); if(!r) return; /* m-tk-fishloss: λαγοκέφαλος από την πρώτη εγγραφή, ποτέ σκέτο ψάρι που θα μετρούσε στα αλιεύματα (ChatGPT P1) */
+  (function fin(){ var q=cutId?fishPut(S.get('bites',id)||r,[],[cutId],{retry:fin}):{lost:[]}; if(!q) return; /* η καταγραφή μένει, το «Δοκίμασε ξανά» προσθέτει τον χαμένο εξοπλισμό */ msg=q.lost; B.emit('store','alkyon-bites'); B.emit('trip');
   B.toast('🐡 '+(kind==='stolen'?T('Καταγράφηκε: έφαγε το δόλωμα','Logged: bait taken'):T('Ο λαγοκέφαλος καταγράφηκε (δεν μετράει στα ψάρια)','Toadfish logged (not counted as a catch)'))+(msg.length?' · '+msg.join(', '):''),5000); })();
   return id; };
 /* αγκίστρια και τεχνητά που έχεις (για «έκοψε»): πρώτα όσα χρησιμοποίησες τελευταία */
