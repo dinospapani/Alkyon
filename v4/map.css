@@ -2211,15 +2211,15 @@ body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos:not(.catch) .tacts{fle
 body.maptrip .toast.fbpos .tact{min-height:48px;flex:none}
 /* κουμπιά του μηνύματος ψαριού: ≥ 48×48, κενό 8, με φόντο */
 .toast.catch{gap:10px;flex-direction:column;align-items:stretch;text-align:left}
-.toast.catch .tacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch;flex:none}
-.toast.catch .tact{min-height:48px;min-width:48px;padding:6px 10px;border-radius:12px;background:var(--bg);color:var(--ink);font:800 15px/1.15 var(--font);white-space:normal;overflow-wrap:anywhere}
-.toast.catch .tact:nth-child(3){grid-column:1/-1}
+.toast.catch .tacts{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:stretch;flex:none}
+.toast.catch .tact{min-height:48px;padding:6px 10px;border-radius:12px;background:var(--bg);color:var(--ink);font:800 15px/1.15 var(--font);white-space:nowrap;flex:1 1 calc(50% - 4px);min-width:min-content}
+.toast.catch .tact:nth-child(3){flex-basis:100%}
+@media (max-width:340px){.toast.catch{padding-left:12px;padding-right:12px}}
 .toast.tcmp{gap:6px;padding:8px 12px}
 .toast.tcmp>span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis;display:block!important;flex:none}
 .toast.tcmp .tact:nth-child(3),.toast.tmin .tact:nth-child(n+2){display:none}
 body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos.tmin{flex-direction:row;align-items:center;padding:4px 6px 4px 12px}
 .toast.tmin>span{flex:1 1 auto!important;min-width:0}
-.toast.tmin .tacts{grid-template-columns:auto}
 .toast.tmin .tact{padding:2px 10px}
 body.toastlow .trwrap,body.toastbes .rtwrap{visibility:hidden}
 /* στήλη: μετά το καμπανάκι και τα στρώματα φεύγουν πυξίδα, στόχευση· το MOB ποτέ, και αν δεν μένει χώρος μπαίνει πάνω από τις μπάρες */

@@ -34,7 +34,7 @@ var tEl=null, tT=0, tCur=null, tBack=null, tRT=0, softGen=0;
 /* m-map-tripui (Dinos 26/12 01:28): tCur = το μήνυμα που φαίνεται {msg, act, o, ms, end}. o.ok = συνάρτηση «ισχύει ακόμη;» (μήνυμα ψαριού, κλάση catch):
    αν το διακόψει άλλο μήνυμα, γυρίζει μετά για όσο του έμενε (≥ 4″). Δεν γυρίζει αν πατήθηκε κουμπί του, γράφτηκε νεότερο ψάρι, άλλαξε η εγγραφή, πατήθηκε MOB ή τέλειωσε η έξοδος. */
 function tArm(ms){ clearTimeout(tT); if(tCur) tCur.end=Date.now()+ms; tT=setTimeout(tHide,ms); }
-function tHide(){ clearTimeout(tT); tCur=null; if(tEl){ tEl.classList.remove('on'); toastPos(); } clearTimeout(tRT); if(tBack) tRT=setTimeout(function(){ var k=tBack; tBack=null; var ok=false; try{ ok=!!k&&!document.querySelector('.mobok')&&k.o.ok(); }catch(e){} if(ok) toast(k.msg,k.left,k.act,k.o); },260); }
+function tHide(){ clearTimeout(tT); tCur=null; if(tEl){ tEl.classList.remove('on'); document.body.classList.remove('toastlow','toastbes'); } clearTimeout(tRT); if(tBack) tRT=setTimeout(function(){ var k=tBack; tBack=null; var ok=false; try{ ok=!!k&&!document.querySelector('.mobok')&&k.o.ok(); }catch(e){} if(ok) toast(k.msg,k.left,k.act,k.o); },260); }
 /* MOB: κλείνει ό,τι φαίνεται και ό,τι περιμένει */
 function toastClear(){ tBack=null; softGen++; clearTimeout(tRT); tHide(); }
 function toast(msg,ms,act,o){
@@ -44,14 +44,14 @@ function toast(msg,ms,act,o){
     tEl.addEventListener('click',function(e){ if(e.target.closest('.tact')) return; var c=tEl.classList;
       if(!c.contains('full')&&c.contains('long')){ c.add('full'); tArm(Math.max(9000,tCur&&tCur.o.ok?tCur.ms:0)); toastPos(); } else if(tCur&&tCur.o.ok) tArm(tCur.ms); else tHide(); });
     /* TalkBack / πληκτρολόγιο: ο χρόνος σταματά όσο η εστίαση είναι στο μήνυμα */
-    tEl.addEventListener('focusin',function(){ if(tCur&&tEl.classList.contains('on')){ tCur.left=Math.max(4000,tCur.end-Date.now()); clearTimeout(tT); } });
+    tEl.addEventListener('focusin',function(e){ var fv=true; try{ fv=e.target.matches(':focus-visible'); }catch(x){} if(fv&&tCur&&tEl.classList.contains('on')){ tCur.left=Math.max(4000,tCur.end-Date.now()); clearTimeout(tT); } });
     tEl.addEventListener('focusout',function(e){ if(tCur&&tEl.classList.contains('on')&&!tEl.contains(e.relatedTarget)) tArm(tCur.left||4000); });
     window.addEventListener('resize',function(){ if(tEl.classList.contains('on')) toastPos(); }); }
   clearTimeout(tRT); if(o.ok) tBack=null; else if(tCur&&tCur.o.ok&&tEl.classList.contains('on')) tBack={msg:tCur.msg,act:tCur.act,o:tCur.o,left:Math.max(4000,tCur.end-Date.now())};
   tEl.replaceChildren(h('span',{text:msg})); tEl.classList.toggle('act',!!act); tEl.classList.toggle('catch',!!o.ok); tEl.classList.remove('full'); tEl.classList.toggle('long',String(msg||'').length>90);
   if(String(msg||'').length>90&&!act) tEl.append(h('small',{class:'tmore',text:T('▾ Πάτα για ολόκληρο','▾ Tap to read all')})); /* 1.14.13 */
   /* watch-undo (6/12/2026, 1.14.142): act μπορεί να είναι και πίνακας (π.χ. «Κλείσε τώρα» + «Αναίρεση»)· τότε τα κουμπιά μπαίνουν το ένα κάτω από το άλλο */
-  var acts=act?[].concat(act):[], bt=acts.map(function(a){ return h('button',{type:'button',class:'tact',text:a.label,onclick:function(){ if(a.lock&&a.lock()) return; if(o.ok) tBack=null; tHide(); a.fn(); }}); });
+  var acts=act?[].concat(act):[], bt=acts.map(function(a){ return h('button',{type:'button',class:'tact',text:a.label,onclick:function(){ if(a.lock&&a.lock()){ if(tCur) tArm(tCur.ms); return; } if(o.ok) tBack=null; tHide(); a.fn(); }}); });
   if(bt.length>1) tEl.append(h('div',{class:'tacts'},bt)); else if(bt.length) tEl.append(bt[0]);
   var dur=ms||Math.min(9000,Math.max(act?5000:2600,String(msg||'').length*60)); tCur={msg:msg,act:act,o:o,ms:Math.max(dur,o.ms||0)};
   toastPos(); requestAnimationFrame(function(){ if(tCur) tEl.classList.add('on'); });
@@ -64,6 +64,7 @@ function tVis(e){ if(!e) return null; var cs=getComputedStyle(e); if(cs.display=
 var tSig='';
 function toastPos(){ if(!tEl) return; var b=document.body, c=tEl.classList, st=tEl.style; st.bottom='';
   function off(){ tSig=''; ['--toast-b','--toast-l','--toast-r','--toast-mh'].forEach(function(k){ st.removeProperty(k); }); c.remove('fbpos','tcmp','tmin'); b.classList.remove('toastlow','toastbes'); }
+  var sp=tEl.querySelector(':scope>span'), sy=sp?sp.scrollTop:0;
   try{
     if(!b.classList.contains('maptrip')||document.querySelector('.sheet.on')||!tCur){ if(tSig||c.contains('fbpos')) off(); return; }
     var fb=document.querySelector('.fishbtns'); if(!fb||getComputedStyle(fb).display==='none'){ off(); return; }
@@ -78,7 +79,7 @@ function toastPos(){ if(!tEl) return; var b=document.body, c=tEl.classList, st=t
     if(h>av&&ct){ c.add('tcmp'); h=tEl.offsetHeight; }
     if(h>av){ low(); b.classList.add('toastbes'); c.remove('tcmp'); var fl=fr.left+fr.width/2<W/2; if(fl) L=Math.max(L,Math.round(fr.right+10)); else R=Math.max(R,Math.round(W-fr.left+10));
       st.setProperty('--toast-l',L+'px'); st.setProperty('--toast-r',R+'px'); bot=Math.max(8,H-fr.bottom); av=H-bot-top; h=tEl.offsetHeight; if(h>av&&ct){ c.add('tcmp'); h=tEl.offsetHeight; if(h>av){ c.add('tmin'); } } }
-    st.setProperty('--toast-b',Math.round(bot)+'px'); st.setProperty('--toast-mh',Math.max(60,Math.round(av))+'px'); tSig='1'; }
+    st.setProperty('--toast-b',Math.round(bot)+'px'); st.setProperty('--toast-mh',Math.max(60,Math.round(av))+'px'); tSig='1'; if(sy&&sp) sp.scrollTop=sy; }
   catch(e){ off(); } }
 
 /* quicklog (1.14.271): «ήπιο» μήνυμα (πίεση, πρώτη φορά/ρεκόρ): αν φαίνεται μήνυμα με κουμπιά (π.χ. «Αναίρεση» του γρήγορου ψαριού), περιμένει να φύγει (έως ~12″) */
