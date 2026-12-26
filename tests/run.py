@@ -12443,6 +12443,44 @@ with sync_playwright() as p:
         q=_ptT(pg,130,400,900); pg.evaluate("()=>AlkyonCore.map().panBy([60,0],{animate:false})"); pg.wait_for_timeout(300); q2=pg.evaluate(_ptQ); pg.evaluate("()=>AlkyonCore.map().panBy([400,0],{animate:false})"); pg.wait_for_timeout(500); q3=pg.evaluate(_ptQ)
         check('m-map-tapcard (%s): σέρνεις τον χάρτη → η κάρτα ακολουθεί το σημείο· όταν βγει από την οθόνη, κλείνει'%_ptg, q2['open'] and abs(q2['dot'][0]-70)<=2 and not q2['hit'] and not q2['cov'] and not q3['open'] and not pg._errs, [q2,q3,pg._errs])
         c.close()
+    print('# m-coast-num (Dinos 26/12 11:06): «Alkyon εδώ ≈ …» = η δική μας εκτίμηση κύματος στην κάτω κάρτα και στην κάρτα πατήματος· και η Πρόγνωση τη βρίσκει στο «/»')
+    _cnQ="""()=>{ const vis=e=>!!e&&e.offsetHeight>0&&getComputedStyle(e).visibility!=='hidden', c=document.querySelector('.wxcard'), p=document.querySelector('.ptcard'), w=p&&p.querySelector('.ptw2'), x=AK.crossLL||AK.crossAt(), fit=e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth;
+      return {ll:[x.lat,x.lng],line:[...c.querySelectorAll('.wcshl')].filter(vis).map(e=>e.textContent),fit:[...c.querySelectorAll('.wcshl')].filter(vis).every(fit),nums:c.querySelector('.wcnums').textContent,ver:c.querySelector('.wcver').textContent,vc:c.querySelector('.wcver').className,pt:!!p,ptl:vis(w)?w.textContent:'',ptc:w?w.className:'',ptfit:!vis(w)||fit(w),ptt:p?p.querySelector('.ptt').textContent:'',own:(o=>o&&o.t)(AK.waveOwn(x.lat,x.lng,AK.wxTop.cur().ms,null,null))}; }"""
+    # ο σταυρός είναι πάνω από τη μέση: μετακινεί τον χάρτη ώσπου ο ΣΤΑΥΡΟΣ να είναι στο σημείο
+    _cnGO="async(ll)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); AK.depthAt=()=>Promise.resolve(42.4); m.setView(ll,12,{animate:false}); await W(700); for(let k=0;k<3;k++){ const x=AK.crossLL||AK.crossAt(), c=m.getCenter(); m.setView([c.lat+ll[0]-x.lat,c.lng+ll[1]-x.lng],12,{animate:false}); await W(500); } await W(1500); AK.wxCard.sync(); return 1; }"
+    for _cng,_cnw,_cnh in (('el',360,780),('en',320,640)):
+        _cnT=(lambda a,bb: a) if _cng=='el' else (lambda a,bb: bb); _cnH={'h':1.2,'n':0}
+        def _cnresp(route):
+            u=route.request.url
+            if 'marine-api' not in u or 'wind_wave_height' not in u or 'past_hours=24' not in u or ',' in _wbu.unquote(u).split('latitude=')[1].split('&')[0]: return _wbresp(route)   # μόνο το ένα σημείο του waveat.js, όχι το πλέγμα του χάρτη
+            _cnH['n']+=1; t0=_wbd.datetime.now(_wbd.timezone.utc).replace(minute=0,second=0,microsecond=0)-_wbd.timedelta(hours=24); H=_cnH['h']; V={'wave_height':H,'wave_period':6,'wave_direction':270,'swell_wave_height':round(H*.6,2),'swell_wave_direction':270,'swell_wave_period':7,'wind_wave_height':round(H*.7,2),'wind_wave_direction':270,'wind_wave_period':5}
+            route.fulfill(json={'latitude':34.9,'longitude':33.6,'hourly':dict([('time',[(t0+_wbd.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(97)])]+[(k,[v]*97) for k,v in V.items()])})
+        c=ctx(b,lang=_cng,touch=True); c.add_init_script(_wbI); c.add_init_script(_wbK); c.add_init_script("localStorage.setItem('alkyon-acct-seen',String(Date.now()))"); c.route('**/*open-meteo.com/**',_cnresp); pg=page(c); pg.set_viewport_size({'width':_cnw,'height':_cnh})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON); pg.evaluate(_cnGO,[34.90,33.66]); pg.evaluate("()=>{ AK.wxTop.to(AK.wxTop.nowMs()); if(!document.querySelector('.wxcard').classList.contains('open')) document.querySelector('.wxcard .wchand').click(); }"); pg.wait_for_timeout(3500); q=pg.evaluate(_cnQ)
+        if os.environ.get('ALK_SHOTS'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'coastnum-'+_cng+'.png'))
+        check('m-coast-num (%s %d): σταυρός κοντά σε ακτή → «Alkyon εδώ ≈ … m» στη θέση της γενικής γραμμής, χωρά, με «δοκιμή» ή «ψηλότερο»· το «Κύμα ανοιχτά» μένει'%(_cng,_cnw), len([x for x in q['line'] if re.search(_cnT(r'^(⚠ )?Alkyon εδώ (≈ |< )\d,\d m · ',r'^(⚠ )?Alkyon here (≈ |< )\d\.\d m · '),x)])==1 and q['fit'] and _cnT('Κύμα ανοιχτά','Open sea') in q['nums'] and not pg._errs, [q,pg._errs])
+        r=pg.evaluate("""async()=>{ const X=AK.wxTop, s=X.series(), i=X.idx(), a=[s.lv[i],document.querySelector('.wcver').className], o=AK.waveOwn; AK.waveOwn=()=>null; AK.wxCard.sync(); await new Promise(z=>setTimeout(z,400)); const b=[X.series().lv[i],document.querySelector('.wcver').className]; AK.waveOwn=o; AK.wxCard.sync(); return JSON.stringify(a)===JSON.stringify(b); }""")
+        check('m-coast-num (%s): η εκτίμηση δεν αλλάζει το «✓ / ! / ✕»'%_cng, r, r)
+        t=pg.evaluate("()=>{ const m=AlkyonCore.map(), r=m.getContainer().getBoundingClientRect(), z=m.latLngToContainerPoint([34.905,33.672]), q=window.AlkyonOrient&&AlkyonOrient.screen?AlkyonOrient.screen(z.x,z.y):z; return [r.left+q.x,r.top+q.y]; }"); pg.touchscreen.tap(t[0],t[1]); pg.wait_for_timeout(3500); q=pg.evaluate(_cnQ)
+        if os.environ.get('ALK_SHOTS'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'coastnum-tap-'+_cng+'.png'))
+        check('m-coast-num (%s): πάτημα στη θάλασσα κοντά σε ακτή → η ίδια γραμμή στην κάρτα του σημείου, χωρά'%_cng, q['pt'] and q['ptfit'] and (_cnT('Alkyon εδώ','Alkyon here') in q['ptl'] or 'tiny' in pg.evaluate("()=>document.querySelector('.ptcard').className")), q)
+        pg.evaluate("()=>AK.ptClose()"); pg.wait_for_timeout(500)
+        # μακριά από ακτή, στεριά, κλειστός διακόπτης: καμία γραμμή, και μακριά κανένα αίτημα
+        _cnH['n']=0; pg.evaluate(_cnGO,[34.30,32.70]); pg.wait_for_timeout(2500); f=pg.evaluate(_cnQ); n=_cnH['n']
+        pg.evaluate(_cnGO,[34.95,32.75]); pg.wait_for_timeout(2500); l=pg.evaluate(_cnQ)
+        pg.evaluate(_cnGO,[34.90,33.66]); pg.wait_for_timeout(2500); k0=pg.evaluate(_cnQ); pg.evaluate("()=>{ const f=AK.flag; AK.flag=n=>n==='coastw2'?false:f(n); AK.wxCard.sync(); }"); pg.wait_for_timeout(2500); k=pg.evaluate(_cnQ); has=lambda z: any('Alkyon' in x for x in z['line'])
+        check('m-coast-num (%s): ανοιχτά πάνω από 10 km και στεριά → καμία εκτίμηση (στα ανοιχτά κανένα αίτημα)· κλειστός διακόπτης coastw2 → φεύγει αμέσως'%_cng, not has(f) and n==0 and not has(l) and has(k0) and not has(k) and not pg._errs, [f,n,l,k0,k,pg._errs])
+        c.close()
+    # alkyonfishing.com: η διεύθυνση γίνεται «/», τα πλακίδια ακτής πρέπει να βρίσκονται ΠΡΙΝ ανοίξει ο Χάρτης
+    c=ctx(b); _cnb=[]
+    def _cnloc(route):
+        import mimetypes; p=_wbu.unquote(_wbu.urlparse(route.request.url).path); p+='index.html' if p.endswith('/') else ''; f=os.path.join(ROOT,p.lstrip('/')); ok=os.path.isfile(f)
+        if 'cx_' in p: _cnb.append([ok,p])
+        route.fulfill(status=200,body=open(f,'rb').read(),content_type=mimetypes.guess_type(f)[0] or 'application/octet-stream') if ok else route.fulfill(status=404,body='')
+    c.route('https://alkyonfishing.com/**',_cnloc); pg=page(c); pg.goto('https://alkyonfishing.com/v4/index.html#forecast'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("async()=>{ const o=[]; for(const [a,g] of [[34.955,32.30],[34.90,33.65],[34.66,33.05]]){ await AK.waveDay(a,g); const w=AK.waveNow(a,g,Date.now()); o.push([AK.waveCov(a,g).st,w&&w.src]); } return {p:location.pathname,o}; }")
+    check('m-coast-num: στο alkyonfishing.com («/») η Πρόγνωση βρίσκει την εκτίμηση ακτής χωρίς να έχει ανοίξει ο Χάρτης', r['p']=='/' and r['o']==[['ok','coast']]*3 and _cnb and all(x[0] for x in _cnb), [r,_cnb[:6]])
+    c.close()
     print('# m-small-378 (Dinos 25/12 06:24): «Έλεγχος για ενημέρωση» στο Προφίλ › Σχετικά· παλιά πρόγνωση και νύχτα στην Έναρξη εξόδου σε χρώμα προειδοποίησης')
     for _s3v,_s3exp in (('same','latest'),('newer','bar')):
         c=ctx(b,lang='el'); pg=page(c)

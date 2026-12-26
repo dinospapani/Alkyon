@@ -2202,3 +2202,6 @@ body:has(.sheet.on) .ptcard{visibility:hidden!important}
 .ptsv{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:750}.ptsv small{display:block;font-weight:600;font-size:13px;opacity:.85}
 .wcrows+.btn.ptsz,.wcrows+.btn,.ptsz+.btn{margin-top:10px}
 @media (prefers-reduced-motion:no-preference){.ptcard{animation:ptin .16s ease-out}@keyframes ptin{from{opacity:0}to{opacity:1}}}
+/* m-coast-num: «Alkyon εδώ ≈ 0,6 m · δοκιμή, ίσως ψηλότερο» (δική μας εκτίμηση κύματος) */
+.ptcard .ptw2{margin:4px 4px 0;font:650 12px/1.3 var(--font);color:rgba(var(--wt-rgb),.92)}.ptcard .ptw2[hidden],.ptcard.tiny .ptw2{display:none}
+.ptcard .ptw2.warn,.wxcard .wcown.warn{color:var(--wt-ink);font-weight:850}

@@ -6,7 +6,10 @@
 'use strict';
 if(root.AlkyonSeaCore) return; /* φορτώνεται και από τον Χάρτη (lazy): μία φορά, ένα κοινό TL */
 var STEP=0.01, ALG='w2a'; /* m-wave-1a / m-coastwave-2: έκδοση αλγορίθμου κύματος (μπαίνει σε κάθε αποτέλεσμα του B.waveAt και στα ψάρια ως cond.walg) */
-function base(){ if(root.ALKYON_BASE!=null) return root.ALKYON_BASE; try{ return /\/v4\//.test(root.location.pathname)?'../':''; }catch(e){ return ''; } }
+/* m-coast-num (26/12/2026): στο alkyonfishing.com η διεύθυνση γίνεται «/» ενώ το <base> μένει /v4/, άρα τα cx_* έδιναν 404 και η Πρόγνωση έμενε στο κύμα ανοιχτά.
+   Κρατάμε από πού φορτώθηκε το ίδιο το αρχείο (όπως το knots.js)· το ALKYON_BASE του Χάρτη προηγείται, χωρίς document μένει ο παλιός κανόνας. */
+var SRC=(function(){ try{ var s=root.document&&root.document.currentScript&&root.document.currentScript.src; return s&&/seastate-core\.js(\?.*)?$/.test(s)?s.replace(/seastate-core\.js(\?.*)?$/,''):null; }catch(e){ return null; } })();
+function base(){ if(root.ALKYON_BASE!=null) return root.ALKYON_BASE; if(SRC!=null) return SRC; try{ return /\/v4\//.test(root.location.pathname)?'../':''; }catch(e){ return ''; } }
 /* ---------- φυσική ---------- */
 var g=9.81;
 /* SPM 1984: fetch- και duration-limited· ρηχά νερά (εξ. 3-39) όταν το βάθος περιορίζει */
