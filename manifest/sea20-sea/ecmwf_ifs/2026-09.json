@@ -1,0 +1,743 @@
+{
+ "bytes": 91473,
+ "cells": {
+  "CY01": [
+   {
+    "cell": [
+     35.114235,
+     32.44586,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "CY02": [
+   {
+    "cell": [
+     34.973637,
+     32.249046,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "CY03": [
+   {
+    "cell": [
+     34.69244,
+     32.313526,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "CY04": [
+   {
+    "cell": [
+     34.622143,
+     32.84091,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "CY05": [
+   {
+    "cell": [
+     34.69244,
+     33.109985,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "CY06": [
+   {
+    "cell": [
+     34.69244,
+     33.337547,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "CY07": [
+   {
+    "cell": [
+     34.90334,
+     33.692894,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "CY08": [
+   {
+    "cell": [
+     34.90334,
+     34.149746,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "CY09": [
+   {
+    "cell": [
+     35.043934,
+     34.12214,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "CY10": [
+   {
+    "cell": [
+     34.551846,
+     33.70744,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR01": [
+   {
+    "cell": [
+     37.71529,
+     23.462566,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR02": [
+   {
+    "cell": [
+     38.27768,
+     24.081081,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR03": [
+   {
+    "cell": [
+     39.26186,
+     22.933884,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR04": [
+   {
+    "cell": [
+     40.03515,
+     23.538464,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR05": [
+   {
+    "cell": [
+     38.066784,
+     24.710632,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR06": [
+   {
+    "cell": [
+     37.0826,
+     25.323647,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR07": [
+   {
+    "cell": [
+     36.168716,
+     28.16883,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR08": [
+   {
+    "cell": [
+     35.184532,
+     23.533163,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR09": [
+   {
+    "cell": [
+     35.46573,
+     25.153847,
+     0.0
+    ],
+    "runs": 30
+   }
+  ],
+  "GR10": [
+   {
+    "cell": [
+     38.13708,
+     20.256063,
+     0.0
+    ],
+    "runs": 30
+   }
+  ]
+ },
+ "coverage": {
+  "CY01": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "CY02": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "CY03": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "CY04": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "CY05": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "CY06": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "CY07": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "CY08": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "CY09": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "CY10": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR01": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR02": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR03": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR04": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR05": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR06": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR07": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR08": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR09": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  },
+  "GR10": {
+   "wd": 1110,
+   "wg": 1080,
+   "ws": 1110
+  }
+ },
+ "coverage_note": "πλήθος τιμών που δεν είναι null, ανά σημείο και μεταβλητή, σε όλες τις εκδόσεις του μήνα",
+ "days": [
+  "2026-09-01",
+  "2026-09-30"
+ ],
+ "empty": 0,
+ "endpoint": "https://customer-single-runs-api.open-meteo.com/v1/forecast",
+ "excluded_for_model": false,
+ "expected": 30,
+ "file": "fc/sea20-sea/ecmwf_ifs/2026-09.jsonl.gz",
+ "kind": "fc",
+ "missing_pct": 0.0,
+ "model": "ecmwf_ifs",
+ "model_changes": [
+  {
+   "checked": "2026-12-25",
+   "from_run": "2026-05-12T06:00",
+   "source": "https://confluence.ecmwf.int/display/FCST/Implementation+of+IFS+Cycle+50r1",
+   "what": "IFS Cycle 49r1 -> 50r1"
+  }
+ ],
+ "model_changes_note": "μόνο όσες αλλαγές ελέγχθηκαν στην πηγή· κενό ΔΕΝ σημαίνει ότι το μοντέλο δεν άλλαξε",
+ "month": "2026-09",
+ "nodata": 0,
+ "ok": 30,
+ "over_limit": false,
+ "params": {
+  "cell_selection": "sea",
+  "forecast_hours": "37",
+  "hourly": "wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+  "latitude": "35.0700,34.9500,34.6700,34.6200,34.6600,34.7000,34.9300,34.9200,35.0500,34.5800,37.7200,38.2800,39.2500,40.0500,38.0500,37.0700,36.1500,35.1800,35.4800,38.1500",
+  "longitude": "32.4200,32.2400,32.3200,32.8000,33.0900,33.3400,33.7000,34.1200,34.0900,33.6800,23.4200,24.0500,22.9700,23.5200,24.7200,25.3100,28.1700,23.5800,25.1700,20.2700",
+  "models": "ecmwf_ifs",
+  "run": "<έκδοση>",
+  "timezone": "UTC",
+  "wind_speed_unit": "kn"
+ },
+ "points": [
+  {
+   "code": "CY01",
+   "lat": 35.07,
+   "lon": 32.42
+  },
+  {
+   "code": "CY02",
+   "lat": 34.95,
+   "lon": 32.24
+  },
+  {
+   "code": "CY03",
+   "lat": 34.67,
+   "lon": 32.32
+  },
+  {
+   "code": "CY04",
+   "lat": 34.62,
+   "lon": 32.8
+  },
+  {
+   "code": "CY05",
+   "lat": 34.66,
+   "lon": 33.09
+  },
+  {
+   "code": "CY06",
+   "lat": 34.7,
+   "lon": 33.34
+  },
+  {
+   "code": "CY07",
+   "lat": 34.93,
+   "lon": 33.7
+  },
+  {
+   "code": "CY08",
+   "lat": 34.92,
+   "lon": 34.12
+  },
+  {
+   "code": "CY09",
+   "lat": 35.05,
+   "lon": 34.09
+  },
+  {
+   "code": "CY10",
+   "lat": 34.58,
+   "lon": 33.68
+  },
+  {
+   "code": "GR01",
+   "lat": 37.72,
+   "lon": 23.42
+  },
+  {
+   "code": "GR02",
+   "lat": 38.28,
+   "lon": 24.05
+  },
+  {
+   "code": "GR03",
+   "lat": 39.25,
+   "lon": 22.97
+  },
+  {
+   "code": "GR04",
+   "lat": 40.05,
+   "lon": 23.52
+  },
+  {
+   "code": "GR05",
+   "lat": 38.05,
+   "lon": 24.72
+  },
+  {
+   "code": "GR06",
+   "lat": 37.07,
+   "lon": 25.31
+  },
+  {
+   "code": "GR07",
+   "lat": 36.15,
+   "lon": 28.17
+  },
+  {
+   "code": "GR08",
+   "lat": 35.18,
+   "lon": 23.58
+  },
+  {
+   "code": "GR09",
+   "lat": 35.48,
+   "lon": 25.17
+  },
+  {
+   "code": "GR10",
+   "lat": 38.15,
+   "lon": 20.27
+  }
+ ],
+ "points_source": "Alkyon protocol wx-agree-v1 (locked 2026-12-26 09:45:14, Asia/Nicosia): 10 sea points Cyprus, 10 Greece.",
+ "rule": "Πρωτόκολλο wx-agree-v1: έκδοση που λείπει ή είναι άδεια = κενή μέρα σε όλα τα σημεία. Σημείο με πάνω από 5 % κενές μέρες σε ΟΛΗ την περίοδο βγαίνει· ο μήνας μόνος του δεν βγαίνει.",
+ "runs": [
+  {
+   "n": 37,
+   "run": "2026-09-01T12:00",
+   "sha16": "c8802fb00f05f05b",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-02T12:00",
+   "sha16": "0910eb9389917040",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-03T12:00",
+   "sha16": "06aac780e9aeb62c",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-04T12:00",
+   "sha16": "01aacf58deb32fa3",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-05T12:00",
+   "sha16": "2e36c7e726770a32",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-06T12:00",
+   "sha16": "1a0cc4973cc617cf",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-07T12:00",
+   "sha16": "9e90d242e83992e0",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-08T12:00",
+   "sha16": "a728ee1f90a5b9f6",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-09T12:00",
+   "sha16": "44426a5ce212ee06",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-10T12:00",
+   "sha16": "6bce96c809e9a7ef",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-11T12:00",
+   "sha16": "85a69ff0a6a3a2d7",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-12T12:00",
+   "sha16": "5ceebeab611dfa4d",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-13T12:00",
+   "sha16": "27abfead8eb39aba",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-14T12:00",
+   "sha16": "5e870cf6a5ae5161",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-15T12:00",
+   "sha16": "9e5cddac0a2409d7",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-16T12:00",
+   "sha16": "03f65fc73a3c7dad",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-17T12:00",
+   "sha16": "73d71a6227ff36f3",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-18T12:00",
+   "sha16": "b16b511dcccc4f56",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-19T12:00",
+   "sha16": "a2ae93c1746dcd41",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-20T12:00",
+   "sha16": "a47ee62e75924a28",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-21T12:00",
+   "sha16": "734d1364e3fe4f7b",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-22T12:00",
+   "sha16": "74abda7089b607fc",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-23T12:00",
+   "sha16": "1a22e57cb3f6a8c1",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-24T12:00",
+   "sha16": "651e3fbcc0efb0ac",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-25T12:00",
+   "sha16": "4f34774383943ae8",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-26T12:00",
+   "sha16": "6bb5fe17ac345875",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-27T12:00",
+   "sha16": "2519b90aa3bcf110",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-28T12:00",
+   "sha16": "4442a35fa3eb94a6",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-29T12:00",
+   "sha16": "623e5975f0e6820f",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  },
+  {
+   "n": 37,
+   "run": "2026-09-30T12:00",
+   "sha16": "c985936e3004553f",
+   "status": "ok",
+   "wd_valid": 740,
+   "wg_valid": 720,
+   "ws_valid": 740
+  }
+ ],
+ "schema": 1,
+ "set": "sea20-sea",
+ "sha256": "c11339d0da2d3f2d96a3d68d536f269c04601f9db15374a2fce93f3ce0765740",
+ "sha256_jsonl": "2e074fddd58a4b420c9c141fa38fa16edfe404c0f90e131d2b6e37d1cab6d9e4",
+ "source": "Weather data by Open-Meteo.com (CC BY 4.0, https://open-meteo.com/). Models: ECMWF IFS, DWD ICON-EU / ICON, NOAA NCEP GFS.",
+ "stem": "2026-09",
+ "tool_commit": "ce51bc745890",
+ "vars": {
+  "wd": {
+   "name": "wind_direction_10m",
+   "unit": "°"
+  },
+  "wg": {
+   "name": "wind_gusts_10m",
+   "unit": "kn"
+  },
+  "ws": {
+   "name": "wind_speed_10m",
+   "unit": "kn"
+  }
+ },
+ "workflow_run": "51937507109",
+ "written_utc": "2026-12-26T11:02:29Z"
+}
