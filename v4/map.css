@@ -2261,7 +2261,7 @@ body.stormpage.kbd>.stl,body.kbopen>.stl{display:none}
 body.stcmp1 .wxtop .stl .stcan{display:none}
 @media (max-height:700px){.bigtrip>.stl .stcan{display:none}}
 .wxtop.hasst .wtlim[hidden]{display:none!important}
-.stl .stgo u{display:none;font:800 .9375rem/1 var(--font)}body.stcmp1 .wxtop .stl.s3 .stgo u{display:inline}
+.stl .stgo{display:flex;flex-direction:column;align-items:center;gap:4px}.stl .stgo u{display:none;font:800 .8125rem/1 var(--font)}body.stcmp1 .wxtop .stl.s3 .stgo u{display:inline}
 .stl.s3 .stcan{font-size:.9375rem}
 .stsh .sttop.s0{background:rgba(20,30,36,.94);box-shadow:none}
 body.stcmp2 .wxtop .mcpanel .mpc{min-height:0;padding-top:2px;padding-bottom:2px}body.stcmp2 .wxtop .mcpanel .mprow{display:none}body.stcmp2 .wxtop .wtpanel{margin-top:4px}
