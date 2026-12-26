@@ -21,7 +21,7 @@ function app({ bites = [], trips = [], on = true, sent = {}, fail = false } = {}
   const B = { h: () => ({ append: noop, addEventListener: noop }), T: el => el, EN: false,
     ls: { get: (k, d) => (k in store ? store[k] : d), set: (k, v) => { store[k] = v; } },
     store: { raw: k => (k === 'bites' ? bites : k === 'trips' ? trips : k === 'tackle' ? [LURE] : []) }, emit: noop, on: noop, toast: noop, sheet: noop, num: String,
-    cloud: { session: () => ({ uid: 'u1' }), rest: (u, o) => { calls.push({ u, m: o.method, b: o.body && JSON.parse(o.body) }); return Promise.resolve({ ok: !fail, status: fail ? 500 : 201 }); } } };
+    cloud: { session: () => ({ uid: 'u1' }), rest: (u, o) => { calls.push({ u, m: o.method, b: o.body && JSON.parse(o.body) }); const bad = typeof fail === 'function' ? fail(calls.length) : fail; return Promise.resolve({ ok: !bad, status: bad ? 500 : 201 }); } } };
   const ctx = { window: { AK: B, baitBase: x => x }, document: { addEventListener: noop, querySelector: () => null, hidden: true }, location: { search: '', pathname: '/' },
     history: { replaceState: noop, state: null }, setInterval: () => 0, clearInterval: noop, setTimeout: () => 0, clearTimeout: noop, navigator: {}, console };
   ctx.window.window = ctx.window; vm.createContext(ctx); vm.runInContext(SRC, ctx);
@@ -62,4 +62,11 @@ test('700 old catches are cleaned in three syncs, each one once', async () => {
   const a = app({ bites, sent }); for (let i = 0; i < 4; i++) await a.B.contrib.sync();
   assert.deepEqual(a.calls.map(c => c.b.length), [300, 300, 100]); assert.equal(new Set(a.calls.flatMap(c => c.b.map(r => r.ref))).size, 700);
   for (const c of a.calls) for (const r of c.b) for (const k of OUT) assert.ok(!(k in r.cond));
+});
+
+test('the second batch fails: the first 300 stay done, the other 400 are sent again; switched off in between, nothing more goes out', async () => {
+  const bites = Array.from({ length: 700 }, (_, i) => ({ ...FISH, id: 'n' + i })), sent = () => Object.fromEntries(bites.map(b => ['b:' + b.id, 'old']));
+  const a = app({ bites, sent: sent(), fail: n => n === 2 }); for (let i = 0; i < 5; i++) await a.B.contrib.sync();
+  assert.deepEqual(a.calls.map(c => c.b.length), [300, 300, 300, 100]); assert.ok(Object.values(a.store['alkyon-contrib-sent']).every(v => v !== 'old'));
+  const o = app({ bites, sent: sent() }); await o.B.contrib.sync(); o.store['alkyon-contrib'] = false; await o.B.contrib.sync(); assert.equal(o.calls.length, 1);
 });
