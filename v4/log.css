@@ -1450,3 +1450,32 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .tkshsa{flex:none;width:40px;height:52px;display:grid;place-items:center}.tkshsa .tk3.v{height:52px}.tkshst{flex:1;min-width:0;display:flex;flex-direction:column}.tkshst small{color:var(--ink-2)}.tkshst b{overflow-wrap:anywhere}.tkshsb{flex:none;min-height:44px}
 .tkawm,.tkshc{min-height:44px;align-self:flex-start}
 @media (max-width:300px){.tkshg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* >>> m-tk-onepick (Dinos 26/12 09:50): διάλεξες → μία γραμμή «✓ … Αλλαγή», οι άλλες κρύβονται· ξανά → ξεδιαλέγεται */
+.tkform [hidden]{display:none!important}
+.sheet.tkform .tkpsel.tkone:not(.tkpask){position:relative;border:1.5px solid var(--sel);background:var(--sel-bg);cursor:pointer}
+.tkoneck{flex:none;width:22px;height:22px;border-radius:50%;background:var(--sel);color:var(--surface);font:800 13px/22px var(--font);text-align:center}
+.sheet.tkform .tkpsel.tkone .btn.tkpchg{color:var(--ink);position:static;transform:none!important;filter:none!important} /* αλλιώς το :active κάνει το ::after μικρό και το πάτημα στη γραμμή χάνεται */
+.tkpsel.tkone .tkpchg::after{content:"";position:absolute;inset:-1.5px;border-radius:14px}
+.sheet.tkform .tkpsel.tkone .tkpchg:focus-visible{outline:none}.tkpsel.tkone .tkpchg:focus-visible::after{outline:3px solid var(--sel);outline-offset:2px}
+.tkpsel.tkone b{overflow-wrap:anywhere}
+.lchips>.tkpsel.tkone,.tkact>.tkpsel.tkone{flex:1 1 100%}
+.tkcri{flex:none;width:44px;height:44px;display:grid;place-items:center}.tkcri>*{width:36px!important;height:36px!important;aspect-ratio:1/1;border-radius:50%;margin:0!important;object-fit:contain}.tkcri>img{width:44px!important;height:44px!important;border-radius:8px;background:#fff}
+.tkshs .tkpsel .tkpa{width:44px;height:52px}.tkshs .tkpsel .tkpa .tk3.v{height:52px}
+/* ίδιο γέμισμα σε όλες τις διαλεγμένες (Λ7, κανόνας 5) */
+.sheet.tkform .tkpk.on{background:var(--sel-bg)}.sheet.tkform .tkpk.on small,.sheet.tkform .tkkind .tkpk.on small,.sheet.tkform .tklk .tkpk.on small{background:var(--sel-bg)}
+.sheet.tkform .tkcol[aria-pressed="true"]{border-color:var(--sel);box-shadow:inset 0 0 0 1.5px var(--sel);background:var(--sel-bg)}
+.sheet.tkform .tkacsl.on{border-color:var(--sel);box-shadow:inset 0 0 0 1.5px var(--sel);background:var(--sel-bg)}
+.sheet.tkform .tkhzg .tkhzc[aria-pressed=true]{border:1.5px solid var(--sel);background:var(--sel-bg);color:var(--ink)}.sheet.tkform .tkhzg .tkhzc[aria-pressed=true]::before{content:"✓ ";content:"✓ "/"";color:var(--sel)}
+.tkhzg .tkhzp{grid-column:span 3;min-height:44px;margin:0;padding:0 8px;justify-content:center;font-weight:600;border-style:dashed;white-space:normal;line-height:1.15}
+.tkhzg .tkhzdn{grid-column:1/-1;min-height:44px;margin:0;justify-content:center;font-weight:700;border:1.5px solid var(--ink-2)}
+.tkhzg .tkhzch{grid-column:span 2;min-height:44px;margin:0}
+/* ένα «Περισσότερα» σε όλη τη φόρμα (Λ8) */
+.sheet.tkform .tksavebar:last-child{margin-bottom:calc(-18px - var(--safe-b,0px))} /* Λ2: στο τέλος της κύλισης η μπάρα μένει ακίνητη */
+.bform .btn.tkmr{width:100%;align-self:stretch;white-space:nowrap;min-height:48px;justify-content:flex-start;text-align:left;font-weight:700;color:var(--sea);margin:4px 0 0}
+.tkout{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:6px 0 0}.tkout .linkbtn{min-height:44px}
+.tkacswr{margin:8px 0 0}
+.tkshd.tkhzo{margin-top:8px}
+/* περιμένει επιλογή: ό,τι εξαρτάται κρύβεται, δεν σβήνεται */
+.bform.pndty>:not(.pkeep),.bform.pndty .tkmvbox>:not(.pkeep){display:none!important}
+.bform.pndak>.pka,.bform.pndkd>.pkl{display:none!important}
+/* <<< m-tk-onepick */

@@ -18,7 +18,8 @@ test('Library search on «New item»: found in several kinds → you pick the ki
 });
 
 test('«No colour» sits in the colour row (first after «Other…»), same tile', () => {
-  assert.match(V, /class:'tkcol tknocol','aria-pressed':String\(!co\.value\.trim\(\)&&!coOther\),title:T\('Χωρίς χρώμα','No colour'\),onclick/);
+  // m-tk-onepick (δηλωμένη, Λ5): «Κανένα» φαίνεται διαλεγμένο μόνο όταν το πατήσεις, όχι πριν διαλέξεις χρώμα
+  assert.match(V, /class:'tkcol tknocol','aria-pressed':String\(coNone\),title:T\('Χωρίς χρώμα','No colour'\),onclick/);
   assert.match(V, /h\('small',\{text:T\('Κανένα','None'\)\}\)/, 'visible text = accessible name (agent P3)');
   assert.match(V, /row\.append\(ox,noCol\(row\)\); cl\.forEach\(function\(b\)\{ row\.append\(b\); \}\); colBox\.hidden=false; \}/); // m-tk-polish-e (δηλωμένη): «Άλλο…»/«Κανένα» πρώτα και στο DOM
   assert.match(CSS, /\.tkcol\.tknocol\{align-self:stretch\}\.tkcolgen \.tknocol\{order:-1\}/); // m-tk-polish-d (δηλωμένη): order μόνο στη γενική σειρά χρωμάτων
