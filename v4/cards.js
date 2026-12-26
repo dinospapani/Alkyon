@@ -442,7 +442,7 @@ var VC={on:false,rec:null,last:0,pauseTo:0,ok:!!SR};
 var VC_CATCH=/(^|\s)(ψαρι|ψαρακι|επιασα|πιασαμε|πιασα|catch|caught|fish|got one)(\s|$)/, VC_MISS=/(^|\s)(τσιμπησε|τσιμπημα|χαθηκε|εφυγε|εφαγε|bite|lost it|lost|missed)(\s|$)/;
 function vcN(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zα-ω0-9\s]/g,' ').replace(/\s+/g,' ').trim(); }
 function vcWanted(){ return !!B.ls.get('alkyon-vcmd',false)&&(!!(B.trip&&B.trip.active&&B.trip.active())||!!(B.troll&&B.troll.sim&&B.troll.sim.on())); }
-function vcHandle(alts){ var now=Date.now(); if(now<VC.pauseTo||now-VC.last<4000) return; try{ if(window.speechSynthesis&&speechSynthesis.speaking) return; }catch(e){}
+function vcHandle(alts){ if(B.mobSearch&&B.mobSearch()) return; /* m-troll-mob: «χάθηκε!» όσο ψάχνεις άνθρωπο δεν είναι ψάρι */ var now=Date.now(); if(now<VC.pauseTo||now-VC.last<4000) return; try{ if(window.speechSynthesis&&speechSynthesis.speaking) return; }catch(e){}
   var t=alts.map(vcN).join(' | ');
   /* 1.9.68: «ακύρωση» → σβήνει το τελευταίο· ερώτηση → απάντηση με φωνή· «συναγρίδα τρία κιλά» → ψάρι με είδος και βάρος */
   if(UNDO.test(t)){ VC.last=now; undoLast(); return; }

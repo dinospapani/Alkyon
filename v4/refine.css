@@ -1430,3 +1430,13 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 /* m-miss-verdict: «?» λείπει κύμα ή ριπές: ουδέτερο κουτί, ούτε πράσινο ούτε κόκκινο */
 .fcasea.na{background:var(--surface-2);color:var(--ink);border-left:4px solid #E3BD5B;box-shadow:inset 0 0 0 1px #E3BD5B}
 .fcasea.na i{color:var(--ink-2)}
+/* m-wind-note: όλη η πρόταση πατιέται· η περιοχή αφής φτάνει τα 44 px χωρίς να μεγαλώνει η κάρτα */
+.wnote{display:block;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wnote::after{content:'';position:absolute;left:-8px;right:-8px;top:50%;height:max(100%,44px);transform:translateY(-50%)}
+.wnote .wnb{font-weight:800;display:inline!important;font-size:inherit!important;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.wnote:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:6px}
+.fcamore{position:relative;z-index:1}
+.tcond .wnote::after{left:0;right:0}
+.tsone .tsafe>.tcond:has(.wnote){min-width:0;max-width:100%}
+.tsone .tsafe .tcond b:has(.wnote){white-space:normal;overflow:visible;text-overflow:clip}
+.wnsheet .wnp{margin:0 0 12px;font:500 15px/1.45 var(--font);color:var(--ink)}

@@ -25,7 +25,7 @@ test('πινέζα: δεξιά → αριστερά → πάνω → κάτω �
   assert.deepEqual(q(100, 400), [21, -12]); assert.deepEqual(q(320, 400), [-141, -12], 'κόβεται δεξιά → αριστερά');
   assert.deepEqual(q(195, 400, [{ left: 230, right: 300, top: 380, bottom: 420 }]), [-141, -12]);
   assert.deepEqual(q(195, 400, [{ left: 230, right: 300, top: 390, bottom: 420 }, { left: 60, right: 160, top: 390, bottom: 420 }]), [-60, -46]);
-  assert.equal(q(195, 30, [{ left: 230, right: 300, top: 0, bottom: 45 }, { left: 60, right: 160, top: 0, bottom: 45 }]), [-60, 22], 'πάνω δεν χωρά → κάτω');
+  assert.deepEqual(q(195, 30, [{ left: 230, right: 300, top: 0, bottom: 45 }, { left: 60, right: 160, top: 0, bottom: 45 }]), [-60, 22], 'πάνω δεν χωρά → κάτω');
   assert.equal(q(195, 30, [{ left: 0, right: 390, top: 0, bottom: 90 }]), null, 'πουθενά → μόνο ο κύκλος');
   const obs = [{ left: 324, right: 374, top: 240, bottom: 290 }, { left: 0, right: 390, top: 0, bottom: 230 }];
   for (let x = 0; x <= 390; x += 13) for (let y = 0; y <= 844; y += 17) { const r = q(x, y, obs); if (!r) continue; const l = x + r[0], t = y + r[1]; assert.ok(l >= 4 && l + w <= 386 && t >= 4 && t + h <= 840); for (const o of obs) assert.ok(!(l < o.right && l + w > o.left && t < o.bottom && t + h > o.top)); }
