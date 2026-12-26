@@ -5026,7 +5026,7 @@ with sync_playwright() as p:
           document.querySelector('.sectp .sccal').click(); await W(500); const sh=[...document.querySelectorAll('.sheet.on')].pop(); const ins=[...sh.querySelectorAll('input')];
           ins[0].value='100'; ins[1].value='120'; sh.querySelector('.btn').click(); await W(800);
           o.opts=AK.section._weightOpts().map(x=>x.w); o.cast=AK.section._cast(); o.btns=[...document.querySelectorAll('.sectp .scwt b')].map(x=>x.textContent);
-          o.land=!!document.querySelector('.scland'); o.snags=AK.section._snags().length; o.snagTxt=(document.querySelector('.sectp .scsnag:not([hidden])')||{}).innerText||'';
+          o.land=!!document.querySelector('.scland'); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-sect-habcy: στις 165° ο χάρτης ΤΑΘΕ έχει μόνο 17 % βράχο (η εικόνα του EMODnet τον έβαφε όλο)· στις 120° έχει 26 % μετά τα 120 m */ AK.section._setBrg(120); await W(400); o.snags=AK.section._snags().length; o.snagTxt=(document.querySelector('.sectp .scsnag:not([hidden])')||{}).innerText||''; AK.section._setBrg(165); await W(400);
           /* σημείο-στόχος 60 m → τονίζεται το βάρος που φτάνει πιο κοντά */
           const cv=document.querySelector('.sectp .sccv'), rc=cv.getBoundingClientRect(); cv.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rc.left+34+(cv.clientWidth-42)*60/150,clientY:rc.top+50})); await W(300);
           o.tgt=(document.querySelector('.sectp .scwt.tgt b')||{}).textContent||'';
@@ -5040,7 +5040,7 @@ with sync_playwright() as p:
         check('sect-b ('+lang+'): χωρίς βαθμονόμηση ζητά «πόσο ρίχνεις χωρίς αέρα»· μετά, βάρη ΜΟΝΟ μέσα στο εύρος του καλαμιού (80–200 g: όχι 60, όχι 250)',
               (('χωρίς αέρα' in r['before']) if EL else ('no wind' in r['before'])) and r['opts'] and min(r['opts'])>=80 and max(r['opts'])<=200 and 60 not in r['opts'] and 250 not in r['opts'], r)
         check('sect-b ('+lang+'): πού πέφτει το δόλωμα — απόσταση/βάθος, σημάδι στον χάρτη', r['cast'] and 40<r['cast']['x']<150 and r['land'], r.get('cast'))
-        check('sect-b ('+lang+'): κίνδυνος κολλήματος στα βράχια της γραμμής', r['snags']>=1 and (('κολλήσει' in r['snagTxt']) if EL else ('snag' in r['snagTxt'])), r['snagTxt'])
+        check('sect-b ('+lang+'): κίνδυνος κολλήματος στα βράχια της γραμμής', r['snags']>=1 and (('κολλήσει' in r['snagTxt'] and 'βράχια' in r['snagTxt']) if EL else ('snag' in r['snagTxt'] and 'rocks' in r['snagTxt'])), r['snagTxt'])
         check('sect-b ('+lang+'): σημείο-στόχος → τονίζεται ένα βάρος· αποθήκευση γραμμής → ξανανοίγει στην ίδια κατεύθυνση', bool(r['tgt']) and r['brg2']==120 and r['spot'], r)
         check('sect-b ('+lang+'): σετ χωρίς εύρος βάρους → καμία πρόταση βάρους, ζητά να το γράψεις', r['noOpts']==0 and (('Βαθμονόμηση' in r['noRange']) if EL else ('Calibrat' in r['noRange'])), r['noRange'])
         check('sect-b: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
@@ -14209,6 +14209,35 @@ with sync_playwright() as p:
             check(_wnn+': πάτημα στην κάρτα και Enter στην Ανάλυση ανοίγουν την εξήγηση (τι μετρήσαμε, τι όχι)', _wns in q1 and q2 is True and _wns in q3 and ('γύρνα νωρίς' if _wnl=='el' else 'head back early') in q1 and ('δεν το έχουμε μετρήσει' if _wnl=='el' else 'not measured this at sea') in q1 and not pg._errs, [q1,q2,q3,pg._errs])
         else: check(_wnn+': χωρίς τη φράση (υπάρχει ήδη προειδοποίηση ριπών / δεν ξέρουμε τα όρια / κλειστός διακόπτης)', r['cls'] and r['n'] is None and _wnt not in r['t'] and (_wnk!='gsty' or 'Ριπές έως' in r['t']) and (_wnp!='off' or 'μέσα στα όριά σου' in r['t']) and not pg._errs, [r,pg._errs])
         c.close()
+
+    # ---- m-sect-habcy (26/12/2026, Μ6.33 γ): είδος βυθού Κύπρου από δικό μας αντίγραφο του χάρτη ΤΑΘΕ ----
+    print('# m-sect-habcy: χάρτης βυθού ΤΑΘΕ, δικό μας αντίγραφο')
+    for _clg,_cw,_ch in (('el',320,568),('en',375,740)):
+        c=ctx(b,lang=_clg); _ext=[]; c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: (_ext.append(r.request.url),r.abort())[1])
+        c.add_init_script("if(!sessionStorage.hc1){sessionStorage.hc1=1;localStorage.setItem('alkyon-sect-adm','u1');localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));} window.__hw=[]; try{ navigator.geolocation.watchPosition=function(ok){ window.__hw.push(ok); return window.__hw.length; }; navigator.geolocation.clearWatch=function(){}; }catch(e){}")
+        pg=page(c); pg.set_viewport_size({'width':_cw,'height':_ch}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(1500)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), B=window.AK, o={cut:[]}, until=async(f,ms)=>{ const t0=Date.now(); while(Date.now()-t0<ms){ const r=f(); if(r) return r; await W(50); } return f(); };
+          await B.loadScripts(['sectgeo.js','sectrack.js','sectrec.js','sectui.js']); const U=B.sectUI._t, S=()=>U.state(), K=k=>document.querySelector('.sx [data-k="'+k+'"]'), tx=k=>K(k)?K(k).textContent.replace(/\u00a0/g,' '):null;
+          let LA=35.0850,LO=32.3000; U.setLoad(b=>{ const n=200; return {w:n,h:n,x0:(b.w+b.e)/2-0.02,y0:(b.s+b.n)/2+0.02,dx:0.0002,dy:-0.0002,data:new Float32Array(n*n).fill(-20),nodata:null}; });
+          await B.sectUI.open(); await until(()=>S()&&S().ready&&S().locked,4000); let k=0; const T0=Date.now()-900000, fix=()=>window.__hw[window.__hw.length-1]({coords:{latitude:LA,longitude:LO,accuracy:5},timestamp:T0+(k++)*1000});
+          for(let i=0;i<20;i++) fix(); o.real=!!await until(()=>{ fix(); return S().hab&&S().hab.share; },6000); if(!o.real) return o; const H=S().hab; o.src=[H.src,H.cy,typeof H.share];
+          /* πραγματικά κελιά: ένα κύριο ποσειδωνία, ένα με λίγο βράχο, ένα χωρίς κανέναν */
+          const near=[]; for(let y=-14;y<=14;y++) for(let x=-14;x<=14;x++){ const la=LA+y*60/111320, lo=LO+x*60/91000, c=H.share(la,lo); if(c&&!c.off) near.push([la,lo,c,H.at(la,lo)]); } o.n=near.length; o.few=near.filter(q=>q[2].rock>0&&q[2].rock<50).every(q=>q[3]!=='rock'); o.kinds=[...new Set(near.map(q=>q[3]))].sort();
+          const F=(p,c,r,e)=>Object.assign({posi:p,cymo:c,rock:r,soft:false,unk:false},e||{}), put=s=>{ S().hab={lat:LA,lon:LO,half:900,cy:true,src:'ΤΑΘΕ',srcEn:'DFMR',share:()=>s,at:()=>B.sectHab._main(s)}; S().habNext=1e12; }, P=s=>[{d:0,z:5,sh:s},{d:10,z:5,sh:s}];
+          o.t=[F(0,0,80),F(0,0,30),F(0,0,5),F(35,65,0),F(45,0,40),F(0,0,0,{soft:true}),F(0,0,0,{unk:true}),{off:true}].map(s=>{ put(s); return U.bedText(P(s)); }); const cx=document.createElement('canvas').getContext('2d'); cx.font="700 12px 'Commissioner',system-ui,sans-serif"; o.wide=o.t.filter(t=>cx.measureText(t).width>innerWidth-56);
+          /* άγκυρα με σχοινί: ποσειδωνία με οποιοδήποτε ποσοστό, βράχος */ U.setTab('anchor'); await W(80); K('mode').click(); await W(80); o.srcl=tx('habsrc'); o.links=[...document.querySelectorAll('.sx [data-k="habsrc"] a')].map(a=>a.href); K('anc-rope').click(); await W(120);
+          const anc=async s=>{ put(s); fix(); U.draw(); await W(80); return [tx('ancposi'),tx('ancrock')]; }; S().fix.wall=Date.now(); o.anc=[await anc(F(80,0,0)),await anc(F(3,90,0)),await anc(F(0,60,10)),await anc(F(0,100,0)),await anc(F(60,0,30))];
+          /* διπλανό κελί: η άγκυρα πέφτει σε καθαρό, ποσειδωνία 45 m πιο πέρα */ { const near=F(5,0,0), cl=F(0,100,0); put(cl); S().hab.share=(la)=>la>LA+0.0003?near:cl; fix(); U.draw(); await W(80); o.side=tx('ancposi'); }
+          /* η προειδοποίηση έρχεται και ΧΩΡΙΣ ξαναζωγράφισμα, όταν ο χάρτης φορτώσει μετά την κάρτα */ put(F(0,100,0)); fix(); U.draw(); await W(60); put(F(0,60,10)); for(let i=0;i<6;i++){ fix(); U.paint(); await W(40); } o.late=!!tx('ancrock');
+          /* Ακτή: ο τύπος διαβάζεται από τη θέση που μετρά η βολή (q.f), όχι από το στίγμα */ put(F(0,0,80)); { const h=S().hab, G=B.sectGeo; h.share=(la)=>la>LA+0.0006?F(90,0,0):F(0,0,80); S().castM=20; o.hand=[U.bedShore({f:{lat:LA+0.0015,lon:LO},brg:90,P:[]},true),U.bedShore({f:{lat:LA,lon:LO},brg:90,P:[]},true)]; }
+          await B.loadScripts(['section.js']); o.old=[[F(0,0,5)],[F(0,0,0,{unk:true})],[F(0,0,0,{soft:true})],[{off:true}]].map(q=>B.section._habNo(q.map(x=>({sh:x}))));
+          document.querySelectorAll('.sx p.warn').forEach(e=>{ if(e.scrollWidth>e.clientWidth+1) o.cut.push(e.textContent); }); return o; }""")
+        print('   ',_clg,_cw,json.dumps(o,ensure_ascii=False)[:2600]); _t=lambda e,n: e if _clg=='el' else n
+        check('m-sect-habcy (%s %d): ο πραγματικός χάρτης ΤΑΘΕ φορτώνει από την εφαρμογή, καμία κλήση στο EMODnet· κελί με λίγο βράχο δεν είναι «βράχια»'%(_clg,_cw), o.get('real') and not _ext and o['n']>50 and o['few'], [o.get('src'),o.get('kinds'),_ext])
+        check('m-sect-habcy (%s %d): λεζάντα: κύριος, και, λίγα, ανάμεικτος· χωρίς τύπο, αβέβαιος και εκτός χάρτη είναι τρία διαφορετικά, ποτέ «άμμος»· χωρά στην οθόνη'%(_clg,_cw), len(set(o['t']))==8 and _t('εν μέρει βράχια','partly rock') in o['t'][1] and _t('λίγα βράχια','a little rock') in o['t'][2] and _t('Ανάμεικτος','Mixed') in o['t'][4] and _t('δεν γράφει','lists no') in o['t'][5] and _t('βέβαιος','certain') in o['t'][6] and _t('χαρτογραφηθεί','not mapped') in o['t'][7] and not any(_t('άμμο','sand') in x for x in o['t']) and not o['wide'], [o['t'],o['wide']])
+        check('m-sect-habcy (%s %d): άγκυρα: προειδοποιεί για ποσειδωνία και στο 3 %%, και για βράχο· καθαρό κελί χωρίς προειδοποίηση'%(_clg,_cw), _t('Εδώ έχει ποσειδωνία','Posidonia here') in (o['anc'][0][0] or '') and _t('ποσειδωνία γύρω','Posidonia around') in (o['anc'][1][0] or '') and o['anc'][2][0] is None and o['anc'][2][1] and o['anc'][3]==[None,None] and _t('Ποσειδωνία και βράχια','Posidonia and rock') in (o['anc'][4][0] or '') and o['side'] and o['late'] and _t('ποσειδωνία','Posidonia') in o['hand'][0] and _t('βράχια','rock') in o['hand'][1] and len(set(o['old']))==4 and _t('βράχια','rock') in o['old'][0] and not o['cut'], [o['anc'],o['cut'],o['late'],o['hand'],o['old']])
+        check('m-sect-habcy (%s %d): πηγή, άδεια και «επεξεργασία» με συνδέσμους στα Εργαλεία· κανένα σφάλμα'%(_clg,_cw), 'CC BY 4.0' in (o['srcl'] or '') and _t('επεξεργασία','modified') in o['srcl'] and len(o['links'])==2 and not pg._errs, [o['srcl'],o['links'],pg._errs])
+        pg.evaluate("AK.sectUI.close()"); c.close()
 
     b.close()
 
