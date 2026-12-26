@@ -739,7 +739,7 @@ function drawDirect(){
     if(AlkyonRoute.nearBw([f.lat,f.lon],[la2,lo2],12)){ dtPlan.bwAt=Date.now(); dtPlan.bwP={lat:f.lat,lon:f.lon}; B.toast(T('⚠ Κυματοθραύστης μπροστά ή δίπλα σου','⚠ Breakwater ahead or beside you'),6000); try{ navigator.vibrate&&navigator.vibrate([400,150,400,150,400]); }catch(e){} if(B.say) B.say(T('Κυματοθραύστης κοντά','Breakwater close'),'nav','bw'+Date.now(),1000); } }
   if(kn!=null&&kn>=2&&d>80&&d/dtSpd<=130&&B.say&&!noDir&&!pE) B.say(T('Φτάνεις σε δύο λεπτά','Arriving in two minutes'),'nav','eta'+key,600000);
   /* m-mob-clear: προς άνθρωπο στη θάλασσα ποτέ «Έφτασες»· μόνο όταν απομακρύνθηκες και ξαναγυρίζεις, «ψάξε γύρω» */
-  if(t.mob){ var dM=hav(f,t); if(dM>60) dtFar=true; else if(dM<40&&dtFar){ dtFar=false; var nM=T('Κοντά στο σημείο MOB. Κόψε ταχύτητα, ψάξε γύρω.','Near the MOB point. Slow down, search around.'); if(B.say) B.say(nM,'nav','mob'+t.mob+Date.now(),1000); B.toast(nM,6000); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} } }
+  if(t.mob){ var dM=hav(f,t); if(dM>60) dtFar=true; else if(dM<40&&dtFar&&!(dtPlan.bwAt&&Date.now()-dtPlan.bwAt<6000)){ dtFar=false; var nM=T('Κοντά στο σημείο MOB. Κόψε ταχύτητα, ψάξε γύρω.','Near the MOB point. Slow down, search around.'); if(B.say) B.say(nM,'nav','mob'+t.mob+Date.now(),1000); B.toast(nM,6000); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} } }
   else if(hav(f,t)<40&&!dtArr){ dtArr=true; if(B.say) B.say(T('Έφτασες','Arrived')+(t.name?', '+t.name:''),'nav','arr'+key,600000); B.toast(T('Έφτασες: ','Arrived: ')+(t.name||'')); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} }
 }
 B.goTo=function(lat,lon,name,mob){ var o={lat:+lat,lon:+lon,name:String(name||'').slice(0,40)}; if(mob) o.mob=mob; /* m-mob-clear: ποιο MOB είναι ο προορισμός (ώρα του) */ ls.set('alkyon-direct',o); dtArr=false; dtFar=false; dtSpd=null; dtPrev=null; dtDev=false; if(!dtPlan.busy){ dtPlan.key=null; dtPlan.from=null; } /* nav-safety: νέο «Πήγαινε εκεί» = νέος υπολογισμός διαδρομής */ B.closeSheet&&B.closeSheet();
@@ -900,7 +900,7 @@ function wcDraw(){
   function cell(lab,ic,big,sub,sub2,color,sub3){ return h('div',{class:'wcc'},h('small',{text:lab}),h('div',{class:'wcv'},ic?h('span',{html:ic}):null,h('b',{text:big,style:color?'color:'+color:''})),sub?h('span',{class:'wcs',text:sub}):null,sub2?h('span',{class:'wcs',text:sub2}):null,sub3?h('span',{class:'wcs wcs3',text:sub3}):null); }
   var cw;
   if(v){ var kn=v.sp, bf=U&&U.bft?U.bft(kn):null, main=U?U.wind(kn):Math.round(kn)+' kn', alt=(U&&U.cfg&&U.cfg.wind==='kn')?(bf!=null?bf+' Bft':''):Math.round(kn)+' kn', c=W.col?W.col(kn):'#4f9fd8';
-    cw=cell(T('Άνεμος','Wind'),wcArrow(v.dir,c),main,COMP[Math.round((((v.dir%360)+360)%360)/45)%8]+' '+Math.round(v.dir)+'°'+(alt?' · '+alt:''),v.obs&&v.obs.near?T('με διόρθωση σταθμού','station-corrected'):''); }
+    cw=cell(T('Άνεμος','Wind'),wcArrow(v.dir,c),main,COMP[Math.round((((v.dir%360)+360)%360)/45)%8]+' '+Math.round(v.dir)+'°'+(alt?' · '+alt:'')); }
   else cw=cell(T('Άνεμος','Wind'),'',' –',windOn()?T('εκτός περιοχής','outside the area'):'',null);
   if(!windOn()&&!v) cw=h('button',{type:'button',class:'wcc wcoff',onclick:function(){ setWind(true); setTimeout(wcDraw,1500); }},h('small',{text:T('Άνεμος','Wind')}),h('b',{text:'+'}),h('span',{class:'wcs',text:T('Άνοιξε τον άνεμο','Turn wind on')}));
   var cs;
@@ -937,7 +937,7 @@ function wcSheet(P,into){ /* P = ptRead() της κάρτας σημείου (m-
   row(T('Ώρα','Time'),wcHour()); row(T('Θέση','Position'),wcLL.lat.toFixed(5)+', '+wcLL.lng.toFixed(5));
   var PF2=P&&P.s&&B.wxTop?B.wxTop.fmt:null, lim=function(v,l,f){ return v==null?'–':f(v)+' · '+T('όριο ','limit ')+f(l)+(v>l?' ✕':''); }; if(P&&P.dist) row(T('Από εσένα','From you'),P.dist); if(P&&P.land) r=null;
   if(v){ row(T('Άνεμος','Wind'),dn(v.dir)+' '+Math.round(v.dir)+'° · '+Wd(v.sp)+(U&&U.cfg&&U.cfg.wind!=='kn'?' ('+Math.round(v.sp)+' kn)':'')+(PF2?' · '+T('όριο ','limit ')+PF2.wind(P.L.wind)+(P.w>P.L.wind?' ✕':''):''));
-    if(v.obs&&v.obs.near){ var ob=v.obs.near; row(T('Σταθμός','Station'),ob.name+' ('+Math.round(v.obs.dist)+' km) · '+T('μέτρηση ','observed ')+Wd(ob.obs)+' · '+T('μοντέλο ','model ')+Wd(ob.mod)); }
+    var oH=W&&W.hour&&W.hour(), oN=oH&&Date.parse(oH+(oH.length<17?':00Z':'Z'))===Math.floor(Date.now()/3600000)*3600000, ob=oN&&W.obsNear?W.obsNear(wcLL.lat,wcLL.lng,P&&P.L||(B.limits?B.limits():null)):null; if(ob){ var ot=new Date(ob.t); row(T('Σταθμός, μέτρηση ','Station, observed ')+B.pad(ot.getHours())+':'+B.pad(ot.getMinutes()),ob.name.split(',')[0]+' ('+Math.round(ob.dist)+' km) · '+(ob.dir!=null?dn(ob.dir)+' ':'')+Wd(ob.sp)+(ob.gust!=null?' · '+T('ριπές ','gusts ')+Wd(ob.gust):'')+(ob.over?' · '+T('πάνω από το όριό σου','over your limit')+' ✕':'')); } /* m-map-obs-verdict: χωριστή γραμμή· δεν αλλάζει την πρόγνωση */
     if(PF2) row(T('Ριπές','Gusts'),lim(P.g,P.L.gust,PF2.wind));
     var all=W.sampleAll?W.sampleAll(wcLL.lat,wcLL.lng):[]; if(all.length>1) row(T('Μοντέλα ανέμου','Wind models'),all.map(function(a){ return a.name+' '+Wd(a.sp!=null?a.sp:(a.v&&a.v.sp)||0); }).join(' · ')); }
   if(PF2&&!P.land) row(T('Κύμα ανοιχτά','Offshore waves'),lim(P.h,P.L.wave,PF2.wave));
@@ -999,7 +999,7 @@ function ptRead(){ var X=B.wxTop, o={cl:'na',ic:'…',t:T('Φορτώνει το
   /* καταιγίδα σε άλλη ώρα της ίδιας μέρας: καμία ώρα της μέρας δεν γράφει σκέτο «✓» (ίδια με την κάτω κάρτα) */
   if(lv===0||k==='night'){ var dk=B.wxUnc.dayKey(ms), n3=Date.now()-3*3600000; for(var j=0;j<s.ms.length;j++) if(s.ms[j]>n3&&s.code[j]!=null&&s.code[j]>=95&&B.wxUnc.dayKey(s.ms[j])===dk){ lv=1; k='sday'; break; } }
   var W={wave:T('κύμα','waves'),wind:T('άνεμος','wind'),gust:T('ριπές','gusts')}, V={wave:[o.h,L.wave,F.wave],wind:[o.w,L.wind,F.wind],gust:[o.g,L.gust,F.wind]}, i2=ind?T('ενδεικτικό','indicative'):'', z=pt.zone;
-  function near(){ var v=V[k]; if(!v) return k==='steep'?T('Κοντό απότομο κύμα','Short steep sea'):k==='cap'?T('Πιθανή καταιγίδα','Thunderstorm possible'):k==='sday'?T('Καταιγίδα αυτή τη μέρα','Thunderstorm on this day'):T('Προσοχή','Caution'); return (v[2](v[0])===v[2](v[1])?T('Στο όριο: ','At your limit: '):T('Κοντά στο όριο: ','Close to your limit: '))+W[k]; }
+  function near(){ var v=V[k]; if(k==='obs'&&s.obs&&X.obsMsg) return X.obsMsg(s.obs); if(!v) return k==='steep'?T('Κοντό απότομο κύμα','Short steep sea'):k==='cap'?T('Πιθανή καταιγίδα','Thunderstorm possible'):k==='sday'?T('Καταιγίδα αυτή τη μέρα','Thunderstorm on this day'):k==='obs'?T('Σταθμός κοντά: πάνω από το όριό σου','Nearby station: over your limit'):T('Προσοχή','Caution'); return (v[2](v[0])===v[2](v[1])?T('Στο όριο: ','At your limit: '):T('Κοντά στο όριο: ','Close to your limit: '))+W[k]; }
   function wx(){ return lv===1?(k==='night'?T('Νύχτα, εντός ορίων','Night, within limits'):near()):T('Καιρός εντός ορίων','Weather within limits'); }
   o.sub=dot(hr,i2,dist); o.zone=z||null; o.lv=lv;
   if(o.land){ o.ic='–'; o.t=T('Στεριά','Land'); o.lv=-1; return o; }
@@ -1552,7 +1552,7 @@ function modePaint(){ if(!root) return; var m=md.m;
   function tgt(){ var t=dtTarget(), f=fixNow; if(!t||!f) return; md.el.append(navRow(t,f,true),navSafeRow()); }
   if(m==='run'){ var t=dtTarget(), f=fixNow, hd=youHead;
     md.el.className='mcpanel run'; md.el.append(cell(T('ΤΑΧΥΤΗΤΑ','SPEED'),kn!=null?B.num(kn,1):'–','kn'),cell(T('ΠΟΡΕΙΑ','HEADING'),hd!=null?Math.round(hd)+'°':'–',hd!=null?COMP[Math.round(hd/45)%8]:''));
-    if(t&&f){ var d=hav(f,t), nmv=d/1852; md.el.append(cell(T('ΑΠΟΣΤΑΣΗ','DISTANCE'),nmv<10?B.num(nmv,1):String(Math.round(nmv)),'nm'));
+    if(t&&f){ var d=hav(f,t), nmv=d/1852; md.el.append(cell(T('ΑΠΟΣΤΑΣΗ','DISTANCE'),nmv<10?B.num(nmv,1):String(Math.round(nmv)),'nm')); if(t.mob&&d<1000){ var mcL=md.el.lastChild; md.el.replaceChild(cell(T('ΑΠΟΣΤΑΣΗ','DISTANCE'),String(Math.round(d)),'m'),mcL); } /* m-mob-clear: και ο μεγάλος αριθμός σε μέτρα */
       md.el.append(navRow(t,f,!!t.mob),navSafeRow()); } /* προς MOB η απόσταση και σε μέτρα: «0,0 nm» δεν βοηθά κοντά στον άνθρωπο */
     else md.el.append(cell(T('ΠΡΟΣ','TO'),'—',T('κράτα πατημένο στον χάρτη › Πήγαινε εκεί','long-press the map › Go there'),'wide')); }
   else if(m==='anchor'){ var a=md.anc||ls.get('alkyon-anchor',null)||{}, dd=a.d!=null?a.d:null, bad=dd!=null&&a.r&&dd>a.r;
