@@ -19,7 +19,7 @@ function eligible(){ return bc('mapon')&&bc('mapclean')&&!bc('mappick')&&!bc('re
 function num(x,d){ return B.num?B.num(x,d):(EN?x.toFixed(d):x.toFixed(d).replace('.',',')); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function pad(n){ return (n<10?'0':'')+n; }
-function arrow(deg){ return B.arrowSvg&&deg!=null?'<span class="wpa" aria-hidden="true">'+B.arrowSvg(((deg%360)+360)%360,'currentColor',14)+'</span>':''; }
+function arrow(deg){ if(deg!=null&&B.mapRot) deg-=B.mapRot(); /* γυρισμένος χάρτης: το βέλος δείχνει πάνω στον χάρτη, όπως οι σταθμοί (ChatGPT P1) */ return B.arrowSvg&&deg!=null?'<span class="wpa" aria-hidden="true">'+B.arrowSvg(((deg%360)+360)%360,'currentColor',14)+'</span>':''; }
 function ensure(){ if(pill) return; pill=document.createElement('div'); pill.className='wxpill'; pill.hidden=true; pill.setAttribute('role','img');
   dep=document.createElement('div'); dep.className='wxdep'; dep.hidden=true; document.body.appendChild(pill); document.body.appendChild(dep); }
 function hide(){ if(pill&&!pill.hidden){ pill.hidden=true; lastHtml=''; } if(dep&&!dep.hidden){ dep.hidden=true; lastDep=''; } }
@@ -93,7 +93,7 @@ function depFit(){ dep.style.marginLeft=dep.style.marginTop=''; dep.classList.re
   if(r.width>R-L){ dep.classList.add('two'); r=dep.getBoundingClientRect(); } var d=0; if(r.right>R) d=R-r.right; if(r.left+d<L) d=L-r.left; dep.style.marginLeft=d?Math.round(d)+'px':''; }
 var dfT=0;
 function sync(){ if(raf) return; raf=requestAnimationFrame(paint); }
-var hooked=false; function hook(){ if(hooked) return; var map=null; try{ map=window.AlkyonCore.map(); }catch(e){} if(!map) return; hooked=true; var mvT=0; map.on('move',function(){ if(!enabled()) return; var t=Date.now(); if(t-mvT<160) return; mvT=t; sync(); }); map.on('moveend zoomend resize',sync); }
+var hooked=false; function hook(){ if(hooked) return; var map=null; try{ map=window.AlkyonCore.map(); }catch(e){} if(!map) return; hooked=true; var mvT=0; map.on('move',function(){ if(!enabled()) return; var t=Date.now(); if(t-mvT<160) return; mvT=t; sync(); }); map.on('moveend zoomend resize',sync); window.addEventListener('alkyon-rotend',sync); }
 window.addEventListener('alkyon-windhour',sync); window.addEventListener('alkyon-seareg',sync); window.addEventListener('alkyon-landpt',function(){ depKey=''; sync(); }); /* m-depth-land: ήρθε αργά η ακτή → ξαναελέγχεται */ window.addEventListener('resize',sync);
 try{ new MutationObserver(function(){ hook(); sync(); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
 setInterval(function(){ if(enabled()&&eligible()){ hook(); sync(); } },4000);
