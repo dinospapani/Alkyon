@@ -185,7 +185,7 @@ function drawSea(){ if(!map) return; if(gSea) map.removeLayer(gSea); gSea=L.laye
 function mobSheet(m){ var fx=(B.trip&&B.trip.fix())||B.lastPos(), rows=[[T('Ώρα','Time'),new Date(m.t).toTimeString().slice(0,5)],[T('Συντεταγμένες','Coordinates'),m.lat.toFixed(5)+', '+m.lon.toFixed(5)]];
   if(fx){ var R=6371000, r=Math.PI/180, dLa=(m.lat-fx.lat)*r, dLo=(m.lon-fx.lon)*r, x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(fx.lat*r)*Math.cos(m.lat*r)*Math.sin(dLo/2)*Math.sin(dLo/2), d=2*R*Math.asin(Math.min(1,Math.sqrt(x)));
     var y=Math.sin(dLo)*Math.cos(m.lat*r), xx=Math.cos(fx.lat*r)*Math.sin(m.lat*r)-Math.sin(fx.lat*r)*Math.cos(m.lat*r)*Math.cos(dLo), br=(Math.atan2(y,xx)/r+360)%360; rows.push([T('Απόσταση','Distance'),d<1000?Math.round(d)+' m':B.num(d/1852,2)+' nm'],[T('Πορεία','Bearing'),Math.round(br)+'°']); }
-  var sh=B.sheet({title:'MOB',body:h('div',null,h('div',{class:'card'},h('div',{class:'rows one'},rows.map(function(q){ return h('div',{class:'row'},h('span',{text:q[0]}),h('b',{text:q[1]})); }))),h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Πήγαινε εκεί','Go there'),onclick:function(){ B.goTo(m.lat,m.lon,'MOB'); }}),h('button',{class:'btn del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.mobDel(m.t); sh.close(); }})))}); }
+  var sh=B.sheet({title:'MOB',body:h('div',null,h('div',{class:'card'},h('div',{class:'rows one'},rows.map(function(q){ return h('div',{class:'row'},h('span',{text:q[0]}),h('b',{text:q[1]})); }))),h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Πήγαινε εκεί','Go there'),onclick:function(){ B.goTo(m.lat,m.lon,'MOB',m.t); }}),h('button',{class:'btn del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.mobDel(m.t); sh.close(); }})))}); }
 var gGear=null, gShow=null;
 /* v31z549: το εργαλείο από «Στον χάρτη» μένει ορατό (και αν έχει ανέβει) μέχρι να το κλείσεις από το ✕ */
 function drawGear(){ if(!map||!B.gearLayers) return; if(gGear) map.removeLayer(gGear); var show=ls.get('alkyon-v4-gearshow',null), fit=false;
@@ -735,10 +735,12 @@ function drawDirect(){
   if(kn!=null&&kn>=2&&d>80&&d/dtSpd<=130&&B.say&&!noDir&&!pE) B.say(T('Φτάνεις σε δύο λεπτά','Arriving in two minutes'),'nav','eta'+key,600000);
   if(hav(f,t)<40&&!dtArr){ dtArr=true; if(B.say) B.say(T('Έφτασες','Arrived')+(t.name?', '+t.name:''),'nav','arr'+key,600000); B.toast(T('Έφτασες: ','Arrived: ')+(t.name||'')); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} }
 }
-B.goTo=function(lat,lon,name){ ls.set('alkyon-direct',{lat:+lat,lon:+lon,name:String(name||'').slice(0,40)}); dtArr=false; dtSpd=null; dtPrev=null; dtDev=false; if(!dtPlan.busy){ dtPlan.key=null; dtPlan.from=null; } /* nav-safety: νέο «Πήγαινε εκεί» = νέος υπολογισμός διαδρομής */ B.closeSheet&&B.closeSheet();
+B.goTo=function(lat,lon,name,mob){ var o={lat:+lat,lon:+lon,name:String(name||'').slice(0,40)}; if(mob) o.mob=mob; /* m-mob-clear: ποιο MOB είναι ο προορισμός (ώρα του) */ ls.set('alkyon-direct',o); dtArr=false; dtSpd=null; dtPrev=null; dtDev=false; if(!dtPlan.busy){ dtPlan.key=null; dtPlan.from=null; } /* nav-safety: νέο «Πήγαινε εκεί» = νέος υπολογισμός διαδρομής */ B.closeSheet&&B.closeSheet();
   if(!map||!root){ location.hash='#map'; } else drawDirect(); setTimeout(function(){ if(map){ var f=fixNow||B.lastPos(); if(f) map.fitBounds(L.latLngBounds([[f.lat,f.lon],[+lat,+lon]]),{padding:[70,70],maxZoom:15}); else map.setView([+lat,+lon],14); } },400);
   B.toast(T('Πλοήγηση προς: ','Navigating to: ')+(name||T('σημείο','point'))); };
-B.goClear=function(){ ls.set('alkyon-direct',null); drawDirect(); };
+B.goClear=function(){ ls.set('alkyon-direct',null); drawDirect(); modeTick(); /* m-mob-clear: και η γραμμή στο πάνελ φεύγει αμέσως, όχι ως 5″ μετά */ };
+/* m-mob-clear: ήρθε πιο ακριβής θέση για το MOB που πλοηγείς → αλλάζει μόνο το σημείο, χωρίς νέο μήνυμα ή μετακίνηση του χάρτη */
+B.goMob=function(m){ var d=dtTarget(); if(!d||!m||d.mob!==m.t) return; d.lat=m.lat; d.lon=m.lon; ls.set('alkyon-direct',d); if(!dtPlan.busy){ dtPlan.key=null; dtPlan.from=null; } dtArr=false; drawDirect(); modeTick(); };
 function dtBarEl(){ dtBar=h('div',{class:'dtbar',hidden:true,role:'status'},h('span',{class:'dtic',html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 19-7-4-7 4z"/></svg>'}),h('div',{class:'dtmain'},h('b',{class:'dtname'}),h('span',{class:'dtinfo'}),h('span',{class:'dtcue',hidden:true}),h('span',{class:'dtwarn',hidden:true}),h('button',{class:'btn sm dtack',type:'button',hidden:true,text:T('Δείξε τη χωρίς οδηγίες','Show it without cues'),onclick:function(){ dtPlan.ack=true; drawDirect(); }}),h('small',{class:'dtnote',text:B.navSafe?B.navSafe.NOTE:''})),
   h('button',{class:'dtx',type:'button','aria-label':T('Τέλος πλοήγησης','Stop navigating'),text:'✕',onclick:function(){ B.goClear(); }})); return dtBar; }
 function goBtn(lat,lon,name){ return h('button',{class:'btn',type:'button',text:T('Πήγαινε εκεί','Go there'),onclick:function(){ B.goTo(lat,lon,name); }}); }
@@ -1544,7 +1546,7 @@ function modePaint(){ if(!root) return; var m=md.m;
   if(m==='run'){ var t=dtTarget(), f=fixNow, hd=youHead;
     md.el.className='mcpanel run'; md.el.append(cell(T('ΤΑΧΥΤΗΤΑ','SPEED'),kn!=null?B.num(kn,1):'–','kn'),cell(T('ΠΟΡΕΙΑ','HEADING'),hd!=null?Math.round(hd)+'°':'–',hd!=null?COMP[Math.round(hd/45)%8]:''));
     if(t&&f){ var d=hav(f,t), nmv=d/1852; md.el.append(cell(T('ΑΠΟΣΤΑΣΗ','DISTANCE'),nmv<10?B.num(nmv,1):String(Math.round(nmv)),'nm'));
-      md.el.append(navRow(t,f,false),navSafeRow()); }
+      md.el.append(navRow(t,f,!!t.mob),navSafeRow()); } /* προς MOB η απόσταση και σε μέτρα: «0,0 nm» δεν βοηθά κοντά στον άνθρωπο */
     else md.el.append(cell(T('ΠΡΟΣ','TO'),'—',T('κράτα πατημένο στον χάρτη › Πήγαινε εκεί','long-press the map › Go there'),'wide')); }
   else if(m==='anchor'){ var a=md.anc||ls.get('alkyon-anchor',null)||{}, dd=a.d!=null?a.d:null, bad=dd!=null&&a.r&&dd>a.r;
     md.el.className='mcpanel anc'+(bad?' bad':''); md.el.append(cell(T('ΑΠΟ ΤΗΝ ΑΓΚΥΡΑ','FROM ANCHOR'),dd!=null?String(dd):'…','m · '+T('όριο ','limit ')+(a.r||'–')+' m'+(dd!=null?(bad?T(' · ΣΕΡΝΕΙ',' · DRAGGING'):T(' · δεν σέρνει',' · holding')):''),'wide')); tgt(); }
