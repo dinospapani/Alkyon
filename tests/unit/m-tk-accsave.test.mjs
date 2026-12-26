@@ -63,6 +63,8 @@ test('review round 1: own word follows the colour, model over auto, text and fie
   assert.equal(el.plan('Rapala', a, a).model, true); assert.equal(el.model('Rapala', { kind: 'float', cl: 'red' }, a, '3 g'), 'Rapala · κόκκινο · 3 g');
   assert.equal(el.model('Rapala · μπλε · 2 g', { kind: 'float', cl: 'red' }, a, '2 g'), 'Rapala · κόκκινο · 2 g', 'όχι δύο χρώματα');
   assert.equal(el.isAuto({ kind: 'sinker', name: 'Βαρίδι 100 g', w: [80] }), false); assert.equal(el.isAuto({ kind: 'sinker', name: 'Βαρίδι · 2 oz', w: [56.7] }), true); assert.equal(el.isAuto({ kind: 'float', name: 'Φελλός · 3,5 g', w: [3.5] }), true);
+  for (const [z, w] of [['0.18', 5], ['0,04', 1], ['0.11', 3]]) assert.equal(el.isAuto({ kind: 'sinker', name: 'Βαρίδι · ' + z + ' oz', w: [w] }), true, 'στρογγύλευση oz ' + w);
+  assert.equal(el.model('Rapala · 2 g', { kind: 'beads', cl: 'blue' }, a, ''), 'Rapala · μπλε', 'το βάρος που βγήκε'); assert.equal(el.model('Rapala 7 g', { kind: 'float' }, { ...a, w: null, name: 'Φελλός' }, ''), 'Rapala 7 g');
   const t = { kind: 'sinker', name: 'Βαρίδι 5 g' }; assert.equal(save(el, t.name, { kind: 'beads' }, null, t), 'Χάντρες'); assert.equal(save(el, 'Χάντρες 5 g', { kind: 'beads' }, null), 'Χάντρες · 5 g');
 });
 test('wiring: one name for preview and save, message in place, «already have» without weight', () => {
