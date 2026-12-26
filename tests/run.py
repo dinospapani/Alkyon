@@ -788,6 +788,7 @@ with sync_playwright() as p:
         if 'community_reports_list' in u: return r.fulfill(json=[{'kind':'post','target':'p1','n':1,'hidden':False,'reason':'spam','author':'Χ','text':'ΑΝΑΦΟΡΑ-Α'}] if who==cu['adm'] else [])
         if 'community_likes?select=post_id&user_id=eq.' in u: return r.fulfill(json=[{'post_id':'p1'}] if 'eq.uA' in u else [])
         if 'community_posts?select=*' in u: return r.fulfill(json=[{'id':'p1','user_id':'uX','author':'Ξένος','species':'Σαργός','created_at':'2026-12-20T10:00:00Z','likes':[{'count':1}],'comments':[{'count':0}],'cond':{}}])
+        if r.request.method=='POST' and 'community_posts' in u: cu.setdefault('posts',[]).append(who)
         if r.request.method!='GET': return r.fulfill(status=204,body='')
         return r.fulfill(json=[])
     c.route('**/rest/v1/**',_cur); pg=page(c); pg.goto(BASE+'/v4/#community'); pg.wait_for_timeout(3500)
@@ -797,6 +798,8 @@ with sync_playwright() as p:
     pg.evaluate(_cs,''); co=pg.evaluate(_cq); sh1=pg.evaluate("()=>[...document.querySelectorAll('.sheet.on .cmreps')].length"); pg.evaluate(_cs,'uB'); cb2=pg.evaluate(_cq); pg.evaluate(_cs,'uA'); ca2=pg.evaluate(_cq)
     check('m-comm-uid: ο Α (διαχειριστής) βλέπει αναφορές, like, αποκλεισμένους', ca['rep'] and ca['like']>=1 and ca['blk']==['Ζήνων'] and ca['post'] and sh0, [ca,sh0])
     check('m-comm-uid: αποσύνδεση ή λογαριασμός Β χωρίς επαναφόρτωση → χωρίς αναφορές (και κλείνει το φύλλο τους), χωρίς like, αποκλεισμένους, σωσμένα· η δημόσια λίστα μένει', all(not x['rep'] and x['like']==0 and x['blk']==[] and not x['sv'] and x['post'] for x in (co,cb2)) and sh1==0, [co,cb2,sh1])
+    cu['hold']=True; pg.evaluate("()=>{ AK.commAsk({}); const t=document.querySelector('.sheet textarea'); t.value='Ερώτηση του Α'; const b=[...document.querySelectorAll('.sheet .btn.pri')].pop(); const c=document.createElement('canvas'); c.width=c.height=20; window.__up=0; const st=AK.cloud.storage; AK.cloud.storage=function(){ window.__up++; AK.ls.set('alkyon-sess',{access_token:'uB',refresh_token:'RT',exp:Date.now()+9e6,uid:'uB',email:'b@x.com'}); return Promise.resolve({ok:true,status:200}); }; c.toBlob(bl=>{ const f=new File([bl],'a.png',{type:'image/png'}), d=new DataTransfer(); d.items.add(f); const i=document.querySelector('.sheet input[type=file]'); i.files=d.files; i.dispatchEvent(new Event('change')); setTimeout(()=>b.click(),300); }); }"); pg.wait_for_timeout(2500)
+    check('m-comm-uid: αλλαγή λογαριασμού στη μέση της δημοσίευσης → η ανάρτηση του Α δεν φεύγει με τον λογαριασμό του Β', pg.evaluate("()=>window.__up")>=1 and not cu.get('posts'), [pg.evaluate("()=>window.__up"),cu.get('posts')])
     check('m-comm-uid: ο Α ξαναμπαίνει → όλα όπως τα άφησε· κανένα σφάλμα JS', ca2['rep'] and ca2['blk']==['Ζήνων'] and ca2['sv']=='["p1"]' and not ca2['box'] and not pg._errs, [ca2,pg._errs]); c.close()
     print('# m-avatar-uid (Dinos 26/12 03:18): φωτογραφία προφίλ ανά λογαριασμό')
     c=ctx(b); av=[]; avdb={'uA':'uA/avatar-1.jpg','uB':''}

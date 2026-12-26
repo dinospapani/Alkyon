@@ -467,10 +467,10 @@ function ask(o){ o=o||{};
   var go=h('button',{class:'btn pri full',type:'button',text:T('Δημοσίευση','Publish'),onclick:function(){ var txt=ta.value.trim();
     if(k==='id'&&!blob){ B.toast(T('Χρειάζεται φωτογραφία του ψαριού.','A photo of the fish is needed.')); return; }
     if(k==='q'&&!txt){ B.toast(T('Γράψε την ερώτηση.','Write your question.')); return; }
-    go.disabled=true; go.textContent=T('Αποστολή…','Sending…'); var path=null;
+    go.disabled=true; go.textContent=T('Αποστολή…','Sending…'); var path=null, u1=uid();
     var th=false;
     (blob?jpeg(blob).then(function(jb){ path=uid()+'/'+uuid()+'.jpg'; return C().storage('POST','community/'+path,jb,'image/jpeg'); }).then(function(r){ if(!r.ok) throw new Error('photo '+r.status); return upThumb(blob,path).then(function(ok){ th=ok; }); }):Promise.resolve())
-      .then(function(){ var cond={k:k}; if(txt) cond.q=txt.slice(0,300); if(th) cond.th=1;
+      .then(function(){ avSame(u1); var cond={k:k}; if(txt) cond.q=txt.slice(0,300); if(th) cond.th=1;
         return rest('community_posts',{method:'POST',body:JSON.stringify({src:o.src||('q-'+uuid()),author:author(),species:k==='id'?'?':T('Ερώτηση','Question'),cond:cond,photo:path}),headers:{'Content-Type':'application/json',Prefer:'return=minimal'}}); })
       .then(function(){ pingComm(); sh.close(); B.toast(T('Δημοσιεύτηκε. Θα ειδοποιηθείς για τις απαντήσεις.','Posted. You will be notified about answers.')); F.mode='all'; F.user=null; F.sp=''; F.tech=''; load(true); })
       .catch(function(e){ if(path) C().storage('DELETE','community/'+path).catch(function(){}); go.disabled=false; go.textContent=T('Δημοσίευση','Publish'); var m=String(e&&e.message||e);
@@ -504,10 +504,10 @@ B.commShare=function(b){
   body.append(h('p',{class:'sub',text:T('Θα φαίνονται: το όνομά σου, είδος, βάρος, δόλωμα και τεχνική, ημερομηνία και η φωτογραφία (περιοχή και συνθήκες μόνο αν το επιλέξεις). ΔΕΝ θα φαίνεται θέση ή όνομα σημείου. Πρόσεξε να μη δείχνει η φωτογραφία χαρακτηριστικό τοπίο.','Visible: your name, species, weight, bait and technique, date and the photo (area and conditions only if you tick them). NO location or spot name is shared. Make sure the photo does not show a recognisable landmark.')}));
   var go=h('button',{class:'btn pri full',type:'button',text:T('Δημοσίευση','Publish'),onclick:function(){
     (ls.get('alkyon-comm-ok',false)?Promise.resolve(true):B.ask(T('Η ανάρτηση θα είναι ορατή σε όλους τους χρήστες του Alkyon. Δεν περιλαμβάνει θέση. Μπορείς να τη διαγράψεις όποτε θέλεις. Συνέχεια;','The post will be visible to all Alkyon users. It does not include a location. You can delete it any time. Continue?'),T('Συνέχεια','Continue'))).then(function(y){ if(!y) return; ls.set('alkyon-comm-ok',true);
-      go.disabled=true; go.textContent=T('Αποστολή…','Sending…'); var path=null;
+      go.disabled=true; go.textContent=T('Αποστολή…','Sending…'); var path=null, u1=uid();   /* m-comm-uid: αν αλλάξει λογαριασμός στη μέση, δεν δημοσιεύεται με το όνομα του άλλου */
       var th=false;
       rest('community_posts?select=id&limit=1').then(function(){ if(!blob) return; return jpeg(blob).then(function(jb){ path=uid()+'/'+uuid()+'.jpg'; return C().storage('POST','community/'+path,jb,'image/jpeg'); }).then(function(r){ if(!r.ok) throw new Error('photo '+r.status); return upThumb(blob,path).then(function(ok){ th=ok; }); }); })
-        .then(function(){ var cond=withCond?{wind:b.wind,wave:b.wave,press:b.press,ptrend:b.ptrend,sst:b.sst,temp:b.temp,moon:moonIdx(b)}:{}; Object.keys(cond).forEach(function(k){ if(cond[k]==null||cond[k]==='') delete cond[k]; else if(typeof cond[k]==='number') cond[k]=Math.round(cond[k]*10)/10; });
+        .then(function(){ avSame(u1); var cond=withCond?{wind:b.wind,wave:b.wave,press:b.press,ptrend:b.ptrend,sst:b.sst,temp:b.temp,moon:moonIdx(b)}:{}; Object.keys(cond).forEach(function(k){ if(cond[k]==null||cond[k]==='') delete cond[k]; else if(typeof cond[k]==='number') cond[k]=Math.round(cond[k]*10)/10; });
           var M=mainOf(), mo=[b].concat(others.filter(function(x){ return pick[x.id]; })).filter(function(x){ return x!==M; }).map(function(x){ var o={s:String(x.species).slice(0,40)}; if(x.kg!=null&&x.kg!==''&&isFinite(+x.kg)) o.kg=+x.kg; if(x.len!=null&&x.len!==''&&isFinite(+x.len)) o.len=+x.len; return o; }); if(mo.length) cond.more=mo;
           var ar=withArea?areaIn.value.trim().slice(0,40):''; if(ar) cond.area=ar; if(b.rel) cond.rel=true; if(th) cond.th=1;
           return rest('community_posts',{method:'POST',body:JSON.stringify({src:b.id,author:author(),species:M.species,latin:M.latin||null,kg:M.kg!=null&&M.kg!==''?+M.kg:null,len:M.len!=null&&M.len!==''?+M.len:null,bait:M.bait||b.bait||null,tech:M.tech||b.tech||null,day:b.date||null,cond:cond,photo:path}),headers:{'Content-Type':'application/json',Prefer:'return=representation'}}).then(function(r){ return r.json(); }); })
