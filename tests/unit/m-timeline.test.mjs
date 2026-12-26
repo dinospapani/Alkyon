@@ -15,7 +15,9 @@ test('ένας άξονας χρόνου: εικόνες πίσω από το «
 });
 test('η πρόγνωση δεν φαίνεται πάνω στο πραγματικό κομμάτι και το ραντάρ/δορυφόρος δεν φαίνονται στην πρόγνωση', () => {
   assert.match(M, /var tv=!\(tlClean\(\)&&tl\.ms!=null&&!tl\.obs\);/);
-  assert.match(M, /var hid=tlClean\(\)&&tl\.ms!=null&&\(tl\.obs\|\|tl\.ms>D\.t\[D\.t\.length-1\]\+3600e3\); rfc\.ov\.setOpacity\(hid\?0:\.9\);/);
+  /* m-map-storm-edge (δηλωμένη αλλαγή): ίδιος κανόνας στο rfcHid(), κοινός με το πέπλο «άγνωστο», και για ώρα πριν από την πρόγνωση */
+  assert.match(M, /function rfcHid\(\)\{ var D=rfc\.data; return tlClean\(\)&&tl\.ms!=null&&\(tl\.obs\|\|!!\(D&&\(tl\.ms>D\.t\[D\.t\.length-1\]\+3600e3\|\|tl\.ms<D\.t\[0\]\)\)\); \}/);
+  assert.match(M, /var hid=rfcHid\(\); rfc\.ov\.setOpacity\(hid\?0:\.9\); rfcVeil\(\);/);
   assert.match(M, /function csatOp\(\)\{ if\(tlClean\(\)&&tl\.ms!=null&&!tl\.obs\) return 0;/);
 });
 test('στον καθαρό χάρτη οι κάτω μπάρες κρύβονται και το ραντάρ δεν παίζει μόνο του· ο κλασικός μένει ως έχει', () => {

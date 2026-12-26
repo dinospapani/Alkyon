@@ -2283,3 +2283,18 @@ body.stormline .bigtrip .btgrid,body.stormline .bigtrip .btgrid:has(~ .btsp){gri
 .mobok.mini{left:12px;right:auto;width:max-content;max-width:calc(100vw - 100px);padding:6px 6px 6px 12px;gap:8px;border-radius:14px}
 .mobok.mini b{flex:none;font-size:15px}.mobok.mini button{min-width:0;min-height:48px;padding:0 10px;font-size:14px}
 .dtbar .dtnote.mobw,.mcpanel .mpns .mobw{font-size:14px;font-weight:800;opacity:1}.dtbar .dtnote.mobw{color:#FFD27A}
+
+/* ===== m-map-storm-edge (26/12/2026): όπου δεν υπάρχει πρόγνωση βροχής / καταιγίδας ===== */
+.rfcveil.nod{animation:rfvIn .25s .6s both} /* πρώτο άνοιγμα: όχι λάμψη αν τα δεδομένα έρθουν αμέσως */
+@keyframes rfvIn{from{opacity:0}to{opacity:1}}
+.wxtop .wtth{color:inherit}
+.wxtop .wtl1 .wtz{color:#FFD23F;text-shadow:0 0 1px #0B1B24,0 0 1px #0B1B24,0 0 2px #0B1B24}
+.wxtop .wtl1 .wtunk{font-size:15px}
+.wxtop .wtl1 .wtnost{font-weight:650;font-size:14px}
+.wxtop .wtl1.nh .wtdh{display:none}
+.wxtop .wtl1.nh .wtfc{white-space:normal}
+.wxtop .wtgap,.wxcard .wcgap{display:flex;align-items:center;gap:10px;font:700 14px/1.3 var(--font);color:var(--wt-ink)}
+.wxtop .wtgap{padding:0 32px 4px}.wxcard .wcgap{padding:2px 12px}
+.wxtop .wtgap[hidden],.wxcard .wcgap[hidden],.wtgapb[hidden],.wtgap [hidden]{display:none!important}
+.wtgapb{min-height:44px;min-width:72px;padding:0 14px;border:1.5px solid rgba(var(--wt-rgb),.6);border-radius:12px;background:none;color:var(--wt-ink);font:800 15px var(--font);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.rfcveil.nod{animation:none}}
