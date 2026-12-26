@@ -27,11 +27,11 @@ def convert(layers, out, name):
     save(out, name, t, np.maximum(b, ot[..., 3]), m1[..., 3], m2[..., 3])
 
 def bubble(layers, out, name):
-    ot = layers[4]; al = ot[..., 3]; lum = ot[..., :3].mean(-1); save(out, name, ot[..., :3], al, None, None)   # διάφανο: όπως το mockup
+    ot = layers[4]; al = ot[..., 3]; lum = ot[..., :3].mean(-1); save(out, name + '-clear', ot[..., :3], al, None, None)   # διάφανο: όπως το mockup
     sat = ot[..., :3].max(-1) - ot[..., :3].min(-1); knob = ndi.binary_dilation(ndi.binary_opening((lum < .2) & (sat < .09) & (al > .5), iterations=2), iterations=3)
     core = (al > .5) & ~knob; med = np.median(lum[core]); s = np.where(lum < med, .28 + .22 * lum / med, .5 + .5 * np.clip((lum - med) / (1 - med), 0, 1) ** .9)
     rgb = np.where(knob[..., None], ot[..., :3], s[..., None]); m = al * ~knob; y = np.arange(H)[:, None]; ys = np.where(al > .3)[0]; mid = (ys.min() + ys.max()) / 2 + 6
-    save(out, name + '-c', rgb, al, m * (y < mid), m * (y >= mid))
+    save(out, name, rgb, al, m * (y < mid), m * (y >= mid))
 
 # ---------- δύο νέα σχήματα: ακτίνες πάνω σε απλές επιφάνειες, φως πάνω αριστερά ----------
 def render(kind, S=4):

@@ -13,8 +13,8 @@ const el = mk(false), en = mk(true);
 test('σχήματα: κλειδιά, σειρά, κάθε εικόνα υπάρχει', () => {
   assert.deepEqual(el.SHP.float.map(x => x[0]), ['oval', 'round', 'cigar', 'pear', 'stick', 'bubble', 'bombarda', 'waggler', 'other']);
   assert.deepEqual(el.SHP.sinker.map(x => x[0]), ['egg', 'split', 'bell', 'pear', 'pyramid', 'ball', 'bomb', 'grip', 'hex', 'diamond', 'torpedo', 'flat', 'other']);
-  for (const n of ['a-float-bubble-c', 'a-float-bubble-c-m']) assert.ok(fs.existsSync(path.join(ROOT, 'img/tk3', n + '.webp')), n);
-  for (const k of ['float', 'sinker']) for (const s of el.SHP[k]) if (s[0] !== 'other') { const n = 'a-' + k + '-' + s[0]; assert.ok(A.includes('"' + n + '":1'), n); assert.ok(fs.existsSync(path.join(ROOT, 'img/tk3', n + '.webp')), n); if (n !== 'a-float-bubble') assert.ok(fs.existsSync(path.join(ROOT, 'img/tk3', n + '-m.webp')), n + '-m'); }
+  for (const n of ['a-float-bubble-clear']) assert.ok(fs.existsSync(path.join(ROOT, 'img/tk3', n + '.webp')), n);
+  for (const k of ['float', 'sinker']) for (const s of el.SHP[k]) if (s[0] !== 'other') { const n = 'a-' + k + '-' + s[0]; assert.ok(A.includes('"' + n + '":1'), n); assert.ok(fs.existsSync(path.join(ROOT, 'img/tk3', n + '.webp')), n); assert.ok(fs.existsSync(path.join(ROOT, 'img/tk3', n + '-m.webp')), n + '-m'); }
 });
 test('acShp: μόνο για το είδος του, άγνωστο = κανένα, «Άλλο» με περιγραφή', () => {
   assert.equal(el.shp({ kind: 'float', shp: 'pear' }), 'pear'); assert.equal(el.shp({ kind: 'float', shp: 'egg' }), ''); assert.equal(el.shp({ kind: 'beads', shp: 'pear' }), ''); assert.equal(el.shp({ kind: 'float', shp: 'futureX' }), ''); assert.equal(el.shp({ kind: 'sinker', shp: '=κου/τάλι' }), '=κου τάλι'); assert.equal(el.shp({ kind: 'sinker', shp: '= ' }), 'other'); assert.equal(el.shp(null), '');
