@@ -34,7 +34,7 @@ test('14:00 → 15:00 → καμία → 14:00 = κανένα διπλό μήν�
   r = J(fc(), { now: T0 + 80 * MIN }, r.ep); assert.equal(r.bye, false); r = J(fc({ 4: 95 }), { now: T0 + 85 * MIN }, r.ep); sent.push(r.send); assert.deepEqual(sent, [1, 0, 0, 1]); assert.equal(r.k, 'storm'); assert.equal(r.ep.gone, undefined);
   /* ξαναγύρισε (Dinos 26/12 10:16): ένα μήνυμα, όχι κάθε έλεγχο· και στα «Γύρνα» / «Τώρα» */
   r = J(fc({ 4: 95 }), { now: T0 + 90 * MIN }, r.ep); assert.equal(r.send, 0);
-  for (const [h, st] of [[1, 2], [0, 3]]) { let q = J(fc({ [h]: 95 })); q = J(fc(), { now: T0 + 10 * MIN }, q.ep); assert.equal(q.bye, true); q = J(fc({ [h]: 95 }), { now: T0 + 20 * MIN }, q.ep); assert.equal(q.send, st); q = J(fc({ [h]: 95 }), { now: T0 + 25 * MIN }, q.ep); assert.equal(q.send, 0); }
+  for (const [h, st] of [[1, 2], [0, 3]]) { let q = J(fc({ [h]: 95 })); q = J(fc(), { now: T0 + 10 * MIN }, q.ep); assert.equal(q.bye, true); q = J(fc({ [h]: 95 }), { now: T0 + 20 * MIN }, q.ep); assert.equal(q.send, st); assert.equal(q.back, true); q = J(fc({ [h]: 95 }), { now: T0 + 25 * MIN }, q.ep); assert.equal(q.send, 0); }
   r = J(fc({ 4: 95 }), { now: T0 + 130 * MIN }, r.ep); assert.equal(r.send, 2); r = J(fc({ 4: 95 }), { now: T0 + 241 * MIN }, r.ep); assert.equal(r.send, 3); r = J(fc({ 4: 95 }), { now: T0 + 250 * MIN }, r.ep); assert.equal(r.send, 0);
 });
 test('4 συνεχόμενες ώρες = ένα επεισόδιο· νέο επεισόδιο μετά από πάνω από 3 ώρες', () => {
@@ -85,6 +85,10 @@ test('μεταφέρθηκε πολύ (+4 → +9 ώρες) → ποτέ «δεν
 test('«Τώρα» → έφυγε → «Νωρίς» → έφυγε μέσα σε 30′: ο κανόνας των 30′ μένει στη γραμμή · μετατόπιση +9 → «Τώρα» στέλνει αμέσως', () => {
   let r = J(fc({ 0: 95 })); r = J(fc(), { now: T0 + 5 * MIN }, r.ep); assert.equal(r.k, 'gone'); r = J(fc({ 4: 95 }), { now: T0 + 15 * MIN }, r.ep); assert.equal(r.send, 1); r = J(fc(), { now: T0 + 25 * MIN }, r.ep); assert.equal(r.k, 'gone');
   r = J(fc({ 4: 95 })); r = J(fc({ 9: 95 }), { now: T0 + 10 * MIN }, r.ep); assert.equal(r.send, 0); r = J(fc({ 0: 95 }), { now: T0 + 20 * MIN }, r.ep); assert.equal(r.send, 3);
+});
+test('κείμενα Dinos 26/12 10:32: «ξανά» μόνο όταν ξαναγύρισε η ίδια, «Μπορεί να αλλάξει» στο «έφυγε»', () => {
+  assert.equal(J(fc({ 1: 95 })).back, undefined); assert.equal(M.exports.backTitle(2, '14:00', false), 'Η πρόγνωση δείχνει ξανά καταιγίδα, γύρω στις 14:00'); assert.equal(M.exports.backTitle(3, '', true), 'The forecast shows a thunderstorm again, now');
+  assert.match(M.exports.TX.gone[0], /Μπορεί να αλλάξει· κοίτα τον ουρανό/); assert.match(M.exports.TX.gone[1], /It may change, watch the sky/);
 });
 test('καταιγίδα 3 ωρών και λιμάνι 3,5 ώρες = «Γύρνα», όχι «Νωρίς»', () => assert.equal(scan(fc({ 3: 95 }), T0, 210).stage, 2));
 test('η καταιγίδα μόλις πέρασε και η εφαρμογή ήταν κλειστή → κανόνας των 30′ χωρίς μήνυμα, μετά τίποτα· δεύτερη καταιγίδα στην ίδια έξοδο ειδοποιεί', () => {
