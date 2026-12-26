@@ -63,7 +63,7 @@ function ask(){ if(v2()){ ask2(); return; } var re=again(); if(!re&&(ls.get(ASKE
   var sh=B.sheet({title:'🎣 '+T('Βοήθησε να γίνει πιο σωστή η πρόγνωση','Help make the forecast better'),body:h('div',{class:'bform'},explain(),imp,
     h('button',{class:'btn pri full',type:'button',text:T('Ναι, συμμετέχω','Yes, count me in'),onclick:function(){ set(true); sh.close(); B.toast(T('Ευχαριστούμε! 🐟','Thank you! 🐟')); }}),
     h('button',{class:'btn full',type:'button',text:T('Όχι τώρα','Not now'),onclick:function(){ set(false); sh.close(); }}))}); }
-function sheet(){ if(v2()){ sheet2(); return; } var cb=h('input',{type:'checkbox',checked:on()}); cb.addEventListener('change',function(){ set(cb.checked); B.toast(cb.checked?T('Συμμετέχεις · ευχαριστούμε','You are taking part · thank you'):T('Σβήστηκαν τα στοιχεία σου από τον server','Your data was deleted from the server')); });
+function sheet(){ if(v2()){ var u0=uid(); if(u0&&!st2(u0).t&&!q2(u0)) cap2(pull2(u0),3000).then(function(){ if(uid()===u0) sheet2(); }); else sheet2(); return; }   /* πρώτη φορά σε αυτό το κινητό: πρώτα τι ξέρει ο server */ var cb=h('input',{type:'checkbox',checked:on()}); cb.addEventListener('change',function(){ set(cb.checked); B.toast(cb.checked?T('Συμμετέχεις · ευχαριστούμε','You are taking part · thank you'):T('Σβήστηκαν τα στοιχεία σου από τον server','Your data was deleted from the server')); });
   B.sheet({title:T('Βοήθησε την πρόγνωση','Help the forecast'),body:h('div',{class:'bform'},explain(),h('label',{class:'tg',style:'padding:10px 4px'},cb,h('span',null,h('b',{text:T('Ανώνυμη συμμετοχή','Anonymous participation')}))))}); }
 
 /* ---------- m-contrib-consent (Dinos 26/12/2026 09:29 «Ναι»): νέα συναίνεση, έκδοση κειμένου 2 ----------
@@ -77,8 +77,11 @@ function paused(){ return !!(B.flag&&!B.flag('contrib2')); }
 function uid(){ var s=sess(); return s&&s.uid||null; }
 function st2(u){ return (ls.get(S2,{})||{})[u]||{}; }
 function put2(u,p){ var a=ls.get(S2,{})||{}; a[u]=Object.assign({},a[u],p); ls.set(S2,a); try{ B.emit('contrib'); }catch(e){} return a[u]; }
-function q2(u){ return (ls.get(Q2,{})||{})[u]||null; }
-function setQ2(u,v){ var a=ls.get(Q2,{})||{}; if(v) a[u]=v; else delete a[u]; ls.set(Q2,a); }
+/* «Όχι» που δεν έφτασε ακόμη: και στη μνήμη, ώστε γεμάτο κινητό να μην το χάσει σιωπηλά. setQ2 → true αν γράφτηκε και στο κινητό */
+var qM={}, gen={};   /* gen: κάθε απάντηση ανεβάζει τον μετρητή· απάντηση του server που ζητήθηκε πριν από αυτήν πετιέται */
+function q2(u){ return qM[u]||(ls.get(Q2,{})||{})[u]||null; }
+function setQ2(u,v){ if(v) qM[u]=v; else delete qM[u]; try{ var a=ls.get(Q2,{})||{}; if(v) a[u]=v; else delete a[u]; ls.set(Q2,a); }catch(e){} var b=(ls.get(Q2,{})||{})[u]; return v?!!b&&b.t===v.t:!b; }
+function cap2(p,ms){ return Promise.race([Promise.resolve(p).catch(function(){}),new Promise(function(z){ setTimeout(z,ms); })]); }
 function on2(){ var u=uid(), s=u?st2(u):{}; return s.yes===true&&s.ver>=V2&&!q2(u); }
 function lang2(){ return B.EN?'en':'el'; }
 /* η γραμμή του server → τοπική κατάσταση. «Ναι» σε παλιότερη έκδοση κειμένου δεν είναι «Ναι». Το asks δεν πέφτει ποτέ (εμφάνιση χωρίς ίντερνετ) */
@@ -86,47 +89,47 @@ function take2(u,r){ var o=st2(u), yes=r&&r.yes===true?(r.ver>=V2?true:null):r&&
   return put2(u,{yes:yes,ver:r&&r.ver||0,rev:r&&r.rev||0,seen:r&&r.seen_at?Date.parse(r.seen_at)||0:0,asks:Math.max(o.asks|0,r&&r.asks|0),clash:!!(r&&r.clash&&yes===null),t:Date.now()}); }
 function rpc2(n,b){ return C().rest('rpc/'+n,{method:'POST',body:JSON.stringify(b)}).then(function(r){ return r.json(); }).then(function(a){ var x=Array.isArray(a)?a[0]:a; if(!x||typeof x!=='object') throw new Error('contrib2: '+n); return x; }); }
 /* «Όχι» που περιμένει ίντερνετ. Φεύγει από την ουρά μόνο όταν απαντήσει ο server. → true αν δεν εκκρεμεί τίποτα */
-var flP={};
-function flush2(u){ var q=q2(u); if(!q) return Promise.resolve(true); if(uid()!==u) return Promise.resolve(false); if(flP[u]) return flP[u];
-  return flP[u]=Promise.resolve(syP).catch(function(){}).then(function(){ return rpc2('contrib_answer',{p_yes:false,p_ver:V2,p_lang:q.lang||'el',p_rev:q.rev|0}); })
-    .then(function(r){ var c=q2(u); if(c&&c.t===q.t) setQ2(u,null); take2(u,r); return !q2(u); }).catch(function(){ return false; }).then(function(y){ delete flP[u]; return y; }); }
+var flP={}, rtT=0;
+function flush2(u,now){ var q=q2(u); if(!q) return Promise.resolve(true); if(uid()!==u) return Promise.resolve(false); if(flP[u]) return flP[u];
+  return flP[u]=(syP&&syU===u?cap2(syP,15000):Promise.resolve()).then(function(){ return rpc2('contrib_answer',{p_yes:false,p_ver:V2,p_lang:q.lang||'el',p_rev:now?null:q.rev|0}); })   /* p_rev null = «ισχύει τώρα»· rev μόνο για «Όχι» που περίμενε στην ουρά */
+    .then(function(r){ var c=q2(u); if(c&&c.t===q.t) setQ2(u,null); take2(u,r); return !q2(u); }).catch(function(){ return false; }).then(function(y){ delete flP[u]; if(!y&&q2(u)){ clearTimeout(rtT); rtT=setTimeout(function(){ flush2(u); },180000); } return y; }); }   /* server που απέτυχε με ίντερνετ: ξανά σε 3′ */
 /* τι ξέρει ο server για αυτόν τον λογαριασμό· had = έχει ήδη γραμμές από την παλιά άδεια */
-function pull2(u){ return flush2(u).then(function(y){ if(!y||uid()!==u) return null;
-  return C().rest('contrib_consent?select=ver,yes,rev,seen_at,asks,clash&user_id=eq.'+encodeURIComponent(u)).then(function(r){ return r.json(); }).then(function(a){ if(uid()!==u||q2(u)) return null; var s=take2(u,(a||[])[0]||null);
-    if(s.yes!==null) return s; return C().rest('catch_obs?select=ref&limit=1&user_id=eq.'+encodeURIComponent(u)).then(function(r){ return r.json(); }).then(function(b){ return uid()===u&&!q2(u)?put2(u,{had:!!(b&&b.length)}):null; }); }); }).catch(function(){ return null; }); }
+function pull2(u){ return flush2(u).then(function(y){ if(!y||uid()!==u) return null; var g=gen[u]|0;
+  return C().rest('contrib_consent?select=ver,yes,rev,seen_at,asks,clash&user_id=eq.'+encodeURIComponent(u)).then(function(r){ return r.json(); }).then(function(a){ if(uid()!==u||q2(u)||(gen[u]|0)!==g) return null; var s=take2(u,(a||[])[0]||null);
+    if(s.yes!==null) return s; return C().rest('catch_obs?select=ref&limit=1&user_id=eq.'+encodeURIComponent(u)).then(function(r){ return r.json(); }).then(function(b){ return uid()===u&&!q2(u)&&(gen[u]|0)===g?put2(u,{had:!!(b&&b.length)}):null; }); }); }).catch(function(){ return null; }); }
 /* → {ok, stale}: ok = ο server το κατέγραψε (στο «Όχι»: και τα έσβησε) */
-function answer2(yes){ var u=uid(), lg=lang2(); if(!u) return Promise.resolve({ok:false,login:true});
-  if(!yes){ var s=st2(u); MY=null; put2(u,{yes:false,clash:false}); setQ2(u,{rev:s.rev|0,lang:lg,t:Date.now()}); ls.set(SE2,null); return flush2(u).then(function(y){ return {ok:y}; }); }
+function answer2(yes){ var u=uid(), lg=lang2(); if(!u) return Promise.resolve({ok:false,login:true}); gen[u]=(gen[u]|0)+1;
+  if(!yes){ var s=st2(u); MY=null; put2(u,{yes:false,clash:false}); var kept=setQ2(u,{rev:s.rev|0,lang:lg,t:Date.now()}); ls.set(SE2,null); return flush2(u,true).then(function(y){ return y?{ok:true}:kept?{ok:false}:{ok:false,lost:true}; }); }
   return flush2(u).then(function(y){ if(!y||uid()!==u) return {ok:false};
-    return rpc2('contrib_answer',{p_yes:true,p_ver:V2,p_lang:lg,p_rev:st2(u).rev|0}).then(function(r){ if(uid()!==u) return {ok:false}; var n=take2(u,r); if(n.yes!==true) return {ok:false,stale:true}; sync2(); return {ok:true}; }); }).catch(function(){ return {ok:false}; }); }
+    return rpc2('contrib_answer',{p_yes:true,p_ver:V2,p_lang:lg,p_rev:st2(u).rev|0}).then(function(r){ if(uid()!==u) return {ok:false}; var n=take2(u,r); if(n.yes!==true) return {ok:false,stale:true}; put2(u,{had:true}); sync2(); return {ok:true}; }); }).catch(function(){ return {ok:false}; }); }
 /* η οθόνη φάνηκε: από εδώ μετρούν οι 60 μέρες, με ώρα server */
-function seen2(u){ var s=st2(u); put2(u,{asks:(s.asks|0)+1,seenL:s.seenL||Date.now()}); return rpc2('contrib_seen',{p_ver:V2}).then(function(r){ return uid()===u&&!q2(u)&&st2(u).yes==null?take2(u,r):null; }).catch(function(){ return null; }); }
+function seen2(u){ var s=st2(u), g=gen[u]|0; put2(u,{asks:(s.asks|0)+1,seenL:s.seenL||Date.now()}); return rpc2('contrib_seen',{p_ver:V2}).then(function(r){ return uid()===u&&!q2(u)&&(gen[u]|0)===g&&st2(u).yes==null?take2(u,r):null; }).catch(function(){ return null; }); }
 function fishN(){ var n=0; try{ n=B.store.raw('bites').filter(function(b){ return b&&!b.deleted&&!b.miss; }).length; }catch(e){} return n; }
 /* πότε ρωτά μόνη της: νέος με 3 ψάρια, ξανά 7 και 14 μέρες μετά την πρώτη φορά· όποιος είχε πει «Ναι» παλιά, αμέσως και στις 14 και 45. Μετά από «Όχι» ποτέ */
-function due2(u,n,now){ var s=st2(u); if(!s.t||s.yes===true||s.yes===false||q2(u)) return false; if(s.clash) return !s.clashS; if(!s.had&&n<3) return false;
+function due2(u,n,now){ var s=st2(u); if(!s.t||s.yes===true||s.yes===false||q2(u)) return false; if(s.clash) return s.clashS!==s.rev;   /* κάθε σύγκρουση ρωτιέται μία φορά */ if(!s.had&&n<3) return false;
   var a=s.asks|0, S=s.had?[14,45]:[7,14], t0=s.seen||s.seenL||0; if(!a||!t0) return true; return a<=S.length&&now>=t0+S[a-1]*DAY; }
 function free2(){ return !document.hidden&&!document.querySelector('.sheet.on,.sppage,.spk,.camov,.onb,.mcdrw.open,.mobov')&&!(B.trip&&B.trip.active&&B.trip.active()); }
 var tr2=0;
-function ask2(){ var u=uid(); if(!v2()||paused()||!u||tr2) return Promise.resolve(false); tr2=1; return pull2(u).then(function(s){ tr2=0; if(!s||uid()!==u||!due2(u,fishN(),Date.now())||!free2()) return false; if(s.clash) put2(u,{clashS:1}); sheet2({auto:true}); return true; }); }
+function ask2(){ var u=uid(); if(!v2()||paused()||!u||tr2) return Promise.resolve(false); tr2=1; return pull2(u).then(function(s){ tr2=0; if(!s||uid()!==u||!due2(u,fishN(),Date.now())||!free2()) return false; if(s.clash) put2(u,{clashS:s.rev}); sheet2({auto:true}); return true; }); }
 
 /* ---- αποστολή με «Ναι» έκδοσης 2 ---- */
-function hid2(b){ try{ return B.tripFish.trips(b).some(function(t){ return !!t.priv; }); }catch(e){ return false; } }
+function hid2(b){ try{ return B.tripFish.trips(b).some(function(t){ return !!t.priv; }); }catch(e){ return true; } }   /* δεν ξέρω = δεν φεύγει */
 function row2(kind,x){ if(!x||x.deleted||x.priv) return null; if(kind==='b'&&hid2(x)) return null; var r=rowOf(kind,x); if(!r) return null; r.cv=V2;
-  if(kind==='trip'){ try{ var pn=0; B.tripFish.fish(x).forEach(function(b){ if(b.priv) pn+=Math.max(1,b.cnt|0); }); if(pn) r.cnt=Math.max(0,r.cnt-pn); }catch(e){} return r; }   /* ιδιωτικό ψάρι: ούτε στο πλήθος της εξόδου */
+  if(kind==='trip'){ try{ var pn=0; B.tripFish.fish(x).forEach(function(b){ if(b.priv) pn+=Math.max(1,b.cnt|0); }); if(pn){ r.cnt=Math.max(0,r.cnt-pn); if(!r.cnt) return null; } }catch(e){ return null; } return r; }   /* μόνο ιδιωτικά ψάρια: όχι ψευδές «δεν έπιασε τίποτα» */   /* ιδιωτικό ψάρι: ούτε στο πλήθος της εξόδου */
   var c=r.cond||{};
   if(typeof x.len==='number'&&x.len>0) c.len=Math.round(x.len);
   if(x.tk&&x.tk.length){ try{ var TK=B.store.raw('tackle'), lu=null; x.tk.some(function(id){ var it=TK.filter(function(y){ return y.id===id; })[0]; if(it&&it.type==='lure'){ lu=it; return true; } return false; });
     if(lu){ if(lu.color) c.lc=String(lu.color).trim().toLowerCase().slice(0,24); var lw=x.tkw&&x.tkw[lu.id]!=null?x.tkw[lu.id]:(lu.w&&lu.w.length===1?lu.w[0]:null); if(lw!=null) c.lw=lw; if(lu.kind) c.lk=String(lu.kind).slice(0,12); } }catch(e){} }
   if(x.bait) c.bait=String(window.baitBase?window.baitBase(x.bait):x.bait).trim().slice(0,40); if(typeof x.depth==='number'&&isFinite(x.depth)) c.depth=Math.round(x.depth);
   if(Object.keys(c).length) r.cond=c; return r; }
-var syP=null;
+var syP=null, syU=null;   /* αποστολή που τρέχει, και ποιου λογαριασμού */
 /* ο συγχρονισμός του Ημερολογίου τελείωσε για ΑΥΤΟΝ τον λογαριασμό; Αλλιώς ένα νέο κινητό θα έσβηνε γραμμές ψαριών που δεν κατέβηκαν ακόμη */
 function own2(u){ var o=ls.get('alkyon-owner',null); return !!(o&&o.uid===u); }
 /* μετά από αποσύνδεση που καθάρισε το κινητό το Ημερολόγιο είναι άδειο ώσπου να ξανακατέβει: ως τότε τίποτα δεν θεωρείται «σβησμένο» */
 function here2(u){ try{ return own2(u)&&C().state().t>0&&!(C().wiped&&C().wiped()); }catch(e){ return false; } }
 function full2(u){ var t0=C().state?C().state().t:0; return Promise.resolve(C().sync(true)).then(function(){ var s=C().state(); return !s.err&&s.t>t0&&own2(u); }); }
 function refs2(u){ var out={}; function page(off){ return C().rest('catch_obs?select=ref&order=ref.asc&limit=1000&offset='+off+'&user_id=eq.'+encodeURIComponent(u)).then(function(r){ return r.json(); }).then(function(a){ (a||[]).forEach(function(x){ out[x.ref]=''; }); return a&&a.length===1000&&off<50000?page(off+1000):out; }); } return page(0); }
-function sync2(){ var u=uid(); if(syP) return syP; if(!v2()||paused()||!u||!on2()) return Promise.resolve(false);
+function sync2(){ var u=uid(); if(syP) return syU===u?syP:syP.then(sync2); if(!v2()||paused()||!u||!on2()) return Promise.resolve(false);
   var rev=st2(u).rev, key=u+'|'+rev, ok=function(){ return uid()===u&&on2()&&st2(u).rev===rev&&!paused(); }, SE=ls.get(SE2,null), rounds=0;
   function save(){ if(ok()) ls.set(SE2,SE); }
   function plan(){ var L=[], live={}; B.store.raw('bites').forEach(function(b){ if(!b||!b.id) return; var r=row2('b',b); if(r) L.push(r); }); B.store.raw('trips').forEach(function(t){ if(!t||!t.id) return; var r=row2('trip',t); if(r) L.push(r); });
@@ -135,8 +138,8 @@ function sync2(){ var u=uid(); if(syP) return syP; if(!v2()||paused()||!u||!on2(
     if(p.dels.length){ var d=p.dels.slice(0,100); return C().rest('catch_obs?user_id=eq.'+encodeURIComponent(u)+'&ref=in.('+encodeURIComponent(d.map(function(k){ return '"'+k.replace(/"/g,'')+'"'; }).join(','))+')',{method:'DELETE',headers:{Prefer:'return=minimal'}}).then(function(){ d.forEach(function(k){ delete SE.s[k]; }); save(); return step(); }); }
     if(!p.ups.length) return true; var b=p.ups.slice(0,300), now=new Date().toISOString();
     return C().rest('catch_obs?on_conflict=user_id,ref',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(b.map(function(r){ return Object.assign({},r,{user_id:u,updated_at:now}); }))}).then(function(){ b.forEach(function(r){ SE.s[r.ref]=sig(r); }); save(); return step(); }); }
-  var p0=SE&&SE.k===key?(here2(u)?Promise.resolve(true):full2(u)):full2(u).then(function(y){ if(!y||!ok()) return false; return refs2(u).then(function(s){ SE={k:key,s:s}; save(); return true; }); });
-  return syP=p0.then(function(y){ return y?step():false; }).catch(function(){ return false; }).then(function(y){ syP=null; return y; }); }
+  var p0=SE&&SE.k===key?(here2(u)?Promise.resolve(true):full2(u)):refs2(u).then(function(s){ return full2(u).then(function(y){ if(!y||!ok()) return false; SE={k:key,s:s}; save(); return true; }); });   /* πρώτα τι έχει ο server, μετά το Ημερολόγιο: ψάρι που στέλνει στο μεταξύ άλλο κινητό δεν σβήνεται */
+  syU=u; return syP=p0.then(function(y){ return y?step():false; }).catch(function(e){ if(uid()===u&&/HTTP 40[13]|contrib2/.test(String(e&&e.message||e))) setTimeout(function(){ if(uid()===u) pull2(u); },0); return false; }).then(function(y){ syP=null; syU=null; return y; }); }   /* άρνηση του server: η απάντηση άλλαξε αλλού, ξαναρωτά */
 /* παλιά άδεια, χωρίς νέα απάντηση: δεν στέλνεται τίποτα, αλλά ό,τι σβήνεις ή κάνεις ιδιωτικό σβήνεται και από όσα είχες στείλει */
 function oldDel2(){ var u=uid(), o=ls.get(SENT,{})||{}, k0=Object.keys(o); if(!u||!here2(u)||st2(u).yes!=null||q2(u)||!k0.length) return Promise.resolve(false); var live={};
   B.store.raw('bites').forEach(function(b){ if(b&&b.id&&row2('b',b)) live['b:'+b.id]=1; }); B.store.raw('trips').forEach(function(t){ if(t&&t.id&&row2('trip',t)) live['t:'+t.id]=1; });
@@ -174,7 +177,8 @@ function sheet2(o){ o=o||{}; var u=uid(); if(open2) return; if(!u){ B.toast(T('�
   var see=h('button',{class:'linkbtn cnssee',type:'button',text:T('Δες τι στέλνεται ↓','See what is sent ↓'),onclick:function(){ what.scrollIntoView({block:'start',behavior:'smooth'}); try{ what.focus({preventScroll:true}); }catch(e){} }});
   function msg(t){ note.textContent=t; note.hidden=false; }
   function go(v){ if(busy2) return; busy2=true; bY.disabled=bN.disabled=true; if(v) msg(T('Ένα λεπτό…','One moment…'));
-    if(!v){ answer2(false).then(function(r){ B.toast(r.ok?(had?T('Εντάξει. Σβήστηκαν όσα είχες στείλει.','OK. What you had sent was deleted.'):T('Εντάξει, δεν στέλνεται τίποτα.','OK, nothing is sent.')):T('Εντάξει, δεν στέλνεται τίποτα. Όσα είχες στείλει σβήνονται μόλις βρεθεί ίντερνετ.','OK, nothing is sent. What you had sent is deleted once you are online.'),6000); }); sh.close(); return; }
+    if(!v){ if(!uid()){ busy2=false; bY.disabled=bN.disabled=false; msg(T('Δεν γράφτηκε. Συνδέσου και δοκίμασε ξανά.','Not saved. Sign in and try again.')); return; }
+      answer2(false).then(function(r){ var h0=u&&st2(u).had===false; B.toast(r.ok?(had?T('Εντάξει. Σβήστηκαν όσα είχες στείλει.','OK. What you had sent was deleted.'):T('Εντάξει, δεν στέλνεται τίποτα.','OK, nothing is sent.')):r.lost?T('Δεν γράφτηκε: το κινητό είναι γεμάτο και δεν απάντησε ο server. Δοκίμασε ξανά.','Not saved: the phone is full and the server did not answer. Try again.'):h0?T('Εντάξει, δεν στέλνεται τίποτα.','OK, nothing is sent.'):T('Εντάξει, αυτό το κινητό δεν στέλνει πια. Μόλις συνδεθούμε, ισχύει σε όλα και σβήνεται ό,τι είχες στείλει.','OK, this phone no longer sends. Once we connect, it applies to all your phones and anything you had sent is deleted.'),7000); }); sh.close(); return; }
     answer2(true).then(function(r){ busy2=false; bY.disabled=bN.disabled=false; if(r.ok){ sh.close(); B.toast(T('Ευχαριστούμε! 🐟','Thank you! 🐟')); return; }
       msg(r.stale?T('Η απάντηση άλλαξε από άλλο κινητό. Διάλεξε ξανά.','The answer changed on another phone. Choose again.'):T('Δεν γράφτηκε. Θέλει ίντερνετ, δοκίμασε ξανά.','Not saved. It needs internet, try again.')); }); }
   var body=h('div',{class:'cns'},ch,h('p',{class:'cnsl',text:T('Τα ψάρια που γράφεις δείχνουν πότε και με τι τσιμπάνε. Όσο περισσότεροι συμμετέχουμε, τόσο καλύτερη μπορεί να γίνει η πρόγνωση, για όλους και για σένα. Στέλνονται και όσα έχεις ήδη στο Ημερολόγιο, όχι τα ιδιωτικά.','The catches you log show when fish bite, and on what. The more of us take part, the better the forecast can get, for everyone and for you. Catches already in your Logbook are sent too, but not private ones.')}),
@@ -186,7 +190,7 @@ function sheet2(o){ o=o||{}; var u=uid(); if(open2) return; if(!u){ B.toast(T('�
   try{ new IntersectionObserver(function(E){ if(E[E.length-1].isIntersecting) see.hidden=true; },{root:sh.el.querySelector('.body'),threshold:.35}).observe(what); }catch(e){}
   if(s.yes==null&&!q2(u)) seen2(u).then(function(n){ if(n&&ch&&n.had&&!n.clash) ch.textContent=again2(n); });
 }
-function sub2(){ var u=uid(), s=u?st2(u):{}; return on2()?T('Συμμετέχεις · ευχαριστούμε','Taking part · thank you'):u&&q2(u)?T('Κλειστό · όσα έστειλες σβήνονται μόλις βρεθεί ίντερνετ','Off · what you sent is deleted once you are online'):s.yes==null&&(s.had||s.asks)?T('Περιμένει απάντηση','Waiting for your answer'):T('Κλειστό','Off'); }
+function sub2(){ var u=uid(), s=u?st2(u):{}; return on2()?T('Συμμετέχεις · ευχαριστούμε','Taking part · thank you'):u&&q2(u)&&s.had!==false?T('Κλειστό · ό,τι έστειλες σβήνεται μόλις συνδεθούμε','Off · anything you sent is deleted once we connect'):s.yes==null&&(s.had||s.asks)?T('Περιμένει απάντηση','Waiting for your answer'):T('Κλειστό','Off'); }
 function start2(){ var u=uid(); if(!u) return; pull2(u).then(function(s){ if(!s) return; if(on2()) sync2(); else { oldDel2(); ask2(); } }); }
 B.contrib={on:on,set:set,sync:sync,ask:ask,sheet:sheet,sub:function(){ return v2()?sub2():''; },_rowOf:rowOf,_v2:{answer:answer2,pull:pull2,flush:flush2,due:due2,st:st2,put:put2,q:q2,row:row2,sync:sync2,oldDel:oldDel2,seen:seen2,sheet:sheet2,sub:sub2,on:v2}};
 /* 1.14.60: ο σύνδεσμος της πρόσκλησης (?join=1) ανοίγει κατευθείαν το «Βοήθησε την πρόγνωση», μόλις τελειώσει η πρώτη ρύθμιση και δεν υπάρχει άλλο φύλλο ανοιχτό */
@@ -350,7 +354,7 @@ try{ B.on('tripend',function(){ if(!v2()) return; var n=0, ok=0, iv=setInterval(
 /* η ουρά του «Όχι» φεύγει μόλις γυρίσει το ίντερνετ */
 window.addEventListener&&window.addEventListener('online',function(){ var u=v2()&&uid(); if(u&&q2(u)) flush2(u); });
 setInterval(nearSpot,10*60000);
-document.addEventListener('visibilitychange',function(){ if(!document.hidden){ nearSpot(); setTimeout(askNothing,3000); if(v2()) setTimeout(ask2,5000); } });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden){ nearSpot(); setTimeout(askNothing,3000); if(v2()){ var u=uid(); if(u&&q2(u)) flush2(u); setTimeout(ask2,5000); } } });
 B.on&&B.on('store',function(k){ if(k==='alkyon-fprof') return; clearTimeout(sync._t); sync._t=setTimeout(sync,4000); });
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&on()) sync(); });
 })();
