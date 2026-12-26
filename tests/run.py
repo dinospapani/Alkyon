@@ -13469,6 +13469,49 @@ with sync_playwright() as p:
               re.search(_rT('Νέα: 0 · τα έχεις ήδη: 3','New: 0 · already here: 3'),_g('again',3)[0] or '') and _g('again',3)[1] is False and _g('again',3)[2]==3 and re.search(_rT('ίσως είναι κομμένο','may be cut short'),_g('cut',3)[0] or '') and o.get('shut')==[True,None] and not pg._errs, [o.get('again'),o.get('cut'),o.get('shut'),pg._errs])
         c.close()
 
+    print('# m-contrib-consent')
+    # m-contrib-consent (brief claude/alkyon-m-contrib-consent-brief-2026-12-26.md · Dinos 26/12/2026 09:29 «Ναι»): η νέα οθόνη συναίνεσης, ανοιχτή ΜΟΝΟ στο test (alkyon-contrib2-test)· ψεύτικος server μέσα στη σελίδα
+    _cnB=json.dumps([{'id':'b%d'%i,'date':'2026-11-2%d'%i,'time':'06:10','tz':120,'lat':34.7123,'lon':32.4234,'species':'Φαγκρί','latin':'Pagrus pagrus','bait':'Σαρδέλα','len':31,'_u':1} for i in range(3)])
+    _cnS="""()=>{ const C=AK.cloud, S=window.__S={con:null,rows:{},on:true,ans:[],posts:0}; let t=1; const J=b=>({ok:true,status:200,json:()=>Promise.resolve(b)});
+      C.sync=()=>{ t=Date.now(); AK.ls.set('alkyon-owner',{uid:'u1'}); return Promise.resolve(); }; C.state=()=>({t:t,err:false}); C.wiped=()=>false;
+      C.rest=(u,o)=>{ if(!S.on||!/^(rpc\\/contrib_|contrib_consent|catch_obs|user_bite)/.test(u)) return Promise.reject(new Error('offline')); const m=(o&&o.method)||'GET', b=o&&o.body&&JSON.parse(o.body), n=()=>S.con=S.con||{ver:0,yes:null,rev:0,seen_at:null,asks:0,clash:false};
+        if(u==='rpc/contrib_seen'){ const c=n(); c.seen_at=c.seen_at||'2026-12-26T08:00:00Z'; c.asks++; return Promise.resolve(J(Object.assign({},c))); }
+        if(u==='rpc/contrib_answer'){ const c=n(); S.ans.push([b.p_yes,b.p_ver,b.p_lang]); if(b.p_yes&&b.p_rev!==c.rev) return Promise.resolve(J([c])); c.yes=b.p_yes; c.ver=2; c.rev++; if(!b.p_yes) S.rows={}; return Promise.resolve(J([Object.assign({},c)])); }
+        if(/^contrib_consent/.test(u)) return Promise.resolve(J(S.con?[S.con]:[])); if(/^user_bite/.test(u)) return Promise.resolve(J([]));
+        if(m==='GET') return Promise.resolve(J(Object.keys(S.rows).map(ref=>({ref})))); if(m==='DELETE') decodeURIComponent(u).match(/"[^"]+"/g).forEach(k=>delete S.rows[k.slice(1,-1)]); if(m==='POST'){ S.posts++; b.forEach(r=>S.rows[r.ref]=r); } return Promise.resolve(J(null)); }; }"""
+    for _cl,_cw,_ch,_cth,_old in (('el',390,844,'light',False),('en',360,640,'dark',False),('el',360,640,'light',True),('el',390,844,'sun',True)):
+        c=ctx(b,lang=_cl); c.add_init_script("localStorage.setItem('alkyon-contrib2-test','1'); if(!sessionStorage.__cn){sessionStorage.__cn=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'a@x.com'}));localStorage.setItem('alkyon-owner',JSON.stringify({uid:'u1'}));localStorage.setItem('alkyon-contrib','true');localStorage.setItem('alkyon-bites',%s);}"%json.dumps(_cnB)); pg=page(c)
+        pg.set_viewport_size({'width':_cw,'height':_ch}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500); pg.evaluate(_cnS); pg.evaluate("t=>{ document.documentElement.dataset.theme=t; }",_cth)
+        if _old: pg.evaluate("()=>{ __S.rows={'b:b0':{ref:'b:b0'},'b:gone':{ref:'b:gone'}}; }")
+        pg.evaluate("async()=>{ window.__top=()=>[...document.querySelectorAll('.sheet.on')].pop(); while(__top()){ __top().querySelector('header .iconbtn').click(); await new Promise(r=>setTimeout(r,500)); } AK.contrib.ask(); }")
+        try: pg.wait_for_selector('.sheet.cnssh.on',timeout=6000)
+        except Exception: pass
+        pg.wait_for_timeout(900)
+        if os.environ.get('SV_SHOT'): pg.screenshot(path=os.environ['SV_SHOT']+'/cn-%s-%d-%s-1.png'%(_cl,_cw,_cth))
+        o=pg.evaluate("""async(old)=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, q=s=>__top().querySelector(s); try{ const sh=__top(), F=q('.cnsf'), B=[...F.querySelectorAll('.cnsb .btn')], r=B.map(x=>x.getBoundingClientRect()), cs=B.map(x=>{ const y=getComputedStyle(x); return [y.backgroundColor,y.color,y.borderColor,y.fontWeight,y.fontSize].join(); });
+          o.same=cs[0]===cs[1]&&Math.abs(r[0].width-r[1].width)<=1&&Math.abs(r[0].height-r[1].height)<=1&&r[0].height>=48; o.vis=r.every(x=>x.bottom<=innerHeight&&x.left>=0&&x.right<=innerWidth); o.txt=B.map(x=>x.textContent); o.ch=(q('.cnsch')||{}).textContent||''; o.body=q('.cns').textContent; o.posts0=__S.posts; o.con=JSON.parse(JSON.stringify(__S.con));
+          o.over=[...sh.querySelectorAll('*')].filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'&&e.clientWidth>0&&getComputedStyle(e).overflowX!=='visible').length; const st=document.createElement('style'); st.textContent='.cnssh{font-size:130%}.cns,.cnsf p,.cnsf .btn,.cns .cnsl,.cnsf .linkbtn{font-size:21px!important}'; document.head.append(st); await W(150);
+          o.big=[...F.querySelectorAll('.cnsb .btn')].every(x=>{ const z=x.getBoundingClientRect(); return z.bottom<=innerHeight+1&&x.scrollWidth<=x.clientWidth+1; })&&q('.body').clientHeight>90; st.remove(); await W(100);
+          const see=q('.cnssee'); o.see=see.hidden; if(!see.hidden) see.click(); await W(1100); const w=q('.cnsw').getBoundingClientRect(), bd=q('.body').getBoundingClientRect(); o.seen=[see.hidden,w.top>=bd.top-2&&w.top<bd.bottom-30];
+          q('.cnsmore').click(); await W(700); o.more=__top().textContent; o.stk=!__top().querySelector('.cnsf'); __top().querySelector('header .iconbtn').click(); await W(600); o.back=!!q('.cnsf'); o.pp=q('.cnswho a').getAttribute('href'); }catch(e){ o.err=String(e&&e.stack||e).slice(0,400); } return o; }""",_old)
+        if os.environ.get('SV_SHOT'): pg.screenshot(path=os.environ['SV_SHOT']+'/cn-%s-%d-%s-2.png'%(_cl,_cw,_cth))
+        z=pg.evaluate("""async(old)=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, q=s=>__top().querySelector(s), row=()=>{ const x=[...document.querySelectorAll('#main button, #main .row')].find(e=>/Βοήθησε την πρόγνωση|Help the forecast/.test(e.textContent)); return x?x.textContent:''; }; try{
+          /* ✕ = δεν απάντησε */ q('header .iconbtn').click(); await W(500); o.x=[__S.ans.length,!__top(),AK.contrib.on(),__S.con.asks]; AK.contrib.ask(); await W(1200); o.re=!!__top(); o.sub=AK.contrib.sub();
+          /* «Ναι» χωρίς ίντερνετ μένει ανοιχτό με μήνυμα */ AK.contrib.sheet(); await W(700); __S.on=false; q('.cnsb .btn').click(); await W(500); o.off=[!!__top(),q('.cnsnote').textContent,q('.cnsb .btn').disabled,AK.contrib.on()]; __S.on=true;
+          q('.cnsb .btn').click(); await W(1500); o.yes=[!__top(),AK.contrib.on(),Object.keys(__S.rows).sort().join(),__S.rows['b:b0']&&__S.rows['b:b0'].cv,AK.contrib.sub(),__S.ans.map(x=>x[0]).join()];
+          /* από το Προφίλ: συμμετέχεις, και κλείνει με ένα πάτημα */ AK.contrib.sheet(); await W(700); o.on=[q('.cnsch').textContent,[...q('.cnsb').children].map(x=>x.textContent).join('|')]; q('.cnsb').children[1].click(); await W(900); o.no=[!__top(),AK.contrib.on(),Object.keys(__S.rows).length,AK.contrib.sub(),(document.querySelector('.toast')||{}).textContent||'']; AK.contrib.ask(); await W(1200); o.never=!__top();
+          }catch(e){ o.err=String(e&&e.stack||e).slice(0,400); } return o; }""",_old)
+        E_=_cl=='en'; _t=lambda el,en: en if E_ else el; _g='m-contrib-consent (%s %d %s%s)'%(_cl,_cw,_cth,', παλιός' if _old else '')
+        check(_g+': ανοίγει μόνη της με 3 ψάρια, κείμενο v8, δύο ίδια κουμπιά πάντα ορατά, τίποτα δεν έχει σταλεί', o.get('same') and o.get('vis') and o.get('posts0')==0 and o.get('txt')==[_t('Ναι, συμμετέχω','Yes, count me in'),(_t('Όχι, σβήσε όσα έστειλα','No, delete what I sent') if _old else _t('Όχι','No'))] and _t('Το σημείο σου δεν στέλνεται εδώ.','Your spot is not sent here.') in o.get('body','') and o.get('con',{}).get('asks')==1, o)
+        check(_g+': μπλε μήνυμα μόνο σε όσους είχαν στείλει, με την ημερομηνία του server (24/2/2027)', ('24/2/2027' in o.get('ch','') and 'δόλωμα' in o.get('ch','')) if _old else o.get('ch')=='', o.get('ch'))
+        check(_g+': τίποτα κομμένο, και με μεγάλα γράμματα', o.get('over')==0 and o.get('big') is True and not o.get('err'), [o.get('over'),o.get('big'),o.get('err')])
+        check(_g+': «Δες τι στέλνεται ↓» πάει στο τμήμα και κρύβεται· «αναλυτικά» ανοίγει από πάνω και γυρίζει', o.get('seen')==[True,True] and o.get('stk') and o.get('back') and _t('Δεν στέλνονται για την πρόγνωση','Not sent for the forecast') in o.get('more','') and str(o.get('pp','')).endswith('privacy.html'), [o.get('see'),o.get('seen'),o.get('stk'),o.get('back'),o.get('pp')])
+        check(_g+': ✕ δεν είναι απάντηση, δεν ξαναρωτά αμέσως, «Περιμένει απάντηση»', z.get('x')==[0,True,False,1] and z.get('re') is False and z.get('sub')==_t('Περιμένει απάντηση','Waiting for your answer') and not z.get('err'), [z.get('x'),z.get('re'),z.get('sub'),z.get('err')])
+        check(_g+': «Ναι» χωρίς ίντερνετ: μένει ανοιχτό με μήνυμα, δεν συμμετέχει', (z.get('off') or [0])[0] is True and bool(z['off'][1]) and z['off'][2:]==[False,False], z.get('off'))
+        check(_g+': «Ναι»: στέλνονται τα 3 ψάρια με cv 2, σβήνεται το παλιό που δεν υπάρχει πια', z.get('yes')==[True,True,'b:b0,b:b1,b:b2',2,_t('Συμμετέχεις · ευχαριστούμε','Taking part · thank you'),'true'], z.get('yes'))
+        check(_g+': κλείνει με ένα πάτημα από το ίδιο φύλλο, σβήνονται όλα, δεν ξαναρωτά ποτέ', (z.get('no') or [])[:4]==[True,False,0,_t('Κλειστό','Off')] and _t('Σβήστηκαν','deleted') in z['no'][4] and z.get('never') is True and not pg._errs, [z.get('on'),z.get('no'),z.get('never'),pg._errs])
+        c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

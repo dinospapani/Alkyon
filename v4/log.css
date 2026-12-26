@@ -1450,3 +1450,11 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .tkshsa{flex:none;width:40px;height:52px;display:grid;place-items:center}.tkshsa .tk3.v{height:52px}.tkshst{flex:1;min-width:0;display:flex;flex-direction:column}.tkshst small{color:var(--ink-2)}.tkshst b{overflow-wrap:anywhere}.tkshsb{flex:none;min-height:44px}
 .tkawm,.tkshc{min-height:44px;align-self:flex-start}
 @media (max-width:300px){.tkshg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* m-contrib-consent: οθόνη συναίνεσης «Βοήθησε την πρόγνωση» (δύο ίδια κουμπιά σε σταθερή μπάρα) */
+.cns{font-size:15.5px;line-height:1.45;color:var(--ink)}.cns p{margin:0 0 12px}.cns ul{margin:-6px 0 12px;padding-left:20px}.cns li{margin:0 0 4px}
+.cns .cnsl{font-size:17px}.cns .cnsch{padding:10px 12px;border-radius:12px;background:var(--surface-2);background:color-mix(in srgb,var(--sea,#0b7fa5) 16%,var(--surface));border:1px solid var(--line)}
+.cnsp{display:flex;gap:10px;margin:0 0 12px}.cnsp b{display:block}.cnst{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.cns .cnsw{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);outline:0}
+.cns .linkbtn,.cnsf .linkbtn{color:var(--ink);text-decoration:underline;font-size:15px;min-height:44px;margin:0;padding:0}.cns .cnswho a{color:inherit;text-decoration:underline}
+.cnsf{flex:none;padding:2px 16px 14px;border-top:1px solid var(--line);background:var(--bg);text-align:center;color:var(--ink)}.cnsf p{margin:2px 0 8px;font-size:15px}.cnsf .cnssee{display:block;width:100%}.cnsf [hidden]{display:none}.cnsnote{font-weight:650}
+.cnsb{display:flex;gap:10px}.sheet .cnsf .cnsb .btn{flex:1 1 0;min-width:0;min-height:50px;padding:8px 10px;line-height:1.2;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong,var(--ink-3))}
