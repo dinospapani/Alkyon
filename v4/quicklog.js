@@ -37,16 +37,19 @@ function img(n,l){ try{ return B.spImg?((l&&B.spImg(l))||B.spImg(n)||null):null;
 var last=null; /* {n, t, lat, lon} για τα διπλά πατήματα */
 function near(a,b){ if(!a||!b||typeof a.lat!=='number'||typeof b.lat!=='number') return true; var dy=(a.lat-b.lat)*111000, dx=(a.lon-b.lon)*111000*Math.cos(a.lat*Math.PI/180); return dx*dx+dy*dy<30*30; }
 function undo(id){ var S=B.store, r=S.get('bites',id); if(!r) return; var tx=''; if(B.tkFish){ var D=B.tkFish.del(r,{retry:function(){ undo(id); }}); if(!D.ok) return; tx=B.tkFish.txt(D.info); } else S.remove('bites',id); try{ if(S.recountTrip) S.recountTrip(r.trip); }catch(e){} last=null; B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(T('Αναιρέθηκε.','Undone.')+(tx?'\n'+tx:''),tx?5000:2000); }
+function sig(r){ return [r.species||'',r.latin||'',!!r.miss,!!r.rel,!!r.deleted,r.lostSp||''].join('|'); }
 function bagWarn(rel){ if(rel||!B.bag) return ''; try{ var r=B.bag.of(sid(),null,null,B.prof()); if(r&&(r.over||r.near||r.oneOver.length)) return B.bag.text(r); }catch(e){} return ''; }
 /* καταγραφή: it = {n, la} ή null (χωρίς είδος) */
-function rec(it,rel,how){ var extra={spq:it?how:''}; if(it){ extra.species=disp(it.n); extra.latin=it.la||la(it.n,B.prof())||''; } if(rel) extra.rel=true;
+var againT=0;
+function rec(it,rel,how,k){ k=k||1; var extra={spq:it?how:''}; if(it){ extra.species=disp(it.n); extra.latin=it.la||la(it.n,B.prof())||''; } if(rel) extra.rel=true;
   var id=B.quickRec(false,null,null,true,extra); if(!id) return null; var r=B.store.get('bites',id)||{};
   last={n:it?key(it.n):'',t:Date.now(),lat:r.lat,lon:r.lon};
   try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){}
-  var w=bagWarn(rel), msg=it?'🐟 '+disp(it.n)+(rel?T(' · αφέθηκε',' · released'):''):T('🐟 Ψάρι χωρίς είδος. Το είδος στο τέλος της εξόδου.','🐟 Catch without a species. Add it at the end of the trip.');
+  var w=bagWarn(rel), msg=it?'🐟 '+disp(it.n)+(k>1?' · '+k:'')+(rel?T(' · αφέθηκε',' · released'):''):T('🐟 Ψάρι χωρίς είδος. Το είδος στο τέλος της εξόδου.','🐟 Catch without a species. Add it at the end of the trip.');
   var acts=[{label:T('Αναίρεση','Undo'),fn:function(){ undo(id); }},{label:T('Αλλαγή','Change'),fn:function(){ open({edit:id}); }}];
-  if(it) acts.push({label:T('Ίδιο ξανά','Same again'),fn:function(){ rec(it,rel,'again'); }});
-  B.toast(msg+(w?' · '+w:''),w?9000:7000,acts);
+  if(it) acts.push({label:T('Ίδιο ξανά','Same again'),lock:function(){ return Date.now()-againT<1200; },fn:function(){ againT=Date.now(); rec(it,rel,'again',k+1); }});
+  /* m-map-tripui Β: 10″, και η «Αναίρεση» είναι δεμένη με το ID αυτής της εγγραφής: γυρίζει μετά από άλλο μήνυμα μόνο αν η εγγραφή μένει ίδια και η έξοδος τρέχει */
+  var sg=sig(r), s0=sid(); B.toast(msg+(w?' · '+w:''),10000,acts,{ms:10000,ok:function(){ var q=B.store.get('bites',id); return !!q&&sig(q)===sg&&sid()===s0; }});
   return id; }
 /* διπλό πάτημα: ίδιο είδος σε < 20″ και < 30 m → ερώτηση */
 function recCheck(it,rel){ var p=null; try{ p=B.lastPos&&B.lastPos(); }catch(e){}
@@ -56,7 +59,7 @@ function edit(id,it){ var S=B.store, r=S.get('bites',id); if(!r) return; var nx=
 /* m-maprail 3: χαμένο ψάρι από το «Ποιο ψάρι;». it = {n, la} αν το είδες, αλλιώς null. Ίδια εγγραφή «χαμένο τσίμπημα» με το κόκκινο κουμπί (miss), δεν μετρά ποτέ ως ψάρι. */
 function recLost(it){ var extra=it?{lostSp:disp(it.n),lostLa:it.la||la(it.n,B.prof())||''}:null; var id=B.quickRec(true,null,null,true,extra); if(!id) return null; last=null;
   try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){}
-  B.toast(it?T('Χάθηκε: ','Lost: ')+disp(it.n):T('Γράφτηκε χαμένο ψάρι (άγνωστο είδος)','Lost fish logged (species unknown)'),7000,[{label:T('Αναίρεση','Undo'),fn:function(){ undo(id); }},{label:T('Αλλαγή','Change'),fn:function(){ open({edit:id}); }}]);
+  B.toast(it?T('Χάθηκε: ','Lost: ')+disp(it.n):T('Γράφτηκε χαμένο ψάρι (άγνωστο είδος)','Lost fish logged (species unknown)'),10000,[{label:T('Αναίρεση','Undo'),fn:function(){ undo(id); }},{label:T('Αλλαγή','Change'),fn:function(){ open({edit:id}); }}],{ms:10000,ok:(function(q0,s0){ return function(){ var q=B.store.get('bites',id); return !!q&&sig(q)===q0&&sid()===s0; }; })(sig(B.store.get('bites',id)||{}),sid())});
   return id; }
 function renum(S,r,miss){ var n=0; S.raw('bites').forEach(function(b){ if(b.deleted||b.id===r.id||b.trip!==r.trip||!!b.miss!==miss) return; n=Math.max(n,+b.n||0); }); return n+1; }
 function open(o){ o=o||{}; var pf=B.prof(), l=list(pf), t0=Date.now(), sh=null, spear=pf==='spear', mode=relGet()&&!spear?'rel':'kept'; /* Kept / Released μένει για την έξοδο· το Lost δεν θυμάται ποτέ */

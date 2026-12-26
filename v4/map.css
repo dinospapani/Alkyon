@@ -2202,3 +2202,35 @@ body:has(.sheet.on) .ptcard{visibility:hidden!important}
 .ptsv{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:750}.ptsv small{display:block;font-weight:600;font-size:13px;opacity:.85}
 .wcrows+.btn.ptsz,.wcrows+.btn,.ptsz+.btn{margin-top:10px}
 @media (prefers-reduced-motion:no-preference){.ptcard{animation:ptin .16s ease-out}@keyframes ptin{from{opacity:0}to{opacity:1}}}
+
+/* m-map-tripui (Dinos 26/12 01:28, ⚠ ασφάλεια): κανένα μήνυμα πάνω στη στήλη του MOB */
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos{left:var(--toast-l,12px);right:var(--toast-r,90px);bottom:var(--toast-b);top:auto;max-width:min(440px,calc(100vw - var(--toast-l,12px) - var(--toast-r,90px)));max-height:var(--toast-mh,none);box-sizing:border-box;transition:opacity .2s,transform .2s;display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos>span{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos.long:not(.full)>span{overflow:hidden;flex:none}
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos:not(.catch) .tacts{flex-direction:row;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:8px}
+body.maptrip .toast.fbpos .tact{min-height:48px;flex:none}
+/* κουμπιά του μηνύματος ψαριού: ≥ 48×48, κενό 8, με φόντο */
+.toast.catch{gap:10px;flex-direction:column;align-items:stretch;text-align:left}
+.toast.catch .tacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch;flex:none}
+.toast.catch .tact{min-height:48px;min-width:48px;padding:6px 10px;border-radius:12px;background:var(--bg);color:var(--ink);font:800 15px/1.15 var(--font);white-space:normal;overflow-wrap:anywhere}
+.toast.catch .tact:nth-child(3){grid-column:1/-1}
+.toast.tcmp{gap:6px;padding:8px 12px}
+.toast.tcmp>span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis;display:block!important;flex:none}
+.toast.tcmp .tact:nth-child(3),.toast.tmin .tact:nth-child(n+2){display:none}
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos.tmin{flex-direction:row;align-items:center;padding:4px 6px 4px 12px}
+.toast.tmin>span{flex:1 1 auto!important;min-width:0}
+.toast.tmin .tacts{grid-template-columns:auto}
+.toast.tmin .tact{padding:2px 10px}
+body.toastlow .trwrap,body.toastbes .rtwrap{visibility:hidden}
+/* στήλη: μετά το καμπανάκι και τα στρώματα φεύγουν πυξίδα, στόχευση· το MOB ποτέ, και αν δεν μένει χώρος μπαίνει πάνω από τις μπάρες */
+body.colt3.mapclean .seabar>.mo-btn{display:none!important}
+body.colt4.mapclean .mapbar .gpsb{display:none!important}
+body.colover.maptrip .seabar{z-index:9100}
+.mobbtn{touch-action:manipulation}
+/* Γ: ψάρι αριστερά → 🏠 και μπάρα συρτής δεξιά του, πριν από τη στήλη */
+body.fishl.maptrip .rtwrap{left:var(--fishR);bottom:var(--fishB);max-width:calc(100vw - var(--fishR) - 90px)}
+body.fishl.maptrip .trwrap{left:12px;bottom:var(--fishT);max-width:min(230px,calc(100vw - 110px))}
+body.fishl.maptrip.lefty .rtwrap{max-width:calc(100vw - var(--fishR) - 12px)}
+body.fishl.maptrip.lefty .trwrap{left:90px}
+body.colopp.maptrip.lefty :is(.rtwrap,.trwrap){left:90px;max-width:calc(100vw - 180px)}
+body.fishl.maptrip .rtchip{white-space:normal;text-align:left;padding:6px 14px;line-height:1.25;border-radius:20px}

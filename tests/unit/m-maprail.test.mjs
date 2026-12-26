@@ -28,7 +28,7 @@ test('1Β: η στήλη μετρά από την προεπιλεγμένη θ�
 test('1Β: το ψάρι δεν σέρνεται ελεύθερα — καμία εγγραφή θέσης {r,b}, μόνο πλευρά {s:"l"} ή τίποτα', () => {
   assert.doesNotMatch(MV, /ls\.set\('alkyon-v4-fishpos',\{r:/);
   assert.doesNotMatch(MV, /fishb\.style\.right=Math\.max/);
-  assert.match(MV, /B\.fishSide=function/);
+  assert.match(MV, /B\.fishBtnSide=function/);
   assert.match(MV, /B\.mapBtnReset=function/);
   assert.match(CSS, /\.fishbtns\.fleft\{right:auto;left:12px\}/);
 });
