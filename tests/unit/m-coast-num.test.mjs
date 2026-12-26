@@ -17,8 +17,8 @@ const W = (spot, open, x) => ({ src: 'coast', w2: true, spot, open, ...x });
 test('waveOwn: κείμενα', () => {
   assert.deepEqual(own(W(0.6, 1.2), 1.2, 1.5), ['Alkyon εδώ ≈ 0,6 m · δοκιμή, ίσως ψηλότερο', false]);
   assert.deepEqual(own(W(0.2, 0.5), 0.5, 1.5), ['Alkyon εδώ < 0,3 m · δοκιμή, ίσως ψηλότερο', false]);
-  assert.deepEqual(own(W(1.0, 0.9), 0.6, 1.5), ['Alkyon εδώ ≈ 1,0 m · ψηλότερο από τα ανοιχτά', false]);
-  assert.deepEqual(own(W(1.0, 0.9), 0.6, 0.8), ['Alkyon εδώ ≈ 1,0 m · πάνω από το όριό σου', true]);
+  assert.deepEqual(own(W(1.0, 0.9), 0.6, 1.5), ['Alkyon εδώ ≈ 1,0 m · δοκιμή, πάνω από τα ανοιχτά', false]);
+  assert.deepEqual(own(W(1.0, 0.9), 0.6, 0.8), ['Alkyon εδώ ≈ 1,0 m · δοκιμή, πάνω από το όριό σου', true]);
   assert.deepEqual(own(W(1.0, 1.4), 1.4, 0.8), ['Alkyon εδώ ≈ 1,0 m · δοκιμή, ίσως ψηλότερο', false]); // τα ανοιχτά ήδη πάνω από το όριο: το λέει η κρίση
 });
 test('waveOwn: σχεδόν μηδέν δίπλα σε κύμα ≥ 1 m δεν γράφεται ως αριθμός (25/12: «0,0 m» με 2,3 m ανοιχτά)', () => {
@@ -28,4 +28,8 @@ test('waveOwn: χωρίς νέο υπολογισμό, στοιχεία ή κε�
   assert.equal(own(W(0.6, 1.2), 1.2, 1.5, 'w1a'), null); assert.equal(own(null, 1.2, 1.5), null);
   assert.equal(own(W(0.6, 1.2, { w2: false }), 1.2, 1.5), null); assert.equal(own(W(0.6, 1.2, { src: 'model' }), 1.2, 1.5), null);
 });
-test('η εκτίμηση δεν μπαίνει στην κρίση: τα wxtop.js / wxpill.js δεν καλούν το waveOwn', () => { for (const f of ['v4/wxtop.js', 'v4/wxpill.js']) assert.doesNotMatch(rd(f), /waveOwn/); });
+test('waveOwn: «πάνω από το όριο» με τη στρογγυλεμένη τιμή που φαίνεται', () => { assert.equal(own(W(0.54, 0.4), 0.4, 0.5)[1], false); assert.equal(own(W(0.56, 0.4), 0.4, 0.5)[1], true); });
+test('κρίση: η εκτίμηση αλλάζει μόνο το «✓» σε «!», ποτέ προς το πιο χαλαρό', () => {
+  assert.match(rd('v4/wxcard.js'), /if\(own&&own\.warn&&v\.cls==='ok'\) v=\{cls:'warn'/); assert.match(rd('v4/map-view.js'), /if\(own&&own\.warn&&o\.cl==='ok'\)\{ o\.cl='nr'/);
+  assert.match(rd('v4/wxpill.js'), /lvv===0&&!s\.land&&ms>=n0&&B\.wxCard&&B\.wxCard\.ownOver/); assert.doesNotMatch(rd('v4/wxtop.js'), /waveOwn/);
+});

@@ -115,16 +115,16 @@ function waveTxt(w,full){ if(!w) return ''; if(!w.diff) return fmt(w.spot);
   if(full==='short') return fmt(w.spot)+B.T(' εδώ · ',' here · ')+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'); /* fc-style: σύντομο για την κάρτα (χωρά σε μία γραμμή) */
   return full===false?fmt(w.spot)+' · '+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'):fmt(w.spot)+B.T(' στο σημείο · ',' at the spot · ')+fmt(w.open)+B.T(' ανοιχτά',' offshore'); }
 /* m-coast-num (Dinos 26/12/2026 11:06 «να φαίνεται η πρόγνωση η δική μας για το κύμα από τώρα»): η δική μας εκτίμηση για ΕΝΑ σημείο, σε μία γραμμή, δίπλα στο κύμα ανοιχτά.
-   Μόνο με τον νέο υπολογισμό (w2a, διακόπτης coastw2), μόνο με όλα τα στοιχεία, αλλιώς null = καμία γραμμή. ΔΕΝ αλλάζει κρίση: τα «✓ / ! / ✕» βγαίνουν από το κύμα ανοιχτά.
+   Μόνο με τον νέο υπολογισμό (w2a, διακόπτης coastw2), μόνο με όλα τα στοιχεία, αλλιώς null = καμία γραμμή. Κρίση: ΠΟΤΕ δεν χαλαρώνει τίποτα· μόνο όταν warn (πάνω από το όριο ενώ τα ανοιχτά όχι) το σκέτο «✓» εκείνης της ώρας γίνεται «!» (waveOwnMsg).
    open = το κύμα ανοιχτά που γράφει η οθόνη, lim = το όριο του χρήστη → {t, warn, v}. */
 function waveOwn(lat,lon,ms,open,lim){ var SC=window.AlkyonSeaCore; if(!SC||SC.ALG!=='w2a') return null; var w=waveNow(lat,lon,ms); if(!w||w.src!=='coast'||!w.w2||w.spot==null||w.open==null) return null;
   var T=B.T, v=w.spot, o=open!=null?open:w.open, P=T('Alkyon εδώ ','Alkyon here ');
-  if(v<0.3&&Math.max(o,w.open)>=1) return {t:P+T('πιο χαμηλό, δεν ξέρουμε πόσο','lower, we cannot say how much'),warn:false,v:null}; /* «0,0 m με 2,3 m ανοιχτά» (25/12): σχεδόν μηδέν δίπλα σε κύμα δεν γράφεται ως αριθμός */
-  var over=lim!=null&&v>lim&&!(o>lim), n=v<0.3?'< '+fmt(0.3):'≈ '+fmt(v);
-  return {t:P+n+' · '+(over?T('πάνω από το όριό σου','over your limit'):v>o+0.2?T('ψηλότερο από τα ανοιχτά','higher than offshore'):T('δοκιμή, ίσως ψηλότερο','test, may be higher')),warn:over,v:v}; }
+  if(v<0.3&&Math.max(o,w.open)>=1) return {t:P+T('ίσως πιο χαμηλό, δεν ξέρουμε πόσο','maybe lower, we cannot say how much'),warn:false,v:null}; /* «0,0 m με 2,3 m ανοιχτά» (25/12): σχεδόν μηδέν δίπλα σε κύμα δεν γράφεται ως αριθμός */
+  var over=lim!=null&&Math.round(v*10)/10>lim&&!(o>lim), n=v<0.3?'< '+fmt(0.3):'≈ '+fmt(v);
+  return {t:P+n+' · '+(over?T('δοκιμή, πάνω από το όριό σου','trial, over your limit'):v>o+0.2?T('δοκιμή, πάνω από τα ανοιχτά','trial, above offshore'):T('δοκιμή, ίσως ψηλότερο','trial, may be higher')),warn:over,v:v}; }
 /* φορτώνει ό,τι λείπει για το waveOwn· αίτημα καιρού ΜΟΝΟ αν το σημείο είναι σε κελί ακτής (ως ~10 km). Γυρίζει true αν ήρθε κάτι νέο */
 function waveOwnLoad(lat,lon){ var SC=window.AlkyonSeaCore; if(!SC||SC.ALG!=='w2a'||!SC.cellLoad||navigator.onLine===false) return Promise.resolve(false);
   return SC.cellLoad(lat,lon).then(function(cl){ return cl?waveDay(lat,lon).then(function(m){ return !!m; }):false; }).catch(function(){ return false; }); }
-B.waveOwn=waveOwn; B.waveOwnLoad=waveOwnLoad;
+B.waveOwnMsg=function(){ return B.T('Οριακά: εκτίμηση Alkyon πάνω από το όριό σου','Caution: Alkyon estimate over your limit'); }; B.waveOwn=waveOwn; B.waveOwnLoad=waveOwnLoad;
 B.waveDay=waveDay; B.waveAt=waveAt; B.waveNow=waveNow; B.waveCov=waveCov; B._waveFail=function(){ return fail; }; B.waveTxt=waveTxt; B._waveMem=function(){ return mem; }; B._waveRaw=function(){ return raw; }; /* για τα tests */
 })();
