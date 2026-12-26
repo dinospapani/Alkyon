@@ -88,7 +88,7 @@ function tick(){ if(busy) return busy; var k=key(); if(!k){ eval_(); return Prom
   busy=load(p).then(function(){ eval_(); if(pend&&pend.stage===3) flush(); /* «Τώρα»: χωρίς αναμονή */ if(!pend) return; var w=B.wxAlerts&&B.wxAlerts.tick?B.wxAlerts.tick():null; return Promise.race([Promise.resolve(w),new Promise(function(z){ setTimeout(z,4000); })]); }).catch(function(){}).then(function(){ busy=null; flush(); }); return busy; }
 /* sea-tools.js wxCheck: άνεμος / κύμα εκτός ορίων στην ίδια εκτέλεση → ένα μήνυμα, πρώτη η καταιγίδα */
 function join(t){ if(!pend) return false; pend.wx=String(t||'').replace(/^⚠\s*/,''); return true; }
-function flush(){ if(!pend) return; var q=pend; pend=null; if(st.k!=='storm'){ if(q.wx&&B.toast) B.toast('⚠ '+q.wx,9000); return; } send('⛈ '+(q.back?backTitle:title)(st.stage,st.lab,EN),advice(M,st.stage,st.late,EN)+(q.wx?' '+q.wx+'.':''),st.stage); }
+function flush(){ if(!pend) return; var q=pend; pend=null; if(st.k!=='storm'){ if(q.wx&&B.toast&&!(B.mobSearch&&B.mobSearch())) B.toast('⚠ '+q.wx,9000); return; } send('⛈ '+(q.back?backTitle:title)(st.stage,st.lab,EN),advice(M,st.stage,st.late,EN)+(q.wx?' '+q.wx+'.':''),st.stage); }
 function send(ti,bo,stage){ try{ navigator.vibrate&&navigator.vibrate(stage===3?[500,150,500,150,500,150,700]:[300,150,300]); }catch(e){}
   try{ if(B.inboxAdd) B.inboxAdd(ti,bo,'trip',{id:'storm:'+key()}); }catch(e){}
   try{ if(document.hidden&&'Notification' in G&&Notification.permission==='granted'){ navigator.serviceWorker.getRegistration(new URL('../',location.href).href).then(function(r){ if(r) return r.showNotification(ti,{body:bo,icon:'../icon-192.png',tag:'alkyon-storm',renotify:true,vibrate:[300,150,300]}); new Notification(ti,{body:bo}); }).catch(function(){}); return; } }catch(e){}
