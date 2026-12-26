@@ -26,7 +26,7 @@ function judge(I,ep){ var now=I.now, D=I.data, o={k:'ok',send:0,bye:false,ep:ep|
   if(ep&&ep.gone&&now-ep.e>3*H&&now-ep.gone>3*H) ep=o.ep=null;
   if(D&&D.f){ age=D.ft!=null?Math.max(0,now-D.ft):null; far=I.pos&&D.lat!=null?km(I.pos.lat,I.pos.lon,D.lat,D.lon):null; if((age==null||age<=6*H)&&(far==null?!!I.pos:far<=25)) use=scan(D.f,now,I.home,I.code); }
   o.ft=D?D.ft:null; o.age=age; o.far=far; o.unk=!!(D&&D.f&&age==null); o.old=age==null||age>3*H;
-  if(use&&use.storm){ if(!same(ep,use.s,use.e)) ep={s:use.s,e:use.e,stage:0}; else { ep=Object.assign({},ep,{s:use.s,e:use.e}); delete ep.gone; } ep.at=use.at; ep.lab=use.lab; ep.seen=now; if(use.stage===3) ep.now=1; if(use.stage>ep.stage){ o.send=use.stage; ep.stage=use.stage; }
+  if(use&&use.storm){ if(!same(ep,use.s,use.e)||ep.gone) ep=Object.assign({s:use.s,e:use.e,stage:0},ep&&ep.gone&&ep.now&&now-ep.gone<30*MIN?{now:1}:null); /* είπαμε «έφυγε» και ξαναγύρισε: νέο μήνυμα, και μέσα στις 3 ώρες (Dinos 26/12 10:16 «Ναι») */ else ep=Object.assign({},ep,{s:use.s,e:use.e}); ep.at=use.at; ep.lab=use.lab; ep.seen=now; if(use.stage===3) ep.now=1; if(use.stage>ep.stage){ o.send=use.stage; ep.stage=use.stage; }
     o.k='storm'; o.stage=use.stage; o.lab=use.lab; o.late=use.late; o.ep=ep; return o; }
   var live=!!(ep&&!ep.gone), clean=!!(use&&!use.gap&&age!=null&&age<=3*H), fresh=clean&&age<=35*MIN&&I.online!==false;
   if(live&&clean&&use.next&&(same(ep,use.next.ms,use.next.ms+H)||use.next.ms-now<=12*H)){ var q=use.next, sm=same(ep,q.ms,q.ms+H); ep=Object.assign({},sm?ep:{stage:1},{s:q.ms,e:q.ms+H,at:q.ms,lab:q.lab,seen:now}); o.k='storm'; o.stage=1; o.lab=q.lab; o.late=false; o.ep=ep; return o; }
