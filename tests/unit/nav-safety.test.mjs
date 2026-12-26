@@ -108,7 +108,7 @@ test('nav-safety: wired into the map bar, trip panel, Boat settings, help ΕΛ/E
   assert.match(m, /AlkyonRoute\.plan\(fr,\{lat:t\.lat,lon:t\.lon\},clr,1,NS\?\{minDepth:cf\.md,shoals:sh\}:undefined\)/);
   assert.match(m, /B\.say\(T\('Εκτός διαδρομής','Off route'\),'nav','dev'\+key,120000\); dtPlan\.from=null;/);
   assert.match(m, /h\('span',\{class:'dtcue',hidden:true\}\),h\('span',\{class:'dtwarn',hidden:true\}\),h\('button',\{class:'btn sm dtack'/); /* routefix 5 (αλλαγή test, δηλωμένη): κουμπί «Το κατάλαβα, δείξε τη» */
-  assert.match(m, /md\.el\.append\(navRow\(t,f,false\),navSafeRow\(\)\)/);
+  assert.match(m, /md\.el\.append\(navRow\(t,f,!!t\.mob\),navSafeRow\(\)\)/); /* m-mob-clear (δηλωμένη αλλαγή): προς MOB η απόσταση και σε μέτρα */
   assert.match(bv, /ls\.get\('alkyon-route-md',3\)/); assert.match(bv, /ls\.get\('alkyon-route-dev',100\)/);
   assert.match(ix, /<script src="navsafe\.js"><\/script>/); assert.match(sw, /'navsafe\.js', /);
   assert.match(hp, /«Πήγαινε εκεί» \(πλοήγηση\)/); assert.match(hp, /“Go there” \(navigation\)/);
