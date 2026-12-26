@@ -169,7 +169,7 @@ function srcSheet(){ var L=function(t,u){ return h('a',{href:u,target:'_blank',r
   /* m-dls-public (15/12): ΤΚΧ (CC BY 4.0, το λεκτικό που ζήτησαν + οι αλλαγές μας) και ProtectedSeas (CC BY 4.0, Κ1.145)· δουλεύει χωρίς σήμα (σταθερό κείμενο) */
   body.append(h('h3',{class:'h3',text:T('Κύπρος: Τμήμα Κτηματολογίου και Χωρομετρίας','Cyprus: Department of Lands and Surveys')}),
     h('p',null,B.dlsAttr?B.dlsAttr():'',' ',L(T('Άδεια CC BY 4.0','CC BY 4.0 licence'),'https://creativecommons.org/licenses/by/4.0/')),
-    h('p',{class:'sub',text:T('Τι χρησιμοποιούμε: θαλάσσια τοπωνύμια, ισοβαθείς (βάθη), βράχοι/ξέρες και χωρικοί περιορισμοί αλιείας της Γεωπύλης.','What we use: sea place names, depth contours, rocks/shoals and spatial fishery restrictions from the Geoportal.')}),
+    h('p',{class:'sub',text:T('Τι χρησιμοποιούμε: θαλάσσια τοπωνύμια, ισοβαθείς (βάθη), βράχοι/ξέρες, κυματοθραύστες και προβλήτες (Hydrography), και χωρικοί περιορισμοί αλιείας της Γεωπύλης.','What we use: sea place names, depth contours, rocks/shoals, breakwaters and piers (Hydrography), and spatial fishery restrictions from the Geoportal.')}),
     h('p',{class:'sub',text:B.dlsMods?B.dlsMods():''}),
     h('h3',{class:'h3',text:'ProtectedSeas'}),
     h('p',{class:'sub',text:T('Περιοχές προστασίας: ProtectedSeas Navigator (protectedseas.net), άδεια CC BY 4.0. Πληροφορία, όχι νομική βεβαίωση· ισχύει η επίσημη νομοθεσία.','Protected areas: ProtectedSeas Navigator (protectedseas.net), CC BY 4.0 licence. Information, not legal confirmation; the official law applies.')}));
