@@ -25,7 +25,7 @@ test('μία προειδοποίηση με προτεραιότητα: επι�
   assert.ok(order.every(i => i > 0)); assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.match(F, /if\(warn1\) xtra=xtra\.filter\(function\(t\)\{ return !\/\^\(νύχτα\|night\)\/\.test\(t\); \}\);/);
   assert.match(F, /if\(pre\.length&&!warn1o\)/); /* m-fc-wx1: warn1o = η προειδοποίηση θάλασσας πριν από τον καιρό */ // και η κεχριμπαρί «πριν το παράθυρο» μόνο όταν δεν υπάρχει ήδη προειδοποίηση
-  assert.match(F, /class:'fcasea '\+\(bad\|\|stay\|\|retRed\?'bad':seaWarn\?'warn':missW\?'na':'ok'\)/);
+  assert.match(F, /class:'fcasea '\+\(bad\|\|stay\|\|retRed\?'bad':seaWarn\|\|nearW\?'warn':missW\?'na':'ok'\)/);
   assert.match(F, /bigW=shore&&whs\.filter\(function\(q\)\{ var v=wvV\(q,fc\); return v!=null&&v>=0\.5&&q\.period!=null&&q\.period>=7; \}\)\[0\]/);
   assert.match(F, /gustW=whs\.filter\(function\(q\)\{ return q\.gust!=null&&q\.wind!=null&&q\.gust-q\.wind>=10; \}\)\[0\]/);
 });

@@ -22,7 +22,7 @@ test('με διάστημα: ώρα που λείπει ολόκληρη, κεν
 test('λέει τι λείπει', () => { assert.equal(B.limMissWhat({ wave: true, gust: true }), 'λείπουν το κύμα και οι ριπές'); assert.equal(B.limMissWhat({ wave: true }), 'λείπει το κύμα'); assert.equal(B.limMissWhat({ gust: true }), 'λείπουν οι ριπές'); });
 test('κάθε οθόνη με «Μέσα στα όριά σου» ρωτά το limMiss· το forecast.js (server, Δείκτης) δεν άλλαξε', () => {
   for (const f of ['forecast-view', 'trip', 'plan', 'map-view', 'species-spots']) assert.match(rd('v4/' + f + '.js'), /B\.limMiss\(/, f);
-  assert.match(rd('v4/wxtop.js'), /else if\(L0\.miss\)[^\n]*\n\s*else if\(L0\.at\)/); assert.doesNotMatch(rd('forecast.js'), /limMiss/);
+  assert.match(rd('v4/wxtop.js'), /else if\(L0\.miss\)[^\n]*\n\s*else if\(L0\.near\)[^\n]*\n\s*else if\(L0\.at\)/); assert.doesNotMatch(rd('forecast.js'), /limMiss/);
   assert.equal(B.limMissTxt({ wave: true }), 'Δεν ξέρουμε αν είναι μέσα στα όριά σου: λείπει το κύμα'); assert.match(B.limMissTxt({ wave: true }, true), /Δες το επίσημο δελτίο$/);
   assert.match(rd('v4/plan.js'), /bad\?'⚠ '[^\n]*:old\?[^\n]*:mis\?'ⓘ '[^\n]*:'✓ '/); assert.match(rd('v4/trip.js'), /:mis\?'ⓘ '\+B\.limMissTxt\(mis,true\)[^\n]*:'✓ '\+T\('Μέσα στα όριά σου όλη την έξοδο'/);
 });
