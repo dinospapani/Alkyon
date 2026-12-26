@@ -12,6 +12,8 @@ function floorH(now,tz){ return Math.floor((now+tz*MIN)/H)*H-tz*MIN; }
 /* home = λεπτά ως το λιμάνι ή null. Κοιτά την τωρινή ώρα και τις επόμενες max(4, ⌈(home + 60) / 60⌉). */
 function scan(f,now,home,code){ code=code||95; var tz=tzOf(f), hs=hoursOf(f), n0=floorH(now,tz), n=home!=null?Math.max(4,Math.ceil((home+60)/60)):4, end=n0+n*H, by={}, r={storm:null,gap:false}; hs.forEach(function(q){ by[q.ms]=q; });
   for(var t=n0;t<=end;t+=H){ var q=by[t]; if(!q||q.code==null){ r.gap=true; continue; } if(!r.storm&&q.code>=code) r.storm=q; }
+  /* next: η πρώτη ώρα ≥ 95 από τώρα και μετά, και έξω από το παράθυρο (έλεγχος agent P1: το παράθυρο μικραίνει όσο πλησιάζεις στο λιμάνι — αυτό δεν είναι «έφυγε») · past: η προηγούμενη ώρα είχε καταιγίδα */
+  r.next=hs.filter(function(q){ return q.ms>=n0&&q.code!=null&&q.code>=code; })[0]||null; r.past=!!(by[n0-H]&&by[n0-H].code>=code)&&now-n0<30*MIN;
   if(!r.storm) return r; var s=r.storm, st=[]; hs.forEach(function(q){ if(q.code!=null&&q.code>=code) st.push(q.ms); });
   /* επεισόδιο: ώρες ≥ 95 με κενό ως 2 ώρες, και προς τα πίσω · τέλος = αρχή της τελευταίας + 60′ */
   var a=s.ms, z=s.ms, i=st.indexOf(s.ms), k; for(k=i+1;k<st.length&&st[k]-z<=3*H;k++) z=st[k]; for(k=i-1;k>=0&&a-st[k]<=3*H;k--) a=st[k];
@@ -27,6 +29,8 @@ function judge(I,ep){ var now=I.now, D=I.data, o={k:'ok',send:0,bye:false,ep:ep|
   if(use&&use.storm){ if(!same(ep,use.s,use.e)) ep={s:use.s,e:use.e,stage:0}; else { ep=Object.assign({},ep,{s:use.s,e:use.e}); delete ep.gone; } ep.at=use.at; ep.lab=use.lab; ep.seen=now; if(use.stage===3) ep.now=1; if(use.stage>ep.stage){ o.send=use.stage; ep.stage=use.stage; }
     o.k='storm'; o.stage=use.stage; o.lab=use.lab; o.late=use.late; o.ep=ep; return o; }
   var live=!!(ep&&!ep.gone), clean=!!(use&&!use.gap&&age!=null&&age<=3*H), fresh=clean&&age<=35*MIN&&I.online!==false;
+  if(live&&clean&&use.next&&same(ep,use.next.ms,use.next.ms+H)){ var q=use.next; ep=Object.assign({},ep,{s:q.ms,e:q.ms+H,at:q.ms,lab:q.lab,seen:now}); o.k='storm'; o.stage=1; o.lab=q.lab; o.late=false; o.ep=ep; return o; }
+  if(!ep&&clean&&use.past){ o.k='gone'; return o; } /* η καταιγίδα της πρόγνωσης μόλις πέρασε και η εφαρμογή ήταν κλειστή: ο κανόνας των 30′, χωρίς μήνυμα */
   if(live&&fresh){ ep=Object.assign({},ep,{gone:now}); o.ep=ep; o.bye=true; }
   if(ep&&ep.gone){ if(ep.now&&now-ep.gone<30*MIN){ o.k='gone'; o.ep=ep; return o; } if(clean) return o; }
   else if(live){ if(now<=ep.e+30*MIN){ o.k='storm'; o.kept=true; o.lab=ep.lab; var lead=(ep.at-now)/MIN; o.stage=now>=ep.at?3:lead<=Math.max(120,I.home!=null?I.home+60:0)?2:1; o.late=I.home!=null&&o.stage===2&&lead<I.home; if(o.stage===3) ep.now=1; if(o.stage>ep.stage){ o.send=o.stage; ep=Object.assign({},ep,{stage:o.stage}); } o.ep=ep; return o; } o.ep=ep=null; }
@@ -78,11 +82,11 @@ function eval_(){ var k=key(); if(!k){ if(ls.get(KEY,null)) ls.set(KEY,null); st
   if(r.k==='gap'&&s&&Date.now()-s.start<30000) r.k='ok'; /* στα πρώτα 30″ δεν βγαίνει */
   if(r.k==='gap'&&loadT&&Date.now()-loadT<20000&&navigator.onLine!==false) r.k='ok'; /* όσο κατεβαίνει η πρόγνωση (ως 20″) */
   st=r; paint(); if(r.send) pend={stage:r.send,r:r}; else if(r.bye) byeMsg(); }
-function tick(){ if(busy) return busy; var k=key(); if(!k){ eval_(); return Promise.resolve(); } var p=pos(); if(p&&navigator.onLine!==false&&!data()) loadT=Date.now(); eval_(); if(!p||navigator.onLine===false){ flush(); return Promise.resolve(); }
-  busy=load(p).then(function(){ eval_(); if(!pend) return; var w=B.wxAlerts&&B.wxAlerts.tick?B.wxAlerts.tick():null; return Promise.race([Promise.resolve(w),new Promise(function(z){ setTimeout(z,4000); })]); }).catch(function(){}).then(function(){ busy=null; flush(); }); return busy; }
+function tick(){ if(busy) return busy; var k=key(); if(!k){ eval_(); return Promise.resolve(); } var p=pos(); if(p&&navigator.onLine!==false&&!data()) loadT=Date.now(); eval_(); if(pend&&pend.stage===3) flush(); if(!p||navigator.onLine===false){ flush(); return Promise.resolve(); }
+  busy=load(p).then(function(){ eval_(); if(pend&&pend.stage===3) flush(); /* «Τώρα»: χωρίς αναμονή */ if(!pend) return; var w=B.wxAlerts&&B.wxAlerts.tick?B.wxAlerts.tick():null; return Promise.race([Promise.resolve(w),new Promise(function(z){ setTimeout(z,4000); })]); }).catch(function(){}).then(function(){ busy=null; flush(); }); return busy; }
 /* sea-tools.js wxCheck: άνεμος / κύμα εκτός ορίων στην ίδια εκτέλεση → ένα μήνυμα, πρώτη η καταιγίδα */
 function join(t){ if(!pend) return false; pend.wx=String(t||'').replace(/^⚠\s*/,''); return true; }
-function flush(){ if(!pend) return; var q=pend; pend=null; if(st.k!=='storm') return; send('⛈ '+title(st.stage,st.lab,EN),advice(M,st.stage,st.late,EN)+(q.wx?' '+q.wx+'.':''),st.stage); }
+function flush(){ if(!pend) return; var q=pend; pend=null; if(st.k!=='storm'){ if(q.wx&&B.toast) B.toast('⚠ '+q.wx,9000); return; } send('⛈ '+title(st.stage,st.lab,EN),advice(M,st.stage,st.late,EN)+(q.wx?' '+q.wx+'.':''),st.stage); }
 function send(ti,bo,stage){ try{ navigator.vibrate&&navigator.vibrate(stage===3?[500,150,500,150,500,150,700]:[300,150,300]); }catch(e){}
   try{ if(B.inboxAdd) B.inboxAdd(ti,bo,'trip',{id:'storm:'+key()}); }catch(e){}
   try{ if(document.hidden&&'Notification' in G&&Notification.permission==='granted'){ navigator.serviceWorker.getRegistration(new URL('../',location.href).href).then(function(r){ if(r) return r.showNotification(ti,{body:bo,icon:'../icon-192.png',tag:'alkyon-storm',renotify:true,vibrate:[300,150,300]}); new Notification(ti,{body:bo}); }).catch(function(){}); return; } }catch(e){}
@@ -98,7 +102,7 @@ function farPlace(){ try{ if((location.hash||'').slice(0,9)!=='#forecast') retur
 function mk(where){ if(st.k==='gap') return h('div',{class:'stl s0',role:'note','data-w':where},h('span',{class:'sttx'},h('b',{text:'ⓘ '+gapTx()})));
   if(st.k==='gone') return h('div',{class:'stl s0 gone',role:'note','data-w':where},h('span',{class:'sttx'},h('b',{text:TX.gone[EN?1:0]})));
   var ti=title(st.stage,st.lab,EN)+(where==='page'&&farPlace()?T(' στη θέση της εξόδου σου',' at your trip’s position'):''), ad=advice(M,st.stage,st.late,EN), so=src(), can=st.stage===3;
-  return h('button',{type:'button',class:'stl s'+st.stage,'data-w':where,'aria-label':ti+'. '+ad+(so?' '+so+'.':'')+' '+T('Άνοιγμα οδηγιών','Open instructions'),onclick:sheet},h('span',{class:'stic',html:IC}),h('span',{class:'sttx'},h('b',{text:ti}),h('span',{class:'stad',text:ad}),so?h('small',{text:so}):null,can?h('small',{class:'stcan',text:T('Δεν προλαβαίνεις; Πάτα εδώ.','Can’t make it? Tap here.')}):null),h('i',{class:'stgo','aria-hidden':'true',text:'›'})); }
+  return h('button',{type:'button',class:'stl s'+st.stage,'data-w':where,'aria-label':ti+'. '+ad+(so?' '+so+'.':'')+' '+T('Άνοιγμα οδηγιών','Open instructions'),onclick:sheet},h('span',{class:'stic',html:IC}),h('span',{class:'sttx'},h('b',{text:ti}),h('span',{class:'stad',text:ad}),so?h('small',{text:so}):null,can?h('small',{class:'stcan',text:T('Δεν προλαβαίνεις; Πάτα εδώ.','Can’t make it? Tap here.')}):null),h('i',{class:'stgo','aria-hidden':'true'},can?h('u',{text:T('Οδηγίες ','Help ')}):null,'›')); }
 var els={}, sig='';
 function put(name,parent,before){ var e=els[name]; if(!parent){ if(e){ e.remove(); delete els[name]; } return; } var s=JSON.stringify([st.k,st.stage,st.lab,st.late,st.why,M,src(),EN,name==='page'&&farPlace()]); if(!e||e._s!==s){ var n=mk(name); n._s=s; if(e) e.replaceWith(n); els[name]=e=n; } if(e.parentNode!==parent||(before&&e.nextSibling!==before)) parent.insertBefore(e,before||null); }
 function onMap(){ return document.body.classList.contains('mapon'); }
@@ -109,7 +113,7 @@ function paint(){ var b=document.body, c=b.classList, on=st.k!=='ok', storm=st.k
   var fl=on&&!lr&&(onMap()||storm||st.k==='gone'); put('page',fl?b:null,null); if(els.page){ els.page.classList.toggle('mp',onMap()&&!c.contains('trck')); els.page.classList.toggle('tr',c.contains('trck')); els.page.classList.toggle('sx',!!document.querySelector('.sx:not([hidden])')); }
   b.style.setProperty('--stormh',els.page?Math.ceil(els.page.getBoundingClientRect().height)+'px':'0px'); c.toggle('stormpage',!!(els.page&&!onMap()));
   var s2=[st.k,st.stage,st.lab,!!lr].join(); if(s2!==sig){ sig=s2; if(B.colPos) try{ B.colPos(); }catch(e){} if(B.mcPanelNow) try{ B.mcPanelNow(); }catch(e){} }
-  say(); }
+  if(top) top.classList.toggle('stoff',st.k==='gap'||st.k==='gone'); if(s2!==paint._l&&B.wxTopPaint){ paint._l=s2; try{ B.wxTopPaint(); }catch(e){} } if(shUp) shUp(); say(); }
 /* αναγνώστης οθόνης: μία φορά ανά στάδιο· Νωρίς polite, αλλιώς assertive· η εστίαση δεν μετακινείται */
 var live={}; function say(){ var k=st.k==='storm'?key()+st.stage:''; if(k===saidK) return; saidK=k; if(!k) return; var m=st.stage===1?'polite':'assertive', e=live[m]; if(!e){ e=live[m]=h('div',{class:'stsr','aria-live':m,'aria-atomic':'true'}); document.body.append(e); } setTimeout(function(){ if(st.k==='storm') e.textContent=title(st.stage,st.lab,EN)+'. '+advice(M,st.stage,st.late,EN); },60); }
 /* ---------- φύλλο «Καταιγίδα» ---------- */
@@ -121,13 +125,16 @@ function tips(m){ var bldg=T('μπες σε κλειστό κτίριο ή σε 
   else if(m.k==='spear') a=(m.sub==='shore'?shore:m.sub==='boat'?boat.concat([T('Στο λιμάνι: ','In port: ')+bldg]):shore).concat([T('Κάτω από το νερό δεν ακούς την ειδοποίηση. Κοίτα το κινητό σε κάθε διάλειμμα.','You can’t hear the alert under water. Check your phone at every break.')]);
   else a=boat.concat([(m.k==='bank'?T('Μόλις βγεις: ','Once ashore: '):T('Στο λιμάνι: ','In port: '))+bldg]);
   return a.concat([T('Ξανάρχισε μόνο 30′ μετά την τελευταία βροντή.','Start again only 30′ after the last thunder.')]); }
-function sheet(){ if(st.k!=='storm') return; var sh, mob=null; if(M.k!=='shore'&&B.mob){ mob=h('button',{type:'button',class:'stmob','aria-label':T('MOB: άνθρωπος στη θάλασσα','MOB: man overboard'),text:'MOB'}); var go=function(){ sh.close(); B.mob(); }; if(B.mobTap) B.mobTap(mob,go); else mob.addEventListener('click',go); }
-  var cn=closedNote(), body=h('div',{class:'stsh'},h('div',{class:'sttop s'+st.stage},h('span',{class:'sttx'},h('b',{text:title(st.stage,st.lab,EN)}),h('span',{class:'stad',text:advice(M,st.stage,st.late,EN)})),mob),
+var shUp=null; /* ανοιχτό φύλλο: ακολουθεί το στάδιο (έλεγχος agents P1) */
+function sheet(){ if(st.k!=='storm') return; var sh, box=h('div'), k0='';
+  function fill(){ var k=[st.k,st.stage,st.lab,st.late,M.k,M.sub].join(); if(k===k0) return; k0=k; box.replaceChildren(sheetBody(function(){ sh.close(); })); }
+  fill(); sh=B.sheet({title:T('Καταιγίδα','Thunderstorm'),cls:'stormsh',body:box,onclose:function(){ shUp=null; }}); shUp=fill; }
+function sheetBody(shut){ var mob=null; if(M.k!=='shore'&&B.mob){ mob=h('button',{type:'button',class:'stmob','aria-label':T('MOB: άνθρωπος στη θάλασσα','MOB: man overboard'),text:'MOB'}); var go=function(){ shut(); B.mob(); }; if(B.mobTap) B.mobTap(mob,go); else mob.addEventListener('click',go); }
+  var cn=closedNote(), on=st.k==='storm'; return h('div',{class:'stsh'},h('div',{class:'sttop s'+(on?st.stage:0)},h('span',{class:'sttx'},on?h('b',{text:title(st.stage,st.lab,EN)}):null,h('span',{class:'stad',text:on?advice(M,st.stage,st.late,EN):st.k==='gap'?gapTx():TX.gone[EN?1:0]})),mob),
     h('p',{class:'stthn',text:T('Αν ακούσεις βροντή, φύγε αμέσως, ακόμη κι αν δεν φαίνεται τίποτα.','If you hear thunder, leave at once, even if you see nothing.')}),
     trip()&&HM==null&&(M.k==='boat')?h('p',{text:T('Δεν ξέρουμε πόσο θέλεις για να γυρίσεις. Μην καθυστερείς.','We don’t know how long your trip back takes. Don’t delay.')}):null,
     h('ul',null,tips(M).map(function(t){ return h('li',{text:t}); })), cn?h('p',{class:'stcl',text:cn}):null,
-    h('p',{class:'sub',text:T('Είναι πρόγνωση, δεν ανιχνεύει κεραυνούς.','This is a forecast, it does not detect lightning.')+' '+(st.ft!=null?T('Λήψη πρόγνωσης ','Forecast downloaded ')+hm(st.ft)+'.':T('Παλιά πρόγνωση.','Old forecast.'))}));
-  sh=B.sheet({title:T('Καταιγίδα','Thunderstorm'),cls:'stormsh',body:body}); }
+    h('p',{class:'sub',text:T('Είναι πρόγνωση, δεν ανιχνεύει κεραυνούς.','This is a forecast, it does not detect lightning.')+' '+(st.ft!=null?T('Λήψη πρόγνωσης ','Forecast downloaded ')+hm(st.ft)+'.':T('Παλιά πρόγνωση.','Old forecast.'))})); }
 /* φύλλο εξόδου (trip.js B.tripSheet): η γραμμή και «με κλειστή οθόνη…» */
 B.stormTrip={tick:tick,join:join,ahead:function(){ return st.k==='storm'; },state:function(){ return st; },sheet:sheet,back:function(){ return st.k==='storm'&&st.stage>=2; },
   tripBox:function(){ var n=closedNote(); if(st.k==='ok'&&!n) return null; return h('div',{class:'stbox'},st.k==='ok'?null:mk('box'),n?h('p',{class:'sub stcl',text:n}):null); },paint:paint,_eval:eval_};

@@ -179,6 +179,8 @@ function tripPaint(){ var s=A&&A.wh.length?series():null, hi=windI(), dh=stripOp
     else if(L0.at&&L0.beforeDue){ var rb=new Date(L0.ms-30*60000); txt='⚠ '+T('Χαλάει ','Turns bad at ')+L0.at+(rb.getTime()>Date.now()?T(' — γύρνα ως ',' — return by ')+pad(rb.getHours())+':'+pad(rb.getMinutes()):T(' — ξεκίνα την επιστροφή τώρα',' — head back now'))+' · '+L0.what; cls='no'; } /* m-safety-ui: ποτέ «γύρνα ως» ώρα που πέρασε */ /* ChatGPT: προθεσμία επιστροφής, όχι μόνο «χαλάει» */
     else if(L0.at){ txt='✓ '+T('Μέσα στα όριά σου ως ','Within your limits until ')+L0.at+T(' · μετά ',' · then ')+L0.what; cls='ok'; }
     else { txt='✓ '+T('Μέσα στα όριά σου τις επόμενες ','Within your limits for the next ')+L0.hrs+T(' ώρες',' hours'); cls='ok'; } }
+  /* m-storm-trip: με γραμμή καταιγίδας εδώ μένει μόνο άνεμος / κύμα εκτός ορίων, χωρίς δεύτερη οδηγία· με «δεν ελέγχθηκε» κανένα πράσινο ✓ */
+  if(B.stormTrip){ var stK=B.stormTrip.state().k; if(stK==='storm') txt=L0&&L0.at&&!/καταιγίδα|thunder/i.test(L0.what)&&(L0.now||L0.beforeDue)?'⚠ '+(L0.now?T('Εκτός ορίων τώρα · ','Over your limits now · '):T('Εκτός ορίων από ','Over your limits from ')+L0.at+' · ')+L0.what:''; else if(stK!=='ok'&&cls==='ok') txt=''; }
   lim.hidden=!txt; lim.textContent=txt; lim.className='wtlim'+(cls?' '+cls:'');
   var can=anyOn(); openB.hidden=!can; openB.textContent=stripOpen?T('Κλείσιμο ▴','Close ▴'):T('Τώρα ▾','Now ▾'); openB.setAttribute('aria-expanded',String(stripOpen)); openB.setAttribute('aria-label',stripOpen?T('Κλείσιμο της ταινίας ώρας','Close the time strip'):T('Άνοιγμα της ταινίας ώρας (ο χάρτης δείχνει τώρα)','Open the time strip (the map shows now)'));
   var mp=document.querySelector('.mcpanel'); if(mp&&mp.parentNode!==panelSlot) panelSlot.append(mp); }

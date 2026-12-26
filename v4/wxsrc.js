@@ -33,8 +33,8 @@ function wxUrl(n,base){ base=base==null?liveBase():base; if(!base||n.host==='cus
 /* στους αυτόματους ελέγχους η σημαία αλλάζει με alkyon-om-direct = 0/1 (ποτέ στους χρήστες) */
 function directOk(){ try{ if(G.navigator&&G.navigator.webdriver&&G.localStorage){ var v=G.localStorage.getItem('alkyon-om-direct'); if(v==='0') return false; if(v==='1') return true; } }catch(e){} return OM_DIRECT_FALLBACK; }
 /* m-storm-trip: ώρα λήψης κάθε απάντησης. Από το δίκτυο = τώρα· από αποθήκη του service worker (x-alk-cached) = το x-alk-at της, αλλιώς άγνωστη (null). */
-function atOf(r){ try{ if(!r.headers||!r.headers.get('x-alk-cached')) return Date.now(); var a=+r.headers.get('x-alk-at'); return a>0?a:null; }catch(e){ return Date.now(); } }
-var LOG=[]; function note(n,at){ try{ var la=/(?:^|&)latitude=([-\d.]+)(?:&|$)/.exec(n.qs), lo=/(?:^|&)longitude=([-\d.]+)(?:&|$)/.exec(n.qs); if(!la||!lo||n.host!=='api') return; LOG.push({la:+la[1],lo:+lo[1],at:at,t:Date.now()}); if(LOG.length>40) LOG.shift(); }catch(e){} }
+function atOf(r){ try{ if(r.headers&&r.headers.get('x-wx-stale')) return null; /* ο Worker έδωσε παλιά απάντηση (ως ~12 ώρες) */ if(!r.headers||!r.headers.get('x-alk-cached')) return Date.now(); var a=+r.headers.get('x-alk-at'); return a>0?a:null; }catch(e){ return Date.now(); } }
+var LOG=[]; function note(n,at){ try{ var la=/(?:^|&)latitude=([-\d.]+)(?:&|$)/.exec(n.qs), lo=/(?:^|&)longitude=([-\d.]+)(?:&|$)/.exec(n.qs); if(!la||!lo||n.host!=='api'||n.qs.indexOf('weather_code')<0) return; /* μόνο αιτήματα με κωδικό καιρού */ LOG.push({la:+la[1],lo:+lo[1],at:at,t:Date.now()}); if(LOG.length>40) LOG.shift(); }catch(e){} }
 function ftOf(la,lo,t0){ for(var i=LOG.length-1;i>=0;i--){ var x=LOG[i]; if(x.t>=t0&&Math.abs(x.la-la)<0.001&&Math.abs(x.lo-lo)<0.001) return x.at; } return null; }
 function mark(t,at){ var s=new String(t); s.at=at; return s; }
 function getText(u,n){ return nativeFetch(u).then(function(r){ var at=atOf(r); return r.text().then(function(t){ if(!r.ok){ var e=new Error('HTTP '+r.status); e.status=r.status; e.body=t; throw e; } return mark(t,at); }); }); }

@@ -37,7 +37,7 @@ self.addEventListener('fetch', e => {
     /* m-storm-trip: κάθε αποθηκευμένη απάντηση καιρού έχει την ώρα λήψης (x-alk-at)· όποια βγαίνει από αποθήκη γράφει x-alk-cached. Χωρίς x-alk-at = άγνωστη ηλικία */
     const wx = !/emodnet/.test(u.hostname), old = r => wx && r && r.type !== 'opaque' ? restamp(r, { 'x-alk-cached': '1' }) : r;
     e.respondWith(caches.open('alkyon-tiles').then(c => c.match(e.request.url, { ignoreVary: true })).then(hit => hit ? old(hit) : fetch(e.request).then(r => {
-      if (r.ok) { const cp = wx && r.type !== 'opaque' ? restamp(r.clone(), { 'x-alk-at': String(Date.now()) }) : r.clone(); caches.open('alkyon-offdata').then(c => c.put(e.request.url, cp).then(() => { if (Math.random() < 0.04) c.keys().then(ks => { const n = ks.length - 900; for (let i = 0; i < n; i++) c.delete(ks[i]); }); })); }
+      if (r.ok) { const cp = wx && r.type !== 'opaque' ? restamp(r.clone(), r.headers.get('x-wx-stale') ? {} : { 'x-alk-at': String(Date.now()) }) : r.clone(); caches.open('alkyon-offdata').then(c => c.put(e.request.url, cp).then(() => { if (Math.random() < 0.04) c.keys().then(ks => { const n = ks.length - 900; for (let i = 0; i < n; i++) c.delete(ks[i]); }); })); }
       return r;
     }).catch(err => caches.open('alkyon-offdata').then(c => c.match(e.request.url)).then(r => { if (r) return old(r); throw err; }))));
     return;

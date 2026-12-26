@@ -65,11 +65,22 @@ test('μέσο της εξόδου', () => {
 });
 /* ηλικία πρόγνωσης: πύλη καιρού και service worker */
 const wx = hdr => { const G = { fetch: async () => ({ ok: true, status: 200, headers: { get: k => hdr[k] || null }, text: async () => '{"a":1}' }), document: {}, localStorage: { getItem: () => null, setItem() {} }, navigator: { webdriver: true } }; new Function('window', 'localStorage', 'Response', 'Headers', SRC('v4/wxsrc.js'))(G, G.localStorage, Response, Headers); return G; };
-const U = 'https://api.open-meteo.com/v1/forecast?latitude=34.6000&longitude=33.0000&hourly=x';
+const U = 'https://api.open-meteo.com/v1/forecast?latitude=34.6000&longitude=33.0000&hourly=weather_code';
 test('δίκτυο με ή χωρίς service worker = τώρα· αποθήκη με σφραγίδα = η ώρα της· χωρίς = άγνωστη· από μνήμη κρατά την αρχική', async () => {
   let g = wx({}), t = Date.now(); await g.fetch(U); assert.ok(g.AlkyonWx.ftOf(34.6, 33, t) >= t); g = wx({ 'x-alk-cached': '1', 'x-alk-at': '1700000000000' }); await g.fetch(U); assert.equal(g.AlkyonWx.ftOf(34.6, 33, t), 1700000000000); await g.fetch(U); assert.equal(g.AlkyonWx.ftOf(34.6, 33, t), 1700000000000);
   g = wx({ 'x-alk-cached': '1' }); assert.equal(await (await g.fetch(U)).text(), '{"a":1}'); assert.equal(g.AlkyonWx.ftOf(34.6, 33, t), null); assert.equal(g.AlkyonWx.ftOf(35, 33, t), null);
 });
+test('ο Worker έδωσε παλιά απάντηση (x-wx-stale) → άγνωστη ηλικία, ποτέ «τώρα»', async () => { const t = Date.now(), g = wx({ 'x-wx-stale': '1' }); await g.fetch(U); assert.equal(g.AlkyonWx.ftOf(34.6, 33, t), null); assert.match(SRC('v4/sw.js'), /x-wx-stale'\) \? \{\}/); });
+test('ίδια πρόγνωση, το λιμάνι πλησιάζει: 200′ → 170′ με καταιγίδα σε +5 ώρες → ποτέ «δεν δείχνει πια»· το ίδιο όταν μεταφερθεί από +3 σε +5', () => {
+  const f = fc({ 5: 95 }); let r = J(f, { home: 200, now: T0 + 5 * MIN }); assert.equal(r.k, 'storm'); r = J(f, { home: 170, now: T0 + 35 * MIN }, r.ep); assert.equal(r.k, 'storm'); assert.equal(r.bye, false); assert.equal(r.send, 0); r = J(f, { home: 130, now: T0 + 125 * MIN }, r.ep); assert.equal(r.send, 2);
+  r = J(fc({ 3: 95 })); r = J(fc({ 5: 95 }), { now: T0 + 15 * MIN }, r.ep); assert.equal(r.k, 'storm'); assert.equal(r.lab, '15:00'); assert.equal(r.bye, false);
+});
+test('καταιγίδα 3 ωρών και λιμάνι 3,5 ώρες = «Γύρνα», όχι «Νωρίς»', () => assert.equal(scan(fc({ 3: 95 }), T0, 210).stage, 2));
+test('η καταιγίδα μόλις πέρασε και η εφαρμογή ήταν κλειστή → κανόνας των 30′ χωρίς μήνυμα, μετά τίποτα· δεύτερη καταιγίδα στην ίδια έξοδο ειδοποιεί', () => {
+  let r = J(fc({ '-1': 95 }), { now: T0 + 10 * MIN }); assert.equal(r.k, 'gone'); assert.equal(r.send, 0); assert.equal(J(fc({ '-1': 95 }), { now: T0 + 40 * MIN }).k, 'ok');
+  r = J(fc({ 0: 95 })); assert.equal(r.send, 3); r = J(fc({ 0: 95, 6: 95 }), { now: T0 + 70 * MIN }, r.ep); r = J(fc({ 0: 95, 6: 95 }), { now: T0 + 250 * MIN }, r.ep); assert.equal(r.send, 2);
+});
+test('καθυστερημένη παλιά απάντηση δεν σβήνει νεότερη προειδοποίηση', () => { const e = J(fc({ 2: 95 })).ep; assert.equal(J(fc(), { ft: T0 - 50 * MIN }, e).k, 'storm'); });
 test('service worker: το αντίγραφο γράφει x-alk-at, η απάντηση από αποθήκη x-alk-cached, το σώμα ίδιο', async () => {
   const S = SRC('v4/sw.js'), h = {}, stores = {}, open = async n => (stores[n] = stores[n] || (() => { const m = new Map(); return { match: async u => { const r = m.get(typeof u === 'string' ? u : u.url); return r && r.clone(); }, put: async (u, r) => { m.set(u, r); }, keys: async () => [], delete: async () => {}, add: async () => {} }; })()); let net = true;
   const ctx = { self: { addEventListener: (n, f) => { h[n] = f; }, skipWaiting() {}, clients: {} }, caches: { open }, fetch: async () => { if (!net) throw new Error('off'); return new Response('{"x":2}', { headers: { 'content-type': 'application/json' } }); }, location: { origin: 'https://a.b' }, URL, Response, Headers, Request, Promise, Date, String, Math, Object, setTimeout, clearTimeout, console, RegExp }; vm.createContext(ctx); vm.runInContext(S, ctx);
