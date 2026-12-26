@@ -202,6 +202,7 @@ function hzBrg(a,b){ var r=Math.PI/180, dLo=(b.lon-a.lon)*r, y=Math.sin(dLo)*Mat
 function hzDest(a,h,d){ var r=Math.PI/180; return {lat:a.lat+d*Math.cos(h*r)/111320,lon:a.lon+d*Math.sin(h*r)/(111320*Math.cos(a.lat*r))}; }
 function hzLoad(lat,lon){ var i0=Math.floor(lon/TS), j0=Math.floor(lat/TS); for(var di=-1;di<=1;di++) for(var dj=-1;dj<=1;dj++){ var k=tkey(i0+di,j0+dj); if(!TILES[k]&&!PEND[k]) tile(i0+di,j0+dj).catch(function(){}); } loadShoals(); }
 function hzMsg(f){ var m=Math.round(f.d/10)*10;
+  if(f.isle) return m<10?T('Προσοχή! Νησάκι ή βράχια, πολύ κοντά.','Caution! Islet or rocks, very close.'):T('Προσοχή! Νησάκι ή βράχια μπροστά, σε '+m+' μέτρα.','Caution! Islet or rocks ahead, '+m+' metres.'); if(f.k==='land'&&m<10) return T('Προσοχή! Στεριά, πολύ κοντά.','Caution! Land, very close.');
   return f.k==='land'?T('Προσοχή! Στεριά μπροστά, σε '+m+' μέτρα.','Caution! Land ahead, '+m+' metres.'):f.k==='shoal'?T('Προσοχή! Ξέρα μπροστά, σε '+m+' μέτρα.','Caution! Shoal ahead, '+m+' metres.'):T('Προσοχή! Ρηχά μπροστά, '+(f.dep<1?'κάτω από ένα μέτρο':Math.round(f.dep)+' μέτρα βάθος')+', σε '+m+' μέτρα.','Caution! Shallow water ahead, '+(f.dep<1?'under one metre':Math.round(f.dep)+' metres deep')+', '+m+' metres.'); }
 function hzShow(f,pos){ var txt=hzMsg(f);
   if(!HZ.bar){ HZ.bar=h('div',{class:'hzbar',role:'alert'}); HZ.bar.addEventListener('click',function(){ HZ.bar.hidden=true; }); document.body.append(HZ.bar); }
@@ -210,16 +211,37 @@ function hzShow(f,pos){ var txt=hzMsg(f);
   try{ if(B.say) B.say(txt,'hz','hz-'+f.k,0); }catch(e){}
   var m=M(); if(m&&document.body.classList.contains('mapon')){ try{ var bb=L.latLngBounds([[pos.lat,pos.lon],[f.q.lat,f.q.lon]]); if(m.getZoom()<15||!m.getBounds().pad(-0.15).contains(bb)) m.fitBounds(bb.pad(1.2),{maxZoom:16,animate:true}); }catch(e){} }
   try{ B.emit&&B.emit('hazard',f); }catch(e){} }
-B.hazardCheck=function(p){ if(!p||ls.get('alkyon-hz',true)===false) return null; var now=Date.now(), prev=HZ.prev, pos={lat:p.lat,lon:p.lon};
-  HZ.prev={lat:p.lat,lon:p.lon,t:now}; hzLoad(p.lat,p.lon);
+/* m-hz-land (⚠ ασφάλεια, brief 26/12, Dinos 00:23 «Έχεις Ναι»): μετά τους ελέγχους πλέγματος, η ακριβής ακτή (cx_*) μπροστά. Το πλέγμα βάθους έχει τα νησάκια με 0 («χωρίς τιμή»), ούτε στεριά ούτε ρηχά, άρα δεν τα έβλεπε.
+   - Διάδρομος: ακρίβεια GPS, 25–60 m δεξιά και αριστερά· ως 45 δευτ. μπροστά (200–900 m). Κερδίζει το πιο κοντινό.
+   - Μέσα σε λιμάνι (κυματοθραύστης ως 150 m ή κλεισμένο από ακτή) ΚΑΙ κάτω από 6 kn: μόνο ευθεία σύγκρουση ως 15 δευτ. Σε απλά ρηχά δίπλα σε νησάκι ισχύει το κανονικό.
+   - Κάτω από 4 kn: 2 στίγματα στη σειρά. Επανάληψη ανά εμπόδιο: άλλο νησάκι ειδοποιεί και μέσα στο ίδιο λεπτό. */
+function hzNo(st){ var id=''; try{ id=(B.trip&&B.trip.state&&B.trip.state().id)||''; }catch(e){} var k=id+'|'+st; if(HZ.no&&HZ.no[k]) return; (HZ.no=HZ.no||{})[k]=1; /* μία φορά ανά έξοδο και αιτία */
+  B.toast('⚠ '+(st==='acc'?T('Το GPS δεν είναι ακριβές τώρα: η προειδοποίηση για στεριά και νησάκια μπορεί να μη δουλεύει. Κοίτα μπροστά.','GPS is not accurate now: the warning for land and islets may not work. Keep a lookout.'):T('Χωρίς ακριβή ακτογραμμή εδώ: η προειδοποίηση για νησάκια δεν λειτουργεί. Κοίτα μπροστά.','No exact coastline here: the warning for islets does not work. Keep a lookout.')),9000); }
+B.hazardNoFix=function(){ if(ls.get('alkyon-hz',true)!==false&&HZ.prev&&Date.now()-HZ.prev.t<600000){ HZ.bad=(HZ.bad||0)+1; if(HZ.bad>=5) hzNo('acc'); } };
+function hzCoast(p,pos,spd,hd,now){ if(!B.landAhead) return null; var kn=spd*1.94384, W=Math.max(25,Math.min(60,+p.acc||25)), L=Math.max(200,Math.min(900,spd*45)), har=false;
+  B.landPre(p.lat,p.lon,hd,Math.max(L,900)); var S0=B.landAhead({la:p.lat,lo:p.lon,hd:hd,L:L,W:W});
+  if(S0.st==='none'||S0.st==='miss'){ HZ.miss=(HZ.miss||0)+1; if(HZ.miss>=(S0.st==='none'?2:8)) hzNo('coast'); } else HZ.miss=0;
+  if(kn<6&&S0.hit){ try{ har=!!(window.AlkyonRoute&&AlkyonRoute.nearBw&&AlkyonRoute.nearBw([p.lat,p.lon],[p.lat,p.lon],150))||B.landClosed(p.lat,p.lon,250)>=9; }catch(e){} if(har) S0=B.landAhead({la:p.lat,lo:p.lon,hd:hd,L:Math.max(20,spd*15),W:W,direct:true}); }
+  /* μεγάλη ακτή: ως 30 δευτ. (ή 100 m)· πιο νωρίς τη λέει ήδη το πλέγμα, και κοντά σε ακανόνιστη ακτή θα χτυπούσε συνέχεια. Νησάκια: όλο το μήκος */
+  var f=S0.hit; if(f&&!f.isle&&f.d>Math.max(100,spd*30)) f=S0.isle; if(!f){ HZ.slow=0; return null; }
+  if(kn<4){ if(!(HZ.slow&&now-HZ.slow<30000)){ HZ.slow=now; return null; } HZ.slow=now; }
+  return {k:'land',d:f.d,q:{lat:f.la,lon:f.lo},ring:f.ring,isle:f.isle,s:f.d/spd}; }
+/* ίδιο εμπόδιο = σημείο ως 100 m από το προηγούμενο, ή η ίδια μεγάλη ακτή· ξαναχτυπά μετά από 60″, στη μισή απόσταση, ή (μεγάλη ακτή: π.χ. ακρωτήρι πιο πέρα) όταν μένουν < 25″ και η προηγούμενη ήταν πριν από 15″ */
+function hzSeen(f,now){ var A=HZ.obs=(HZ.obs||[]).filter(function(x){ return now-x.t<60000; }), same=null; A.forEach(function(x){ if((hzDist(x.q,f.q)<100||(x.ring===f.ring&&!f.isle))&&(!same||x.t>same.t)) same=x; });
+  if(same&&f.d>same.d*0.5&&!(!f.isle&&f.s<25&&now-same.t>15000&&hzDist(same.q,f.q)>=100)) return true; if(!same&&A.length&&now-A[A.length-1].t<4000) return true; /* να προλάβει να ακουστεί η προηγούμενη· ο έλεγχος ξανατρέχει στο επόμενο στίγμα */
+  A.push({q:f.q,ring:f.ring,d:f.d,t:now}); return false; }
+B.hazardCheck=function(p){ if(!p||ls.get('alkyon-hz',true)===false) return null; HZ.bad=0; var now=Date.now(), prev=HZ.prev, pos={lat:p.lat,lon:p.lon};
+  HZ.prev={lat:p.lat,lon:p.lon,t:now}; hzLoad(p.lat,p.lon); if(B.landPre) B.landPre(p.lat,p.lon,p.hd,900);
   var spd=p.spd, hd=p.hd;
   if((!(spd>=0)||hd==null||hd!==hd)&&prev&&now>prev.t){ var dd=hzDist(prev,pos); if(dd>6){ spd=dd/((now-prev.t)/1000); hd=hzBrg(prev,pos); } }
   if(!(spd>1)||hd==null||hd!==hd) return null;   /* κάτω από ~2 κόμβους (άγκυρα, ψάρεμα στο σημείο) δεν ενοχλεί */
-  var LIMD=+ls.get('alkyon-hz-dep',3)||3, here=rawDepth(p.lat,p.lon); if(here<0||(here>0&&here<=LIMD)) return null;   /* ήδη μέσα σε λιμάνι/ρηχά (π.χ. φεύγεις από τη μαρίνα): όχι συνέχεια ειδοποιήσεις */
-  var Lm=Math.max(200,Math.min(900,spd*90)), near=allShoals().filter(function(s2){ return isHaz(s2)&&Math.abs(s2[0]-p.lat)<0.012&&Math.abs(s2[1]-p.lon)<0.015; }), found=null;
+  var LIMD=+ls.get('alkyon-hz-dep',3)||3, here=rawDepth(p.lat,p.lon), quiet=here<0||(here>0&&here<=LIMD), found=null;   /* ήδη μέσα σε λιμάνι/ρηχά (π.χ. φεύγεις από τη μαρίνα): όχι συνέχεια ειδοποιήσεις — σωπαίνουν μόνο οι έλεγχοι του πλέγματος */
+  if(!quiet){ var Lm=Math.max(200,Math.min(900,spd*90)), near=allShoals().filter(function(s2){ return isHaz(s2)&&Math.abs(s2[0]-p.lat)<0.012&&Math.abs(s2[1]-p.lon)<0.015; });
   for(var d=20;d<=Lm&&!found;d+=20){ var q=hzDest(pos,hd,d), v=rawDepth(q.lat,q.lon);
     if(v<0) found={k:'land',d:d,q:q}; else if(v>0&&v<=LIMD) found={k:'shallow',d:d,q:q,dep:v};
-    else for(var i=0;i<near.length;i++){ var s3=near[i]; if((s3[2]==null||s3[2]<=LIMD+2)&&hzDist(q,{lat:s3[0],lon:s3[1]})<50){ found={k:'shoal',d:d,q:{lat:s3[0],lon:s3[1]}}; break; } } }
+    else for(var i=0;i<near.length;i++){ var s3=near[i]; if((s3[2]==null||s3[2]<=LIMD+2)&&hzDist(q,{lat:s3[0],lon:s3[1]})<50){ found={k:'shoal',d:d,q:{lat:s3[0],lon:s3[1]}}; break; } } } }
+  var co=null; try{ co=hzCoast(p,pos,spd,hd,now); }catch(e){ if(window.console) console.warn('hz coast',e); }
+  if(co&&(!found||co.d<=found.d)){ if(!hzSeen(co,now)){ HZ.last.land={t:now,d:co.d}; hzShow(co,pos); return co; } if(!found) return co; }
   if(!found) return null;
   var l=HZ.last[found.k]; if(l&&now-l.t<60000&&found.d>l.d*0.5) return found; HZ.last[found.k]={t:now,d:found.d};
   hzShow(found,pos); return found; };
