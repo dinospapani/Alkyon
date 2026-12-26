@@ -564,9 +564,11 @@ B.tlExt=function(){ if(!map||!tlClean()) return null; var kind=(cfg.rain||cfg.ra
     st:{k:rfc.busy?'load':rfc.fail&&rfc.wait>Date.now()?rfc.fail:!D?'load':'',s:Math.max(0,Math.ceil((rfc.wait-Date.now())/1000))},gap:rfcGap(),old:D&&rfc.fail&&Date.now()-D.at>=45*60e3?D.at:0}; }; /* m-map-storm-edge: τι κάνει η φόρτωση (load / lim / err / off) και αν φαίνεται άγνωστο κομμάτι */
 /* τιμές πρόγνωσης στο σημείο (σταυρός): βροχή mm/3ώρο (ίδια με το χρώμα του χάρτη), νέφωση %, κωδικός καιρού (καταιγίδα ≥ 95) */
 B.tlAt=function(lat,lon){ var D=rfc.data; if(!D) return null; var o={t:D.t,p:[],k:[],c:[],n:[]}, gy=(lat-D.s)/(D.n-D.s)*(RFN-1), gx=(lon-D.w)/(D.e-D.w)*(RFN-1), inn=gy>=0&&gx>=0&&gy<=RFN-1&&gx<=RFN-1, q=inn?Math.round(gy)*RFN+Math.round(gx):-1, j=Math.min(RFN-2,Math.floor(gy)), g=Math.min(RFN-2,Math.floor(gx)), Q=inn?[j*RFN+g,j*RFN+g+1,(j+1)*RFN+g,(j+1)*RFN+g+1]:[];
+  /* «κοντά» = οι 4 γύρω κόμβοι και όσοι είναι ως 40 km (όχι «2 κόμβοι»: με ζουμ θα ήταν λίγα km, από μακριά πάνω από 100) */
+  var NR=Q.slice(); if(inn) for(var y0=0;y0<RFN;y0++) for(var x0=0;x0<RFN;x0++) if(hav({lat:lat,lon:lon},{lat:D.s+(D.n-D.s)*y0/(RFN-1),lon:D.w+(D.e-D.w)*x0/(RFN-1)})<=40000) NR.push(y0*RFN+x0);
   for(var i=0;i<D.t.length;i++){ o.p.push(rfcAtA(D.p[i],lat,lon)); o.k.push(rfcAtA(D.k[i],lat,lon)); var un=false, ns=false; Q.forEach(function(x){ if(D.cu[i][x]) un=true; });
-    if(inn) for(var y=Math.max(0,j-1);y<=Math.min(RFN-1,j+2)&&!ns;y++) for(var z=Math.max(0,g-1);z<=Math.min(RFN-1,g+2);z++) if(D.c[i][y*RFN+z]>=95){ ns=true; break; }
-    o.c.push(q<0||(un&&D.c[i][q]<95)?null:D.c[i][q]); o.n.push(ns); } return o; }; /* m-map-storm-edge: c null = καταιγίδα άγνωστη εδώ (έξω από το πλέγμα ή λείπει κωδικός γύρω)· n = κεραυνός ως δύο κόμβους γύρω */
+    for(var y=0;y<NR.length&&!ns;y++) if(D.c[i][NR[y]]>=95) ns=true;
+    o.c.push(q<0||(un&&D.c[i][q]<95)?null:D.c[i][q]); o.n.push(ns); } return o; }; /* m-map-storm-edge: c null = καταιγίδα άγνωστη εδώ (έξω από το πλέγμα ή λείπει κωδικός γύρω)· n = κεραυνός κοντά */
 B.tlShow=function(ms,obs){ if(!map) return; tl.ms=ms; tl.obs=!!obs; var x=B.tlExt(); if(!x) return;
   if(x.kind==='rain'&&rainL.length){ if(obs){ var j=0; rainFr.forEach(function(f,q){ if(f.time*1000<=ms+1000) j=q; }); rainShow(j); } else rainShow(rainI); }
   if(x.kind==='cloud'&&csat.box){ if(obs){ var k=csat.fr.indexOf(ms); csatShow(k<0?csat.fr.length-1:k); } if(csat.ov) csat.ov.setOpacity(csatOp()); }
