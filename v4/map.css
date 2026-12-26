@@ -1740,6 +1740,7 @@ body.mapclean:not(.maptrip):not(.ontrip) .mcbar{right:12px!important}
 .wxtop .wtlim[hidden]{display:none}
 .wxtop .wtlim.ok{background:color-mix(in srgb,var(--gate-ok) 22%,transparent);color:var(--wt-okink)}
 .wxtop .wtlim.no{background:var(--gate-no);color:#fff}
+.wxtop .wtlim.na{box-shadow:inset 0 0 0 1.5px #E3BD5B} /* m-miss-verdict */
 .wxtop .wtopen{flex:none;min-width:84px;height:44px;border:0;border-radius:12px;background:rgba(var(--wt-rgb),.12);color:var(--wt-ink);font:800 13px var(--font);cursor:pointer}
 .wxtop .wtopen[hidden]{display:none}
 .wxtop .wtcd{margin-left:auto;font-weight:700;color:var(--wt-ink)}

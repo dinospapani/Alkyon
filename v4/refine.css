@@ -1427,3 +1427,6 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 /* m-storm-after: καταιγίδα δίπλα στην έξοδο (όχι μέσα της): οι συμβουλές πιο ελαφριές από τον τίτλο */
 .tsone .tsfoot .tcond.near .tcx{font-weight:500}
 .tsone .tsfoot .tcond.near{max-height:60vh;overflow-y:auto} /* πολύ μικρή οθόνη με μεγάλα γράμματα: η ώρα επιστροφής μένει προσβάσιμη */
+/* m-miss-verdict: «?» λείπει κύμα ή ριπές: ουδέτερο κουτί, ούτε πράσινο ούτε κόκκινο */
+.fcasea.na{background:var(--surface-2);color:var(--ink);border-left:4px solid #E3BD5B;box-shadow:inset 0 0 0 1px #E3BD5B}
+.fcasea.na i{color:var(--ink-2)}
