@@ -141,7 +141,9 @@ function bestP(lat,lon){ try{ if(B.depthBest&&B.depthBest.at) return B.depthBest
 function chartBest(lat,lon,base){ var to=new Promise(function(r){ setTimeout(function(){ r(null); },4000); }); /* χωρίς σύνδεση / αργό: σε 4 s πίσω στο EMODnet */ return Promise.race([bestP(lat,lon),to]).then(function(bx){ if(bx&&bx.v>0){ B.lastDepthSrc=bx.src; return bx.v; } return base(lat,lon).then(function(x){ B.lastDepthSrc='chart'; return x; }); },function(){ return base(lat,lon).then(function(x){ B.lastDepthSrc='chart'; return x; }); }); }
 B.depthSrcTxt=function(src){ return src==='sounder'?T('βυθόμετρο','sounder'):src==='mine'?T('«Ο βυθός μου»','“My depths”'):src==='dls'?T('χάρτης ΤΚΧ','DLS chart'):src==='dls+sdb'?T('χάρτης ΤΚΧ + δορυφόρος','DLS chart + satellite'):src==='sdb'?T('δορυφόρος','satellite'):src==='cop'?'Copernicus':T('EMODnet (χοντρό πλέγμα)','EMODnet (coarse grid)'); };
 function wrap(){ var base=B.depthAt; if(!base||base._snd) return; var f=function(lat,lon){ var lv=liveAt(lat,lon,60); if(lv!=null){ B.lastDepthSrc='sounder'; return Promise.resolve(lv); }
-    return near(lat,lon,35).then(function(v){ if(v!=null){ B.lastDepthSrc='mine'; return v; } return chartBest(lat,lon,base); }); };
+    return near(lat,lon,35).then(function(v){ if(v!=null){ B.lastDepthSrc='mine'; return v; }
+      /* m-depth-land: πριν από κάθε πηγή ΧΑΡΤΗ ρωτάμε την ακριβή ακτή. Στεριά ή ως 20 m μέσα στα βράχια → κανένα βάθος (το βυθόμετρο και τα δικά σου βάθη δεν περιμένουν) */
+      if(!B.landPt) return chartBest(lat,lon,base); return B.landPt(lat,lon).then(function(L){ if(L&&(L.k==='land'||L.k==='edge')){ B.lastDepthSrc=L.k; return null; } return chartBest(lat,lon,base); },function(){ return chartBest(lat,lon,base); }); }); };
   f._snd=true; f._base=base; B.depthAt=f; }
 wrap(); setTimeout(wrap,0); document.addEventListener('DOMContentLoaded',wrap);
 

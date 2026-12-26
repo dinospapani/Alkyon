@@ -66,7 +66,7 @@ test('η κάρτα εφαρμόζει τους κανόνες: σειρά ωρ�
   assert.match(X, /var SDp=stormDays\(o\.ms\.map\(function\(m,i2\)\{ return \[m,o\.code\[i2\]\]; \}\),NW\); for\(j=0;j<hs\.length;j\+\+\)\{ var cp=o\.lv\[j\]>=0&&SDp\[dayKey\(o\.ms\[j\]\)\]\?1:0; o\.cap\.push\(cp\); if\(cp&&o\.lv\[j\]===0\) o\.lv\[j\]=1; \}/);
   assert.match(X, /function lvMap\(s\)\{ var o=lvMap0\(s\), SD=sdMap\(s\); Object\.keys\(o\)\.forEach\(function\(m\)\{ if\(o\[m\]===0&&SD\[dayKey\(\+m\)\]\) o\[m\]=1; \}\); return o; \}/);
   assert.match(X, /var l0=lvFix\(level\(L,q\.wind,q\.gust,q\.wave,q\.period,codeAt\(q\.code,qm\)\),miss\(q\.wind,q\.gust,q\.wave,sea0,q\.code\),q\.code,uq\); if\(l0>=0\) o\[qm\]=l0;/);
-  assert.match(X, /function seaPt\(c\)\{ var ld=-1; try\{ ld=B\.landAt\?B\.landAt\(c\.lat,c\.lng\):-1; \}catch\(e\)\{\} return !\(pfc&&pfc\.lake\)&&ld!==true&&ld!==1; \}/);
+  assert.match(X, /function seaPt\(c\)\{ if\(B\.landIs\) return !\(pfc&&pfc\.lake\)&&!B\.landIs\(c\.lat,c\.lng\); var ld=-1; try\{ ld=B\.landAt\?B\.landAt\(c\.lat,c\.lng\):-1; \}catch\(e\)\{\} return !\(pfc&&pfc\.lake\)&&ld!==true&&ld!==1; \}/);
   assert.ok(!/⚡\?['<]/.test(X) && !X.includes("' · ⚡?'") && !X.includes("' ⚡?'"), 'κανένα «⚡?» στην οθόνη της κάρτας');
   assert.ok(!V.includes('⚡?'));
   for (const t of ["⚡ '+T('πιθανή','possible')", "T('λιγότερο βέβαιη','less certain'),X(first-HR/2)", "okUntil(lv,cur.ms,SD,!!(s&&wi>=0&&s.h[wi]==null))", "c.font='700 11px '+F; zlab("]) assert.ok(X.includes(t), t);

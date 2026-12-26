@@ -25,7 +25,7 @@ async function moveOld(ks) {
   }
   return ok;
 }
-const KEEP = [CFG, 'alkyon-tiles', 'alkyon-offdata'];
+const KEEP = [CFG, 'alkyon-tiles', 'alkyon-offdata', 'alkyon-coast' /* m-depth-land: πλακίδια ακτής cx_*, μένουν σε νέα έκδοση */];
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => moveOld(ks).then(moved => Promise.all(ks.filter(k => k !== V && !KEEP.includes(k) && !k.startsWith('alkyon4-') && (!k.startsWith(OLD) || moved.includes(k))).map(k => caches.delete(k))))).then(() => self.clients.claim()));
 });

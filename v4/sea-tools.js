@@ -48,7 +48,7 @@ function depFix(){ try{ if(B.ls.get(FIXK,false)||navigator.onLine===false) retur
   var best=function(la,lo){ try{ if(B.depthBest&&B.depthBest.at) return B.depthBest.at(la,lo); if(B.loadMap) return B.loadMap().then(function(){ return B.depthBest&&B.depthBest.at?B.depthBest.at(la,lo):null; },function(){ return null; }); }catch(e){} return Promise.resolve(null); };
   (function next(){ if(i>=list.length){ B.ls.set(FIXK,true); if(n) try{ console.log('[depfix-1217] διορθώθηκαν',n); }catch(e){} return; } if(navigator.onLine===false){ return; } var b=list[i++], old=+b.depth;
     var isAuto=b.depthSrc==='chart'?Promise.resolve(true):(inEmod(b.lat,b.lon)?emodDepth(b.lat,b.lon).then(function(e){ return e!=null&&Math.abs(old-Math.round(e))<=1; },function(){ return false; }):Promise.resolve(false));
-    isAuto.then(function(ok){ if(!ok) return null; return best(b.lat,b.lon).then(function(bx){ var cur=B.store.get('bites',b.id); if(!bx||!cur||+cur.depth!==old||!depNeed(old,bx.v)) return;
+    isAuto.then(function(ok){ if(!ok) return null; return (B.landPt?B.landPt(b.lat,b.lon):Promise.resolve(null)).then(function(L){ return L&&(L.k!=='sea'&&(L.cov||L.k!=='unknown'))?null:best(b.lat,b.lon); }).then(function(bx){ /* m-depth-land: ποτέ βάθος από στεριά, άκρη ή ανεπιβεβαίωτο */ var cur=B.store.get('bites',b.id); if(!bx||!cur||+cur.depth!==old||!depNeed(old,bx.v)) return;
         B.store.save('bites',Object.assign({},cur,{depth:Math.round(bx.v*10)/10,depthSrc:'chart',depthBy:bx.src,depthFix:'1217',depthOld:old})); n++; }); })
       .catch(function(){}).then(function(){ setTimeout(next,900); }); })(); }
 setTimeout(depFix,45000);
