@@ -9,9 +9,11 @@ function M(){ try{ return window.AlkyonCore&&window.AlkyonCore.map&&window.Alkyo
 function decode(j){ return (j&&j.v===1&&Array.isArray(j.l)?j.l:[]).map(function(f){ var a=f[0], o=f[1], r=[[a/1000,o/1000]]; for(var i=2;i+1<f.length;i+=2){ a+=f[i]; o+=f[i+1]; r.push([a/1000,o/1000]); } return r; }); }
 function load(){ if(DATA||P||Date.now()<failT) return P; P=fetch('data/own-zone.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ DATA=decode(j); P=null; ask(); }).catch(function(){ P=null; failT=Date.now()+60000; }); return P; }
 /* πότε φαίνεται (καθαρή συνάρτηση): o = {sea,trip,flag,w2,ms,now,z} */
-function want(o){ return !!(o.flag&&o.w2&&o.sea&&!o.trip&&o.z>=8&&o.z<=13&&o.ms!=null&&o.ms>=Math.floor(o.now/HR)*HR&&o.ms<=o.now+72*HR); }
+function want(o){ return !!(o.flag&&o.w2&&o.sea&&!o.trip&&o.z>=8&&o.z<=13&&o.ms!=null&&(o.at||o.ms>=Math.floor(o.now/HR)*HR)&&o.ms<=o.now+72*HR); }
+/* στην αλλαγή της ώρας ο Χάρτης μένει λίγο στο προηγούμενο «τώρα»: δεν είναι παρελθόν */
+function nowOn(W){ try{ return !!(W&&W.atNow&&W.atNow()); }catch(e){ return false; } }
 function state(){ var W=B.wxTop, c=null, S=window.AlkyonSeaCore; try{ c=W&&W.cur&&W.cur(); }catch(e){}
-  return {sea:bc('ndsea')&&bc('mapon'),trip:bc('ontrip')||bc('maptrip')||bc('replaying')||bc('ruling')||bc('secton')||bc('mappick'),flag:!B.flag||B.flag('ownzone'),w2:!!(S&&S.ALG==='w2a'),ms:c?c.ms:null,now:Date.now(),z:map?map.getZoom():0}; }
+  return {sea:bc('ndsea')&&bc('mapon'),trip:bc('ontrip')||bc('maptrip')||bc('replaying')||bc('ruling')||bc('secton')||bc('mappick'),flag:!B.flag||B.flag('ownzone'),w2:!!(S&&S.ALG==='w2a'),ms:c?c.ms:null,at:nowOn(W),now:Date.now(),z:map?map.getZoom():0}; }
 /* ορθογώνια της οθόνης που η ετικέτα δεν σκεπάζει: κουμπιά, κάρτες, σταυρός και οι ετικέτες του */
 function busy(){ var r=[]; [].forEach.call(document.querySelectorAll('.gpsb,.mclay,.mapbar button,.mo-btn,.wxcard,div.wxtop,.wxpill,.wxdep,.ptcard,.hzbar,.toast,.mobb,.colb,.omcred'),function(e){ var b=e.getBoundingClientRect(); if(b.width&&b.height&&getComputedStyle(e).visibility!=='hidden') r.push([b.left-6,b.top-6,b.right+6,b.bottom+6]); });
   var x=B.crossXY, m=map.getContainer().getBoundingClientRect(); if(x) r.push([m.left+x.x-34,m.top+x.y-34,m.left+x.x+34,m.top+x.y+34]); return r; }
