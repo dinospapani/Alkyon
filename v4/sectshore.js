@@ -152,16 +152,17 @@ function better(o){ var S=5, N=72, w=where(o.C,o), pl=G.plane(o.lat,o.lon), near
    o: {hours: [{ms, wave, per, wind, gust, dir, code}] ανά ώρα, t: πότε ήρθε, now, lim: {wave, wind, gust} της κάρτας «Ακτή» ή null, sea: κατεύθυνση προς την ανοιχτή θάλασσα ή null}
    → {st: ok | old (πάνω από 6 ώρες: δεν κρίνει) | none, age ms, rows (τώρα, +3 … +12 και η κορυφή), top {ms, wave}, rise, storm {ms, now}, wave {ms, now, v, lim, own}, wind {ms, now, gust, v, on}, gap: λείπει κύμα στις επόμενες 6 ώρες, codeGap}
    Κοιτά ΚΑΘΕ ώρα, όχι μόνο όσες δείχνει ο πίνακας. Προειδοποίηση κύματος και ανέμου στις επόμενες 6 ώρες, καταιγίδα και άνοδος στις 12. */
+/* κύμα, άνεμος, καταιγίδα κρίνονται σε όλο το 12ωρο και γράφουν την ώρα τους· το near (6 h) για «λείπουν ώρες» και για τον μέτριο άνεμο προς την ακτή, αλλιώς θα ήταν κίτρινο κάθε μέρα */
 var SEA={H:3600000,near:6,far:12,old:21600000,rock:0.8,long:0.5,per:8,wind:18,gust:28,on:15,rise:0.2,storm:95};
 function seaLim(h,lim){ var ind=h.per==null||h.per>=SEA.per?SEA.long:SEA.rock, own=lim&&lim.wave>0?+lim.wave:null; return own!=null&&own<=ind?{v:own,own:true}:{v:ind,own:false}; }   /* πάντα το μικρότερο από το δικό του και το ενδεικτικό· άγνωστη περίοδος = σαν μακρύ κύμα. Όριο Dinos 19/12: φουσκοθαλασσιά ≥ 10″. Η πρόγνωση δίνει τη ΜΕΣΗ περίοδο, περίπου 0,8 της κορυφής, άρα εδώ 8″ */
 function sea(o){ var n=function(v){ return typeof v==='number'&&isFinite(v)?v:null; }, h0=Math.floor(o.now/SEA.H)*SEA.H, M={}, i, r={st:'none',age:null,rows:[],top:null,rise:false,storm:null,wave:null,wind:null,gap:false,codeGap:false}, L=o.lim||{}; if(!o.hours||!o.hours.length||!(o.t>0)) return r; r.age=Math.max(0,o.now-o.t); if(r.age>SEA.old){ r.st='old'; return r; } r.st='ok';
   o.hours.forEach(function(h){ M[Math.round(h.ms/SEA.H)*SEA.H]=h; });
   for(i=0;i<=SEA.far;i++){ var ms=h0+i*SEA.H, h=M[ms]||{}, q={ms:ms,i:i,wave:n(h.wave),per:n(h.per),wind:n(h.wind),gust:n(h.gust),dir:n(h.dir),code:n(h.code)}, l=seaLim(q,L), on=q.dir!=null&&n(o.sea)!=null&&Math.abs(((q.dir-o.sea)%360+540)%360-180)<=70; q.on=on; q.over=q.wave!=null&&q.wave>l.v+1e-9; q.storm=q.code!=null&&q.code>=SEA.storm;
-    if(q.storm&&!r.storm) r.storm={ms:ms,now:i===0}; if(q.code==null) r.codeGap=true; if(q.wave==null&&i<=SEA.near) r.gap=true; if(q.wave!=null&&(!r.top||q.wave>r.top.wave)) r.top={ms:ms,wave:q.wave,i:i};
-    if(q.over&&!r.wave&&i<=SEA.near) r.wave={ms:ms,now:i===0,v:q.wave,lim:l.v,own:l.own,per:q.per};
-    var gl=n(L.gust)>0?Math.min(+L.gust,SEA.gust):SEA.gust, wl=n(L.wind)>0?Math.min(+L.wind,SEA.wind):SEA.wind, g=q.gust!=null&&q.gust>gl, w=q.wind!=null&&(q.wind>wl||on&&q.wind>SEA.on); q.blow=g||w; if((g||w)&&!r.wind&&i<=SEA.near) r.wind={ms:ms,now:i===0,gust:g,v:g?q.gust:q.wind,on:on};
+    if(q.storm&&!r.storm) r.storm={ms:ms,now:i===0,i:i}; if(q.code==null) r.codeGap=true; if(q.wave==null&&i<=SEA.near) r.gap=true; if(q.wave!=null&&(!r.top||q.wave>r.top.wave)) r.top={ms:ms,wave:q.wave,i:i};
+    if(q.over&&!r.wave) r.wave={ms:ms,now:i===0,v:q.wave,lim:l.v,own:l.own,per:q.per};
+    var gl=n(L.gust)>0?Math.min(+L.gust,SEA.gust):SEA.gust, wl=n(L.wind)>0?Math.min(+L.wind,SEA.wind):SEA.wind, g=q.gust!=null&&q.gust>gl, w=q.wind!=null&&(q.wind>wl||on&&i<=SEA.near&&q.wind>SEA.on); q.blow=g||w; if((g||w)&&!r.wind) r.wind={ms:ms,now:i===0,gust:g,v:g?q.gust:q.wind,on:on};
     r.rows.push(q); }
-  var a=r.rows[0].wave; r.rise=!!(r.top&&r.top.i>0&&(a==null||r.top.wave>=a+SEA.rise)); r.now=r.rows[0]; r.show=r.rows.filter(function(q){ return q.i%3===0||r.top&&q.i===r.top.i||r.storm&&q.ms===r.storm.ms; }); return r; }
+  var a=r.rows[0].wave; r.rise=!!(r.top&&r.top.i>0&&(a==null||r.top.wave>=a+SEA.rise)); r.now=r.rows[0]; r.show=r.rows.filter(function(q){ return q.i%3===0||r.top&&q.i===r.top.i||[r.storm,r.wave,r.wind].some(function(z){ return z&&z.ms===q.ms; }); }); r.hot=!!(r.storm&&r.storm.i<=2||r.wave&&r.wave.now); return r; }
 function coastSide(C,w,b){ var v=G.vecOf(b,60); return coastDist(C,{x:w.p.x+v.x,y:w.p.y+v.y}); }
 return {CFG:CFG,stand:stand,clean:clean,load:load,build:build,where:where,ray:ray,spot:spot,profile:profile,face:face,edges:edges,axis:axis,along:along,stepD:stepD,hand:hand,limit:limit,lineLim:lineLim,lineNear:lineNear,lineR:lineR,bans:bans,SEA:SEA,seaLim:seaLim,sea:sea,zoneFit:zoneFit,need:need,better:better,grKind:grKind,grFix:grFix,coastDist:coastDist};
 });
