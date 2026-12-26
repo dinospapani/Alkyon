@@ -1765,7 +1765,7 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
     var opp=!!(fr&&Math.max(y,top)+H>fr.top); if(fb) fb.classList.toggle('fopp',opp); bc.toggle('colopp',opp);
     var end=opp?(nr&&nr.height>0&&nr.width>window.innerWidth*0.5?nr.top:window.innerHeight)-8:bot;
     /* m-map-tripui: αν ούτε έτσι χωρά, φεύγουν με τη σειρά πυξίδα και στόχευση· αν ούτε το MOB μόνο του, μπαίνει ΠΑΝΩ από τις μπάρες */
-    if(Math.max(y,top)+H>end+24){ if(moH){ t3=true; y+=moH; H-=moH; moH=0; } if(Math.max(y,top)+H>end+24&&mobH){ t4=true; H-=tgH+18; } }
+    var sl=opp?0:24; if(Math.max(y,top)+H>end+sl){ if(moH){ t3=true; y+=moH; H-=moH; moH=0; } if(Math.max(y,top)+H>end+sl&&mobH){ t4=true; H-=tgH+18; } }
     y=Math.max(y,top); if(mobH&&y+62>end){ y=Math.max(st+8,Math.round(end-62)); over=true; }
     bc.toggle('colt1',t1); bc.toggle('colt2',t2); bc.toggle('colt3',t3); bc.toggle('colt4',t4); bc.toggle('colover',over);
     d.setProperty('--colT',y+'px'); d.setProperty('--colY',(y+mobH+moH)+'px'); lay.style.top=(y+mobH+moH+60)+'px'; if(bl) bl.style.top=bh?(y+mobH+moH+120)+'px':'';
