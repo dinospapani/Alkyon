@@ -102,7 +102,7 @@ function draw(c,W,H,m){ var sun=!!m.sun, Q=C[sun?'sun':'dark'], T=m.T||function(
   var top=S||m.fish?sh:0, y0=top+44, yb=H-36, E=m.sec, g=c.createLinearGradient(0,top,0,y0); g.addColorStop(0,Q.sky0); g.addColorStop(1,Q.sky1); c.fillStyle=g; c.fillRect(0,top,pw,y0-top);
   function water(){ var im=ok('sea'); if(im&&!sun){ c.drawImage(im,0,0,im.width,im.height,0,y0,pw,yb-y0); } else { var w=c.createLinearGradient(0,y0,0,yb); w.addColorStop(0,Q.water0); w.addColorStop(1,Q.water1); c.fillStyle=w; c.fillRect(0,y0,pw,yb-y0); } }
   water(); c.save(); c.beginPath(); c.rect(0,top,pw,yb-top+0.5); c.clip();   /* τίποτα της τομής δεν βγαίνει πάνω στους άξονες */
-  if(E&&E.P&&E.P.length){ var P=E.P, px=pw/(E.d1-E.d0), X=function(d){ return (d-E.d0)*px; }, zs=[], zq=0; P.forEach(function(p){ if(p.z!=null){ zs.push(p.z); zq=Math.max(zq,p.z+(p.err||0)); } });
+  if(E&&E.P&&E.P.length){ var P=E.P; if(yb-y0<56) P=P.map(function(p){ return p.e==null?p:{d:p.d,z:null,why:p.why}; });   /* χαμηλή οθόνη: δεν χωρά το υπόμνημα «εκτίμηση», άρα ούτε η γραμμή της */ var px=pw/(E.d1-E.d0), X=function(d){ return (d-E.d0)*px; }, zs=[], zq=0; P.forEach(function(p){ if(p.z!=null){ zs.push(p.z); zq=Math.max(zq,p.z+(p.err||0)); } });
     if(m.zone&&zq&&m.zone.hi<zq*1.6) zq=Math.max(zq,m.zone.hi); if(E.under&&E.under.z) zq=Math.max(zq,E.under.z); var zM=E.eq?(yb-y0)/px:Math.max(6,zq*1.22), Y=function(z){ return y0+(yb-y0)*Math.min(1,z/zM); }, runs=[], r=[];
     P.forEach(function(p){ if(p.z!=null) r.push(p); else { if(r.length>1) runs.push(r); r=[]; } }); if(r.length>1) runs.push(r);
     function poly(R){ c.beginPath(); c.moveTo(X(R[0].d),yb); R.forEach(function(p){ c.lineTo(X(p.d),Y(p.z)); }); c.lineTo(X(R[R.length-1].d),yb); c.closePath(); }
