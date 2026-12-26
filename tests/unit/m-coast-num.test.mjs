@@ -15,11 +15,11 @@ const SRC = rd('v4/waveat.js'), FN = SRC.slice(SRC.indexOf('function waveOwn('),
 function own(w, open, lim, alg = 'w2a') { const c = { window: { AlkyonSeaCore: { ALG: alg } }, B: { T: a => a }, fmt: v => v.toFixed(1).replace('.', ',') + ' m', waveNow: () => w }; vm.createContext(c); vm.runInContext(FN, c); const r = c.waveOwn(34.9, 33.6, 0, open, lim); return r && [r.t, r.warn]; }
 const W = (spot, open, x) => ({ src: 'coast', w2: true, spot, open, ...x });
 test('waveOwn: κείμενα', () => {
-  assert.deepEqual(own(W(0.6, 1.2), 1.2, 1.5), ['Alkyon εδώ ≈ 0,6 m · δοκιμή, ίσως ψηλότερο', false]);
-  assert.deepEqual(own(W(0.2, 0.5), 0.5, 1.5), ['Alkyon εδώ < 0,3 m · δοκιμή, ίσως ψηλότερο', false]);
-  assert.deepEqual(own(W(1.0, 0.9), 0.6, 1.5), ['Alkyon εδώ ≈ 1,0 m · δοκιμή, πάνω από τα ανοιχτά', false]);
-  assert.deepEqual(own(W(1.0, 0.9), 0.6, 0.8), ['Alkyon εδώ ≈ 1,0 m · δοκιμή, πάνω από το όριό σου', true]);
-  assert.deepEqual(own(W(1.0, 1.4), 1.4, 0.8), ['Alkyon εδώ ≈ 1,0 m · δοκιμή, ίσως ψηλότερο', false]); // τα ανοιχτά ήδη πάνω από το όριο: το λέει η κρίση
+  assert.deepEqual(own(W(0.6, 1.2), 1.2, 1.5), ['Κύμα Alkyon ≈ 0,6 m · δοκιμή, ίσως ψηλότερο', false]);
+  assert.deepEqual(own(W(0.2, 0.5), 0.5, 1.5), ['Κύμα Alkyon < 0,3 m · δοκιμή, ίσως ψηλότερο', false]);
+  assert.deepEqual(own(W(1.0, 0.9), 0.6, 1.5), ['Κύμα Alkyon ≈ 1,0 m · δοκιμή, πάνω από τα ανοιχτά', false]);
+  assert.deepEqual(own(W(1.0, 0.9), 0.6, 0.8), ['Κύμα Alkyon ≈ 1,0 m · δοκιμή, πάνω από το όριό σου', true]);
+  assert.deepEqual(own(W(1.0, 1.4), 1.4, 0.8), ['Κύμα Alkyon ≈ 1,0 m · δοκιμή, ίσως ψηλότερο', false]); // τα ανοιχτά ήδη πάνω από το όριο: το λέει η κρίση
 });
 test('waveOwn: σχεδόν μηδέν δίπλα σε κύμα ≥ 1 m δεν γράφεται ως αριθμός (25/12: «0,0 m» με 2,3 m ανοιχτά)', () => {
   for (const [s, o, m] of [[0, 2.3, 2.3], [0.29, 1, 0.4], [0.1, 0.5, 1]]) { const r = own(W(s, m), o, 1.5); assert.match(r[0], /δεν ξέρουμε πόσο/); assert.doesNotMatch(r[0], /\d/); }

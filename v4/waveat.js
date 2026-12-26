@@ -118,10 +118,10 @@ function waveTxt(w,full){ if(!w) return ''; if(!w.diff) return fmt(w.spot);
    Μόνο με τον νέο υπολογισμό (w2a, διακόπτης coastw2), μόνο με όλα τα στοιχεία, αλλιώς null = καμία γραμμή. Κρίση: ΠΟΤΕ δεν χαλαρώνει τίποτα· μόνο όταν warn (πάνω από το όριο ενώ τα ανοιχτά όχι) το σκέτο «✓» εκείνης της ώρας γίνεται «!» (waveOwnMsg).
    open = το κύμα ανοιχτά που γράφει η οθόνη, lim = το όριο του χρήστη → {t, warn, v}. */
 function waveOwn(lat,lon,ms,open,lim){ var SC=window.AlkyonSeaCore; if(!SC||SC.ALG!=='w2a') return null; var w=waveNow(lat,lon,ms); if(!w||w.src!=='coast'||!w.w2||w.spot==null||w.open==null) return null;
-  var T=B.T, v=w.spot, o=open!=null?open:w.open, P=T('Alkyon εδώ ','Alkyon here ');
-  if((v<0.3&&Math.max(o,w.open)>=1)||(o>=0.5&&v<0.3*o)) return {t:P+T('ίσως πιο χαμηλό, δεν ξέρουμε πόσο','maybe lower, we cannot say how much'),warn:false,v:null}; /* «0,0 m με 2,3 m ανοιχτά» (25/12): σχεδόν μηδέν δίπλα σε κύμα δεν γράφεται ως αριθμός · m-own-big: ούτε κάτω από το 30 % των ανοιχτών (εκεί έβγαινε συχνότερα επικίνδυνα χαμηλή) */
+  var T=B.T, v=w.spot, o=open!=null?open:w.open, P=T('Κύμα Alkyon ','Alkyon waves ');
+  if((v<0.3&&Math.max(o,w.open)>=1)||(Math.max(o,w.open)>=0.5&&v<0.3*Math.max(o,w.open))) return {t:P+T('ίσως πιο χαμηλό, δεν ξέρουμε πόσο','maybe lower, we cannot say how much'),warn:false,v:null}; /* «0,0 m με 2,3 m ανοιχτά» (25/12): σχεδόν μηδέν δίπλα σε κύμα δεν γράφεται ως αριθμός · m-own-big: ούτε κάτω από το 30 % των ανοιχτών (εκεί έβγαινε συχνότερα επικίνδυνα χαμηλή) */
   var over=lim!=null&&Math.round(v*10)/10>lim&&!(o>lim), n=v<0.3?'< '+fmt(0.3):'≈ '+fmt(v);
-  return {t:P+n+' · '+(over?T('δοκιμή, πάνω από το όριό σου','trial, over your limit'):v>o+0.2?T('δοκιμή, πάνω από τα ανοιχτά','trial, above offshore'):T('δοκιμή, ίσως ψηλότερο','trial, may be higher')),warn:over,v:v,n:n}; }
+  return {t:P+n+' · '+(over?T('δοκιμή, πάνω από το όριό σου','trial, over your limit'):v>o+0.2?T('δοκιμή, πάνω από τα ανοιχτά','trial, above offshore'):T('δοκιμή, ίσως ψηλότερο','trial, may be higher')),warn:over,v:v,n:n,hi:v>o+0.2}; }
 /* m-own-big: γιατί δεν υπάρχει αριθμός σε σημείο που είναι μέσα στην περιοχή μας: 'late' (πέρα από 72 h), 'load', 'miss'· null = το σημείο δεν είναι σε κελί ακτής (ή κλειστός διακόπτης) */
 function waveOwnWhy(lat,lon,ms){ var SC=window.AlkyonSeaCore; if(!SC||SC.ALG!=='w2a'||!SC.cellAt||!SC.cellAt(lat,lon)) return null; var m=mem[mkey(lat,lon,SC,SC.cellAt(lat,lon))], st=waveCov(lat,lon).st; if(ms>hk(m?m.rt:Date.now())+HMAX) return 'late'; return st==='loading'?'load':'miss'; }
 /* φορτώνει ό,τι λείπει για το waveOwn· αίτημα καιρού ΜΟΝΟ αν το σημείο είναι σε κελί ακτής (ως ~10 km). Γυρίζει true = ήρθε, false = δεν υπάρχει εκτίμηση εδώ, null = απέτυχε (ξαναδοκιμάζεται σε 1′) */
