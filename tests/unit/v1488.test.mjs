@@ -149,7 +149,7 @@ test('watch: what the watch records carries the user\'s fishing profile, not alw
 
 test('account settings: the fishing profile (plain text in storage) now syncs both ways', () => {
   const src = rd('v4/store.js'), mem = {}, ls = { raw: k => (k in mem ? mem[k] : null), get: (k, d) => { try { return k in mem ? JSON.parse(mem[k]) : d; } catch (e) { return d; } }, set: (k, v) => { mem[k] = JSON.stringify(v); } };
-  const X = new Function('ls', 'localStorage', "var RAWS={'alkyon-fprof':1}, SETS=['alkyon-limits','alkyon-fprof'];\n" + ['setGet', 'setPut', 'setBlob'].map(n => fn(src, n)).join('\n') + '\nreturn {setGet,setPut,setBlob};')(ls, { setItem: (k, v) => { mem[k] = v; } });
+  const X = new Function('ls', 'localStorage', "var RAWS={'alkyon-fprof':1}, SETS=['alkyon-limits','alkyon-fprof'], COMMK=[], CBOX='b~', S=function(){ return null; };\n" /* m-comm-uid: δηλωμένη αλλαγή, το setBlob κοιτά και το κουτί του λογαριασμού */ + ['setGet', 'setPut', 'setBlob'].map(n => fn(src, n)).join('\n') + '\nreturn {setGet,setPut,setBlob};')(ls, { setItem: (k, v) => { mem[k] = v; } });
   mem['alkyon-fprof'] = 'shore'; mem['alkyon-limits'] = '{"wind":14}';
   assert.equal(ls.get('alkyon-fprof', undefined), undefined, 'the old way could not read it, so it never reached the account');
   assert.deepEqual(X.setBlob(), { 'alkyon-limits': { wind: 14 }, 'alkyon-fprof': 'shore' });
