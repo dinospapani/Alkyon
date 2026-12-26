@@ -78,7 +78,7 @@ function compute(R,cl,SC){ var w=R.w, mh=R.m, wind={};
       if(dq!=='complete'){ var i2=Object.assign({},inp,{dur:Infinity}); sC=SC.spot(cl,i2); }
       var c=SC.conservative(cl,inp,dq!=='complete'?Object.assign({},sC):s);
       o.spot=r2(s.spot); o.lo=r2(Math.min(s.lo,sC.lo)); o.hi=r2(Math.max(s.hi,sC.hi)); o.cons=r2(Math.max(c,sC.hiRaw)); o.spotRaw=r2(s.spotRaw); o.hiRaw=r2(Math.max(s.hiRaw,sC.hiRaw));
-      o.breaking=!!(s.breaking||sC.breaking); o.depthQ=s.depthQ; o.src='coast'; o.distKm=Math.round(s.distKm*10)/10; o.dur=D; o.durQ=dq; if(s.byModel) o.byModel=true;
+      o.breaking=!!(s.breaking||sC.breaking); o.depthQ=s.depthQ; o.src='coast'; o.distKm=Math.round(s.distKm*10)/10; o.dur=D; o.durQ=dq; if(s.byModel) o.byModel=true; if(s.near!=null) o.w2=true; /* m-coast-num: βγήκε με όλα τα μέρη του μοντέλου */
       /* sea-ask Ε.1 (1.14.288): έκθεση του σημείου (χωρίς ερώτηση): fetch προς τον άνεμο, μέρος του swell που φτάνει, βάθος */
       if(isFinite(s.fetchKm)) o.fetchKm=Math.round(s.fetchKm); if(isFinite(s.depth)) o.depth=Math.round(s.depth*10)/10;
       if(inp.swDir!=null&&SC.swellExpo&&inp.swH>0){ try{ var se=SC.swellExpo(cl,inp.swDir,s.depth,inp.swPer); if(isFinite(se)) o.swExpo=Math.round(Math.min(1,se)*100)/100; }catch(x2){} } }
@@ -114,5 +114,17 @@ function fmt(v){ var U=window.AlkyonUnits; return U&&U.wave?U.wave(v):B.num(v,1)
 function waveTxt(w,full){ if(!w) return ''; if(!w.diff) return fmt(w.spot);
   if(full==='short') return fmt(w.spot)+B.T(' εδώ · ',' here · ')+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'); /* fc-style: σύντομο για την κάρτα (χωρά σε μία γραμμή) */
   return full===false?fmt(w.spot)+' · '+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'):fmt(w.spot)+B.T(' στο σημείο · ',' at the spot · ')+fmt(w.open)+B.T(' ανοιχτά',' offshore'); }
+/* m-coast-num (Dinos 26/12/2026 11:06 «να φαίνεται η πρόγνωση η δική μας για το κύμα από τώρα»): η δική μας εκτίμηση για ΕΝΑ σημείο, σε μία γραμμή, δίπλα στο κύμα ανοιχτά.
+   Μόνο με τον νέο υπολογισμό (w2a, διακόπτης coastw2), μόνο με όλα τα στοιχεία, αλλιώς null = καμία γραμμή. Κρίση: ΠΟΤΕ δεν χαλαρώνει τίποτα· μόνο όταν warn (πάνω από το όριο ενώ τα ανοιχτά όχι) το σκέτο «✓» εκείνης της ώρας γίνεται «!» (waveOwnMsg).
+   open = το κύμα ανοιχτά που γράφει η οθόνη, lim = το όριο του χρήστη → {t, warn, v}. */
+function waveOwn(lat,lon,ms,open,lim){ var SC=window.AlkyonSeaCore; if(!SC||SC.ALG!=='w2a') return null; var w=waveNow(lat,lon,ms); if(!w||w.src!=='coast'||!w.w2||w.spot==null||w.open==null) return null;
+  var T=B.T, v=w.spot, o=open!=null?open:w.open, P=T('Alkyon εδώ ','Alkyon here ');
+  if(v<0.3&&Math.max(o,w.open)>=1) return {t:P+T('ίσως πιο χαμηλό, δεν ξέρουμε πόσο','maybe lower, we cannot say how much'),warn:false,v:null}; /* «0,0 m με 2,3 m ανοιχτά» (25/12): σχεδόν μηδέν δίπλα σε κύμα δεν γράφεται ως αριθμός */
+  var over=lim!=null&&Math.round(v*10)/10>lim&&!(o>lim), n=v<0.3?'< '+fmt(0.3):'≈ '+fmt(v);
+  return {t:P+n+' · '+(over?T('δοκιμή, πάνω από το όριό σου','trial, over your limit'):v>o+0.2?T('δοκιμή, πάνω από τα ανοιχτά','trial, above offshore'):T('δοκιμή, ίσως ψηλότερο','trial, may be higher')),warn:over,v:v}; }
+/* φορτώνει ό,τι λείπει για το waveOwn· αίτημα καιρού ΜΟΝΟ αν το σημείο είναι σε κελί ακτής (ως ~10 km). Γυρίζει true = ήρθε, false = δεν υπάρχει εκτίμηση εδώ, null = απέτυχε (ξαναδοκιμάζεται σε 1′) */
+function waveOwnLoad(lat,lon){ var SC=window.AlkyonSeaCore; if(!SC||SC.ALG!=='w2a'||!SC.cellLoad) return Promise.resolve(false); if(navigator.onLine===false) return Promise.resolve(null);
+  return SC.cellLoad(lat,lon).then(function(cl){ return cl?waveDay(lat,lon).then(function(m){ return m&&!m.partial?true:null; }):SC.tileState&&SC.tileState(SC.tkey(Math.floor(lat),Math.floor(lon)))==='error'?null:false; }).catch(function(){ return null; }); }
+B.waveOwnMsg=function(){ return B.T('Οριακά: εκτίμηση Alkyon πάνω από το όριό σου','Caution: Alkyon estimate over your limit'); }; B.waveOwn=waveOwn; B.waveOwnLoad=waveOwnLoad;
 B.waveDay=waveDay; B.waveAt=waveAt; B.waveNow=waveNow; B.waveCov=waveCov; B._waveFail=function(){ return fail; }; B.waveTxt=waveTxt; B._waveMem=function(){ return mem; }; B._waveRaw=function(){ return raw; }; /* για τα tests */
 })();

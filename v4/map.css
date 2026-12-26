@@ -2275,3 +2275,7 @@ body.stcmp2 .wxtop .mcpanel .mpc{min-height:0;padding-top:2px;padding-bottom:2px
 .stbox{display:flex;flex-direction:column;gap:6px}
 /* με γραμμή καταιγίδας τα μεγάλα κουμπιά δεν μικραίνουν: η σελίδα κυλά */
 body.stormline .bigtrip .btgrid,body.stormline .bigtrip .btgrid:has(~ .btsp){grid-template-rows:minmax(100px,1fr) minmax(104px,1fr)}
+
+/* m-coast-num: «Alkyon εδώ ≈ 0,6 m · δοκιμή, ίσως ψηλότερο» (δική μας εκτίμηση κύματος) */
+.ptcard .ptw2{margin:4px 4px 0;font:650 12px/1.3 var(--font);color:rgba(var(--wt-rgb),.92)}.ptcard .ptw2[hidden],.ptcard.tiny .ptw2{display:none}
+.ptcard .ptw2.warn,.wxcard .wcown.warn{color:var(--wt-ink);font-weight:850}
