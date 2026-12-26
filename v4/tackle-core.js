@@ -261,8 +261,9 @@ function seenOf(tk,b){ return (evIndex()[tk]||[]).filter(function(e){ return e.k
 function allSplit(it,L,need){ var bx=L.box||{}, ks=Object.keys(bx).filter(function(k){ return bx[k]>0; }), first=isPlT(it)?(tripPl()?plKey(tripPl()):null):boxOf(it), out=[];
   ks.sort(function(a,b){ var ra=a===first?0:a==='-'?1:2, rb=b===first?0:b==='-'?1:2; return ra-rb||(a<b?-1:a>b?1:0); });
   ks.forEach(function(k){ if(!(need>0)) return; var n=Math.min(need,bx[k]); if(n>0){ out.push([k,r1(n)]); need=r1(need-n); } }); return need>0?null:out; }
-function adjAll(it,d,o){ if(!(d<0)) return null; var parts=allSplit(it,ledger(it),r1(-d)); if(!parts||!parts.length) return null; var ids=[], bad=false;
-  parts.forEach(function(x){ if(bad) return; var e={id:nid('d',it.id),k:'d',tk:it.id,box:x[0],n:-x[1],why:o.why||'used'}; if(o.lid) e.lid=String(o.lid); var j=addEv(e); if(j) ids.push(j); else bad=true; });
+/* m-tk-fishloss: o.eid = σταθερό id (eid-0, eid-1 …), ίδιο σε κάθε κινητό· o.parts = [[κουτί, n]] όταν ξέρουμε από πού (επαναφορά ψαριού)· αν δεν φτάνει εκεί, null */
+function adjAll(it,d,o){ if(!(d<0)) return null; var L0=ledger(it), parts=o.parts?(o.parts.every(function(p){ return p[1]>0&&(L0.box[p[0]]||0)>=p[1]; })?o.parts:null):allSplit(it,L0,r1(-d)); if(!parts||!parts.length) return null; var ids=[], bad=false;
+  parts.forEach(function(x,i){ if(bad) return; var e={id:o.eid?o.eid+'-'+i:nid('d',it.id),k:'d',tk:it.id,box:x[0],n:-x[1],why:o.why||'used'}; if(o.lid) e.lid=String(o.lid); var j=addEv(e); if(j) ids.push(j); else bad=true; });
   if(bad){ ids.forEach(function(j){ addEv({id:nid('r',it.id),k:'rev',tk:it.id,of:j}); }); mirror(it.id); return null; }
   mirror(it.id); return ids; }
 B.tkStock={
@@ -275,7 +276,7 @@ B.tkStock={
     var b=box||boxOf(it), id=addEv({id:nid('c',it.id),k:'cnt',tk:it.id,box:b,n:Math.max(0,r1(n)),seen:seenOf(it.id,b)}); if(id) mirror(it.id); return id; },
   move:function(it,from,to,n){ it=stIt(it.id||it)||it; n=r1(n); if(!it||!(n>0)||!from||!to||from===to) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
     var id=addEv({id:nid('m',it.id),k:'mv',tk:it.id,from:String(from),to:String(to),n:n}); if(id) mirror(it.id); return id; },
-  undo:function(evId){ var e=stGet(evId); if(!e||e.t!=='adj') return null; var id=addEv({id:nid('r',e.tk),k:'rev',tk:e.tk,of:evId}); if(id) mirror(e.tk); return id; },
+  undo:function(evId,fix){ var e=stGet(evId); if(!e||e.t!=='adj') return null; var id=addEv({id:fix?'rev-'+evId:nid('r',e.tk),k:'rev',tk:e.tk,of:evId}); /* fix (m-tk-fishloss): δύο κινητά που επιστρέφουν το ίδιο γράφουν την ίδια εγγραφή */ if(id) mirror(e.tk); return id; },
   /* για την οθόνη: ποσότητα του κομματιού όπως τη δίνουν τα γεγονότα (χωρίς γράψιμο) */
   qty:function(it){ if(!it||it.qty==null) return it?it.qty:null; var L=ledger(it); return L.has?Math.max(0,L.total):it.qty; },
   reversed:function(evId){ return stAll().some(function(x){ return x.t==='adj'&&x.k==='rev'&&x.of===evId; }); }, has:function(evId){ return !!stGet(evId); }, byLid:function(lid){ return stAll().filter(function(x){ return x.t==='adj'&&x.k==='d'&&x.lid===lid; }).map(function(x){ return x.id; }); }, /* m-tk-lossn */
