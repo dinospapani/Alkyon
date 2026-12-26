@@ -77,14 +77,16 @@ function coastLines(bb){ return staticLines(bb).then(function(S){ if(!S) return 
     return osmLines(gb).then(function(O){ var L=S.lines.concat(O||[]); if(!O) L.gap=true; return L; },function(){ var L=S.lines.slice(); L.gap=true; return L; }); }); }
 /* m-breakwater: ---------- εμπόδια ΤΚΧ ---------- */
 var BW=[{f:'bw_cy',b:[34.45,32.15,35.8,34.75]}], BW_M=25, BW_K=8, BQ=0.004, bwC={}, bwNow=null;
-function obIndex(L){ var ix={}, segs=[]; L.forEach(function(ln){ for(var i=1;i<ln.p.length;i++){ var a=ln.p[i-1], b=ln.p[i], sg=[a[0],a[1],b[0],b[1],ln.k]; segs.push(sg);
-      for(var y=Math.floor(Math.min(a[0],b[0])/BQ);y<=Math.floor(Math.max(a[0],b[0])/BQ);y++) for(var x=Math.floor(Math.min(a[1],b[1])/BQ);x<=Math.floor(Math.max(a[1],b[1])/BQ);x++){ var k=y+'_'+x; (ix[k]||(ix[k]=[])).push(sg); } } }); return {ix:ix,n:segs.length}; }
+function obIndex(L){ var ix=new Map(), segs=[]; L.forEach(function(ln){ for(var i=1;i<ln.p.length;i++){ var a=ln.p[i-1], b=ln.p[i], sg=[a[0],a[1],b[0],b[1],ln.k]; segs.push(sg);
+      for(var y=Math.floor(Math.min(a[0],b[0])/BQ);y<=Math.floor(Math.max(a[0],b[0])/BQ);y++) for(var x=Math.floor(Math.min(a[1],b[1])/BQ);x<=Math.floor(Math.max(a[1],b[1])/BQ);x++){ var k=y*200000+x, c=ix.get(k); if(c) c.push(sg); else ix.set(k,[sg]); } } }); return {ix:ix,segs:segs,n:segs.length}; }
 function obParse(j){ if(!j||!Array.isArray(j.l)||!j.l.length) throw new Error('bw'); return obIndex(j.l.map(function(a){ var p=[]; for(var i=1;i+1<a.length;i+=2){ if(!isFinite(a[i])||!isFinite(a[i+1])) throw new Error('bw'); p.push([a[i],a[i+1]]); } return {k:a[0]?1:0,p:p}; })); }
 /* → {ix} | null (έξω από περιοχή με αρχείο) | {fail:true} */
 function obstacles(bb){ var f=BW.filter(function(x){ return bb.n>=x.b[0]&&bb.s<=x.b[2]&&bb.e>=x.b[1]&&bb.w<=x.b[3]; })[0]; if(!f) return Promise.resolve(null); if(typeof fetch!=='function') return Promise.resolve({fail:true});
-  if(!bwC[f.f]){ bwC[f.f]=fetch(base()+'coast/'+f.f+'.json').then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(obParse); bwC[f.f].then(function(o){ bwNow=o; },function(){ delete bwC[f.f]; }); }
+  if(!bwC[f.f]){ bwC[f.f]=bwGet(base()+'coast/'+f.f+'.json').then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(obParse); bwC[f.f].then(function(o){ bwNow=o; },function(){ delete bwC[f.f]; }); }
   return bwC[f.f].then(null,function(){ return {fail:true}; }); }
-function obNear(ob,s,w,n,e){ var out=[], seen=ob.seen=(ob.seen||0)+1; for(var y=Math.floor(s/BQ);y<=Math.floor(n/BQ);y++) for(var x=Math.floor(w/BQ);x<=Math.floor(e/BQ);x++){ var c=ob.ix[y+'_'+x]; if(c) for(var i=0;i<c.length;i++) if(c[i][5]!==seen){ c[i][5]=seen; out.push(c[i]); } } return out; }
+/* όριο χρόνου 12″: λήψη που κολλάει δεν παγώνει τη διαδρομή, γράφεται ως αποτυχία */
+function bwGet(u){ return new Promise(function(ok,no){ var t=setTimeout(function(){ no(new Error('timeout')); },12000); fetch(u).then(function(r){ clearTimeout(t); ok(r); },function(e){ clearTimeout(t); no(e); }); }); }
+function obNear(ob,s,w,n,e){ var out=[], seen=ob.seen=(ob.seen||0)+1; for(var y=Math.floor(s/BQ);y<=Math.floor(n/BQ);y++) for(var x=Math.floor(w/BQ);x<=Math.floor(e/BQ);x++){ var c=ob.ix.get(y*200000+x); if(c) for(var i=0;i<c.length;i++) if(c[i][5]!==seen){ c[i][5]=seen; out.push(c[i]); } } return out; }
 function ptSeg(px,py,ax,ay,bx,by){ var u=bx-ax, v=by-ay, L2=u*u+v*v, t=L2?Math.max(0,Math.min(1,((px-ax)*u+(py-ay)*v)/L2)):0; return Math.hypot(ax+u*t-px,ay+v*t-py); }
 /* κόβει ή πλησιάζει το p→q κάποιο εμπόδιο; αυστηρό: ms m, γνωστό: mk m (0 = μόνο αν το κόβει) */
 function obHit(ob,p,q,ms,mk){ if(!ob||!ob.ix) return false; var kx=111320*Math.cos((p[0]+q[0])/2*R), ky=111320, m=Math.max(ms,mk), da=m/ky, dn=m/kx;
@@ -197,13 +199,13 @@ function plan(from,to,clr,mul,opt){
     if(!inside(P,A[0],A[1])||!inside(P,B[0],B[1])) return {err:'outside'};
     /* m-breakwater: κέντρο κελιού πιο κοντά από το περιθώριο = όχι κόμβος διαδρομής· nb = κελιά κοντά σε εμπόδιο, μόνο εκεί γίνεται ο ακριβής έλεγχος */
     function obCell(i,j){ var c=toLL(P,i,j); return obHit(ob,c,c,BW_M,BW_K); }
-    var nb=null; if(ob){ nb=new Uint8Array(P.w*P.h); var rr=P.md+BW_M, seg=obNear(ob,bb0.s,bb0.w,bb0.n,bb0.e); seg.forEach(function(s0){ var c0=toIJ(P,s0[0],s0[1]), c1=toIJ(P,s0[2],s0[3]), ex=Math.ceil(rr/P.mx), ey=Math.ceil(rr/P.my);
+    var nb=null; if(ob){ nb=new Uint8Array(P.w*P.h); var rr=P.md+BW_M, seg=ob.segs; seg.forEach(function(s0){ if(Math.max(s0[0],s0[2])<bb0.s||Math.min(s0[0],s0[2])>bb0.n||Math.max(s0[1],s0[3])<bb0.w||Math.min(s0[1],s0[3])>bb0.e) return; var c0=toIJ(P,s0[0],s0[1]), c1=toIJ(P,s0[2],s0[3]), ex=Math.ceil(rr/P.mx), ey=Math.ceil(rr/P.my);
       for(var j=Math.min(c0[1],c1[1])-ey;j<=Math.max(c0[1],c1[1])+ey;j++) for(var i=Math.min(c0[0],c1[0])-ex;i<=Math.max(c0[0],c1[0])+ex;i++) if(inside(P,i,j)) nb[j*P.w+i]=1; }); }
     var obOn=true;
     function obEdge(i0,j0,i1,j1){ return !!(obOn&&nb&&(nb[j0*P.w+i0]||nb[j1*P.w+i1])&&obHit(ob,toLL(P,i0,j0),toLL(P,i1,j1),BW_M,BW_K)); }
     function nearSea(c){ /* πλησιέστερο κελί θάλασσας μέσα σε ~2 km */
       var rad=Math.ceil(2000/Math.min(P.mx,P.my)), best=null, bd=1e18;
-      for(var dj=-rad;dj<=rad;dj++) for(var di=-rad;di<=rad;di++){ var i=c[0]+di,j=c[1]+dj; if(!inside(P,i,j)||!P.sea[j*P.w+i]||(ob&&obCell(i,j))) continue; var d=di*di*P.mx*P.mx+dj*dj*P.my*P.my; if(d<bd){ bd=d; best=[i,j]; } }
+      for(var dj=-rad;dj<=rad;dj++) for(var di=-rad;di<=rad;di++){ var i=c[0]+di,j=c[1]+dj; if(!inside(P,i,j)||!P.sea[j*P.w+i]) continue; var d=di*di*P.mx*P.mx+dj*dj*P.my*P.my; if(d<bd&&!(ob&&obCell(i,j))){ bd=d; best=[i,j]; } }
       return best; }
     var a=nearSea(A), b=nearSea(B); if(!a||!b) return {err:'nosea',which:a?'end':'start'};
     /* review R1: αφετηρία/προορισμός ΠΑΝΩ σε ξέρα/ναυάγιο (≤ 1 κελί) → επιτρέπεται η ζώνη του γύρω από εκείνο το άκρο */
@@ -226,9 +228,10 @@ function plan(from,to,clr,mul,opt){
       if(LB){ for(var z2=LB.length-1;z2>=0;z2--) pts.push(LB[z2]); } else if(!ob) pts.push([to.lat,to.lon]);
       if(ob){ /* τελικός έλεγχος σε ΟΛΟ τον δρόμο: κρατιέται το κομμάτι από την αρχή ως το τελευταίο καθαρό σημείο */
         var nA=LA?LA.length-1:0, st=0, en=pts.length-1; for(var y=1;y<pts.length;y++) if(!clear(pts[y-1],pts[y])){ if(y<=nA) st=y; else { en=y-1; break; } }
-        pts=pts.slice(st,en+1); if(pts.length<1) return null; var p9=pts[pts.length-1]; if(pts.length<2) pts=[p9,p9]; cutA=hav(from.lat,from.lon,pts[0][0],pts[0][1]); cutB=hav(to.lat,to.lon,p9[0],p9[1]); }
+        pts=pts.slice(st,en+1); if(pts.length<2) return null; var p9=pts[pts.length-1]; cutA=hav(from.lat,from.lon,pts[0][0],pts[0][1]); cutB=hav(to.lat,to.lon,p9[0],p9[1]); }
       var len=0; for(var z=1;z<pts.length;z++) len+=hav(pts[z-1][0],pts[z-1][1],pts[z][0],pts[z][1]);
-      var r={pts:pts,len:len,direct:hav(from.lat,from.lon,to.lat,to.lon)}; if(SAFE){ r.coast=lines?(lines.gap?'partial':'osm'):'grid'; if(LN&&!ob&&(!LA||!LB)) r.harbour='fail'; if(cutA>40) r.startGap=cutA; if(cutB>1) r.cut={d:cutB,bw:cutBw(p9)}; if(ob&&obHit(ob,[to.lat,to.lon],[to.lat,to.lon],150,0)) r.nearBw=true; } return r; }
+      if(ob&&len<15&&cutB>60) return null; /* δρόμος λίγων μέτρων που δεν πάει πουθενά = δεν βρέθηκε */
+      var r={pts:pts,len:len,direct:hav(from.lat,from.lon,to.lat,to.lon)}; if(SAFE){ r.coast=lines?(lines.gap?'partial':'osm'):'grid'; if(LN&&!ob&&(!LA||!LB)) r.harbour='fail'; if(cutA>40||(cutA>1&&!clear([from.lat,from.lon],pts[0]))) r.startGap=cutA; /* πίσω από κατασκευή το λέει και για λίγα μέτρα */ if(cutB>1) r.cut={d:cutB,bw:cutBw(p9)}; if(ob&&obHit(ob,[to.lat,to.lon],[to.lat,to.lon],150,0)) r.nearBw=true; } return r; }
     function clear(p,q){ return !obHit(ob,p,q,BW_M-0.5,0)&&!(LN.length&&cross([p,q],LN)); }
     function cutBw(p){ return obHit(ob,p,[to.lat,to.lon],BW_M,0); }
     /* m-breakwater: όσα κελιά φτάνει κανείς από το c με τους ίδιους περιορισμούς → {m, n} */

@@ -685,7 +685,7 @@ function drawDirect(){
       .then(function(r){ if(!r||r.err) dtPlan.at=Date.now()-540000; /* review R3 */ dtPlan.res=r||{err:'none'}; dtPlan.r=(r&&r.pts)?r:null; dtPlan.base=r&&r.pts?r.pts:(r&&r.straight?[[fr.lat,fr.lon],[t.lat,t.lon]]:null); })
       .catch(function(){ dtPlan.r=null; dtPlan.res={err:'fetch'}; dtPlan.base=null; dtPlan.at=Date.now()-540000; /* review R3: νέα προσπάθεια σε 1′ */ }).then(function(){ dtPlan.busy=false; drawDirect(); }); }
   if(clr&&!window.AlkyonRoute&&!dtPlan.wait) dtPlan.wait=setTimeout(function(){ dtPlan.wait=0; drawDirect(); },1500); /* nav-safety: το route.js φορτώνει αργότερα από την πρώτη θέση GPS → ξαναδοκίμασε, μην περιμένεις νέα θέση */
-  if(!clr){ dtPlan.res=null; dtPlan.base=null; if(NS&&window.AlkyonRoute&&AlkyonRoute.loadBw&&dtPlan.bwK!==key){ dtPlan.bwK=key; AlkyonRoute.loadBw([f.lat,f.lon],[t.lat,t.lon]).then(function(o){ if(o) drawDirect(); }); } }
+  if(!clr){ dtPlan.res=null; dtPlan.base=null; if(NS&&window.AlkyonRoute&&AlkyonRoute.loadBw&&dtPlan.bwK!==key){ dtPlan.bwK=key; AlkyonRoute.loadBw([f.lat,f.lon],[t.lat,t.lon]).then(function(o){ dtPlan.bw0=o===false; if(o!=null) drawDirect(); }); } if(dtPlan.bw0) dtPlan.res={bw:'fail'}; }
   var rp=dtPlan.key===key&&dtPlan.r?dtPlan.r:null;
   if(rp){ /* routefix 7: σύνδεση βάρκας → κοντινότερο σημείο της διαδρομής (όχι αντικατάσταση της αρχής)· διακεκομμένη αν περνά από στεριά */
     var NSx=B.navSafe, xx=NSx?NSx.xte(rp.pts,f):null, pts=rp.pts, prj=null, rest=pts;
@@ -701,32 +701,37 @@ function drawDirect(){
   if(!rp&&!bwLn) L.polyline([[f.lat,f.lon],[t.lat,t.lon]],{color:'#E4572E',weight:3,dashArray:'8 8',interactive:false}).addTo(gDt);
   if(rp&&rp.cut){ var ce=rp.pts[rp.pts.length-1]; L.marker(ce,{icon:L.divIcon({className:'dthaz dtend',html:'⚠',iconSize:[22,22],iconAnchor:[24,-2]}),interactive:false,zIndexOffset:950}).addTo(gDt); } /* ο δρόμος σταματά εδώ· τίποτα σχεδιασμένο πιο πέρα */
   var d=rp?rp.len*Math.max(0.2,hav(f,t)/Math.max(1,rp.direct)):hav(f,t), b=brg(f,t), sp=null;
+  if(rp&&rp.cut) d=Math.max(d,hav(f,t)); /* κομμένη: η απόσταση είναι ως το σημείο, όχι ως το τέλος της γραμμής */
   if(fixNow&&fixNow.spd!=null&&fixNow.spd>=0) sp=fixNow.spd; else if(dtPrev&&fixNow&&fixNow.t>dtPrev.t){ var dt=(fixNow.t-dtPrev.t)/1000; if(dt>=5) sp=hav(dtPrev,fixNow)/dt; }
   if(fixNow&&(!dtPrev||fixNow.t-dtPrev.t>=5000)) dtPrev=fixNow;
   if(sp!=null) dtSpd=dtSpd==null?sp:dtSpd*0.6+sp*0.4;
   var kn=dtSpd!=null?dtSpd*1.94384:null, eta='';
   if(kn!=null&&kn>=1){ var sec=d/dtSpd, at=new Date(Date.now()+sec*1000); eta=T(' · άφιξη ',' · ETA ')+B.pad(at.getHours())+':'+B.pad(at.getMinutes()); }
   /* m-breakwater: στο τέλος κομμένης διαδρομής, ή όταν η ευθεία περνά από κυματοθραύστη, καμία κατεύθυνση προς τον στόχο */
-  var pE=rp&&rp.cut?rp.pts[rp.pts.length-1]:null, endC=!!(pE&&(hav(f,t)<=rp.cut.d+40||hav(f,{lat:pE[0],lon:pE[1]})<=50)), noDir=endC||bwLn;
-  inf.textContent=(rp?T('γύρω από τη στεριά ','around land ')+'· ':'')+dtFmt(d)+(noDir?'':' · '+Math.round(b)+'° '+COMP[Math.round(b/45)%8])+(kn!=null&&kn>=1?' · '+B.num(kn,1)+' kn':'')+eta;
+  var pE=rp&&rp.cut?rp.pts[rp.pts.length-1]:null, endC=!!(pE&&(hav(f,t)<=rp.cut.d+40||hav(f,{lat:pE[0],lon:pE[1]})<=50)), bwF=!!(NS&&dtPlan.key===key&&dtPlan.res&&dtPlan.res.bw==='fail'),
+    /* αρχή που δεν ελέγχθηκε: καμία οδηγία ώσπου να μπεις στο ελεγμένο κομμάτι */ gapZ=!!(rp&&rp.startGap&&NS&&hav(f,{lat:rp.pts[0][0],lon:rp.pts[0][1]})<=rp.startGap+30&&(NS.xte(rp.pts,f)||{d:0}).d>20), noDir=endC||bwLn||bwF||gapZ;
+  inf.textContent=(rp?T('γύρω από τη στεριά ','around land ')+'· ':'')+dtFmt(d)+(noDir?'':' · '+Math.round(b)+'° '+COMP[Math.round(b/45)%8])+(kn!=null&&kn>=1?' · '+B.num(kn,1)+' kn':'')+(noDir?'':eta);
   /* nav-safety (§19): κατάσταση ασφάλειας, απόκλιση, διόρθωση πορείας, μόνιμη σημείωση */
-  if(NS){ var st=dtPlan.key===key||!clr?NS.status(dtPlan.res,clr,cf.md,bwLn,endC):null, wEl=dtBar.querySelector('.dtwarn'), cEl=dtBar.querySelector('.dtcue');
+  if(NS){ var st=dtPlan.key===key||!clr||bwLn?NS.status(dtPlan.key===key||!clr?dtPlan.res:null,clr,cf.md,bwLn,endC):null, wEl=dtBar.querySelector('.dtwarn'), cEl=dtBar.querySelector('.dtcue');
     wEl.hidden=!st; if(st){ wEl.className='dtwarn '+st.lvl; wEl.replaceChildren(h('span',{text:st.txt})); if(st.more.length){ if(dtPlan.more) st.more.forEach(function(x){ wEl.append(h('span',{text:x})); });
       wEl.append(h('button',{class:'dtmore',type:'button','aria-expanded':dtPlan.more?'true':'false',text:dtPlan.more?T('Λιγότερα','Less'):T('+'+st.more.length+' ακόμη ›','+'+st.more.length+' more ›'),onclick:function(){ dtPlan.more=!dtPlan.more; drawDirect(); }})); } }
     var needAck=!!(dtPlan.key===key&&dtPlan.r&&dtPlan.r.unsafe&&!dtPlan.ack), aEl=dtBar.querySelector('.dtack'); if(aEl) aEl.hidden=!needAck; /* routefix 5: πριν το «Το κατάλαβα» καμία οδηγία πάνω στη διαδρομή χωρίς όρια */
     var base=dtPlan.key===key&&!(dtPlan.r&&dtPlan.r.unsafe)?dtPlan.base:null, /* Dinos 14/12 03:02: σε διαδρομή χωρίς τα όρια ΠΟΤΕ οδηγίες πορείας — μόνο η κόκκινη γραμμή με ⚠ */ x=base?NS.xte(base,f):null, cu=null, devM=cf.dev; /* m-breakwater: μετά το σημείο όπου σταματά ο δρόμος καμία οδηγία και κανένα «Εκτός διαδρομής» */
-    if(noDir||(x&&rp&&rp.startGap&&hav(f,{lat:rp.pts[0][0],lon:rp.pts[0][1]})<=rp.startGap+30)) x=null;
+    if(noDir) x=null; dtBar.querySelector('.dtic').classList.toggle('nodir',noDir);
     /* η διαδρομή περνά ως 25 m από κυματοθραύστη: κοντά του η ειδοποίηση έρχεται στα 20 m (ή στην ακρίβεια του GPS), όχι στα 100 */
     if(x&&devM>20&&AlkyonRoute.nearBw&&AlkyonRoute.nearBw([f.lat,f.lon],[f.lat,f.lon],150)) devM=Math.min(devM,Math.max(20,Math.min(60,fixNow&&fixNow.acc||0)));
-    if(endC&&dtPlan.end!==key){ dtPlan.end=key; if(B.say) B.say(T('Η διαδρομή τελειώνει εδώ','The route ends here'),'nav','end'+key,600000); try{ navigator.vibrate&&navigator.vibrate([300,150,300]); }catch(e){} }
-    if(x&&devM>0&&x.d>devM&&d>devM){ if(!dtDev){ dtDev=true; B.toast(T('⚠ Εκτός διαδρομής: ','⚠ Off route: ')+dtFmt(x.d)+T('. Ξαναϋπολογίζω τη διαδρομή.','. Recalculating the route.'),6000);
+    if(endC&&dtPlan.end!==key){ dtPlan.end=key; if(B.say) B.say(rp.cut.bw?T('Η διαδρομή τελειώνει εδώ. Κυματοθραύστης, μη συνεχίσεις ευθεία.','The route ends here. Breakwater, do not go straight on.'):T('Η διαδρομή τελειώνει εδώ','The route ends here'),'nav','end'+key,600000); try{ navigator.vibrate&&navigator.vibrate([300,150,300]); }catch(e){} }
+    if(x&&devM>0&&x.d>devM&&d>devM){ if(!dtDev&&Date.now()-(dtPlan.devAt||0)>30000){ dtDev=true; dtPlan.devAt=Date.now(); B.toast(T('⚠ Εκτός διαδρομής: ','⚠ Off route: ')+dtFmt(x.d)+T('. Ξαναϋπολογίζω τη διαδρομή.','. Recalculating the route.'),6000);
         try{ navigator.vibrate&&navigator.vibrate([300,150,300]); }catch(e){} if(B.say) B.say(T('Εκτός διαδρομής','Off route'),'nav','dev'+key,120000); dtPlan.from=null; setTimeout(drawDirect,0); /* routefix 6: νέος υπολογισμός αμέσως μόλις βγεις από τη διαδρομή */ } }
     else if(!x||x.d<devM*0.6) dtDev=false;
     if(base&&d>40&&x) cu=NS.cue(base,f,youHead,dtSpd);
     cEl.hidden=!cu&&!dtDev; cEl.textContent=dtDev&&x?T('Εκτός διαδρομής ','Off route ')+dtFmt(x.d)+(cu?' · '+cu.txt:''):(cu?cu.txt:''); cEl.classList.toggle('off',!!dtDev);
     dtNS={cue:cEl.hidden?'':cEl.textContent,off:dtDev,warn:st?st.txt:'',lvl:st?st.lvl:'',more:st?st.more:[],noDir:noDir,want:x&&x.next?brg(f,{lat:x.next[0],lon:x.next[1]}):null}; } else dtNS=null;
+  /* m-breakwater: ανεξάρτητα από τη διαδρομή, κυματοθραύστης στην πορεία των επόμενων 15″ (ως 150 m) ή πιο κοντά από 12 m */
+  if(NS&&dtSpd>=1&&fixNow&&window.AlkyonRoute&&AlkyonRoute.nearBw&&Date.now()-(dtPlan.bwAt||0)>45000){ var la2=f.lat,lo2=f.lon; if(youHead!=null&&isFinite(youHead)){ var dA=Math.min(150,dtSpd*15), rA=youHead*Math.PI/180; la2=f.lat+dA*Math.cos(rA)/111320; lo2=f.lon+dA*Math.sin(rA)/(111320*Math.cos(f.lat*Math.PI/180)); }
+    if(AlkyonRoute.nearBw([f.lat,f.lon],[la2,lo2],12)){ dtPlan.bwAt=Date.now(); B.toast(T('⚠ Κυματοθραύστης μπροστά ή δίπλα σου','⚠ Breakwater ahead or beside you'),6000); try{ navigator.vibrate&&navigator.vibrate([400,150,400,150,400]); }catch(e){} if(B.say) B.say(T('Κυματοθραύστης μπροστά','Breakwater ahead'),'nav','bw'+Math.floor(Date.now()/45000),40000); } }
   if(kn!=null&&kn>=2&&d>80&&d/dtSpd<=130&&B.say&&!noDir&&!pE) B.say(T('Φτάνεις σε δύο λεπτά','Arriving in two minutes'),'nav','eta'+key,600000);
-  if(d<40&&!dtArr){ dtArr=true; if(B.say) B.say(T('Έφτασες','Arrived')+(t.name?', '+t.name:''),'nav','arr'+key,600000); B.toast(T('Έφτασες: ','Arrived: ')+(t.name||'')); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} }
+  if(hav(f,t)<40&&!dtArr){ dtArr=true; if(B.say) B.say(T('Έφτασες','Arrived')+(t.name?', '+t.name:''),'nav','arr'+key,600000); B.toast(T('Έφτασες: ','Arrived: ')+(t.name||'')); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} }
 }
 B.goTo=function(lat,lon,name){ ls.set('alkyon-direct',{lat:+lat,lon:+lon,name:String(name||'').slice(0,40)}); dtArr=false; dtSpd=null; dtPrev=null; dtDev=false; if(!dtPlan.busy){ dtPlan.key=null; dtPlan.from=null; } /* nav-safety: νέο «Πήγαινε εκεί» = νέος υπολογισμός διαδρομής */ B.closeSheet&&B.closeSheet();
   if(!map||!root){ location.hash='#map'; } else drawDirect(); setTimeout(function(){ if(map){ var f=fixNow||B.lastPos(); if(f) map.fitBounds(L.latLngBounds([[f.lat,f.lon],[+lat,+lon]]),{padding:[70,70],maxZoom:15}); else map.setView([+lat,+lon],14); } },400);

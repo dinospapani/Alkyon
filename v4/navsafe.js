@@ -26,24 +26,28 @@ function cue(pts,f,cog,spd){ if(cog==null||!isFinite(cog)||!(spd>=MIN_SPD)) retu
   var deg=Math.min(180,Math.round(a/5)*5);
   return {turn:diff>0?deg:-deg,want:Math.round(want),txt:T('Στρίψε ','Turn ')+deg+'° '+(diff>0?T('δεξιά','right'):T('αριστερά','left'))+T(' · ενδεικτική οδηγία',' · indicative cue')}; }
 /* res: αποτέλεσμα του AlkyonRoute.plan (ή {err:'fetch'} όταν δεν φορτώθηκε το πλέγμα) · clr: απόσταση από στεριά (0 = ευθεία χωρίς έλεγχο) */
-/* m-breakwater (Dinos 26/12/2026): ένα κύριο μήνυμα (το πιο σοβαρό) και τα υπόλοιπα στο more, που ανοίγουν με άγγιγμα.
+/* m-breakwater (Dinos 26/12/2026): το πιο σοβαρό μήνυμα (ως δύο) και τα υπόλοιπα στο more, που ανοίγουν με άγγιγμα.
    Σειρά: ευθεία πάνω σε κυματοθραύστη → χωρίς τα όρια (unsafe) → σταματά πριν → λείπει το αρχείο → ξεκινά πιο πέρα → τα παλιά → κοντά στο σημείο / μπορεί να λείπουν.
    bwLn = η ευθεία (όταν δεν υπάρχει διαδρομή) περνά από γνωστό κυματοθραύστη · end = είσαι στο τέλος κομμένης διαδρομής */
-function status(res,clr,md,bwLn,end){ var o=bwLn?null:status0(res,clr,md), a=[], w=false, r=res||{};
-  function add(el,en,warn){ a.push(T(el,en)); if(warn) w=true; }
-  if(bwLn) add('⚠ Δεν βρέθηκε διαδρομή. Η ευθεία προς το σημείο περνά από κυματοθραύστη και δεν σχεδιάζεται. Μην πας ευθεία.','⚠ No route found. The straight line to the point passes a breakwater and is not drawn. Do not go straight.',true);
-  if(o&&r.unsafe){ a.push(o.txt); w=true; o=null; }
-  if(r.cut){ var m=mTxt(r.cut.d); if(end) add('⚠ Τέλος διαδρομής, '+m+' πριν από το σημείο'+(r.cut.bw?': κυματοθραύστης. Μη συνεχίσεις ευθεία.':'. Από εδώ δεν βρέθηκε καθαρός δρόμος.'),'⚠ End of route, '+m+' short of the point'+(r.cut.bw?': breakwater. Do not go straight on.':'. No clear way found from here.'),true);
+function status(res,clr,md,bwLn,end){ var o=bwLn?null:status0(res,clr,md), a=[], w=false, n=0, r=res||{};
+  function add(el,en,warn){ a.push(T(el,en)); if(warn){ w=true; n=a.length; } }
+  if(bwLn&&!clr) add('⚠ Η ευθεία προς το σημείο περνά από κυματοθραύστη και δεν σχεδιάζεται. Μην πας ευθεία. Χωρίς έλεγχο στεριάς και βάθους.','⚠ The straight line to the point passes a breakwater and is not drawn. Do not go straight. No land or depth check.',true);
+  else if(bwLn&&!res) add('⚠ Υπολογίζω διαδρομή. Μην πας ευθεία: υπάρχει κυματοθραύστης.','⚠ Working out a route. Do not go straight: there is a breakwater.',true);
+  else if(bwLn) add('⚠ Δεν βρέθηκε διαδρομή. Η ευθεία προς το σημείο περνά από κυματοθραύστη και δεν σχεδιάζεται. Μην πας ευθεία.','⚠ No route found. The straight line to the point passes a breakwater and is not drawn. Do not go straight.',true);
+  if(end&&r.cut) cutMsg(); if(o&&r.unsafe){ a.push(o.txt); w=true; o=null; }
+  if(r.cut&&!end) cutMsg();
+  function cutMsg(){ var m=mTxt(r.cut.d); if(end) add('⚠ Τέλος διαδρομής, '+m+' πριν από το σημείο'+(r.cut.bw?': κυματοθραύστης. Μη συνεχίσεις ευθεία.':'. Από εδώ δεν βρέθηκε καθαρός δρόμος.'),'⚠ End of route, '+m+' short of the point'+(r.cut.bw?': breakwater. Do not go straight on.':'. No clear way found from here.'),true);
     else if(r.cut.bw) add('⚠ Η διαδρομή σταματά '+m+' πριν: κυματοθραύστης. Ρηχά, ίσως λουόμενοι.','⚠ Route stops '+m+' short: breakwater. Shallow, possible swimmers.',true);
     else add('⚠ Η διαδρομή σταματά '+m+' πριν: δεν βρέθηκε καθαρός δρόμος ως το σημείο.','⚠ Route stops '+m+' short: no clear way found to the point.',true); }
   if(r.bw==='fail') add('⚠ Δεν φορτώθηκαν οι κυματοθραύστες: η διαδρομή μπορεί να περνά από πάνω τους. Μην την ακολουθήσεις κοντά στην ακτή.','⚠ Breakwaters did not load: the route may pass over them. Do not follow it close to shore.',true);
-  if(r.startGap) add('⚠ Η διαδρομή ξεκινά '+mTxt(r.startGap)+' από εσένα. Ως εκεί δεν ελέγχθηκε: βγες αργά, με το μάτι.','⚠ The route starts '+mTxt(r.startGap)+' from you. That part was not checked: go slowly, by eye.',true);
+  if(r.startGap) add('⚠ Η διαδρομή ξεκινά '+mTxt(r.startGap)+' από εσένα. Το κομμάτι ως εκεί δεν ελέγχθηκε.','⚠ The route starts '+mTxt(r.startGap)+' from you. The part up to there was not checked.',true);
   if(o){ if(o.lvl==='warn') w=true; a.push(o.txt); }
   if(r.nearBw&&!(r.cut&&r.cut.bw)) add('Κοντά στο σημείο υπάρχει κυματοθραύστης: ρηχά, ίσως λουόμενοι.','There is a breakwater near the point: shallow, possible swimmers.');
-  if(r.nearCoast||r.nearBw||bwLn||r.cut) add('Κάποιοι κυματοθραύστες μπορεί να λείπουν. Κοντά στην ακτή πήγαινε σιγά και με το μάτι.','Some breakwaters may be missing. Close to shore, go slowly and keep a lookout.');
-  return a.length?{lvl:w?'warn':'info',txt:a[0],more:a.slice(1)}:null; }
+  if(r.nearCoast||r.nearBw||bwLn||r.cut||r.startGap) add('Κάποιοι κυματοθραύστες μπορεί να λείπουν. Κοντά στην ακτή πήγαινε σιγά και με το μάτι.','Some breakwaters may be missing. Close to shore, go slowly and keep a lookout.');
+  n=Math.max(1,Math.min(2,n)); /* δύο σοβαρά φαίνονται και τα δύο, ποτέ κρυμμένα πίσω από το «+N» */
+  return a.length?{lvl:w?'warn':'info',txt:a.slice(0,n).join('\n'),more:a.slice(n)}:null; }
 /* μικρές αποστάσεις πάντα σε μέτρα (ή πόδια/γιάρδες): ποτέ «0,0 nm πριν» */
-function mTxt(m){ var U=window.AlkyonUnits, k=U&&U.cfg&&U.cfg.dist, r=m<100?Math.max(5,Math.round(m/5)*5):Math.round(m/10)*10; if(m>=1000&&k&&k!=='km'&&U.dist) try{ return U.dist(m/1000); }catch(e){} return k==='mi'?Math.max(5,Math.round(m*1.09361/5)*5)+' yd':r+' m'; }
+function mTxt(m){ var U=window.AlkyonUnits, k=U&&U.cfg&&U.cfg.dist, r=m<100?Math.max(5,Math.round(m/5)*5):Math.round(m/10)*10; if(m>=1000){ if(k&&k!=='km'&&U.dist) try{ return U.dist(m/1000); }catch(e){} return T((m/1000).toFixed(1).replace('.',','),(m/1000).toFixed(1))+' km'; } return k==='mi'?Math.max(5,Math.round(m*1.09361/5)*5)+' yd':r+' m'; }
 function status0(res,clr,md){
   if(!clr) return {lvl:'warn',txt:T('⚠ Ευθεία γραμμή χωρίς έλεγχο στεριάς και βάθους','⚠ Straight line, no land or depth check')};
   if(!res) return null;

@@ -52,6 +52,11 @@ test('λείπει ή χάλασε το αρχείο: ποτέ σιωπηλά· 
   const g = await plan(load({ bw: '404' }), [37.2, 24.6], [37.25, 24.65]); assert.equal(g.bw, undefined);
 });
 
+test('αρχή πίσω από κυματοθραύστη: το λέει και για 34 m (εύρημα ελέγχου)', async () => {
+  const x = await load().plan({ lat: 34.952874, lon: 33.654019 }, { lat: 34.721122, lon: 33.302997 }, 100, 1, { minDepth: 1, shoals: [] });
+  assert.ok(x.pts); const d = Math.hypot((x.pts[0][0] - 34.952874) * 111320, (x.pts[0][1] - 33.654019) * 91000); if (d > 1.5 && crosses([[34.952874, 33.654019], x.pts[0]])) assert.ok(x.startGap, d); assert.ok(x.pts.length >= 2 && x.len > 0);
+});
+
 test('ευθεία χωρίς διαδρομή: nearBw ξέρει, loadBw φορτώνει', async () => {
   const R = load(), l = LINES.find(x => x.k && x.p.length > 6), c = l.p[0]; assert.equal(R.nearBw([c[0] - .01, c[1]], [c[0] + .01, c[1]]), null);
   assert.equal(await R.loadBw([c[0] - .01, c[1]], [c[0] + .01, c[1]]), true); assert.equal(R.nearBw([c[0] - .01, c[1]], [c[0] + .01, c[1]]), true); assert.equal(R.nearBw([34.4, 33], [34.45, 33.1]), false);
@@ -64,6 +69,12 @@ test('μηνύματα ΕΛ/EN: κομμένη, αρχή, λείπουν, ευθ
     for (const x of all) { assert.equal(x.lvl, 'warn'); assert.doesNotMatch(x.txt, /ασφαλ|safe/i); }
     assert.match(all[0].txt, en ? /stops 90 m short/ : /σταματά 90 m πριν/); assert.match(all[4].txt, en ? /Do not go straight/ : /Μην πας ευθεία/);
     assert.equal(t({ pts: P, nearCoast: true }).lvl, 'info'); assert.match(t({ pts: P, nearBw: true }).txt, en ? /swimmers/ : /λουόμενοι/); assert.equal(t({ pts: P, coast: 'osm' }), null);
-    const u = t({ pts: P, unsafe: true, bad: [[0, 1]], cut: { d: 50, bw: true }, startGap: 60, bw: 'fail' }); assert.match(u.txt, en ? /red dashed/ : /κόκκινη διακεκομμένη/); assert.match(u.more[0], /50 m/); assert.equal(u.more.length, 4);
-    assert.match(S({ pts: P, cut: { d: 91, bw: true } }, 200, 3, false, true).txt, en ? /End of route/ : /Τέλος διαδρομής/); assert.equal(all[4].more.length, 1);
+    const u = t({ pts: P, unsafe: true, bad: [[0, 1]], cut: { d: 50, bw: true }, startGap: 60, bw: 'fail' }); assert.match(u.txt, en ? /red dashed/ : /κόκκινη διακεκομμένη/); assert.match(u.txt, /50 m/); assert.ok(u.more.some(x => /60 m/.test(x))); assert.ok(u.more.length >= 2);
+    assert.match(S({ pts: P, cut: { d: 91, bw: true } }, 200, 3, false, true).txt, en ? /End of route/ : /Τέλος διαδρομής/); assert.equal(all[4].more.length, 1); assert.match(S({ bw: 'fail' }, 0, 3).txt, en ? /did not load/ : /Δεν φορτώθηκαν/);
     ctx.window.AlkyonUnits = { cfg: { dist: 'nm' }, dist: k => (k / 1.852).toFixed(1) + ' nm' }; assert.match(t({ pts: P, cut: { d: 91, bw: true } }).txt, /90 m/); ctx.window.AlkyonUnits.cfg.dist = 'mi'; assert.match(t({ pts: P, cut: { d: 91, bw: true } }).txt, /100 yd/); } });
+
+test('όσο υπολογίζει ή με κλειστό έλεγχο: δεν λέει «Δεν βρέθηκε διαδρομή»· τέλος δρόμου πρώτο', () => {
+  const ctx = vm.createContext({ window: { AK: { T: a => a, ls: { get: (k, d) => d } } } }); vm.runInContext(SRC('v4/navsafe.js'), ctx); const S = ctx.window.AK.navSafe.status, P = [[0, 0], [1, 1]];
+  assert.match(S(null, 200, 3, true).txt, /Υπολογίζω/); assert.match(S(null, 0, 3, true).txt, /Χωρίς έλεγχο στεριάς/); assert.match(S({ err: 'nopath' }, 200, 3, true).txt, /Δεν βρέθηκε/);
+  assert.match(S({ pts: P, unsafe: true, bad: [[0, 1]], cut: { d: 1040, bw: true } }, 200, 3, false, true).txt, /^⚠ Τέλος διαδρομής, 1,0 km/);
+});
