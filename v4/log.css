@@ -765,7 +765,7 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* m-tk-accsave: μήνυμα κάτω από το πεδίο και μέσα στην μπάρα· χρώμα με αντίθεση ≥ 4,5:1 σε φωτεινό, σκούρο και «Ήλιος» */
 .sheet.tkform{--tkerr:color-mix(in srgb,var(--poor) 80%,var(--ink))}
 .tkferr{margin:-4px 0 0;color:var(--poor);color:var(--tkerr);font-weight:600;font-size:14.5px;line-height:1.3;scroll-margin:80px}
-.bform .tkbad{outline:2px solid var(--tkerr);outline-offset:-2px}
+.bform .tkbad,.sheet .bform .tkbad.tkbad:focus,.sheet .bform .tkbad.tkbad:focus-visible{outline:2px solid var(--tkerr);outline-offset:-2px}
 .bform .tksavebar .err{margin:0 0 8px;color:var(--tkerr);font-size:14px;line-height:1.25}
 .tkferr::before,.bform .tksavebar .err:not(:empty)::before{content:"⚠ ";content:"⚠ "/""}
 .sheet.tkform .body{scroll-padding-bottom:96px}
