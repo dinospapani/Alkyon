@@ -5,7 +5,7 @@
 (function(root){
 'use strict';
 if(root.AlkyonSeaCore) return; /* φορτώνεται και από τον Χάρτη (lazy): μία φορά, ένα κοινό TL */
-var STEP=0.01, ALG='w1a'; /* m-wave-1a: έκδοση αλγορίθμου κύματος (μπαίνει σε κάθε αποτέλεσμα του B.waveAt και στα ψάρια ως cond.walg) */
+var STEP=0.01, ALG='w2a'; /* m-wave-1a / m-coastwave-2: έκδοση αλγορίθμου κύματος (μπαίνει σε κάθε αποτέλεσμα του B.waveAt και στα ψάρια ως cond.walg) */
 function base(){ if(root.ALKYON_BASE!=null) return root.ALKYON_BASE; try{ return /\/v4\//.test(root.location.pathname)?'../':''; }catch(e){ return ''; } }
 /* ---------- φυσική ---------- */
 var g=9.81;
@@ -113,11 +113,13 @@ function fetchKm(cl,dir){
    Πίσω από ακρωτήριο φτάνει μέρος της ενέργειας από τις γειτονικές κατευθύνσεις που είναι ανοιχτές.
    Στα ρηχά (βάθος < μισό μήκος κύματος) η βεντάλια ανοίγει, γιατί το κύμα στρέφεται προς την ακτή.
    Ύψος = ύψος ανοιχτά × √(μέση ενέργεια που περνά). Ενδεικτικό, όχι φασματικό μοντέλο (SWAN κ.λπ.). */
+/* m-coastwave-2: τα βάρη cos^n της βεντάλιας υπολογίζονται μία φορά (ίδια νούμερα, ο χάρτης καλεί τη συνάρτηση χιλιάδες φορές) */
+function fan(span,pw){ var o=[]; for(var d=-span;d<=span;d+=10){ var c=Math.cos(d*Math.PI/180); if(c>0) o.push([d,Math.pow(c,pw)]); } return o; }
+/* v31z387: πιο φαρδιά βεντάλια (±60°, ρηχά ±80°): σε κόλπους πίσω από ακρωτήρια έδειχνε λιγότερο κύμα απ' όσο βλέπει κανείς */
+var FAN_DEEP=fan(60,2), FAN_SHAL=fan(80,1);
 function swellExpo(cl,dir,depth,per){
-  var L0=1.56*Math.pow(per>0?per:7,2), shallow=isFinite(depth)&&depth<L0/2;
-  /* v31z387: πιο φαρδιά βεντάλια (±60°, ρηχά ±80°): σε κόλπους πίσω από ακρωτήρια έδειχνε λιγότερο κύμα απ' όσο βλέπει κανείς */
-  var span=shallow?80:60, pw=shallow?1:2, sw=0, se=0;
-  for(var d=-span;d<=span;d+=10){ var c=Math.cos(d*Math.PI/180); if(c<=0) continue; var w=Math.pow(c,pw), o=swellOpen(fetchKm(cl,dir+d)); sw+=w; se+=w*o*o; }
+  var L0=1.56*Math.pow(per>0?per:7,2), shallow=isFinite(depth)&&depth<L0/2, W=shallow?FAN_SHAL:FAN_DEEP, sw=0, se=0;
+  for(var i=0;i<W.length;i++){ var w=W[i][1], o=swellOpen(fetchKm(cl,dir+W[i][0])); sw+=w; se+=w*o*o; }
   return sw?Math.sqrt(se/sw):swellOpen(fetchKm(cl,dir));
 }
 /* ενεργό fetch για κύμα ανέμου (μέθοδος SPM: μέσος όρος ±45° με βάρος cos²), ώστε στενά ανοίγματα να μη μετρούν σαν ανοιχτή θάλασσα */
@@ -132,16 +134,42 @@ function depthM(cl){ if(!cl.t.z) return Infinity; var z=cl.t.z[cl.k]; return (z>
    m-wave-1a: (1) swell με ύψος χωρίς διεύθυνση = πλήρως εκτεθειμένο (πριν έπαιρνε τη διεύθυνση του ανέμου, που μπορούσε να «επινοήσει» προστασία)·
    (2) κρατιούνται και οι τιμές ΠΡΙΝ από το όριο θραύσης 0,55·βάθος (spotRaw/loRaw/hiRaw), για το conservative()·
    (3) breaking = η τιμή χωρίς όριο ξεπερνά το όριο θραύσης (πιθανή θραύση)· depthQ = ποιότητα βάθους ('unknown' / 'shallow' < 5 m / 'emodnet'). */
+/* m-coastwave-2 (Dinos 25/12/2026 18:09, brief alkyon-m-coastwave-2-brief-2026-12-25): το κύμα ΤΟΥ ΜΟΝΤΕΛΟΥ στο σημείο, για το κατώτατο όριο του «own».
+   Γιατί: το κύμα ανέμου που φτιάχνουμε από τον άνεμο ενός σημείου βγήκε χαμηλό απέναντι σε κυματογράφο (Αγία Νάπα 2025: 1,01 m έναντι 0,38),
+   επειδή ο άνεμος έρχεται συνήθως από κελί στεριάς. Εδώ κάθε μέρος του μοντέλου (κύμα ανέμου, swell, ό,τι λείπει ως το σύνολο) κόβεται με τη ΔΙΚΗ
+   του έκθεση. Ό,τι λείπει (π.χ. δεύτερο swell) παίρνει τη μέση διεύθυνση κύματος. ΔΕΝ προστίθεται στο δικό μας: παίρνουμε το μεγαλύτερο.
+   Λείπει έστω ένα πεδίο → null = ακριβώς όπως πριν. inp: open, per, wvDir, wwH, wwDir, wwPer, swH, swDir, swPer. */
+function fin(v){ return typeof v==='number'&&isFinite(v); }
+/* διακόπτης από απόσταση «coastw2» (v4/flags.js, Dinos 25/12/2026 20:02): κλειστός = ακριβώς ο παλιός υπολογισμός, και η έκδοση γράφεται 'w1a' */
+function w2on(){ try{ return !(root.AK&&root.AK.flag&&!root.AK.flag('coastw2')); }catch(e){ return true; } }
+/* Ο ίδιος τύπος σε δύο βήματα, για τον Χάρτη (χιλιάδες κελιά με τους ίδιους λίγους κόμβους): nearPlan = ό,τι εξαρτάται μόνο από τον κόμβο και την ώρα
+   (κατευθύνσεις της βεντάλιας), nearAt = ό,τι εξαρτάται από το κελί. Η έκθεση είναι ίδια με το swellExpo (test). */
+function fanPlan(W,dir){ var n=W.length, o={n:n,a:new Uint8Array(n),b:new Uint8Array(n),t:new Float64Array(n),w:new Float64Array(n),s:0};
+  for(var i=0;i<n;i++){ var x=(((dir+W[i][0])%360)+360)%360/22.5, f=Math.floor(x); o.a[i]=f%16; o.b[i]=(f+1)%16; o.t[i]=x-f; o.w[i]=W[i][1]; o.s+=W[i][1]; } return o; }
+function expoPlan(h,dir,per){ return {h:h,dir:dir,lim:1.56*Math.pow(per>0?per:7,2)/2,D:null,S:null}; }
+function expoAt(q,dep,e){ if(e.dir==null) return 1; var sh=isFinite(dep)&&dep<e.lim, p=sh?(e.S||(e.S=fanPlan(FAN_SHAL,e.dir))):(e.D||(e.D=fanPlan(FAN_DEEP,e.dir))), se=0;
+  for(var i=0;i<p.n;i++){ var t=p.t[i], o=(q[p.a[i]]*(1-t)+q[p.b[i]]*t-5)/55; if(o>0) se+=p.w[i]*(o>=1?1:o*o); } return Math.sqrt(se/p.s); }
+function openRow(cl,q){ q=q||new Float64Array(16); var F=cl.t.f, k=cl.k*16; for(var i=0;i<16;i++) q[i]=qkm(F[k+i]); return q; }
+function nearPlan(inp){
+  if(!fin(inp.open)||!(inp.open>=0)||!fin(inp.wvDir)||!fin(inp.wwH)||!(inp.wwH>=0)||!fin(inp.swH)||(inp.wwH>0&&!fin(inp.wwDir))) return null;
+  var e=[], rest=Math.sqrt(Math.max(0,inp.open*inp.open-inp.wwH*inp.wwH-inp.swH*inp.swH));
+  if(inp.wwH>0) e.push(expoPlan(inp.wwH,inp.wwDir,inp.wwPer>0?inp.wwPer:4));
+  if(inp.swH>0) e.push(expoPlan(inp.swH,fin(inp.swDir)?inp.swDir:null,inp.swPer||0));
+  if(rest>0) e.push(expoPlan(rest,inp.wvDir,inp.per||0));
+  return {e:e,cap:Math.max(inp.open,inp.swH)}; }
+function nearAt(q,dep,pl){ var s=0; for(var i=0;i<pl.e.length;i++){ var v=pl.e[i].h*expoAt(q,dep,pl.e[i]); s+=v*v; } return Math.min(Math.sqrt(s),pl.cap); }
+function modelNear(cl,inp){ if(!w2on()) return null; var pl=nearPlan(inp); return pl?nearAt(openRow(cl),depthM(cl),pl):null; }
 function spot(cl,inp){
   var dir=inp.windDir!=null?inp.windDir:270, F=fetchKm(cl,dir), dist=distKm(cl), dep=depthM(cl), dur=inp.dur>0?inp.dur:Infinity;
   var swE=0; if(inp.swH>0) swE=inp.swH*(inp.swDir!=null?swellExpo(cl,inp.swDir,dep,inp.swPer||0):1);
   var u=(inp.windKn||0)*0.514444, ws=hsWind(u,fetchEff(cl,dir),dur,dep), own=Math.sqrt(ws*ws+swE*swE);
   var wsLo=hsWind(u*0.85,fetchEff(cl,dir),dur,dep), wsHi=hsWind(u*1.15,fetchEff(cl,dir),dur,dep), oLo=Math.sqrt(wsLo*wsLo+swE*swE), oHi=Math.sqrt(wsHi*wsHi+swE*swE);
+  var near=modelNear(cl,inp), own0=own; if(near!=null){ own=Math.max(own,near); oHi=Math.max(oHi,near); } /* m-coastwave-2: ποτέ κάτω από πριν· το lo μένει (οι δύο εκτιμήσεις διαφέρουν → φαρδύτερο εύρος) */
   var w=inp.open!=null?clamp01((dist-2)/6)*clamp01((F-10)/40):0, m=inp.open!=null?inp.open:own;
   var hcR=w*m+(1-w)*own, loR=w*m+(1-w)*oLo, hiR=w*m+(1-w)*oHi, cap=isFinite(dep)?0.55*dep:Infinity;
   var hc=Math.min(hcR,cap), lo=Math.min(loR,cap), hi=Math.min(hiR,cap);
   return {spot:hc,lo:lo,hi:hi,spotRaw:hcR,loRaw:loR,hiRaw:hiR,breaking:hiR>cap+1e-6,depthQ:!isFinite(dep)?'unknown':dep<5?'shallow':'emodnet',
-    windSea:ws,swellEff:swE,wModel:w,distKm:dist,depth:dep,fetchKm:F,capped:hc>=cap-1e-6};
+    windSea:ws,swellEff:swE,near:near,byModel:near!=null&&near>own0,wModel:w,distKm:dist,depth:dep,fetchKm:F,capped:hc>=cap-1e-6};
 }
 /* συντηρητική τιμή σημείου για τα όρια (εγκρίθηκε 19:16): το hi· το swell δεν πέφτει κάτω από 0,5 × το swell ανοιχτά·
    έως 3 km από άκρο ακρωτηρίου, με swell προς την προστατευμένη πλευρά, κρίνει η τιμή ανοιχτά (διάθλαση, πιθανή υποτίμηση ×2–2,5).
@@ -156,7 +184,11 @@ function capeNear(cl,dir){ if(dir==null||distKm(cl)>3) return false; var f0=fetc
 /* τα πλακίδια υπάρχουν μόνο για Κύπρο/Ελλάδα: φόρτωσε (αν χρειάζεται) και δώσε το κελί */
 function cellLoad(lat,lon){ return loadIndex().then(function(){ var k=tkey(Math.floor(lat),Math.floor(lon)); if(!hasTile(k)) return null; /* m-wave-1a #5: αν απέτυχε το index, κρίνει η ενσωματωμένη λίστα */ return loadTile(k).then(function(){ return cellAt(lat,lon); }); }); }
 
-root.AlkyonSeaCore={STEP:STEP,ALG:ALG,TL:TL,hsWind:hsWind,tpWind:tpWind,swellOpen:swellOpen,clamp01:clamp01,LV:LV,BOUNDS:BOUNDS,GS:GS,grad:grad,levelOf:levelOf,adiff:adiff,
+/* m-coastwave-2: το κοντινότερο κελί θάλασσας ως ~2 km (για μέρη που η θέση τους είναι στη στεριά: χωριά, λιμάνια), από φορτωμένα πλακίδια */
+function nearCell(lat,lon,km){ var c=cellAt(lat,lon); if(c) return c; var R=km||2, kx=111.2*Math.cos(lat*Math.PI/180), best=null, bd=R, n=Math.ceil(R/(STEP*Math.min(111.2,kx)));
+  for(var y=-n;y<=n;y++) for(var x=-n;x<=n;x++){ var a=lat+y*STEP, o=lon+x*STEP, d=Math.sqrt(Math.pow(y*STEP*111.2,2)+Math.pow(x*STEP*kx,2)); if(d<bd){ var q=cellAt(a,o); if(q){ bd=d; best=q; } } }
+  return best; }
+root.AlkyonSeaCore={STEP:STEP,get ALG(){ return w2on()?ALG:'w1a'; },TL:TL,hsWind:hsWind,tpWind:tpWind,modelNear:modelNear,nearPlan:nearPlan,nearAt:nearAt,openRow:openRow,nearCell:nearCell,swellOpen:swellOpen,clamp01:clamp01,LV:LV,BOUNDS:BOUNDS,GS:GS,grad:grad,levelOf:levelOf,adiff:adiff,
   pad:pad,tkey:tkey,loadIndex:loadIndex,hasTile:hasTile,tileState:tileState,MAN:MAN,rle:rle,bytes:bytes,decodeTile:decodeTile,loadTile:loadTile,tileAt:tileAt,cellAt:cellAt,qkm:qkm,fetchKm:fetchKm,
   swellExpo:swellExpo,fetchEff:fetchEff,distKm:distKm,depthM:depthM,spot:spot,conservative:conservative,capeNear:capeNear,cellLoad:cellLoad};
 })(typeof window!=='undefined'?window:globalThis);
