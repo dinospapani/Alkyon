@@ -4336,7 +4336,7 @@ with sync_playwright() as p:
           const bs=[...bx.querySelectorAll('.seab')]; o.n=bs.length; o.labels=bs.map(b=>b.textContent.trim()); o.noNum=!/\d+[.,]?\d*\s*m\b/.test(sv.textContent);
           o.minH=Math.min(...bs.map(b=>b.getBoundingClientRect().height)); o.minF=Math.min(...bs.map(b=>parseFloat(getComputedStyle(b).fontSize))); o.icons=bs.every(b=>!!b.querySelector('svg'));
           o.inView=bs.every(b=>{ const r=b.getBoundingClientRect(); return r.left>=0&&r.right<=innerWidth+0.5&&r.bottom<=innerHeight+0.5; });
-          const id=sv.dataset.id; bs[3].click(); await W(300); o.thanks=/Ευχαριστώ|Thanks/.test(sv.textContent);
+          const id=sv.dataset.id; bs[3].click(); await W(300); o.thanks=/Ευχαριστούμε. Κρατήσαμε την απάντησή σου|Thank/.test(sv.textContent);
           const last=AK.store.get('bites',id)||{}; o.seaObs=last.seaObs||null;
           const ob=JSON.parse(localStorage.getItem('alkyon-seaobs')||'[]'); o.obs=ob.map(x=>[x.kind,x.cat,x.dg,x.trip,typeof x.f]);
           await W(3300); o.gone=!document.querySelector('.ncsaved');
@@ -4348,7 +4348,7 @@ with sync_playwright() as p:
         _sa.append((_tl,r))
         check('sea-ask ('+_tl+'): νέο ψάρι χωρίς σίγουρη τιμή κύματος → μετά την αποθήκευση η ερώτηση στο «✓ Αποθηκεύτηκε» με 5 κουμπιά-εικόνες, χωρίς αριθμό κύματος· ΟΧΙ μέσα στη φόρμα (χωρά χωρίς κύλιση)', r.get('shown') and r.get('n')==5 and r.get('noNum') and r.get('icons') and not r.get('inForm'), r)
         check('sea-ask ('+_tl+'): κλίμακα '+('Λάδι … Πολλοί αφροί' if _tl=='el' else 'Glassy … Many whitecaps'), r.get('labels',[''])[0]==('Λάδι' if _tl=='el' else 'Glassy') and r.get('labels',['',''])[-1]==('Πολλοί αφροί' if _tl=='el' else 'Many whitecaps'), r.get('labels'))
-        check('sea-ask ('+_tl+'): κουμπιά ≥ 48 px, κείμενο ≥ 13 px, μέσα στην οθόνη· ένα πάτημα γράφει και λέει «Ευχαριστώ», μετά το μήνυμα κλείνει', r.get('minH',0)>=48 and r.get('minF',0)>=13 and r.get('inView') and r.get('thanks') and r.get('gone'), r)
+        check('sea-ask ('+_tl+'): κουμπιά ≥ 48 px, κείμενο ≥ 13 px, μέσα στην οθόνη· ένα πάτημα γράφει και λέει «Ευχαριστούμε. Κρατήσαμε…» (δηλωμένη m-wave-nolow), μετά το μήνυμα κλείνει', r.get('minH',0)>=48 and r.get('minF',0)>=13 and r.get('inView') and r.get('thanks') and r.get('gone'), r)
         check('sea-ask ('+_tl+'): η απάντηση γράφεται στο ψάρι (seaObs) και στις παρατηρήσεις θάλασσας (kind catch, ίδια έξοδος)', bool(r.get('seaObs')) and r['seaObs'].get('cat')=='foam' and r['seaObs'].get('dg')==3 and ['catch','foam',3,'trip-sa','number'] in r.get('obs',[]), r)
         check('sea-ask ('+_tl+'): όχι ξανά μέσα σε 2 ώρες στην ίδια έξοδο · όχι στη λίμνη · όχι σε αλλαγή ψαριού', r.get('again') is False and r.get('lake') is False and r.get('edit') is False, r)
         check('sea-ask ('+_tl+'): f σε σχέση με ό,τι έδειχνε η εφαρμογή (Λάδι με 0,9 m → −1 · Λάδι με 0,04 → 0 · Κυματάκι με 0,3 → 0 · Πολλοί αφροί με 0,4 → +1 · άγνωστο → 0)', r.get('f')==[-1,0,0,1,0,0], r.get('f'))
