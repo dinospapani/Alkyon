@@ -193,7 +193,6 @@ B.wxTop={check:check,maxH:maxH,stripOff:function(){ if(!stripOpen) return false;
   to:function(ms){ stopPlay(); stopFling(); A=axis(); if(!A.st.length) return; atNow=false; apply(idxOf(ms),true); pms=cur.ms; paint(); },
   play:function(){ playToggle(); },playing:function(){ return playing(); },
   atNow:function(){ if(!A) A=axis(); var ns=nowStop(); return !cur||(ns>=0&&A.st[ns].ms===cur.ms&&A.st[ns].obs===cur.obs); },
-  sdUnk:sdUnk,gap:function(){ return gapOf(true); },
   why:function(s2,i){ return limCap(limWhy(s2,i)); },
   okUntil:function(s2){ if(!cur||cur.obs) return ''; var wi=s2?s2.ms.indexOf(cur.ms):-1; return okUntil(lvMap(s2),cur.ms,sdMap(s2),!!(s2&&wi>=0&&s2.h[wi]==null)); },
   stormDay:function(s2,ms){ return !!sdMap(s2)[dayKey(ms)]; },
@@ -202,6 +201,7 @@ B.wxTop={check:check,maxH:maxH,stripOff:function(){ if(!stripOpen) return false;
   stop:function(){ stopPlay(); stopFling(); paint(); },stale:function(){ try{ var w0=W(), m0=w0&&w0.meta?w0.meta():null; return !!(m0&&m0.src==='stale'); }catch(e){ return false; } }, /* από τα δεδομένα, όχι από το κείμενο της πηγής (με Βροχή / Σύννεφα το κείμενο δεν το γράφει) */
   updAt:function(){ var w=W(), m=w&&w.meta?w.meta():null, d=m&&m.at?new Date(m.at).getTime():NaN; return isNaN(d)?null:d; },
   oneLeg:function(){ return scale?{ttl:(scale.querySelector('.wtst')||{}).textContent||'',bg:(scale.querySelector('.wtsb')||{style:{}}).style.background||'',t:[].map.call(scale.querySelectorAll('.wtstk span'),function(e){ return e.textContent; })}:null; },
+  sdUnk:sdUnk,gap:function(){ return gapOf(true); },
   ext:function(){ if(!A||!A.x||!cur) return null; return {kind:A.x.kind,obs:!!cur.obs,ago:cur.obs?agoTxt(cur.ms):'',old:cur.obs?obsOld():false,v:cur.obs?null:xv(cur.ms)}; }};
 /* ---------- ζωγραφική ---------- */
 function css(v,f){ try{ var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim(); return x||f; }catch(e){ return f; } }
