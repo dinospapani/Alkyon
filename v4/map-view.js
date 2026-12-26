@@ -1550,7 +1550,7 @@ function modePaint(){ if(!root) return; var m=md.m;
     if(hasDep) cells.push(cell(T('ΒΥΘΟΣ','DEPTH'),md.dep?(U&&U.depthP?U.depthP(md.dep)[0]:String(Math.round(md.dep))):'…',md.dep?(U&&U.depthP?U.depthP(md.dep)[1]:'m'):'','dep'));
     if(due){ var left=Math.round((due-Date.now())/60000), dt=new Date(due), late=left<0;
       var soon=!late&&left<=30; /* m-topcard-trip: πορτοκαλί 30′ πριν + «+1 ώρα» (ίδια παράταση με το r-overdue: ενημερώνει και την επαφή) */
-      cells.push(cell(T('ΕΠΙΣΤΡΟΦΗ','BACK BY'),B.pad(dt.getHours())+':'+B.pad(dt.getMinutes()),late?T('αργείς ','late ')+(-left<60?(-left)+'′':Math.floor(-left/60)+T('ω','h')):(left<60?left+'′':Math.floor(left/60)+T('ω ','h ')+B.pad(left%60)+'′'),late?'late':soon?'soon':''));
+      cells.push(cell(B.stormTrip&&B.stormTrip.back()?T('ΑΡΧΙΚΟ ΠΛΑΝΟ','ORIGINAL PLAN'):T('ΕΠΙΣΤΡΟΦΗ','BACK BY'),B.pad(dt.getHours())+':'+B.pad(dt.getMinutes()),late?T('αργείς ','late ')+(-left<60?(-left)+'′':Math.floor(-left/60)+T('ω','h')):(left<60?left+'′':Math.floor(left/60)+T('ω ','h ')+B.pad(left%60)+'′'),late?'late':soon?'soon':''));
       if((soon||late)&&B.trip&&B.trip.extTo) cells.push(h('button',{type:'button',class:'mpc mpext','aria-label':T('Παράταση επιστροφής κατά 1 ώρα','Extend the return time by 1 hour'),onclick:function(){ var me=this, L0=B.meLimits?B.meLimits():null, nd=(due<Date.now()?Date.now():due)+3600000; /* ChatGPT: η παράταση δεν «εγκρίνει» κακό καιρό — προειδοποίηση πριν, δεύτερο πάτημα για παράταση */
           if(L0&&L0.ms&&L0.ms<=nd&&!(B._extOk&&Date.now()-B._extOk<6000)){ B._extOk=Date.now(); /* το κουμπί ξαναζωγραφίζεται· η επιβεβαίωση κρατιέται 6″ */ B.toast('⚠ '+T('Με +1 ώρα θα είσαι έξω όταν χαλάει (','With +1 hour you would be out when it turns bad (')+L0.at+' · '+L0.what+T('). Πάτα ξανά για παράταση.','). Tap again to extend.'),6000); return; }
           B._extOk=0; B.trip.extTo(60); setTimeout(function(){ try{ modeTick(); }catch(e){} },400); }},h('b',{text:'+1'}),h('small',{text:T('ώρα','hour')}))); }
@@ -1561,7 +1561,7 @@ function modePaint(){ if(!root) return; var m=md.m;
     if(row.length) md.el.append(h('div',{class:'mprow'},row));
     tgt(); }
   md.chip.hidden=!md.el.classList.contains('off')&&!!md.el.className.match(/run|fish|anc/); }
-B.mapMode=function(){ return md.m; };
+B.mapMode=function(){ return md.m; }; B.mcPanelNow=function(){ modeTick(); };
 /* 1.12.2: ο «Κλασικός» χάρτης αφαιρέθηκε από τις επιλογές (ζήτημα του Dinos): όλοι έχουν τον «Καθαρό». Όσοι είχαν «classic» περνούν στον καθαρό.
    Ο κλασικός μένει ΜΟΝΟ για τα αυτόματα tests (alkyon-v4-mapui-test), που πατάνε τα κουμπιά του απευθείας. */
 function mapUI(){ var v=ls.get('alkyon-v4-mapui',''); if(v==='classic'&&ls.get('alkyon-v4-mapui-test',false)) return 'classic'; if(v!=='clean') ls.set('alkyon-v4-mapui','clean'); return 'clean'; }
@@ -1748,8 +1748,11 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
   /* m-topcard-trip: σε έξοδο η στήλη είναι MOB (62 px, πρώτο, κενό 18 px από κάτω) · πυξίδα · στόχευση · στρώματα (· καμπανάκι), στη μέση του ελεύθερου χάρτη */
   var BARS='.ancalarm,.zonewarn.navwarn,.tripal,.hzbar,.sosbar,.endpend,.trside', barQ=0;
   try{ new MutationObserver(function(l){ if(barQ||!document.body.classList.contains('maptrip')||!l.some(function(m){ return [].concat([].slice.call(m.addedNodes),[].slice.call(m.removedNodes)).some(function(n){ return n.matches&&n.matches(BARS+',.sheet'); }); })) return; barQ=requestAnimationFrame(function(){ barQ=0; if(lay.isConnected) colPos(); }); }).observe(document.body,{childList:true}); }catch(e){}
-  function colTrip(){ var st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t'))||0, top=st+12, bot=window.innerHeight;
-    ['.wxtop','.mcbar','.mcpanel'].forEach(function(q){ var e=document.querySelector(q); if(!e||e.hidden) return; var r=e.getBoundingClientRect(), cs=getComputedStyle(e); if(cs.display!=='none'&&r.height>0&&r.bottom<window.innerHeight*0.6) top=Math.max(top,r.bottom+10); });
+  function colTrip(){ var bs=document.body.classList, stln=bs.contains('stormline'); bs.remove('stcmp1','stcmp2'); var y=colTrip2(stln); /* m-storm-trip: αν δεν χωρά η στήλη, με τη σειρά: κλείνει η ταινία, (στρώματα, πυξίδα μέσα στο colTrip2), φεύγει το «Δεν προλαβαίνεις;», μία γραμμή ταχύτητα / επιστροφή */
+    if(stln&&colTrip2.tight){ if(B.wxTop&&B.wxTop.stripOff&&B.wxTop.stripOff()) return true; bs.add('stcmp1'); y=colTrip2(stln); if(colTrip2.tight){ bs.add('stcmp2'); y=colTrip2(stln); } } return y; }
+  function colTrip2(stln){ var st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t'))||0, top=st+12, bot=window.innerHeight;
+    ['.wxtop','.mcbar','.mcpanel'].forEach(function(q){ var e=document.querySelector(q); if(!e||e.hidden) return; var r=e.getBoundingClientRect(), cs=getComputedStyle(e); if(cs.display!=='none'&&r.height>0&&(r.bottom<window.innerHeight*0.6||(stln&&q==='.wxtop'))) top=Math.max(top,r.bottom+10); });
+    var sp=document.querySelector('.stl.mp'); if(sp){ var sr=sp.getBoundingClientRect(); if(sr.height>0) top=Math.max(top,sr.bottom+10); } /* γραμμή καταιγίδας χωρίς πάνω κάρτα */
     /* m-map-tripui Α (⚠ ασφάλεια): κάθε ορατή μπάρα (συναγερμός άγκυρας, πλοήγηση, έξοδος, ρηχά, SOS, εκκρεμής επιστροφή) και η μικρή κάρτα συρτής· χωρίς το όριο του 60% */
     if(!document.body.classList.contains('trck')) [].forEach.call(document.querySelectorAll(BARS),function(e){ if(e.hidden) return; var cs=getComputedStyle(e), r=e.getBoundingClientRect(); if(cs.display!=='none'&&cs.visibility!=='hidden'&&r.height>0&&r.top<window.innerHeight*0.5) top=Math.max(top,r.bottom+10); });
     B.tripTopY=top;
@@ -1766,7 +1769,7 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
     var end=opp?(nr&&nr.height>0&&nr.width>window.innerWidth*0.5?nr.top:window.innerHeight)-8:bot;
     /* m-map-tripui: αν ούτε έτσι χωρά, φεύγουν με τη σειρά πυξίδα και στόχευση· αν ούτε το MOB μόνο του, μπαίνει ΠΑΝΩ από τις μπάρες */
     if(Math.max(y,top)+H>end+24){ if(moH){ t3=true; y+=moH; H-=moH; moH=0; } if(Math.max(y,top)+H>end+24&&mobH){ t4=true; H-=tgH+18; } }
-    y=Math.max(y,top); if(mobH&&y+62>end){ y=Math.max(st+8,Math.round(end-62)); over=true; }
+    colTrip2.tight=t3||t4||(stln&&t2&&y<top); y=Math.max(y,top); if(mobH&&y+62>end){ y=Math.max(st+8,Math.round(end-62)); over=true; }
     bc.toggle('colt1',t1); bc.toggle('colt2',t2); bc.toggle('colt3',t3); bc.toggle('colt4',t4); bc.toggle('colover',over);
     d.setProperty('--colT',y+'px'); d.setProperty('--colY',(y+mobH+moH)+'px'); lay.style.top=(y+mobH+moH+60)+'px'; if(bl) bl.style.top=bh?(y+mobH+moH+120)+'px':'';
     /* m-map-tripui Γ: ψάρι αριστερά → 🏠 και μπάρα συρτής ξεκινούν δεξιά του (κλάση στο body, γιατί το .trwrap είναι έξω από τον χάρτη) */

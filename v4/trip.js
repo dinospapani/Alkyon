@@ -783,8 +783,8 @@ function lossList(){ var s=load(); return s.active&&Array.isArray(s.tkLoss)?s.tk
 var STORM=95; /* ίδιο με το storm.code του score-config.js */
 function stormCode(q){ return !!(q&&q.code!=null&&q.code>=STORM); }
 function stormScan(hs,ms,now0,end){ var o={storm:null,now:false,gap:false}, next=now0; for(var i=0;i<hs.length;i++){ var t=ms(hs[i]); if(t>=end) break; if(t<now0) continue; if(t>next) o.gap=true; next=t+3600000; if(typeof hs[i].code!=='number'||!isFinite(hs[i].code)) o.gap=true; if(!o.storm&&stormCode(hs[i])){ o.storm=hs[i]; o.now=t<=now0; } } if(next<end) o.gap=true; return o; }
-B._stormScan=stormScan;
-B.trip={extTo:extTo,dueSheet:dueSheet,extLine:function(){ return extLine(load()); },loss:{add:lossAdd,del:lossDel,list:lossList,box:function(){ var s=load(); return s.active&&s.lure&&Array.isArray(s.lure.box)?s.lure.box.slice():[]; }},state:load,active:function(){ return !!load().active; },mergeNow:function(){ return NT()&&load().active?mergeQ():Promise.resolve(0); },back:back,reopen:reopen,ext:ext,sos:sos,srv:function(){ return srv; },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
+B._stormScan=stormScan; B.STORM=STORM;
+B.trip={extTo:extTo,dueSheet:dueSheet,extLine:function(){ return extLine(load()); },loss:{add:lossAdd,del:lossDel,list:lossList,box:function(){ var s=load(); return s.active&&s.lure&&Array.isArray(s.lure.box)?s.lure.box.slice():[]; }},state:load,active:function(){ return !!load().active; },mergeNow:function(){ return NT()&&load().active?mergeQ():Promise.resolve(0); },back:back,reopen:reopen,ext:ext,sos:sos,srv:function(){ return srv; },onServer:function(){ var s=load(); return !!(s.active&&s.onSrv&&s.synced!==false); },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
 /* trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ): έξοδος που ξεκίνησε στο ρολόι → ίδια έξοδος και στο κινητό (ίδιος κωδικός, ίδια ώρα έναρξης), χωρίς ειδοποίηση επαφής.
    Τα τεχνητά: το κουτί της προηγούμενης εξόδου (alkyon-lure-last), αν έχει, ώστε να δουλεύει το «Άλλαξα τεχνητό» στο ρολόι. */
 B.tripJoin=function(tid,startMs){ if(load().active||!tid) return false; var lure=null;
@@ -1276,6 +1276,7 @@ B.tripSheet=function(){
     (function(){ var q9=Cl()?cStat(s):null; return q9&&q9.t&&(q9.k==='old'||q9.k==='pend')&&alertOn(s)?h('p',{class:'sub tccst warn',style:{margin:'6px 0 0'},text:(q9.k==='pend'?'⏳ ':'')+q9.t}):null; })(),
     srv?h('p',{class:'sub',style:{margin:'6px 0 0'},text:(wnd||s.sosAt)?srv.replace(T(' Η υπενθύμιση στο κινητό δουλεύει κανονικά.',' The reminder on your phone still works.'),''):srv}):null, /* m-watch-return α: σε έξοδο ρολογιού ή μετά από SOS δεν υπάρχει υπενθύμιση στο κινητό (το pushTrip μένει ανέγγιχτο, το κείμενο κόβεται εδώ) */
     extLine(s)?h('p',{class:'sub extline'+(s.extN.st==='fail'?' warn':''),style:{margin:'6px 0 0'},text:extLine(s)}):null));
+  try{ var stb=B.stormTrip&&B.stormTrip.tripBox(); if(stb) body.append(stb); }catch(e){} /* m-storm-trip: καταιγίδα / «δεν ελέγχθηκε» / «με κλειστή οθόνη…» */
   /* nc265: έξοδος σε φράγμα της Κύπρου → οι ώρες και προειδοποίηση εκτός ωρών */
   try{ var dp=B.lastPos?B.lastPos():null; if(s.prof==='lake'&&B.damCy&&B.damCy(dp&&dp.lat,dp&&dp.lon)){ var dh=B.damText(dp&&dp.lat,dp&&dp.lon); if(dh) body.append(h('p',{class:'trhint damhint'+(dh.w.ok?'':' warn'),text:(dh.w.ok?'':T('⚠ Τώρα είναι εκτός ωρών. ','⚠ It is outside the hours now. '))+dh.t})); } }catch(e){}
   var sx=B.tripSheetExtras&&B.tripSheetExtras(); if(sx) body.append(sx);
