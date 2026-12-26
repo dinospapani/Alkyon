@@ -67,6 +67,11 @@ function wfFetch(f){ if(!(f>0)||Math.abs(f-1)<0.03) return null; var K=['wave_he
   return function(url,o){ return fetch(url,o).then(function(r){ if(!/marine-api/.test(url)||!r.ok) return r;
     return r.json().then(function(j){ try{ K.forEach(function(k){ var a=j.hourly&&j.hourly[k]; if(Array.isArray(a)) j.hourly[k]=a.map(function(v){ return typeof v==='number'?Math.round(v*f*100)/100:v; }); }); }catch(e){} return {ok:true,status:200,json:function(){ return Promise.resolve(j); }}; }); }); }; }
 B.waveFactor=waveFactor; B.wfFetch=wfFetch;
+/* m-wave-nolow, μία φορά μετά την ενημέρωση: πρόγνωση που γράφτηκε από παλιά έκδοση (χωρίς wf) ενώ υπάρχουν απαντήσεις «πιο ήρεμη» μπορεί να έχει χαμηλωμένο κύμα, και η Έναρξη τη διαβάζει.
+   Το κύμα της σβήνεται (→ «λείπει το κύμα», ποτέ «✓»), ο άνεμος μένει και χωρίς σήμα, και με wf:0 ξαναζητιέται αμέσως. */
+function fcUnlow(){ try{ var c=ls.get('alkyon-fc7',null), a=ls.get('alkyon-seaobs',[]); if(!c||!c.fc||c.wf!=null||!Array.isArray(a)||!a.some(function(o){ return o&&+o.f===-1; })) return false;
+  (c.fc.days||[]).concat(c.fc.past||[]).forEach(function(d){ if(!d) return; d.avgWave=null; (d.hours||[]).forEach(function(q){ if(!q) return; q.wave=null; q.waveOff=null; }); }); c.wf=0; ls.set('alkyon-fc7',c); return true; }catch(e){ return false; } }
+B.fcUnlow=fcUnlow; fcUnlow();
 
 /* ---------- φόρτωση ---------- */
 /* m-fcpin (25/12/2026, Dinos 12:29 «Ναι»): ΕΝΑ αίτημα πρόγνωσης ανά κλειδί (σημείο + είδος), κοινό για τη σελίδα (load) και το παρασκήνιο (B.fcBg).
@@ -79,7 +84,7 @@ function rqLim(){ try{ return JSON.stringify(PF.lims()); }catch(e){ return ''; }
 function rqSame(r,p){ var d=Math.abs(r.la-p.lat)+Math.abs(r.lo-p.lon); return r.e===RE&&d<(p.gps?0.02:1e-6)&&r.lm===rqLim()&&rqWf(r,p); }
 function rqWf(r,p){ return Math.abs(r.wf-waveFactor(p.lat,p.lon))<0.01; } /* η διόρθωση κύματος «γερνά» με την ώρα: τα τελευταία δεκαδικά αλλάζουν μόνα τους */
 /* αποθηκευμένη με άλλα όρια (π.χ. αλλαγή σκάφους): ο αριθμός φαίνεται, αλλά δεν μετρά ως φρέσκια */
-function limOk(c){ return !c.lm||c.lm===rqLim(); }
+function limOk(c){ return c.wf!==0&&(!c.lm||c.lm===rqLim()); } /* wf:0 = καθαρίστηκε από το fcUnlow → θέλει νέα */
 function rqKey(id,spk){ return id+'|'+(spk||''); }
 function rqNow(){ var p=current(), sp=spCfg(); return rqKey(p.id,sp?sp.n:''); }
 function rqLive(k){ var r=RQ[k]; return r&&Date.now()-r.t<90e3?r:null; } /* πάνω από 90″ (κινητό που «πάγωσε»): δεν περιμένουμε άλλο */
@@ -89,7 +94,7 @@ function fcAsk(p,sp){ var spk=sp?sp.n:'', k=rqKey(p.id,spk), f=waveFactor(p.lat,
   function last(){ return RQ[k]===r; }
   r.pr=PF.getForecast(p.lat,p.lon,ff,{days:7,sp:sp,ens:true,chl:chlNow(p),thd:thdNow(p)}).then(function(fc){
     var c={id:p.id,sp:spk,t:Date.now(),fc:fc}, mine=last(); if(mine){ delete RQ[k]; delete RF[k]; }
-    if(mine&&rqNow()===k&&r.lm===rqLim()&&rqWf(r,current())){ c.w=1; ls.set('alkyon-fc7',{id:c.id,sp:c.sp,t:c.t,lm:r.lm,fc:fc}); saveHist(p,fc); fc._sp=spk; try{ B.emit('store','alkyon-fc7'); }catch(e){} }
+    if(mine&&rqNow()===k&&r.lm===rqLim()&&rqWf(r,current())){ c.w=1; ls.set('alkyon-fc7',{id:c.id,sp:c.sp,t:c.t,lm:r.lm,wf:r.wf,fc:fc}); saveHist(p,fc); fc._sp=spk; try{ B.emit('store','alkyon-fc7'); }catch(e){} }
     try{ B.emit('fcst',k); }catch(e){} return c;
   },function(e){ if(last()){ delete RQ[k]; if(r.e===RE) RF[k]=Date.now(); } try{ B.emit('fcst',k); }catch(x){} throw e; });
   try{ B.emit('fcst',k); }catch(e){} return r.pr; }

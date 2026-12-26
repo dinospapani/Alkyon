@@ -19,3 +19,14 @@ test('η απάντηση γράφεται όπως πριν και κανένα
   const T = fs.readFileSync(path.join(ROOT, 'v4/trip.js'), 'utf8'), N = fs.readFileSync(path.join(ROOT, 'v4/bite-form.js'), 'utf8');
   assert.match(T, /if\(shown>r\.hi\*1\.3\+0\.05\) return -1/); for (const s of [T, N]) assert.doesNotMatch(s, /θα προσαρμόζεται|will adapt/);
 });
+/* αναβάθμιση με παλιά αποθηκευμένη πρόγνωση (μηχανικός P1, ChatGPT P0): ωμό 1,2 m, συντελεστής 0,6, αποθηκευμένο 0,72, όριο 0,8 */
+const up = (fc7, obs) => { const W = fs.readFileSync(path.join(ROOT, 'v4/waveat.js'), 'utf8'), db = { 'alkyon-fc7': fc7, 'alkyon-seaobs': obs }, k = F.indexOf('function fcUnlow('), B = { T: a => a };
+  new Function('B', W.slice(W.indexOf('B.limMiss='), W.indexOf('\nB.waveDay=')))(B);
+  const b = { Array, ls: { get: (n, d) => db[n] == null ? d : db[n], set: (n, v) => { db[n] = v; } } }; vm.createContext(b); const run2 = () => vm.runInContext('(' + F.slice(k, F.indexOf('\nB.fcUnlow=', k)) + ')()', b); return { did: run2(), again: run2(), db, B }; };
+const OLD = x => Object.assign({ id: 'p', t: Date.now(), fc: { days: [{ date: '2026-12-26', avgWave: 0.72, hours: [{ t: '2026-12-26T14:00', wind: 8, gust: 11, wave: 0.72, waveOff: 0.72, safe: true }] }] } }, x);
+test('παλιά χαμηλωμένη πρόγνωση: το κύμα φεύγει → «λείπει το κύμα», ο άνεμος μένει, ξαναζητιέται· δεύτερη φορά τίποτα', () => {
+  const r = up(OLD(), [o(-1), o(-1)]), h = r.db['alkyon-fc7'].fc.days[0].hours[0]; assert.equal(r.did, true); assert.equal(r.again, false); assert.equal(h.wave, null); assert.equal(h.waveOff, null); assert.equal(h.wind, 8);
+  assert.equal(r.B.limMiss([h], false).wave, true); assert.equal(r.db['alkyon-fc7'].wf, 0); assert.match(F, /function limOk\(c\)\{ return c\.wf!==0&&/);
+});
+test('χωρίς «πιο ήρεμη», ή με πρόγνωση νέας έκδοσης: δεν αγγίζεται', () => { for (const [c, a] of [[OLD(), [o(1), o(0)]], [OLD(), []], [OLD({ wf: 1 }), [o(-1), o(-1)]]]) { const r = up(c, a); assert.equal(r.did, false); assert.equal(r.db['alkyon-fc7'].fc.days[0].hours[0].wave, 0.72); } });
+test('η νέα πρόγνωση γράφεται με wf, και ο καθαρισμός τρέχει πριν φορτώσει η Έναρξη', () => { const H = fs.readFileSync(path.join(ROOT, 'v4/index.html'), 'utf8'); assert.match(F, /lm:r\.lm,wf:r\.wf,fc:fc\}/); assert.match(F, /B\.fcUnlow=fcUnlow; fcUnlow\(\);/); assert.ok(H.indexOf('src="forecast-view.js"') < H.indexOf('src="trip.js"')); });
