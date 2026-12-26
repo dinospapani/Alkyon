@@ -124,7 +124,7 @@ test('swell χωρίς έγκυρη διεύθυνση (NaN) δεν δίνει N
   const cl=S.cellAt(...NAPA), a=S.modelNear(cl,{...FULL,swDir:NaN}), b=S.modelNear(cl,{...FULL,swDir:null}); assert.ok(Number.isFinite(a)&&a===b&&a>=S.modelNear(cl,FULL)-1e-9);
 });
 test('Χάρτης: η κάρτα γράφει ότι το ύψος βγήκε από το κύμα ανοιχτά όταν byModel, και τα ανοιχτά κελιά δεν ξαναϋπολογίζονται',()=>{
-  assert.match(fs.readFileSync(new URL('../../v4/map-view.js',import.meta.url),'utf8'),/if\(r\.byModel\) row\(/);
+  assert.match(fs.readFileSync(new URL('../../v4/map-view.js',import.meta.url),'utf8'),/if\(r\.byModel&&!PF2\) row\(/);
   assert.match(fs.readFileSync(new URL('../../seastate.js',import.meta.url),'utf8'),/if\(SC\.nearPlan&&SC\.ALG!=='w1a'&&w<1\)/);
 });
 test('σειρά: lo ≤ spot ≤ hi ≤ συντηρητική, με βάθος και ακρωτήρια, σε τυχαίους καιρούς', async () => {
