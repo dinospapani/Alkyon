@@ -462,7 +462,7 @@ function info0(){ if(!pan||!st) return; var P=st.P||[], hd=pan.querySelector('.s
     if(!loadingNow()&&lim&&hsN!=null&&wdN!=null&&P.length&&P[0].z===0&&hsN>(+lim.wave||0)){ var df=Math.abs(((wdN-st.brg)+540)%360-180); if(df<=70) W2.push('⚠ '+T('κύματα ~','waves ~')+(Math.round(hsN*10)/10).toString().replace('.',EN?'.':',')+' m '+T('από ','from ')+COMP16[Math.round(wdN/22.5)%16]+T(' (πάνω από το όριό σου ',' (above your limit ')+lim.wave+' m) · '+T('ο βράχος βρέχεται','the rock gets wet')); }
     wn.hidden=!W2.length; wn.replaceChildren.apply(wn,W2.map(function(t2){ return h('p',{text:t2}); })); }
   var cpEl=pan.querySelector('.sccop'); if(cpEl){ var ct=copText(); cpEl.hidden=!ct; cpEl.textContent=ct||''; }
-  zonesBox(); castBox(); st.sn=loadingNow()?[]:snags(); /* sect-load: κόλλημα/κλίση όχι πριν φορτώσει το βάθος */ var sn=pan.querySelector('.scsnag'); if(sn){ sn.hidden=!st.sn.length; sn.replaceChildren.apply(sn,st.sn.slice(0,3).map(function(x){ return h('p',{text:'⚠ '+(x.rock?T('βράχια ','rocks '):T('απότομη κλίση ','steep slope '))+Math.round(x.a)+'–'+Math.round(x.b)+' m: '+T('κίνδυνος να κολλήσει · στο μάζεμα κράτα ψηλά','snag risk · keep it high on the retrieve')}); })); }
+  zonesBox(); castBox(); st.sn=loadingNow()?[]:snags(); /* sect-load: κόλλημα/κλίση όχι πριν φορτώσει το βάθος */ var sn=pan.querySelector('.scsnag'); if(sn){ sn.hidden=!st.sn.length; sn.replaceChildren.apply(sn,st.sn.slice(0,3).map(function(x){ return h('p',{text:'⚠ '+(x.rock?T('βράχια ','rocks '):x.some?T('ίσως βράχια ','maybe rocks '):T('απότομη κλίση ','steep slope '))+Math.round(x.a)+'–'+Math.round(x.b)+' m: '+T('κίνδυνος να κολλήσει · στο μάζεμα κράτα ψηλά','snag risk · keep it high on the retrieve')}); })); }
   var cb2=pan.querySelector('.sccaught'); if(cb2) cb2.textContent=T('Έπιασα εδώ','I caught here')+(st.pick!=null?' · '+st.pick+' m':'');
   var bd=pan.querySelector('.scband'); if(bd) bd.textContent=st.band?(B.sectAim&&B.sectAim._nm?B.sectAim._nm(st.band.sp):st.band.sp)+' '+st.band.a+'–'+st.band.b+' m':T('+ ψάρι-στόχος','+ target fish');
   var scb=pan.querySelector('.scscb'); if(scb) scb.textContent=st.L+' m ▾';
@@ -495,12 +495,12 @@ function windNow(){ var t=st.t||0, f=fcAt(msAt(t)), lv=liveWind(); if(!f||f.wind
 function castRes(o){ var C=window.AlkyonCast, set=curSet(); if(!C||!set||!set.cal) return null; var wd=windNow(), v0=C.v0For(set.cal,o.w,set.cal.k||'sinker');
   var calm=C.fly(o.w,o.k,v0,null), wr=wd?C.windRel(wd.kn,wd.dir,st.brg):null, r=wr?C.fly(o.w,o.k,v0,wr):calm, d=Math.max(0,Math.min(st.L,r.x)), P=st.P||[], q=P[Math.round(d/st.L*(P.length-1))]||{};
   var z=q.z!=null&&!q.unk&&!q.land&&q.z>0?q.z+lvlAt(st.t||0):null; return {o:o,x:r.x,y:r.y,calm:calm.x,z:z,land:!!q.land,sink:z!=null?C.sinkTime(o.k,z):null}; }
-function snags(){ var P=st.P||[], out=[], cur=null; for(var i=1;i<P.length;i++){ var q=P[i], p0=P[i-1], steep=q.z!=null&&p0.z!=null&&!q.unk&&!p0.unk&&!q.land&&!p0.land&&Math.abs(q.z-p0.z)/Math.max(0.5,q.d-p0.d)>0.35, bad=!q.land&&(q.k==='rock'||steep);
-    if(bad){ if(cur&&q.d-cur.b<=6) cur.b=q.d; else { cur={a:q.d,b:q.d,rock:q.k==='rock'}; out.push(cur); } if(q.k==='rock') cur.rock=true; if(steep) cur.steep=true; } }
+function snags(){ var P=st.P||[], out=[], cur=null; for(var i=1;i<P.length;i++){ var q=P[i], p0=P[i-1], steep=q.z!=null&&p0.z!=null&&!q.unk&&!p0.unk&&!q.land&&!p0.land&&Math.abs(q.z-p0.z)/Math.max(0.5,q.d-p0.d)>0.35, rs=!!(q.sh&&q.k!=='rock'&&q.sh.rock>=20), bad=!q.land&&(q.k==='rock'||rs||steep);   /* rs: βράχος στο 20 % του κελιού και πάνω, κάτω από άλλον κύριο τύπο */
+    if(bad){ if(cur&&q.d-cur.b<=6) cur.b=q.d; else { cur={a:q.d,b:q.d,rock:q.k==='rock'}; out.push(cur); } if(q.k==='rock') cur.rock=true; if(rs) cur.some=true; if(steep) cur.steep=true; } }
   out=out.filter(function(x){ return x.b-x.a>=4; });
   /* sect-ux3 Α: τα όρια βράχων ίδια με τα τμήματα (zonesOf): το ⚠ «rocks 0–35 m» = «rock / reef 0–35 m» */
   var Z=zonesOf(P).filter(function(z){ return z.k==='rock'; }); out.forEach(function(x){ if(!x.rock) return; var hit=false; Z.forEach(function(z){ if(z.a<=x.b&&z.b>=x.a){ hit=true; x.a=Math.min(x.a,z.a); x.b=Math.max(x.b,z.b); } }); if(!hit) x.rock=false; }); /* sect-p1 P0-4β: «⚠ βράχια» μόνο όπου και η λίστα λέει βράχια (ίδιος κανόνας με τις ζώνες)· αλλιώς μένει μόνο η απότομη κλίση */
-  out=out.filter(function(x){ return x.rock||x.steep; });
+  out=out.filter(function(x){ return x.rock||x.steep||x.some&&x.b-x.a>=10; });
   out=out.filter(function(x,i){ return !out.some(function(y,j){ return j<i&&y.rock&&x.rock&&y.a<=x.a&&y.b>=x.b; }); });
   return out; }
 var WW={head:T('κόντρα','headwind'),tail:T('ούριος','tailwind'),left:T('πλάγιος από αριστερά','crosswind from the left'),right:T('πλάγιος από δεξιά','crosswind from the right')};
