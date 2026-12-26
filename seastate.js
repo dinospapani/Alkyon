@@ -261,6 +261,7 @@ function onTap(e){
   tapMk=null; if(!windOn()) tapMk=Lf.circleMarker(tapLL,{radius:7,color:'#fff',weight:3,fillColor:'#13212e',fillOpacity:1,interactive:false}).addTo(map);
   showPoint();
   if(window.ALKYON_TAPCARD) try{ window.dispatchEvent(new CustomEvent('alkyon-wxtap',{detail:{lat:tapLL.lat,lng:tapLL.lng}})); }catch(x){}
+  try{ if(window.AK&&AK.tapCardOn&&AK.tapCardOn()) e.stopPropagation(); }catch(x){} /* m-map-tapcard: μόνο κάρτα στο σημείο, όχι και φύλλο ζώνης από πάνω (όπως ήδη με τον άνεμο) */
 }
 var MS={1:[[3,0]],2:[[0,1]],3:[[3,1]],4:[[1,2]],5:[[3,0],[1,2]],6:[[0,2]],7:[[3,2]],8:[[2,3]],9:[[2,0]],10:[[0,1],[2,3]],11:[[2,1]],12:[[1,3]],13:[[1,0]],14:[[0,3]]};
 function contour(GH,GA,gw,gh,G,lv){
