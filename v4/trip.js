@@ -1444,15 +1444,15 @@ function mobBegin(t0){ var s=mobS(), tr=load(), K=B.troll, kc=K&&K.cfg?K.cfg():l
   s.ids.push(t0); ls.set('alkyon-trmob',s); try{ if(B.closeSheet) B.closeSheet(); if(B.bigTrip&&B.bigTrip.close) B.bigTrip.close(); }catch(e){} if(location.hash!=='#map') location.hash='#map'; B.emit('mobon',{t0:t0}); mobUI(); return s; }
 function mobEnd(){ var s=ls.get('alkyon-trmob',null), d=ls.get('alkyon-direct',null); ls.set('alkyon-trmob',null); if(!d||d.mob){ if(s&&s.prev&&B.goTo) B.goTo(s.prev.lat,s.prev.lon,s.prev.name,null,true); else if(d&&B.goClear) B.goClear(); } B.emit('moboff',{t0:s&&s.ids&&s.ids[0]}); mobUI(); }
 /* κάτω στον χάρτη, μακριά από το MOB και την «Ακύρωση»: αρματωσιά, βοήθεια, τέλος */
-var endEl=null, endT=0; B.mobRig=function(){ var s=mobS(); return s?rigTxt(s):''; };
+var mobBox=null, mobBoxT=0; B.mobRig=function(){ var s=mobS(); return s?rigTxt(s):''; };
 function rigTxt(s){ var K=B.troll, dp=K&&K.on&&K.on()&&K.cfg?K.cfg().dep:null; if(!(K&&K.on&&K.on())) return ''; return dp&&(dp.st==='set'||dp.st==='drop')?T('⚠ Αρματωσιά έξω · πρόσεχε προπέλα και αγκίστρια','⚠ Rig is out · mind the propeller and hooks'):T('⚠ Έλεγξε αρματωσιά · προπέλα και αγκίστρια','⚠ Check the rig · propeller and hooks'); }
-function mobUI(){ var s=mobS(), show=!!s; if(document.body.classList.contains('mobsearch')!==show){ document.body.classList.toggle('mobsearch',show); setTimeout(function(){ if(B.colPos) B.colPos(); },30); } if(!show){ if(endEl){ endEl.remove(); endEl=null; } clearInterval(endT); endT=0; return; }
-  if(!endEl||!endEl.isConnected){ var w=h('b',{class:'mewarn'}), u=h('span',{class:'meunk'});
-    endEl=h('div',{class:'mobend',role:'region','aria-label':T('Αναζήτηση MOB','MOB search')},w,u,h('div',{class:'merow'},h('button',{type:'button',class:'mehelp',text:T('VHF 16 / 112','VHF 16 / 112'),onclick:mobHelp}),h('button',{type:'button',class:'meend',text:T('Τέλος αναζήτησης','End search'),onclick:mobAsk})));
-    endEl._w=w; endEl._u=u; document.body.append(endEl); }
+function mobUI(){ var s=mobS(), show=!!s; if(document.body.classList.contains('mobsearch')!==show){ document.body.classList.toggle('mobsearch',show); setTimeout(function(){ if(B.colPos) B.colPos(); },30); } if(!show){ if(mobBox){ mobBox.remove(); mobBox=null; } clearInterval(mobBoxT); mobBoxT=0; return; }
+  if(!mobBox||!mobBox.isConnected){ var w=h('b',{class:'mewarn'}), u=h('span',{class:'meunk'});
+    mobBox=h('div',{class:'mobend',role:'region','aria-label':T('Αναζήτηση MOB','MOB search')},w,u,h('div',{class:'merow'},h('button',{type:'button',class:'mehelp',text:T('VHF 16 / 112','VHF 16 / 112'),onclick:mobHelp}),h('button',{type:'button',class:'meend',text:T('Τέλος αναζήτησης','End search'),onclick:mobAsk})));
+    mobBox._w=w; mobBox._u=u; document.body.append(mobBox); }
   var wt=rigTxt(s), t=s.ids[0], has=B.mobs().some(function(m){ return m.t===t; }), sec=Math.max(0,Math.round((Date.now()-t)/1000)), ut=has?'':mobN(t)+' · '+hm(t)+T(' · άγνωστη θέση · πριν ',' · unknown position · ')+Math.floor(sec/60)+':'+B.pad(sec%60)+T('',' ago');
-  if(endEl._w.textContent!==wt) endEl._w.textContent=wt; endEl._w.hidden=!wt; if(endEl._u.textContent!==ut) endEl._u.textContent=ut; endEl._u.hidden=!ut; document.documentElement.style.setProperty('--mobeh',endEl.offsetHeight+'px');
-  if(!endT) endT=setInterval(mobUI,1000); }
+  if(mobBox._w.textContent!==wt) mobBox._w.textContent=wt; mobBox._w.hidden=!wt; if(mobBox._u.textContent!==ut) mobBox._u.textContent=ut; mobBox._u.hidden=!ut; document.documentElement.style.setProperty('--mobeh',mobBox.offsetHeight+'px');
+  if(!mobBoxT) mobBoxT=setInterval(mobUI,1000); }
 function mobHelp(){ var s=mobS(); if(!s) return; var d=ls.get('alkyon-direct',null), t=d&&d.mob&&s.ids.indexOf(d.mob)>=0?d.mob:s.ids[0], m=B.mobs().filter(function(x){ return x.t===t; })[0]; if(B.sosNear&&B.sosNear.helpSheet) B.sosNear.helpSheet(m?{lat:m.lat,lon:m.lon,t:t-(m.age||0)*1000}:null,null,{kind:'mob'}); }
 function mobAsk(){ var s=mobS(); if(!s||!B.ask) return; var n=s.ids.length, k=s.ids.join(), names=s.ids.map(function(x,i){ return 'MOB '+(i+1); }).join(', ');
   B.ask((n>1?T('Τέλος αναζήτησης για ','End the search for ')+names+T(';','?'):T('Τέλος αναζήτησης MOB;','End the MOB search?'))+' '+T('Το σημάδι μένει στον χάρτη.','The mark stays on the map.'),[T('Τέλος αναζήτησης','End search'),T('Συνέχισε την αναζήτηση','Keep searching')],true).then(function(y){ if(!y) return; var q=mobS(); if(!q||q.ids.join()!==k) return; /* ήρθε νέο MOB στο μεταξύ */

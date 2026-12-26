@@ -2319,6 +2319,7 @@ body.mobsearch .dtbar .dtinfo,body.mobsearch .mcpanel .mpnav .mpin{font-size:20p
 @media (orientation:landscape) and (max-height:500px){body.mobsearch .sheet:has(.sosmob){left:auto;right:84px;width:min(420px,50vw);max-height:calc(100dvh - 90px)!important}}
 /* η απόσταση ποτέ πίσω από την πάνω κάρτα: σε αναζήτηση η κάρτα καιρού υποχωρεί (όχι με γραμμή καταιγίδας) */
 body.mobsearch:not(.stormline) .wxtop{display:none!important}
+body.mapon.mobsearch .endpend{display:none} /* η ένδειξη για την προηγούμενη έξοδο ξαναβγαίνει στο τέλος της αναζήτησης· αλλιώς σκεπάζει απόσταση και πορεία προς τον άνθρωπο */
 body.mapon.mobsearch .dtbar{top:max(calc(var(--safe-t,0px) + 12px),calc(var(--wxtoph,0px) + 8px))!important;left:12px;right:84px}
 body.lefty.mapon.mobsearch .dtbar{left:84px;right:12px}
 body.mobsearch .dtbar .dtinfo{order:-1}body.mobsearch .dtbar .dtack,body.mobsearch .dtbar .dtmore{display:none}
