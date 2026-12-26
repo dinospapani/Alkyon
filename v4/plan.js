@@ -72,8 +72,9 @@ function seaLine(p){ try{ var f=B.crossFc&&B.crossFc.peek?B.crossFc.peek(p.lat,p
     var ms=function(q){ return Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000; }, end=p.dep+(+p.dur||4)*3600000, win=hs.filter(function(q){ return ms(q)+3600000>p.dep&&ms(q)<end; }); if(!win.length) return {txt:T('Η πρόγνωση δεν φτάνει ακόμα ως εκεί.','The forecast does not reach that far yet.'),cls:'old'};
     var bad=win.filter(function(q){ return q.safe===false; })[0], q0=win[0], U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; }, old=Date.now()-f.at>3*3600000;
     var vals=[(q0.dir!=null&&B.comp8?T('Άνεμος ','Wind ')+B.comp8(q0.dir)+' ':T('Άνεμος ','Wind '))+(q0.wind!=null?w(q0.wind):'–'),q0.gust!=null?T('ριπές ','gusts ')+w(q0.gust):'',q0.wave!=null&&p.prof!=='lake'?T('κύμα ','waves ')+(U&&U.wave?U.wave(q0.wave):B.num(q0.wave,1)+' m'):''].filter(Boolean).join(' · ');
-    var hd=bad?'⚠ '+T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00':old?T('Πρόγνωση','Forecast'):'✓ '+T('Μέσα στα όριά σου','Within your limits');
-    return {txt:hd+' · '+vals+' · '+T('ενημ. ','upd. ')+hmMs(f.at),cls:bad?'warn':old?'old':'ok'}; }catch(e){ return null; } }
+    var mis=!bad&&B.limMiss?B.limMiss(win,p.prof==='lake',null,{ms:ms,from:p.dep,to:end}):null; /* m-miss-verdict */
+    var hd=bad?'⚠ '+T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00':old?T('Πρόγνωση','Forecast'):mis?'ⓘ '+B.limMissTxt(mis):'✓ '+T('Μέσα στα όριά σου','Within your limits');
+    return {txt:hd+' · '+vals+' · '+T('ενημ. ','upd. ')+hmMs(f.at),cls:bad?'warn':old||mis?'old':'ok'}; }catch(e){ return null; } }
 
 /* ---------- m-plan-b · Σενάρια (Dinos 18/12/2026 13:55 «Ναι» στο brief claude/alkyon-m-plan-brief-2026-12-18.md)
    Έτοιμες επιλογές για το σχέδιο: τύπος, τεχνική/εξοπλισμός, στόχοι, διάρκεια, τόπος, ξύπνημα, δικά σου στη λίστα, υπενθυμίσεις ναι/όχι.

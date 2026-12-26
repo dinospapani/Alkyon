@@ -5951,10 +5951,11 @@ with sync_playwright() as p:
           o.lim=V.get(loose).limits;
           const see=async(pick)=>{ AK.closeSheet&&AK.closeSheet(); await W(400); AK.flags._set({fishzone:{}}); AK.tripStart(); await W(1500); const s=top(), bt=[...s.querySelectorAll('.tsvb')].find(x=>x.dataset.id===pick); if(bt&&bt.getAttribute('aria-checked')!=='true'){ bt.click(); await W(400); } const cd=s.querySelector('.tcond'), g=s.querySelector('.tgo'), bb=cd.querySelector('b').getBoundingClientRect(), gr=g.getBoundingClientRect(); return {c:cd.className,t:cd.querySelector('b').textContent.replace(/\\u00a0/g,' '),x:(cd.querySelector('.tcx')||{}).textContent||'',cut:cd.querySelector('b').scrollWidth>cd.querySelector('b').clientWidth+1,go:gr.height>40&&gr.bottom<=innerHeight+1&&!g.disabled,foot:!!cd.closest('.tsfoot'),vis:(cr=>cr.top>=0&&cr.bottom<=gr.top+1)(cd.getBoundingClientRect())}; };
           FC=mk({}); o.ok=await see(loose); FC=mk({10:{code:95}}); o.storm=await see(loose); FC=mk({8:{code:96}}); o.now=await see(loose);
-          FC=mk({9:{wind:33},10:{code:95}}); o.both=await see(loose); FC=mk({10:{code:null}}); o.nul=await see(loose); FC=mk({10:{skip:1}}); o.hole=await see(loose); FC=mk({15:{code:95}}); o.after=await see(loose); FC=mk({9:{wind:33},11:{code:null}}); o.gapbad=await see(loose); FC={tz:0,days:[]}; o.none=await see(loose); { const k=AK.meWxPeek, x=AK.crossFc; AK.meWxPeek=()=>null; if(x) AK.crossFc=undefined; localStorage.removeItem('alkyon-fc7'); o.nofc=await see(loose); AK.meWxPeek=k; if(x) AK.crossFc=x; }
+          FC=mk({9:{wind:33},10:{code:95}}); o.both=await see(loose); FC=mk({10:{code:null}}); o.nul=await see(loose); FC=mk({10:{skip:1}}); o.hole=await see(loose); FC=mk({15:{code:95}}); o.after=await see(loose); FC=mk({9:{wind:33},11:{code:null}}); o.gapbad=await see(loose); FC={tz:0,days:[]}; o.none=await see(loose); /* m-miss-verdict */ FC=mk({10:{wave:null}}); o.mwave=await see(loose); FC=mk({10:{gust:null}}); o.mgust=await see(loose); FC=mk({9:{wind:33},10:{wave:null}}); o.mover=await see(loose); FC=mk({15:{wave:null}}); o.mafter=await see(loose); { const k=AK.meWxPeek, x=AK.crossFc; AK.meWxPeek=()=>null; if(x) AK.crossFc=undefined; localStorage.removeItem('alkyon-fc7'); o.nofc=await see(loose); AK.meWxPeek=k; if(x) AK.crossFc=x; }
           FC=mk({10:{code:95}},{wind:10,gust:14}); o.star=await see('v_legacy'); FC=mk({13:{code:95}},{wind:10,gust:14}); await see('v_legacy'); { const s=top(), t=()=>s.querySelector('.tcond').className+(s.querySelector('.tcond').closest('.tsfoot')?' foot':''), q=n=>[...s.querySelectorAll('.chips .chip')].find(x=>x.textContent.trim().startsWith(n+' ')).click(); const a=t(); q(6); await W(300); const b=t(); q(3); await W(300); o.dur=[a,b,t()]; } FC=mk({10:{code:95}},{wind:10,gust:14}); age=4*3600000; o.old=await see(loose); return o; }""")
         g=_ssg=='el'; W=lambda k,a,b_: r[k]['t'].startswith(a if g else b_)
         check('m-storm-start (%s %d): σκάφος με πιο χαλαρά όρια από το ★, άνεμος ανάμεσα: χωρίς καταιγίδα ✓· με κωδικό 95 → «⚠ Πιθανή καταιγίδα γύρω στις 10:00 · μην ξεκινήσεις», τώρα → «τώρα»· και με το ★'%(_ssg,_ssw), r and 'ok' in r['ok']['c'] and 'storm' in r['storm']['c'] and W('storm','Πιθανή καταιγίδα γύρω στις 10:00','Possible thunderstorm around 10:00') and W('now','Πιθανή καταιγίδα τώρα','Possible thunderstorm now') and 'storm' in r['star']['c'] and 'ok' in r['after']['c'], r)
+        check('m-miss-verdict · Έναρξη (%s %d): λείπει κύμα ή ριπές ως την επιστροφή → «Δεν ξέρουμε», όχι ✓· γνωστή υπέρβαση μένει πρώτη· μετά την επιστροφή δεν μετρά'%(_ssg,_ssw), r and all(W(k,'Δεν ξέρουμε αν είναι μέσα στα όριά σου','We can’t tell') and ' ok' not in r[k]['c'] for k in ('mwave','mgust')) and ('λείπει το κύμα' if g else 'waves are missing') in r['mwave']['t'] and ('λείπουν οι ριπές' if g else 'gusts are missing') in r['mgust']['t'] and W('mover','Εκτός ορίων από 09:00','Over your limits from 09:00') and ' ok' in r['mafter']['c'], r and {k:r[k] for k in ('mwave','mgust','mover','mafter')})
         check('m-storm-start (%s %d): εκτός ορίων 09:00 και καταιγίδα 10:00 → φαίνονται και τα δύο, πρώτη η καταιγίδα· λείπει κωδικός ή ώρα → «Ελλιπής πρόγνωση», όχι ✓· παλιά πρόγνωση → «Τελευταία πρόγνωση… Ανανέωσε»· τίποτα κομμένο, το ▶ φαίνεται'%(_ssg,_ssw), r and W('both','Πιθανή καταιγίδα','Possible thunderstorm') and '09:00' in r['both']['x'] and all(W(k,'Ελλιπής πρόγνωση','Incomplete forecast') and ' ok' not in r[k]['c'] for k in ('nul','hole','none','nofc')) and ('Ελλιπής' if g else 'Incomplete') in r['gapbad']['x'] and W('gapbad','Εκτός ορίων από 09:00','Over your limits from 09:00') and W('old','Τελευταία πρόγνωση','Last forecast') and all(not v['cut'] and v['go'] and v['foot']==('storm' in v['c']) and (v['vis'] or not v['foot']) for k,v in r.items() if k not in ('lim','dur')) and ' foot' not in r['dur'][0] and 'storm' in r['dur'][1] and 'foot' in r['dur'][1] and 'storm' not in r['dur'][2] and ' foot' not in r['dur'][2] and not pg._errs, [r,pg._errs])
         if os.environ.get('ALK_SHOTS'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'storm-'+_ssg+'.png'))
         pg.set_viewport_size({'width':320,'height':640}); pg.evaluate("()=>{ const c=document.querySelector('.sheet.on .tcond'); c.querySelectorAll('*').forEach(x=>{ x.style.fontSize=(parseFloat(getComputedStyle(x).fontSize)*1.3)+'px'; }); }"); pg.wait_for_timeout(500)
@@ -13907,6 +13908,46 @@ with sync_playwright() as p:
           /* δύο MOB: ακυρώνω το δεύτερο, η πλοήγηση στο πρώτο μένει */ AK.mob(); await W(400); $('.sheet.on .sosgo').click(); await W(1200); const t1=AK.mobs().slice(-1)[0].t; AK.mob(); await W(500); clr(); await W(400); $('.mobok button').click(); await W(400); o.c=[AK.mobs().slice(-1)[0].t===t1,(D()||{}).mob===t1,nav()];
           /* «Πήγαινε» και αμέσως «Ακύρωση»: δεν ξεκινά πλοήγηση σε σβησμένο σημάδι */ AK.goClear(); AK.mob(); await W(500); $('.sheet.on .sosgo').click(); await W(60); $('.mobok button').click(); await W(900); o.d=[D(),nav()]; return o; }""")
         check('m-mob-clear (%s %d %s): «Ακύρωση» σβήνει σημάδι και πλοήγηση· πλοήγηση σε άλλο σημείο ή άλλο MOB μένει· ακύρωση πριν ξεκινήσει → καμία πλοήγηση'%(_mg,_mw,_mk), q['a']==[-1,None,0,False] and q['b'][0]==-1 and q['b'][1]=='Λιμάνι' and q['b'][2]>=1 and q['c'][0] and q['c'][1] and q['c'][2]>=1 and q['d']==[None,0] and not pg._errs, [q,pg._errs])
+        c.close()
+
+    # m-miss-verdict (Dinos 26/12 14:50, ασφάλεια): λείπει κύμα ή ριπές → «?», ποτέ «✓ Μέσα στα όριά σου». Σταθερό ρολόι όπως το m-fc-wx1.
+    print('# m-miss-verdict: λείπει κύμα ή ριπές → ποτέ «✓»')
+    import datetime as _mvd, re as _mvre
+    from fakeom import respond as _mvresp
+    _mvNow=_mvd.datetime(2026,12,18,7,10,0)
+    def _mvRoute(kind):
+        class F:
+            def __init__(self,u): self.request=type('Q',(),{'url':u})(); self.j=None
+            def fulfill(self,json=None,**k): self.j=json
+        def h(route):
+            u=route.request.url; f=F(u); _mvresp(f); j=f.j; dl=_mvNow.replace(minute=0,second=0)-_mvd.datetime.utcnow().replace(minute=0,second=0,microsecond=0); sea='marine' in u
+            for o in (j if isinstance(j,list) else [j]):
+                for bl in ('hourly','minutely_15','current'):
+                    x=o.get(bl)
+                    if not x or 'time' not in x: continue
+                    sh=lambda t:(_mvd.datetime.strptime(t,'%Y-%m-%dT%H:%M')+dl).strftime('%Y-%m-%dT%H:%M'); many=isinstance(x['time'],list)
+                    x['time']=[sh(t) for t in x['time']] if many else sh(x['time'])
+                    for k in list(x):
+                        if k=='time': continue
+                        n=len(x['time']) if many else 0
+                        v=0.3 if k.endswith('height') and sea else (20 if kind=='over' else 8) if 'wind_speed' in k else (22 if kind=='over' else 11) if 'gust' in k else 1 if k=='weather_code' else 0 if k in ('precipitation','rain','showers') else 20000 if k=='visibility' else 100 if k=='cape' else None
+                        if ('gust' in k and kind in ('gust','both')) or (sea and kind in ('wave','both','over')): x[k]=[None]*n if many else None
+                        elif v is not None: x[k]=[v]*n if many else v
+            return route.fulfill(json=j)
+        return h
+    _mvQ="""()=>{ const g=[...document.querySelectorAll('.dstrip .dgate, .dgate')].map(x=>x.textContent), b=document.querySelector('.fcpage .fca .fcasea')||document.querySelector('.fca .fcasea'); return {g:g,cls:b?b.className:'',t:b?b.innerText:'',w:document.documentElement.scrollWidth,win:!!document.querySelector('.fca .fcanum')}; }"""
+    for _mvk,_mvl,_mvth,_mvw in (('ok','el','light',390),('over','el','light',390),('wave','el','dark',320),('gust','en','light',320),('both','el','sun',390)):
+        c=ctx(b,lang=_mvl); c.clock.install(time=_mvNow.replace(tzinfo=_mvd.timezone.utc))
+        c.add_init_script("localStorage.setItem('alkyon-fc-a','true');localStorage.setItem('alkyon-limits',JSON.stringify({wind:14,wave:0.9,gust:24}));localStorage.setItem('alkyon-theme','%s');localStorage.setItem('alkyon-v4-theme','%s');"%(_mvth,_mvth))
+        c.route('**/*open-meteo.com/**',_mvRoute(_mvk)); pg=page(c); pg.set_viewport_size({'width':_mvw,'height':844}); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(6500)
+        r=pg.evaluate(_mvQ); _mvW={'wave':'λείπει το κύμα','gust':'gusts are missing','both':'λείπουν το κύμα και οι ριπές'}.get(_mvk)
+        if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/mv_%s.png'%_mvk)
+        if _mvk=='ok': check('m-miss-verdict (ok): με όλα τα στοιχεία μένει «✓ μέσα στα όριά σου»', 'μέσα στα όριά σου' in r['t'] and '✓' in r['t'] and '✓' in r['g'] and not pg._errs, [r,pg._errs])
+        elif _mvk=='over': check('m-miss-verdict (over): άνεμος πάνω από το όριο και κύμα που λείπει → «⛔», ποτέ «?» ή «✓»', '⛔' in r['t'] and '⛔' in r['g'] and '?' not in r['g'] and '✓' not in r['g'] and ' miss' not in r['cls'] and not pg._errs, [r,pg._errs])
+        else: check('m-miss-verdict (%s %s %d): κάρτα «?» και τι λείπει, κανένα «✓», το παράθυρο και ο Δείκτης μένουν'%(_mvk,_mvl,_mvw), _mvW in r['t'] and '✓' not in r['t'] and '✓' not in r['g'] and '?' in r['g'] and ' miss' in r['cls'] and _mvre.search('επίσημο δελτίο|official forecast',r['t']) and r['win'] and r['w']<=_mvw and not pg._errs, [r,pg._errs])
+        a=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const d=AK.fcAnTestOpen&&document.querySelector('.dstrip .dtile.on'); const f=[...document.querySelectorAll('.fca button')].find(x=>/Ανάλυση|Analysis/.test(x.textContent)); if(f) f.click(); await W(1200); return [...document.querySelectorAll('.fcanhl,.fcanbox,.fbsea')].map(x=>x.className+': '+x.innerText); }""")
+        if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/mv_%s_an.png'%_mvk)
+        check('m-miss-verdict (%s): Ανάλυση, ίδιο συμπέρασμα με την κάρτα'%_mvk, a and (any('✓' in x for x in a) if _mvk=='ok' else not any('✓' in x for x in a) if _mvk=='over' else not any('✓' in x or 'g-ok' in x or 'st-ok' in x for x in a) and any('st-na' in x or 'st-warn' in x or 'st-ret' in x for x in a)), a)
         c.close()
 
     b.close()
