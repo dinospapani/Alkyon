@@ -2301,7 +2301,7 @@ body.lefty .trside.ck .cktop{margin-right:0;margin-left:70px;flex-direction:row-
 body.trck .sheet{max-height:calc(100dvh - var(--safe-t,0px) - 78px)!important;min-height:0!important}
 body.trck .sosbar,body.trck .hzbar{right:78px}body.trck.lefty .sosbar,body.trck.lefty .hzbar{right:12px;left:78px}
 /* «Ακύρωση» στην απέναντι πλευρά από το MOB, αχνή όσο δεν πατιέται (3″) */
-.mobok button{order:-1}body.lefty .mobok button{order:2}.mobok button[aria-disabled=true]{opacity:.45}
+.mobok button{order:-1}.mobok.cr button{order:2}/* η «Ακύρωση» απέναντι από το MOB που πατήθηκε (χάρτης δεξιά ή αριστερόχειρας, Τομή πάνω αριστερά) */.mobok button[aria-disabled=true]{opacity:.45}
 .mobok .mobag{position:absolute;left:12px;right:12px;bottom:-34px;padding:6px 12px;border-radius:12px;background:#fff;color:#b00;font:900 14px var(--font);text-align:center}
 .mobundo{position:fixed;left:12px;right:84px;top:calc(var(--safe-t,0px) + 12px);z-index:99999;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;border-radius:14px;background:#0A2633;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.4);font:800 14px var(--font)}
 .mobundo b{flex:1;min-width:110px}.mobundo button{min-height:48px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:#fff;color:#b00;font:900 14px var(--font)}
@@ -2339,3 +2339,4 @@ body.mobsearch .dtbar .dtinfo,body.mobsearch .mcpanel .mpnav .mpin{white-space:p
 @media (orientation:landscape) and (max-height:500px){body.mapon.mobsearch .dtbar{top:4px!important}body.mobsearch:has(.mobok.mini) .dtbar .dtwarn,body.mobsearch .mobok.mini small{display:none!important}}
 body.mobsearch .sheet:has(.sosmob) .sosvhf{padding-top:8px}
 body.mobsearch .sheet:has(.sosmob) .sosact{padding:6px 12px}@media (max-width:350px){body.mobsearch .sheet:has(.sosmob) .sosact{font-size:14px}body.mobsearch .sheet:has(.sosmob){max-height:49dvh!important}}
+.mobundo.insx{top:calc(var(--safe-t,0px) + 84px);bottom:auto;left:12px;right:12px}/* Τομή: κάτω από το δικό της MOB */
