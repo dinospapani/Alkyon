@@ -186,9 +186,10 @@ function waiting(s){ if(!s) return false; try{ var c=crossP(), f=c&&B.crossFc?B.
 var SHI='<i class="wcshs" aria-hidden="true"></i>';
 function shoreTx(){ return T('Κοντά στην ακτή ίσως πιο ψηλό κύμα','Near shore, waves may be higher'); }
 /* m-coast-num: η δική μας εκτίμηση στον σταυρό. Φορτώνει μόνο όταν ο σταυρός μείνει ακίνητος 0,9″ και όχι όσο παίζει το ▶ (ως 2 αιτήματα ανά νέο σημείο ακτής) */
-var owT=0, owK='', owAt=0;
+var owT=0, owK='', owAt=0, lateK='';
 function ownAt(c,ms,h,lim,play){ if(!B.waveOwn) return null; var o=B.waveOwn(c.lat,c.lng,ms,h,lim), k=c.lat.toFixed(3)+','+c.lng.toFixed(3);
   if(k!==owK&&owT){ clearTimeout(owT); owT=0; owK=''; } /* έφυγε πριν από τα 0,9″: το παλιό σημείο δεν ζητιέται */
+  if(!o&&ms>Date.now()+72*HR){ if(!play&&lateK!==k){ lateK=k; var SC=window.AlkyonSeaCore; if(SC&&SC.cellLoad&&!(SC.cellAt&&SC.cellAt(c.lat,c.lng))) SC.cellLoad(c.lat,c.lng).then(function(cl){ if(cl) sync(); }).catch(function(){ lateK=''; }); } return null; } /* m-own-big: πέρα από 72 h δεν βγαίνει αριθμός → κανένα αίτημα καιρού, μόνο αν το σημείο είναι σε κελί ακτής */
   if(!o&&!play&&(k!==owK||Date.now()>owAt)){ owK=k; owAt=Date.now()+600000; clearTimeout(owT); owT=setTimeout(function(){ owT=0; B.waveOwnLoad(c.lat,c.lng).then(function(y){ if(owK!==k) return; if(y===null){ owAt=Date.now()+60000; setTimeout(function(){ if(owK===k) sync(); },61000); return; } if(y){ sync(); try{ B.wxPill.sync(); }catch(e){} } }); },900); } return o; }
 window.addEventListener('online',function(){ owK=''; sync(); });
 function hatched(){ try{ if(!bc('ndsea')) return false; var c=crossP(), S=window.AlkyonSeaState, r=c&&S&&S.pointInfo?S.pointInfo(c.lat,c.lng):null; return !!(r&&r.unc&&r.hs>=0); }catch(e){ return false; } }

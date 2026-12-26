@@ -12745,9 +12745,11 @@ with sync_playwright() as p:
       return {n:[...c.querySelectorAll('.wcn')].map(e=>[e.innerText.replace(/\\n/g,'|'),e.scrollWidth-e.clientWidth]),na:c.querySelector('.wcnums').classList.contains('na'),l:[...c.querySelectorAll('.wcshl')].filter(vis).map(e=>[e.textContent,e.lastElementChild.scrollWidth-e.lastElementChild.clientWidth]),dep:vis(d)?d.textContent:'',dh:hit(d),pill:(document.querySelector('.wxpill')||{}).innerText||'',oz:l?l.innerText:'',ozh:l?hit(l):null,dots:document.querySelectorAll('.leaflet-ownz-pane path').length,shown:AK.ownZone.shown(),h:c.offsetHeight}; }"""
     _obGO="async(ll)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); AK.depthAt=()=>Promise.resolve(42.4); m.setView(ll,ll[2],{animate:false}); await W(700); for(let k=0;k<3;k++){ const x=AK.crossLL||AK.crossAt(), c=m.getCenter(); m.setView([c.lat+ll[0]-x.lat,c.lng+ll[1]-x.lng],ll[2],{animate:false}); await W(500); } await W(1500); AK.wxCard.sync(); AK.ownZone.sync(); return 1; }"
     for _og,_ow,_oh in (('el',390,844),('el',320,640),('en',320,640),('en',360,780)):
+        _obN=[0]
         def _obresp(route):
             u=route.request.url
             if 'marine-api' not in u or 'wind_wave_height' not in u or 'past_hours=24' not in u or ',' in _wbu.unquote(u).split('latitude=')[1].split('&')[0]: return _wbresp(route)
+            _obN[0]+=1
             t0=_wbd.datetime.now(_wbd.timezone.utc).replace(minute=0,second=0,microsecond=0)-_wbd.timedelta(hours=24); V={'wave_height':1.2,'wave_period':6,'wave_direction':270,'swell_wave_height':.7,'swell_wave_direction':270,'swell_wave_period':7,'wind_wave_height':.8,'wind_wave_direction':270,'wind_wave_period':5}
             route.fulfill(json={'latitude':34.9,'longitude':33.6,'hourly':dict([('time',[(t0+_wbd.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(97)])]+[(k,[v]*97) for k,v in V.items()])})
         g=_og=='el'; c=ctx(b,lang=_og,touch=True); c.add_init_script(_wbI); c.add_init_script(_wbK); c.add_init_script("localStorage.setItem('alkyon-acct-seen',String(Date.now()))"); c.route('**/*open-meteo.com/**',_obresp); pg=page(c); pg.set_viewport_size({'width':_ow,'height':_oh}); sh=lambda k: os.environ.get('ALK_SHOTS') and pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'own-%s-%s%d.png'%(k,_og,_ow)))
@@ -12758,6 +12760,7 @@ with sync_playwright() as p:
         check('m-own-big (%s %d): όλες οι μορφές (κανονική, πάνω από όριο, πάνω από τα ανοιχτά, χωρίς αριθμό) χωρούν'%(_og,_ow), len(r)==4 and all(max(x[1:])<=1 for x in r), r)
         pg.evaluate("()=>AK.wxTop.to(AK.wxTop.nowMs()+100*3600000)"); pg.wait_for_timeout(1200); q=pg.evaluate(_obQ); sh('late')
         check('m-own-big (%s %d): πέρα από 72 ώρες → «–» με «ως 72 ώρες», οι στήλες δεν αλλάζουν θέση'%(_og,_ow), len(q['n'])==4 and '–' in q['n'][2][0] and '72' in q['n'][2][0] and all(x[1]<=1 for x in q['n']+q['l']), q)
+        n0=_obN[0]; pg.evaluate(_obGO,[34.93,33.70,12]); pg.wait_for_timeout(1800); q=pg.evaluate(_obQ); check('m-own-big (%s %d): πέρα από 72 ώρες, νέο σημείο → κανένα αίτημα καιρού για την εκτίμηση, η στήλη μένει'%(_og,_ow), _obN[0]==n0 and '72' in q['n'][2][0], [n0,_obN[0],q]); pg.evaluate(_obGO,[34.90,33.66,12])
         pg.evaluate("()=>AK.wxTop.to(AK.wxTop.nowMs())"); op(False); pg.wait_for_timeout(1500); q=pg.evaluate(_obQ); sh('closed')
         check('m-own-big (%s %d): κλειστή κάρτα → «Alkyon ≈ …, ίσως ψηλότερο / δοκιμή · βάθος», όχι κάτω από κουμπί· η πάνω ετικέτα γράφει «ανοιχτά»'%(_og,_ow), q['dep'].startswith('Alkyon ') and ('δοκιμή' if g else 'trial') in q['dep'] and '42' in q['dep'] and q['dh'] is False and ('ανοιχτά' if g else 'open sea') in q['pill'], q)
         pg.evaluate(_obGO,[34.98,32.22,10]); pg.evaluate("()=>AlkyonSeaState.stop()"); pg.wait_for_timeout(1500); q0=pg.evaluate(_obQ); pg.evaluate("()=>AlkyonSeaState.start()"); pg.wait_for_timeout(2500); q=pg.evaluate(_obQ); sh('zone')

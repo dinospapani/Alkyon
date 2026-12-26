@@ -36,7 +36,7 @@ function sheet(){ var h=B.h, P1=function(t){ return h('p',{class:'wnp',text:t});
   P1(T('Είναι δοκιμή: για την Κύπρο και την Ελλάδα δεν έχουμε αρκετές μετρήσεις, και σε σημαδούρες της δυτικής Μεσογείου έβγαινε συχνά χαμηλή. Προς τις τελείες, όταν ο καιρός έρχεται από ανοιχτή θάλασσα, γίνεται σχεδόν ίδια με τα ανοιχτά. Τα όριά σου κρίνονται από τα ανοιχτά· η εκτίμηση μπορεί μόνο να κάνει το «✓» πιο αυστηρό («!»), ποτέ το αντίθετο.','It is a trial: we do not have enough measurements for Cyprus and Greece, and at buoys in the western Mediterranean it often read low. Towards the dots, when the weather comes from the open sea, it becomes almost the same as the open sea. Your limits are judged by the open sea; the estimate can only make a “✓” stricter (“!”), never the opposite.')))}); }
 function ask(){ if(t0) return; t0=setTimeout(draw,220); }
 var hooked=false; function hook(){ if(hooked||!map) return; hooked=true; map.on('moveend zoomend resize',ask); map.on('zoomstart',function(){ if(shown){ clear(); } }); }
-['alkyon-windhour','alkyon-wxcard','alkyon-rotend','alkyon-rot','alkyon-seareg','resize'].forEach(function(n){ window.addEventListener(n,function(){ if(n==='alkyon-rot'&&shown) clear(); ask(); }); });
+['alkyon-windhour','alkyon-wxcard','alkyon-rotend','alkyon-rot','alkyon-seareg','resize'].forEach(function(n){ window.addEventListener(n,function(){ if(n==='alkyon-rot'){ if(shown) clear(); return; } /* όσο γυρίζει ο χάρτης σβηστές· ξαναβγαίνουν στο alkyon-rotend */ ask(); }); });
 try{ new MutationObserver(ask).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
 try{ if(B.on) B.on('flags',function(){ key=''; ask(); }); }catch(e){}
 setInterval(function(){ if(!document.hidden&&(shown||bc('ndsea'))) ask(); },4000);
