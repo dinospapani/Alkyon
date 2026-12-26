@@ -26,6 +26,8 @@ NOT_BASE=_re_nl.compile('^(?!'+_re_nl.escape(BASE)+')')
 from gotoretry import GOTO_RETRY, goto_wrap as _goto_wrap
 def init(lang='el', news=None, prof='boat'):
     return ("if(!sessionStorage.__t){sessionStorage.__t=1;localStorage.clear();"
+      # train-383: η «καλή ώρα» μετρά ως ήδη σταλμένη (αλλιώς 20–75′ πριν από το παράθυρο πέφτει πάνω στο μήνυμα που μετρά ένα τεστ· CI 51949270047). Τα δικά της τεστ σβήνουν το alkyon-wxa-sent.
+      "var _ws={}; for(var _wi=-2;_wi<4;_wi++){ _ws['win'+new Date(Date.now()+_wi*864e5).toISOString().slice(0,10)]=Date.now(); } localStorage.setItem('alkyon-wxa-sent',JSON.stringify(_ws));"
       "localStorage.setItem('alkyon-lang',%s);localStorage.setItem('alkyon-onboard','1');localStorage.setItem('alkyon-askfp','0');"
       "localStorage.setItem('alkyon-fprof-done','1');localStorage.setItem('alkyon-fprof',%s);localStorage.setItem('alkyon-v4-mapui',JSON.stringify('classic'));localStorage.setItem('alkyon-v4-fcfull','true');localStorage.setItem('alkyon-fc-a','false');"
       "localStorage.setItem('alkyon-v4-news',JSON.stringify(%s||window.ALKYON_VERSION||'9.9.9'));"
