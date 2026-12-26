@@ -250,7 +250,7 @@ B.hazardCheck=function(p){ if(!p||ls.get('alkyon-hz',true)===false) return null;
     else for(var i=0;i<near.length;i++){ var s3=near[i]; if((s3[2]==null||s3[2]<=LIMD+2)&&hzDist(q,{lat:s3[0],lon:s3[1]})<50){ found={k:'shoal',d:d,q:{lat:s3[0],lon:s3[1]}}; break; } } } }
   var co=null; try{ co=hzCoast(p,pos,spd,hd,now); }catch(e){ if(window.console) console.warn('hz coast',e); }
   if(co&&co.beside){ if(!found){ hzBeside(co,now); return null; } co=null; }
-  if(co){ var say=!hzSeen(co,now)?co:co.next&&!hzSeen(co.next,now)?co.next:null; if(say){ hzShow(say,pos); if(!found||say.d<=found.d) return say; } if(!found) return co; }
+  if(co){ var say=!hzSeen(co,now)?co:co.next&&!hzSeen(co.next,now)?co.next:null; if(say){ hzShow(say,pos); if(!found||say.d<=found.d||hzDist(found.q,say.q)<100) return say; /* ίδιο σημείο από δύο πηγές: μία φορά */ } if(!found) return co; }
   if(!found) return null;
   /* οι παλιοί έλεγχοι κρατούν δική τους μνήμη: ένα βραχάκι που ειπώθηκε δεν σωπαίνει ποτέ τη στεριά πιο πέρα· μόνο το ΙΔΙΟ σημείο ακτής δεν λέγεται διπλά */
   if(found.k==='land'&&(HZ.obs||[]).some(function(x){ return now-x.t<60000&&!x.isle&&found.d>x.d*0.5&&hzDist(x.q,found.q)<250; })) return found;
