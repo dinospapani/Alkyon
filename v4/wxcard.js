@@ -82,12 +82,13 @@ function verdict(o){ if(o.past) return {cls:'past',txt:T('Ώρα που πέρα
     case 'steep': return {cls:'warn',txt:'! '+T('Κοντό απότομο κύμα ','Short steep sea ')+vtxt(o.h)+' · '+Math.round(o.tp)+' s'+u};
     case 'cap': return {cls:'warn',txt:'! '+BOLT+' '+T('Πιθανή καταιγίδα · ώρα αβέβαιη','Thunderstorm possible · timing uncertain')+iq};
     case 'sday': return {cls:'warn',txt:'! '+BOLT+' '+T('Καταιγίδα αυτή τη μέρα · η ώρα μπορεί να αλλάξει','Thunderstorm on this day · timing may change')};
+    case 'obs': return {cls:'warn',txt:o.why||'! '+T('Σταθμός κοντά μετρά πάνω από το όριό σου','A nearby station measures over your limit')};
     case 'night': return {cls:'night',txt:'☾ '+T('Νύχτα · μέσα στα όρια','Night · within your limits')+(o.later||'')+iq}; }
   return {cls:cls,txt:(o.why||sym+T('Προσοχή','Caution'))+iq}; }
 /* ---------- «✓ … ως …» για την κάτω κάρτα (καθαρές συναρτήσεις) ----------
    Β10: λέει ΓΙΑΤΙ σταματά. Μόνο νύχτα → «ως το σκοτάδι (17:00)» (και «· μετά κύμα» αν ο καιρός χαλάει ως 3 ώρες μετά)· καιρός → «ως Σάβ 17:00 · μετά κύμα»· κενό → «μετά χωρίς δεδομένα».
    Το okUntil του wxtop.js (πάνω κάρτα) μένει όπως είναι. at(j) → {lv,k,n} · ind(ms) → μέρα 5–7 · hl(ms,long) → ώρα */
-function why1(q){ if(!q||q.lv<0) return T('χωρίς δεδομένα','no data'); switch(q.k){ case 'storm': case 'sday': return T('καταιγίδα','thunderstorm'); case 'cap': return T('πιθανή καταιγίδα','possible thunderstorm'); case 'wave': return T('κύμα','waves'); case 'wind': return T('άνεμος','wind'); case 'gust': return T('ριπές','gusts'); case 'steep': return T('κοντό κύμα','short steep sea'); case 'miss': return T('ελλιπή δεδομένα','incomplete data'); } return ''; }
+function why1(q){ if(!q||q.lv<0) return T('χωρίς δεδομένα','no data'); switch(q.k){ case 'storm': case 'sday': return T('καταιγίδα','thunderstorm'); case 'cap': return T('πιθανή καταιγίδα','possible thunderstorm'); case 'wave': return T('κύμα','waves'); case 'wind': return T('άνεμος','wind'); case 'gust': return T('ριπές','gusts'); case 'steep': return T('κοντό κύμα','short steep sea'); case 'miss': return T('ελλιπή δεδομένα','incomplete data'); case 'obs': return T('σταθμός πάνω από το όριο','station over your limit'); } return ''; }
 function okLine(s,i,at,ind,hl){ var n=s.ms.length, j=i, last=i; while(j+1<n&&s.ms[j+1]-s.ms[j]===HR&&at(j+1).lv===0) j++; last=j; var q=j+1<n&&s.ms[j+1]-s.ms[j]===HR?at(j+1):null, e=s.ms[last]+HR;
   var a='✓ '+(s.h&&s.h[i]==null?T('Άνεμος και ριπές μέσα στα όριά σου','Wind and gusts within your limits'):T('Μέσα στα όριά σου','Within your limits')), iq=ind(s.ms[last])||ind(s.ms[i])?T(' · ενδεικτικό',' · indicative'):'';
   if(!q) return a+T(' ως ',' until ')+hl(e,true)+T(' · μετά χωρίς δεδομένα',' · then no data')+iq;
@@ -101,7 +102,7 @@ function later(s,i,at,ind){ var d=new Date(s.ms[i]).getDate(), w=null, b=null, g
 /* m-coast-num: από ποια ώρα της ΙΔΙΑΣ μέρας η εκτίμησή μας περνά το όριο. Αν πιο πριν χαλάει κάτι άλλο (άνεμος, καταιγίδα, κενό· το σκοτάδι μόνο του όχι) → null: μένει το κείμενο του okLine, που λέει εκείνο */
 function ownFrom(s,i,at,over){ for(var j=i+1;j<s.ms.length&&s.ms[j]-s.ms[j-1]===HR&&dayStart(s.ms[j])===dayStart(s.ms[i]);j++){ var q=at(j); if(q.lv!==0&&q.k!=='night') return null; if(over(j)) return j; } return null; }
 /* από πότε η πρόγνωση είναι ξανά μέσα στα όρια («· ✓ από Σάβ 16:00»): η πρώτη επόμενη ώρα με «✓». Αν ως το τέλος δεν υπάρχει, ή μεσολαβεί ώρα χωρίς συμπέρασμα, δεν γράφεται */
-function untilMs(s,i,at){ at=at||function(j){ return lvAt(s,j); }; var lv0=at(i).lv; if(at(i).n) return null; /* νύχτα: «ως το σκοτάδι» δεν έχει νόημα */ for(var j=i+1;j<s.ms.length&&j<=i+18;j++){ var q=at(j); if(q.lv<0||q.lv>lv0||q.k==='storm'||q.k==='sday') return null; /* χειροτερεύει, καταιγίδα ή κενό πιο μπροστά: καμία υπόσχεση */ if(q.n) return 'night';
+function untilMs(s,i,at){ at=at||function(j){ return lvAt(s,j); }; var lv0=at(i).lv; if(at(i).n||at(i).k==='obs') return null; /* νύχτα: «ως το σκοτάδι» δεν έχει νόημα */ for(var j=i+1;j<s.ms.length&&j<=i+18;j++){ var q=at(j); if(q.lv<0||q.lv>lv0||q.k==='storm'||q.k==='sday') return null; /* χειροτερεύει, καταιγίδα ή κενό πιο μπροστά: καμία υπόσχεση */ if(q.n) return 'night';
     if(q.lv===0){ var run=true; for(var n=1;n<3;n++){ var q2=j+n<s.ms.length?at(j+n):null; if(!q2||q2.lv!==0||q2.n||s.ms[j+n]-s.ms[j]!==n*HR){ run=false; break; } } if(run) return s.ms[j]; } } return null; }
 /* ΤΡΕΙΣ συνεχόμενες ώρες μέρας «✓» (μία πράσινη ώρα ανάμεσα σε κόκκινες δεν μετρά)· 'night' = κρατά ως το σκοτάδι χωρίς να χειροτερεύει· ψάχνει ως 18 ώρες μπροστά */
 /* πόσο κοντά στο όριο είναι η ώρα (1 = στο όριο): για το ύψος της μπάρας */
@@ -200,7 +201,7 @@ function paintOpen(W,s,c,i,now){ var U=B.wxUnc, x=null; try{ x=W.ext(); }catch(e
   var has=!!(s&&c&&i>=0), ms=c?c.ms:now, past=has&&s.ms[i]<now&&!(x&&x.obs), isNow=true; try{ isNow=!!W.atNow(); }catch(e){}
   var ind=false; try{ ind=!!(U&&U.at&&!past&&U.at(ms,now).ind); }catch(e){}
   var q=has?lvAdj(s,i):{lv:-1,k:''}, L=has?W.limOf(s,i):{wind:0,gust:0,wave:0}, um=has&&q.lv>0&&!ind&&q.k!=='sday'?untilMs(s,i,function(j){ return lvAdj(s,j); }):null, okT='', why='', AT=function(j){ return lvAdj(s,j); }, IND=function(m){ try{ return !!(U&&U.at&&U.at(m,now).ind); }catch(e){ return false; } }, ltr=has&&q.k==='night'?later(s,i,AT,IND):'';
-  if(has&&q.lv===0){ try{ okT=okLine(s,i,AT,IND,htxt); }catch(e){} } if(has&&q.lv>0&&(q.k==='miss'||q.k==='')){ try{ why=W.why(s,i); }catch(e){} }
+  if(has&&q.lv===0){ try{ okT=okLine(s,i,AT,IND,htxt); }catch(e){} } if(has&&q.lv>0&&(q.k==='miss'||q.k===''||q.k==='obs')){ try{ why=W.why(s,i); }catch(e){} }
   try{ if(typeof um==='number'&&U&&U.at&&U.at(um,now).ind) um=null; }catch(e){}
   var v=has?verdict({past:past,lv:q.lv,k:q.k,w:s.w[i],g:s.g[i],h:s.h[i],tp:s.tp[i],L:L,until:um==='night'?'night':um!=null?htxt(um,true):'',ok:okT,why:why,ind:ind,later:ltr}):{cls:'na',txt:T('Φόρτωση…','Loading…')};
   if(has&&!past&&isStale(W)){ if(q.lv===0||q.k==='night') v={cls:'na',txt:'? '+T('Παλιά δεδομένα · δεν δίνεται «✓». Χρειάζεται σύνδεση.','Old data · no “✓” is given. A connection is needed.')}; else if(um!=null) v=verdict({past:false,lv:q.lv,k:q.k,w:s.w[i],g:s.g[i],h:s.h[i],tp:s.tp[i],L:L,until:'',ok:'',why:why,ind:ind}); } /* παλιά δεδομένα: ούτε «✓» ούτε «μέσα στα όρια από …» */

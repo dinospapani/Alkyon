@@ -142,7 +142,7 @@ B.squidMonth=function(o){ o=o||{}; var now=o.now?new Date(o.now):new Date(), y=n
   try{ var c=ls.get('alkyon-fc7',null); fc=c&&c.fc; }catch(e){}
   var fd={}; ((fc&&fc.days)||[]).forEach(function(d){ fd[d.date]=d; }); var out=[];
   for(var d=1;d<=days;d++){ var dt=new Date(y,mo,d,Math.floor(hr),Math.round((hr%1)*60)), ds=y+'-'+B.pad(mo+1)+'-'+B.pad(d), lt=p&&B.lureSug?B.lureSug.lightAt(dt.getTime(),p.lat,p.lon,10,null,false):null, f=fd[ds];
-    out.push({d:d,date:ds,band:lt?lt.k:null,ill:lt?lt.moonIll:null,light:!!(bb&&lt&&lt.k===bb.k),sea:f?(f.safe!==false):null,season:!!sm[mo+1],fc:!!f,past:dt.getTime()<Date.now()-86400000}); }
+    out.push({d:d,date:ds,band:lt?lt.k:null,ill:lt?lt.moonIll:null,light:!!(bb&&lt&&lt.k===bb.k),sea:f?(f.safe===false?false:B.limMiss&&B.limMiss(f.hours||[],B.prof&&B.prof()==='lake')?null:true):null, /* m-miss-verdict: χωρίς κύμα ή ριπές όχι «ήρεμη θάλασσα μέσα στα όριά σου» */season:!!sm[mo+1],fc:!!f,past:dt.getTime()<Date.now()-86400000}); }
   return {days:out,hour:hr,best:bb,first:new Date(y,mo,1).getDay(),month:mo,year:y}; };
 B.squidCalendar=function(){ var M=B.squidMonth(), grid=h('div',{class:'sqcal'}), wd=EN?['Mo','Tu','We','Th','Fr','Sa','Su']:['Δε','Τρ','Τε','Πε','Πα','Σα','Κυ'];
   wd.forEach(function(x){ grid.append(h('b',{class:'sqh',text:x})); }); for(var i=0;i<(M.first+6)%7;i++) grid.append(h('span',{class:'sqe'}));

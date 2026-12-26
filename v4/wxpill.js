@@ -30,7 +30,7 @@ function build(o){ var X=B.wxTop&&B.wxTop.fmt, wt=X?X.wind:function(k){ return M
   if(away){ var dt=new Date(o.ms), tl=X?X.hour(o.ms,true):pad(dt.getHours())+':00'; parts.push('<b class="wpt">'+esc(tl)+'</b>'); say.push(tl); }
   parts.push('<span class="wps '+(past?'past':nightOnly?'night':cl)+'">'+sym+(k==='storm'||k==='cap'?' ⚡':'')+'</span>');
   say.push(lv===2?T('εκτός ορίων','over your limits'):lv===1?(nightOnly?T('νύχτα','night'):T('προσοχή','caution')):lv===0?T('μέσα στα όριά σου','within your limits'):past?T('ώρα που πέρασε','past hour'):T('χωρίς συμπέρασμα','no verdict'));
-  if(k==='storm') say.push(T('καταιγίδα','thunderstorm')); else if(k==='cap') say.push(T('πιθανή καταιγίδα','thunderstorm possible'));
+  if(k==='storm') say.push(T('καταιγίδα','thunderstorm')); else if(k==='cap') say.push(T('πιθανή καταιγίδα','thunderstorm possible')); else if(k==='obs') say.push(T('σταθμός κοντά μετρά πάνω από το όριό σου','a nearby station measures over your limit'));
   if(!o.mini){
   if(o.w!=null){ var g=k==='gust'&&o.g!=null?' <b class="wpg '+cl+'">'+T('ριπές ','gusts ')+esc(wt(o.g))+'</b>':''; parts.push('<span class="wpv'+(k==='wind'?' '+cl:'')+'">'+(o.ic?ico('w'):'')+arrow(o.d!=null?o.d+180:null)+esc(wt(o.w))+'</span>'+g); say.push(T('άνεμος ','wind ')+wt(o.w)+(g?T(', ριπές ',', gusts ')+wt(o.g):'')); }
   if(o.h!=null&&!o.land){ parts.push('<span class="wpv'+(k==='wave'||k==='steep'?' '+cl:'')+'">'+(o.ic?ico('h'):'')+arrow(o.hd!=null?o.hd+180:null)+esc(vt(o.h))+'</span>'); say.push(T('κύμα ','waves ')+vt(o.h)); }

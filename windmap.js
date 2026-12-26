@@ -153,30 +153,19 @@ function bil(A,lat,lon){
 }
 function vec(u,v){ var sp=Math.sqrt(u*u+v*v); return isFinite(sp)?{u:u,v:v,sp:sp,dir:(Math.atan2(-u,-v)*180/Math.PI+360)%360}:null; }
 function sampleSrc(src,h,lat,lon){ if(!grid) return null; var u=bil(src.u[h],lat,lon), v=bil(src.v[h],lat,lon); if(u==null||v==null) return null; return vec(u,v); }
-/* v31z385 · Διόρθωση από σταθμούς: κοντά σε σταθμό που μετρά τώρα, ο άνεμος του μοντέλου μετακινείται προς τη μέτρηση.
-   Η μέτρηση περιέχει ό,τι κάνουν τα βουνά γύρω από τον σταθμό (επιτάχυνση, σκιά), που το μοντέλο των 7–9 km δεν βλέπει.
-   Βάρος: γκαουσιανό με απόσταση (σ = 8 km, έως 20 km) και με τον χρόνο (πλήρες τώρα, μηδέν σε ±3 ώρες). Μόνο μετρήσεις έως 90′. */
-var OBS_S=8, OBS_MAX=20, OBS_H=3, obsCache=null;
-function obsList(){
-  if(!stations||!stations.length||!grid) return [];
-  if(obsCache&&obsCache.st===stations&&obsCache.g===grid&&obsCache.n===nowIdx) return obsCache.l;
-  var now=Date.now(), l=[];
-  dedupe(stations.filter(function(x){ return now-Date.parse(x.t||0)<90*60000; })).forEach(function(st){
-    var m=sampleSrc(grid.mean,nowIdx,st.lat,st.lon); if(!m) return;
-    var ou,ov; if(st.dir!=null&&st.spd>=1){ var r=st.dir*Math.PI/180; ou=-st.spd*Math.sin(r); ov=-st.spd*Math.cos(r); } else { var k=m.sp>0.1?st.spd/m.sp:0; ou=m.u*k; ov=m.v*k; }
-    l.push({lat:st.lat,lon:st.lon,du:ou-m.u,dv:ov-m.v,name:st.name||st.id||'',obs:st.spd,mod:m.sp});
-  });
-  obsCache={st:stations,g:grid,n:nowIdx,l:l}; return l;
+/* m-map-obs-verdict (Μ5.40, ασφάλεια, 26/12/2026): ο άνεμος του χάρτη είναι ΜΟΝΟ πρόγνωση. Ως το 1.14.383 σταθμός ως 20 km τον τραβούσε προς τη μέτρησή του,
+   και πάνω από τη θάλασσα: σταθμός στεριάς με 4 kn έκανε τους 18 kn του μοντέλου 6,5 και το «✕» γινόταν «μέσα στα όρια». Μαζί άλλαζε και το κύμα ακτής και η Τομή.
+   Η μέτρηση φαίνεται χωριστά (δείκτης στον χάρτη, γραμμή «Σταθμός» στο φύλλο σημείου), με ώρα, και δεν αλλάζει καμία τιμή, χρώμα ή κρίση. */
+var OBS_MAX=20;
+/* μέτρηση κοντά στο σημείο (≤ 20 km, ≤ 90′), μόνο με ανοιχτούς Σταθμούς. L = {wind,gust}: αν κάποιος σταθμός περνά το όριο, γυρίζει ο χειρότερος με over:true (ένας απάγκιος
+   δεν κρύβει τον δυνατό δίπλα)· αλλιώς ο πιο κοντινός. Η πρόγνωση δεν αλλάζει: το wxtop.js κάνει μόνο το «✓» της ΤΩΡΙΝΗΣ ώρας «!», ποτέ το αντίθετο. */
+function obsNear(lat,lon,L){
+  if(!stOn||!stations||!stations.length) return null; var now=Date.now(), best=null, bd=OBS_MAX, wo=null, wr=1;
+  dedupe(stations.filter(function(x){ var a=now-Date.parse(x.t||''); return a>-10*60000&&a<90*60000; })).forEach(function(st){ var dx=(st.lon-lon)*Math.cos(lat*Math.PI/180)*111.2, dy=(st.lat-lat)*111.2, d=Math.sqrt(dx*dx+dy*dy); if(!(d<=OBS_MAX)) return; if(d<=bd){ bd=d; best=[st,d]; }
+    var r=L?Math.max(L.wind>0?st.spd/L.wind:0,L.gust>0&&st.gust!=null?st.gust/L.gust:0):0; if(r>wr){ wr=r; wo=[st,d]; } });
+  var q=wo||best; if(!q) return null; var b=q[0]; return {name:b.name||b.id||'',sp:+b.spd,gust:b.gust!=null?+b.gust:null,dir:b.dir!=null&&b.spd>=1?+b.dir:null,t:Date.parse(b.t),dist:q[1],over:!!wo};
 }
-function obsAdj(lat,lon,h){
-  var l=obsList(); if(!l.length) return null; var dt=Math.abs((h==null?hi:h)-nowIdx); if(dt>=OBS_H) return null;
-  var tw=1-dt/OBS_H, su=0, sv=0, sw=0, near=null, nd=1e9;
-  l.forEach(function(o){ var dx=(o.lon-lon)*Math.cos(lat*Math.PI/180)*111.2, dy=(o.lat-lat)*111.2, d=Math.sqrt(dx*dx+dy*dy); if(d>OBS_MAX) return; var w=Math.exp(-(d*d)/(2*OBS_S*OBS_S)); su+=w*o.du; sv+=w*o.dv; sw+=w; if(d<nd){ nd=d; near=o; } });
-  if(!sw) return null; var f=Math.min(1,sw)*tw/sw;
-  return {du:su*f,dv:sv*f,w:Math.min(1,sw)*tw,near:near,dist:nd};
-}
-function sample(lat,lon,h){ if(!grid) return null; var src=SEL===0||!grid.m[SEL-1]?grid.mean:grid.m[SEL-1]; var v=sampleSrc(src,h==null?hi:h,lat,lon); if(!v) return null;
-  var a=obsAdj(lat,lon,h); if(!a||a.w<0.02) return v; var r=vec(v.u+a.du,v.v+a.dv); if(!r) return v; r.obs=a; r.model=v; return r; }
+function sample(lat,lon,h){ if(!grid) return null; var src=SEL===0||!grid.m[SEL-1]?grid.mean:grid.m[SEL-1]; return sampleSrc(src,h==null?hi:h,lat,lon); }
 function adiff(a,b){ var d=Math.abs(a-b)%360; return d>180?360-d:d; }
 function agree(lat,lon){
   if(!grid||grid.m.length<2) return null;
@@ -313,8 +302,8 @@ async function loadStations(){
     var r=await fetch((window.ALKYON_OBS_URL||SUPA+'/functions/v1/smart-api'),{signal:ac.signal,headers:{apikey:SKEY,Authorization:'Bearer '+SKEY}}); clearTimeout(tm);
     if(r.status===404) throw new Error('nofn'); if(!r.ok) throw new Error('HTTP '+r.status);
     var j=await r.json(); stations=(Array.isArray(j)?j:(j.stations||[])).filter(function(x){ return x&&isFinite(x.lat)&&isFinite(x.lon)&&x.spd!=null; });
-  }catch(e){ stations=null; stErr=(e&&e.message==='nofn')?'nofn':'err'; }
-  drawStations(); label();
+  }catch(e){ /* m-map-obs-verdict: αποτυχία ανανέωσης δεν σβήνει μετρήσεις που ισχύουν ακόμη (αλλιώς το «!» γινόταν «✓»)· τις λήγει το όριο των 90′ */ stErr=(e&&e.message==='nofn')?'nofn':'err'; }
+  drawStations(); label(); try{ window.dispatchEvent(new CustomEvent('alkyon-obs')); }catch(e){}
 }
 function drawStations(){
   if(stLayer){ map.removeLayer(stLayer); stLayer=null; }
@@ -405,5 +394,5 @@ window.addEventListener('online',function(){ if(on&&!grid&&window.AlkyonWindErr)
 /* m-topcard (16/12/2026): η ταινία ώρας της πάνω κάρτας (v4/wxtop.js) οδηγεί την ώρα του χάρτη· ο κρυφός #ndWindSl μένει για days()/jump() */
 function goto(i){ if(!hours.length) return; i=Math.max(0,Math.min(hours.length-1,Math.round(i))); if(i===hi) return; hi=i; if(playing) pause(); sync(); label(); seed(); }
 window.AlkyonWindMap={refit:refit,stFetch:function(sig){ stMem=null; return stFetch(sig); },   /* m-protect-data: για τις δοκιμές (R2 → GitHub) */
-  start:start,stop:stop,show:show,shown:function(){ return on&&shown; },on:function(){ return on; },sample:sample,sampleNear:sampleNear,sampleAll:sampleAll,obs:function(lat,lon){ return obsAdj(lat,lon,hi); },clearTap:function(){ clearTap(true); },col:col,hour:function(){ return hours[hi]||null; },hours:function(){ return hours; },idx:function(){ return hi; },modelFetch:modelFetch,diffTxt:diffTxt,goto:goto,nowIdx:function(){ return nowIdx; },sampleAt:function(lat,lon,i){ return sample(lat,lon,i); },play:function(){ if(!playing) play(); },pause:pause,playing:function(){ return !!playing; },meta:function(){ return {src:wxSrc,at:wxAt}; }};
+  start:start,stop:stop,show:show,shown:function(){ return on&&shown; },on:function(){ return on; },sample:sample,sampleNear:sampleNear,sampleAll:sampleAll,obsNear:obsNear,clearTap:function(){ clearTap(true); },col:col,hour:function(){ return hours[hi]||null; },hours:function(){ return hours; },idx:function(){ return hi; },modelFetch:modelFetch,diffTxt:diffTxt,goto:goto,nowIdx:function(){ return nowIdx; },sampleAt:function(lat,lon,i){ return sample(lat,lon,i); },play:function(){ if(!playing) play(); },pause:pause,playing:function(){ return !!playing; },meta:function(){ return {src:wxSrc,at:wxAt}; }};
 })();
