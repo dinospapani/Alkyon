@@ -2208,7 +2208,7 @@ body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos{left:var(--toast-l,12p
 body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos>span{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos.long:not(.full)>span{overflow:hidden;flex:none}
 body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos:not(.catch) .tacts{flex-direction:row;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:8px}
-body.maptrip .toast.fbpos .tact{min-height:48px;flex:none}
+body.maptrip .toast.fbpos .tact{min-height:48px}
 /* κουμπιά του μηνύματος ψαριού: ≥ 48×48, κενό 8, με φόντο */
 .toast.catch{gap:10px;flex-direction:column;align-items:stretch;text-align:left}
 .toast.catch .tacts{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:stretch;flex:none}
