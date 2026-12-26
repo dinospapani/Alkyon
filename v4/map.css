@@ -2335,3 +2335,7 @@ body.mobsearch .dtbar .dtx,body.mobsearch .mcpanel .mpstop{display:none} /* Î· Î
 @media (orientation:landscape) and (max-height:500px){body.mobsearch .mobundo{right:auto;left:calc(50vw - 96px);width:calc(50vw - 0px);max-width:calc(50vw - 0px);bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 24px)}body.lefty.mobsearch .mobundo{left:84px}}
 body.mobsearch .sheet:has(.sosmob) .sosact{padding-top:8px;padding-bottom:8px;margin:0}
 body.mobsearch .sheet:has(.sosmob) .sosact b{font-size:19px;line-height:1.2}body.mobsearch .sheet:has(.sosmob) .sosact{font-size:15px;line-height:1.25}
+body.mobsearch .dtbar .dtinfo,body.mobsearch .mcpanel .mpnav .mpin{white-space:pre-line}
+@media (orientation:landscape) and (max-height:500px){body.mapon.mobsearch .dtbar{top:4px!important}body.mobsearch:has(.mobok.mini) .dtbar .dtwarn,body.mobsearch .mobok.mini small{display:none!important}}
+body.mobsearch .sheet:has(.sosmob) .sosvhf{padding-top:8px}
+body.mobsearch .sheet:has(.sosmob) .sosact{padding:6px 12px}@media (max-width:350px){body.mobsearch .sheet:has(.sosmob) .sosact{font-size:14px}body.mobsearch .sheet:has(.sosmob){max-height:49dvh!important}}

@@ -1481,11 +1481,11 @@ function mobOk(t,pos){ [].forEach.call(document.querySelectorAll(mobS()?'.mobok'
   return bar; }
 B.mobOk=mobOk;
 /* m-troll-mob: 60″ μετά την «Ακύρωση», «Επαναφορά» με την ΑΡΧΙΚΗ θέση και ώρα (και την αναζήτηση, αν υπήρχε) */
-function mobUndo(t,rec,keep,bar,nm0){ var n=60, b=h('button',{type:'button',text:T('Επαναφορά MOB','Restore MOB')+' (60)'}), el=h('div',{class:'mobundo',role:'status'},h('b',{text:T('Το '+(nm0||'MOB')+' ακυρώθηκε',(nm0||'MOB')+' cancelled')+(mobS()?T(' · η αναζήτηση για το πρώτο συνεχίζει',' · the search for the first one continues'):'')}),b);
-  var iv=setInterval(function(){ if(--n<=0||!el.isConnected){ clearInterval(iv); el.remove(); return; } b.textContent=T('Επαναφορά MOB','Restore MOB')+' ('+n+')'; },1000);
+function mobUndo(t,rec,keep,bar,nm0){ var n=60, b=h('button',{type:'button',text:T('Επαναφορά ','Restore ')+(nm0||'MOB')+' (60)'}), el=h('div',{class:'mobundo',role:'status'},h('b',{text:T('Το '+(nm0||'MOB')+' ακυρώθηκε',(nm0||'MOB')+' cancelled')+(mobS()?T(' · η αναζήτηση για το πρώτο συνεχίζει',' · the search for the first one continues'):'')}),b);
+  var iv=setInterval(function(){ if(--n<=0||!el.isConnected){ clearInterval(iv); el.remove(); return; } b.textContent=T('Επαναφορά ','Restore ')+(nm0||'MOB')+' ('+n+')'; },1000);
   b.addEventListener('click',function(){ clearInterval(iv); el.remove(); try{ if(keep&&B.closeSheet) B.closeSheet(); }catch(e){} if(rec){ var m=B.mobs().filter(function(x){ return x.t!==t; }); m.push(rec); m.sort(function(a,c){ return a.t-c.t; }); ls.set('alkyon-mob',m.slice(-10)); }
     bar._cx=false; /* αν η θέση δεν είχε έρθει ακόμη, μπορεί να έρθει */ var tr=load();
-    if(keep&&tr.active&&tr.id===keep.trip){ var s=mobS()||keep; if(s.ids.indexOf(t)<0) s.ids.push(t); s.ids.sort(function(a,c){ return a-c; }); ls.set('alkyon-trmob',s); B.emit('mobon',{t0:t}); mobUI(); mobNav(s.ids[0]); }
+    if(keep&&tr.active&&tr.id===keep.trip){ var s=mobS()||keep; if(s.ids.indexOf(t)<0) s.ids.push(t); s.ids.sort(function(a,c){ return a-c; }); ls.set('alkyon-trmob',s); B.emit('mobon',{t0:t}); mobUI(); if(!mobNav(s.ids[0])){ var d8=ls.get('alkyon-direct',null); if(d8&&!d8.mob&&B.goClear) B.goClear(); } }
     B.emit('mob',rec||undefined); if(bar._late){ var lt=bar._late; bar._late=null; lt(); } var ok9=B.mobs().some(function(x){ return x.t===t; }); B.toast(T('Το MOB επανήλθε · ','MOB restored · ')+hm(t)+(ok9?'':T(' · άγνωστη θέση',' · unknown position')),4000); });
   document.body.append(el); }
 /* m-safety-ui (17/12/2026): το MOB σημειώνεται ΑΜΕΣΩΣ με την τελευταία γνωστή θέση (σημάδι, δόνηση, μπάρα «Ακύρωση»), με την ηλικία της θέσης.

@@ -63,6 +63,7 @@ function helpSheet(p,note,o){ o=o||{}; var e=em(p), mob=o.kind==='mob', cp=null,
     mob?h('p',{class:'sosact'},h('b',{text:T('Ρίξε σωσίβιο · νεκρά η μηχανή κοντά του','Throw a lifebuoy · neutral near them')}),h('span',{text:T('Μην τον χάσεις από τα μάτια σου· δείξε τον με το χέρι.','Keep your eyes on the person; point at them.')}),B.mobSearch&&B.mobSearch()&&B.mobRig?h('span',{class:'sosrig',text:B.mobRig()}):null):null,
     h('div',{class:'sosvhf'},h('b',{text:'VHF '+T('κανάλι 16 · πες MAYDAY','channel 16 · call MAYDAY')}),
       h('span',{text:T('Αν ο ασύρματος έχει DSC: κράτα πατημένο το κόκκινο κουμπί DISTRESS (στον ασύρματο, όχι εδώ).','If your radio has DSC: press and hold its red DISTRESS button (on the radio, not here).')})),
+    mob?h('p',{class:'sub',text:T('Πριν τον ανεβάσεις, σβήσε τη μηχανή όταν είναι ασφαλές.','Before you lift them aboard, stop the engine when it is safe.')}):null,
     p?h('div',{class:'sospos'},h('small',{text:(mob?T('Θέση MOB','MOB position'):ag!=null&&ag>5?T('Τελευταία γνωστή θέση','Last known position'):T('Η θέση σου','Your position'))+(ag!=null?(ag>5?T(' · πριν ',' · ')+ag+T(' λεπτά',' min ago'):' · GPS '+(function(d){ return B.pad(d.getHours())+':'+B.pad(d.getMinutes()); })(new Date(+p.t)) /* m-safety-ui: πριν B.hm(ms) έδινε λάθος ώρα (το B.hm θέλει λεπτά της μέρας) */):'')}),
       h('b',{text:posTxt(p)}),
       h('small',{text:B.num(p.lat,5)+', '+B.num(p.lon,5)}),
@@ -74,7 +75,7 @@ function helpSheet(p,note,o){ o=o||{}; var e=em(p), mob=o.kind==='mob', cp=null,
     !mob&&mine()?h('p',{class:'sub',text:T('Τα κοντινά σκάφη με Alkyon βλέπουν το SOS και τη θέση σου όσο είναι ενεργό.','Nearby boats with Alkyon see the SOS and your position while it is active.')}):null,
     !mob&&mine()?h('button',{class:'btn full',type:'button',text:'✓ '+T('Είμαι καλά · Τέλος SOS','I am OK · End SOS'),onclick:function(){ sh.close(); ok(); }}):null,
     disclaimer(e));
-  var sh=B.sheet({title:mob?(B.mobSearch&&B.mobSearch()?T('MOB · στη θάλασσα','MOB · overboard'):T('MOB · Άνθρωπος στη θάλασσα','MOB · Person overboard')):'SOS · MAYDAY',body:body}); return sh; }
+  var sh=B.sheet({title:mob?(B.mobSearch&&B.mobSearch()?T('Άνθρωπος στη θάλασσα','Person overboard'):T('MOB · Άνθρωπος στη θάλασσα','MOB · Person overboard')):'SOS · MAYDAY',body:body}); return sh; }
 function paintBar(){ var m=mine();
   if(!m){ if(bar){ bar.remove(); bar=null; } document.body.classList.remove('sosme'); return; }
   if(!bar){ bar=h('div',{class:'sosbar',role:'alert'}); document.body.append(bar); }
