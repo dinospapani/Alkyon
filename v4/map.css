@@ -2139,7 +2139,7 @@ body.mapclean.wxcardopen.colhide:not(.ontrip):not(.maptrip) :is(.mapbar,.mclay){
 .wxcard.f2 .wcfoot .wcscale{display:none}.wxcard.f2 .wczone{height:40px}.wxcard.f2 .wctop{height:30px}.wxcard.f2 .wcver{padding:3px 10px}.wxcard.f2 .wcnums{margin-top:2px}.wxcard.f2 .wcfoot{margin:1px 2px 0}
 .wxcard.f3 .wczone{display:none}
 .wxpill .wpi{display:inline-flex}.wxpill .wpi svg{display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.wxpill.noic .wpi,.wxpill.nocur .wpc,.wxpill.nocur .wpd:nth-last-child(2){display:none}
+.wxpill.noar .wpa,.wxpill.noic .wpi,.wxpill.nocur .wpc,.wxpill.nocur .wpd:nth-last-child(2){display:none}
 body.wxcardon .omcred{flex-direction:row;max-width:calc(100% - 16px)}
 body.wxcardon .omcred .omlink{flex:none;max-width:none}
 body.wxcardon .omcred .mapcred{flex:0 1 auto;min-width:0}
@@ -2165,3 +2165,4 @@ body.mapon:not(.navslid) .mcdrw .mcdim{bottom:calc(var(--nav-h,64px) + var(--saf
 .wxtop .wtshore{display:flex;align-items:center;gap:8px;margin:4px 16px 0;font:700 12px/1.25 var(--font);color:rgba(var(--wt-rgb),.95)}
 .wxtop .wtshore[hidden]{display:none}
 .wxtop.col .wtshore{margin:2px 16px 6px}  /* μένει και με μαζεμένη την παλιά κάρτα και σε έξοδο: το χρώμα φαίνεται, άρα και η προειδοποίηση */
+.wxpill.two{flex-wrap:wrap;justify-content:center;row-gap:2px}
