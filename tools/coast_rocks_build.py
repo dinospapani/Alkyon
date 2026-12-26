@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""m-coast-rocks (brief 26/12/2026, Dinos 26/12 00:15 «Ναι»): τα μικρά βραχάκια που δεν χωρούν στο `land` των cx_*.
+"""m-coast-rocks (brief 26/12/2026, Dinos 26/12 00:15 «Ναι»): τα μικρά βραχάκια που λείπουν από το `land` των cx_* (σχεδόν όλα κάτω από ~200 m²).
 Το coastline_build.py πετά από το `land` ό,τι είναι κάτω από ~200 m² (2e-8 μοίρες²). Εδώ γράφονται χωριστά, στο πεδίο `rocks` κάθε πλακιδίου.
-Πηγή: coast_cy.geojson / coast_gr.geojson (OpenStreetMap land polygons, © OpenStreetMap contributors, ODbL 1.0), που τα κρατούν ως ~10 m².
-Θέση: απλοποιημένη ως ~5 m στην Κύπρο, ~20 m στην Ελλάδα (όπως το geojson).
+Πηγή: coast_cy.geojson / coast_gr.geojson (OpenStreetMap land polygons, © OpenStreetMap contributors, ODbL 1.0), που κρατούν όσα
+έχουν πάνω από ~10 m² ΜΕΤΑ την απλοποίηση. ΔΕΝ είναι πλήρη: κάποια χάνονται στην απλοποίηση, τα ελληνικά βγαίνουν συχνά πιο μικρά από το πραγματικό,
+και έξω από τα κουτιά των geojson (REGIONS στο coastline_build.py) δεν υπάρχουν. Θέση: συνήθως 10–20 m στην Ελλάδα, μπορεί και πάνω από 30 m, συν το λάθος του OSM.
 ΔΕΝ αλλάζει κανένα άλλο πεδίο (κύμα, βάθη, `land`, διαδρομή). Το διαβάζει μόνο το v4/landpt.js.
     python3 tools/coast_rocks_build.py [ρίζα]          γράφει
     python3 tools/coast_rocks_build.py [ρίζα] --check  βγαίνει 1 αν τα cx_* δεν ταιριάζουν με τα geojson
@@ -35,12 +36,12 @@ def inside(rings, x, y):
 def bbox(p): return (min(q[0] for q in p), min(q[1] for q in p), max(q[0] for q in p), max(q[1] for q in p))
 
 
-def centre(p):
-    a = cx = cy = 0.0; x0, y0 = p[0]
-    for i in range(len(p)):
-        x1, y1 = p[i][0] - x0, p[i][1] - y0; x2, y2 = p[(i + 1) % len(p)][0] - x0, p[(i + 1) % len(p)][1] - y0
-        k = x1 * y2 - x2 * y1; a += k; cx += (x1 + x2) * k; cy += (y1 + y2) * k
-    return (x0 + cx / (3 * a), y0 + cy / (3 * a)) if a else None
+def overlap(rings, p, b, n=12):
+    """(ποσοστό του πολυγώνου που είναι ήδη στο land, εμβαδόν m²) με δείγμα n×n· λεπτό πολύγωνο χωρίς δείγμα = οι κορυφές του"""
+    q = [(b[0] + (b[2] - b[0]) * (i + .5) / n, b[1] + (b[3] - b[1]) * (j + .5) / n) for i in range(n) for j in range(n)]
+    q = [c for c in q if inside([(b, p)], *c)] or p
+    a = abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p)))) / 2
+    return sum(inside(rings, *c) for c in q) / len(q), a * 1.1132 ** 2 * math.cos(math.radians(b[1] / 1e5))
 
 
 def build(root):
@@ -60,10 +61,9 @@ def build(root):
                 if len(p) < 3: continue
                 b = bbox(p); my = 1.1132
                 if max((b[2] - b[0]) * my * math.cos(math.radians(b[1] / 1e5)), (b[3] - b[1]) * my) >= MAXM: continue
-                c = centre(p)
-                if not c: continue
-                t = tiles.get((math.floor(c[1] / 1e5), math.floor(c[0] / 1e5)))
-                if t and inside(t['r'], *c): continue  # υπάρχει ήδη στο `land`
+                t = tiles.get((b[1] // 100000, b[0] // 100000))
+                part, m2 = overlap(t['r'], p, b) if t else (0, 0)
+                if part >= .5 or (part > 0 and m2 > 300): continue  # υπάρχει ήδη στο `land` (ίδιο νησάκι, άλλη απλοποίηση)
                 fl = [p[0][0], p[0][1]]
                 for i in range(1, len(p)): fl += [p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]]
                 hit = 0  # βράχος πάνω σε όριο 1°: γράφεται ολόκληρος και στα δύο πλακίδια
