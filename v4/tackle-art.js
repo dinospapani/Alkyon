@@ -233,7 +233,7 @@ var LEAD='#8f9396';
 function slotHex(v,d){ v=String(v||''); if(!v) return d; if(v==='lead') return LEAD; if(v.charAt(0)==='='){ var k=null; try{ k=B.lure&&B.lure.colorKeys?B.lure.colorKeys(v.slice(1)):null; }catch(x){} v=k&&k[0]||''; } return HEX.hasOwnProperty(v)&&HEX[v]?HEX[v]:v==='holo'?'#b9c4e6':d; }
 function tkShpArt(x,any){ var k=x&&x.kind, v=String(x&&x.shp||''), c1=x&&x.cl||'', c2=x&&x.cl2||''; if(k!=='float'&&k!=='sinker') return null; if(!B.tkArt.HAS3D['a-'+k+'-'+v]){ if(any||k!=='float'||!(c1||c2)) return null; v='oval'; }
   var base=B.tk3Base||'../img/tk3/', n='a-'+k+'-'+v, top, bot, gl=x.glow?' glow':'';
-  if(v==='bubble'){ var p=[c1,c2].map(function(c){ return c==='clear'?'':c; }); if(!p[0]&&!p[1]) return '<span class="tk3 v fix'+gl+'"><img src="'+base+n+'.webp" alt="" loading="lazy" decoding="async"></span>'; n+='-c'; c1=p[0]||p[1]; c2=p[1]||p[0]; }
+  if(v==='bubble'){ var p=[c1,c2]; if(p.every(function(c){ return !c||c==='clear'; })) return '<span class="tk3 v fix'+gl+'"><img src="'+base+n+'.webp" alt="" loading="lazy" decoding="async"></span>'; n+='-c'; c1=p[0]||p[1]; c2=p[1]||p[0]; }
   if(k==='float'){ top=slotHex(c1,'#a9b7bf'); bot=slotHex(c2,'#f1f4f5'); } else { bot=slotHex(c1,LEAD); top=c2?slotHex(c2,LEAD):bot; }
   return '<span class="tk3 v'+(top===bot?' same':'')+gl+'" style="--m:url(\''+base+n+'-m.webp\')"><i style="background:'+top+'"></i><i style="background:'+bot+'"></i><img src="'+base+n+'.webp" alt="" loading="lazy" decoding="async"></span>'; }
 B.tkShpArt=tkShpArt;
