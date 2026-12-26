@@ -754,6 +754,31 @@ with sync_playwright() as p:
         check('%s m-breakwater: πέρα από το τέλος του δρόμου καμία οδηγία, κανένα «Εκτός διαδρομής»'%lang, r2['cue'] and (('Εκτός' if L_ else 'Off route') not in r2['toast']) and (('Τέλος διαδρομής' if L_ else 'End of route') in r2['end']) and '°' not in r2['info'], r2)
         check('%s m-breakwater: ευθεία πάνω από κυματοθραύστη → δεν σχεδιάζεται, «Μην πας ευθεία»'%lang, r3['a']==[] and (('Μην πας ευθεία' if L_ else 'Do not go straight') in r3['w']), r3)
         check('m-breakwater: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-nc-sheet (Dinos 26/12 01:55): «Καλάμι & μηχανή»: «Έτοιμο» στο κάτω μέρος, ένα καλάμι ανά ψάρι')
+    _nk=[{'id':'r1','type':'rod','name':'Full Soli 64M'},{'id':'m1','type':'reel','name':'Reel A'},{'id':'r2','type':'rod','name':'Rod B'},{'id':'m2','type':'reel','name':'Reel B'},{'id':'l1','type':'line','name':'Braid 20'},{'id':'s2','type':'set','name':'Σετ Rod B','members':['r2','m2']},{'id':'s3','type':'set','name':'Σετ σκέτο','members':['r2']}]
+    _nb=[{'id':'b1','species':'Συναγρίδα','date':'2026-12-20','time':'07:00','prof':'boat','lat':35.07,'lon':32.31,'tk':['r1','m1','l1']}]
+    for lang,vw,vh,bar in (('el',360,780,44),('en',390,844,0)):
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.nk){sessionStorage.nk=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%(json.dumps(json.dumps(_nk)),json.dumps(json.dumps(_nb))))
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async bar=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, box=e=>{ const q=e.getBoundingClientRect(); return [Math.round(q.top),Math.round(q.bottom),Math.round(q.left),Math.round(q.width)]; };
+          if(bar) document.documentElement.style.setProperty('--safe-b',bar+'px');
+          AK.biteForm(); await W(900); let s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(250);
+          const sel=()=>[...top().querySelectorAll('.tkmore .chip[aria-pressed=true]')].map(x=>x.textContent).sort();
+          s.querySelector('.ncgr[data-k=set]').click(); await W(500); let p=top(); o.h=innerHeight; o.ok1=box(p.querySelector('.ncgok')); const mo=p.querySelector('.tkmore'); mo.open=false; await W(150); o.okShut=box(p.querySelector('.ncgok')); mo.open=true; await W(150); o.okOpen=box(p.querySelector('.ncgok')); o.scroll=p.querySelector('.body').scrollWidth-p.querySelector('.body').clientWidth;
+          o.before=sel(); const set=()=>[...top().querySelectorAll('.tkset:not(.nchand)')][0]; o.w=[box(top().querySelector('.nchand')),box(set())]; o.sub=(set().querySelector('small')||{}).textContent;
+          set().click(); await W(150); o.after=sel(); o.note=(top().querySelector('.tkout span')||{}).textContent||''; o.setOn=set().getAttribute('aria-pressed'); o.toast=!!document.querySelector('.toast.on');
+          top().querySelector('.tkout button').click(); await W(150); o.undo=sel(); o.setUndo=set().getAttribute('aria-pressed'); o.noteGone=!top().querySelector('.tkout');
+          set().click(); await W(120); const r1=[...top().querySelectorAll('.tkmore .chip')].find(x=>x.textContent==='Full Soli 64M'); r1.click(); await W(120); o.manual=sel(); o.noteStale=!!top().querySelector('.tkout'); set().click(); await W(120); o.manOff=sel();
+          const s3=()=>[...top().querySelectorAll('.tkset:not(.nchand)')][1]; [...top().querySelectorAll('.tkmore .chip')].find(x=>x.textContent==='Reel A').click(); await W(100); s3().click(); await W(120); o.rodOnly=sel(); s3().click(); await W(100);
+          return o; }""",bar)
+        if os.environ.get('NCSHOT'): pg.screenshot(path='/tmp/nc_%s.png'%lang)
+        E=['Braid 20','Rod B','Reel B']
+        check('%s m-nc-sheet: «Έτοιμο» κάτω, ίδιο με ανοιχτή και κλειστή λίστα'%lang, r['okShut'][1]<=r['h']-bar and r['okShut'][1]>=r['h']-bar-24 and abs(r['okShut'][1]-r['okOpen'][1])<=1 and r['scroll']<=0, r)
+        check('%s m-nc-sheet: σετ βγάζει το σκέτο καλάμι και τη μηχανή, νήμα μένει, το λέει μέσα στο φύλλο'%lang, r['before']==sorted(['Full Soli 64M','Reel A','Braid 20']) and r['after']==sorted(E) and 'Full Soli 64M' in r['note'] and 'Reel A' in r['note'] and r['setOn']=='true' and not r['toast'], r)
+        check('%s m-nc-sheet: Αναίρεση = ακριβώς όπως πριν· μετά από άλλη αλλαγή φεύγει· δεύτερο καλάμι με το χέρι μένει'%lang, r['undo']==r['before'] and r['setUndo']=='false' and r['noteGone'] and r['manual']==sorted(E+['Full Soli 64M']) and not r['noteStale'] and r['manOff']==sorted(['Braid 20','Full Soli 64M']), r)
+        check('%s m-nc-sheet: σετ μόνο με καλάμι αφήνει τη μηχανή'%lang, r['rodOnly']==sorted(['Braid 20','Rod B','Reel A']), r['rodOnly'])
+        check('%s m-nc-sheet: κάρτα σετ όσο η «Πετονιά», γκρι γραμμή μόνο ό,τι δεν λέει ο τίτλος'%lang, r['w'][0][2:]==r['w'][1][2:] and r['sub']=='Reel B', [r['w'],r['sub']])
+        check('m-nc-sheet: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# offline-areas (§20): Χάρτες offline, διαγραφή ανά περιοχή, Έλεγχος πριν βγεις, ουρά sync χωρίς σήμα')
     for lang in ('el','en'):
         now=int(time.time()*1000)
