@@ -235,5 +235,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
 /* αποθήκη στη μνήμη (tests, ή όταν δεν υπάρχει IndexedDB): αντίγραφα μέσα-έξω, όπως μια πραγματική αποθήκη */
 function memStore(){ var m={}; function cp(o){ return o==null?null:JSON.parse(JSON.stringify(o)); }
   return {get:function(k){ return Promise.resolve(cp(m[k])); },put:function(k,v){ m[k]=cp(v); return Promise.resolve(); },del:function(k){ delete m[k]; return Promise.resolve(); },keys:function(){ return Promise.resolve(Object.keys(m)); },_raw:m}; }
-return {V:V,LMAX:LMAX,cleanLine:cleanLine,ltxt:ltxt,KINDS:Object.keys(KINDS),make:make,memStore:memStore,thin:thin,rows:rows,zClass:zClass,sanExtra:sanExtra,sanRig:sanRig,sanDrift:sanDrift};
+/* διαγραφή λογαριασμού: σβήνει τα συμβάντα και τις βολές ΜΟΝΟ αυτού του λογαριασμού από το κινητό, χωρίς ανοιχτή οθόνη */
+function wipeFor(u,st){ if(!u) return Promise.resolve(0); var e=make({store:st,uid:function(){ return u; },sess:'del'}), end=function(n){ try{ if(st.close) st.close(); }catch(x){} return n; }; return e.open().then(function(o){ return o.ok?e.wipe():0; }).then(end,function(){ return end(0); }); }
+return {V:V,wipeFor:wipeFor,LMAX:LMAX,cleanLine:cleanLine,ltxt:ltxt,KINDS:Object.keys(KINDS),make:make,memStore:memStore,thin:thin,rows:rows,zClass:zClass,sanExtra:sanExtra,sanRig:sanRig,sanDrift:sanDrift};
 });

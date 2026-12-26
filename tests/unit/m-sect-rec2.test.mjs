@@ -66,8 +66,8 @@ test('η μπάρα δεν φορτώνεται για κανέναν εκτός
   const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const rec = rd('v4/sectrec.js'), prof = rd('v4/profile-view.js');
   for (const f of ['v4/index.html', 'v4/lazy.js', 'v4/trip.js', 'v4/store.js', 'v4/map-view.js']) assert.ok(!rd(f).includes('sectrec'), f + ' δεν ξέρει τη μπάρα');
-  const line = prof.split('\n').find(l => l.includes('sectrec.js')); assert.ok(line && prof.split('\n').filter(l => l.includes('sectrec.js')).length === 1, 'μία γραμμή στο Προφίλ');
-  const i = prof.indexOf('sectrec.js'), gate = prof.lastIndexOf('isAdmin().then(function(y){ if(!y) return;', i);
+  const line = prof.split('\n').find(l => l.includes('B.sectRec.open()')); assert.ok(line && prof.split('\n').filter(l => l.includes('sectrec.js')).length === 2, 'δύο γραμμές στο Προφίλ: η μπάρα (διαχειριστής) και η οθόνη των testers (m-sect-open), που ΔΕΝ ανοίγει τη μπάρα');
+  const i = prof.indexOf('B.sectRec.open()'), gate = prof.lastIndexOf('isAdmin().then(function(y){ if(!y) return;', i);
   assert.ok(gate > 0 && i - gate < 4000, 'η γραμμή έρχεται μετά το «μόνο διαχειριστής» (ότι ο απλός χρήστης δεν τη βλέπει το ελέγχει η ενότητα browser «m-sect-rec2»)');
   assert.ok(/loadScripts\(\['sectgeo\.js','sectrack\.js','sectrec\.js'\]\)/.test(line), 'φορτώνει με τη σωστή σειρά, μόνο με το πάτημα');
   assert.ok(!/localStorage|B\.ls\.|\.rest\(|fetch\(|B\.cloud\.(?!session)|B\.store|B\.trip|errlog|console\./.test(rec.replace(/errlog posts/g, '')), 'ούτε localStorage, ούτε δίκτυο, ούτε έξοδος');
