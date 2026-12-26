@@ -7,7 +7,7 @@ Data (c) OpenStreetMap contributors, ODbL 1.0 - attribution is shown in the app 
 Usage: python3 coastline_build.py <path to land_polygons.shp> <output dir>
 Writes (flat files, repo root):
   coastgrid.js      land/sea raster used by exposure.js (same format as before: lon0, lat1, step, w, h, rle)
-  cx_index.json, cx_N..E...json  1x1 deg tiles (Cyprus, Greece) for the sea-state map layer (seastate.js):
+  cx_index.json, cx_N..E...json  (+ field `rocks`, tools/coast_rocks_build.py)  1x1 deg tiles (Cyprus, Greece) for the sea-state map layer (seastate.js):
                     fetch per wind direction, distance to land, EMODnet depth, precise OSM land polygons
   coast_cy.geojson  land polygons, Cyprus
   coast_gr.geojson  land polygons, Greece
@@ -369,3 +369,8 @@ if __name__ == "__main__":
     m = build_grid(sys.argv[1], sys.argv[2])
     build_tiles(m, sys.argv[1], sys.argv[2])
     build_polygons(sys.argv[1], sys.argv[2])
+    # m-coast-rocks: islets below the `land` size limit, own field `rocks` (from the coast_*.geojson just written)
+    import os
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+    import coast_rocks_build
+    coast_rocks_build.main(sys.argv[2])

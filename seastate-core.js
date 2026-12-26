@@ -80,13 +80,14 @@ function decodeTile(j){
     if(!rle(atob(j.cells),n,function(a,b){ for(var q=a;q<b;q++) idx[q]=k++; })||k!==j.n) return null;
     var f=bytes(j.f); if(f.length!==k*16) return null;
     var d=j.d?bytes(j.d):null, z=j.z?bytes(j.z):null;
-    var rings=[];
-    (j.land||[]).forEach(function(fl){
+    var rings=[], rocks=[]; /* m-coast-rocks: rocks = βραχάκια κάτω από ~200 m², ΧΩΡΙΣΤΑ από το land: κύμα, σχέδιο και διαδρομή δεν τα βλέπουν (μόνο το v4/landpt.js) */
+    function dec(fl,to){
       var m=fl.length>>1, xy=new Float64Array(fl.length), x=0, y=0, mnx=1e9, mny=1e9, mxx=-1e9, mxy=-1e9;
       for(var i=0;i<m;i++){ x+=fl[2*i]; y+=fl[2*i+1]; var lo=x/1e5, la=y/1e5; xy[2*i]=lo; xy[2*i+1]=la; if(lo<mnx) mnx=lo; if(lo>mxx) mxx=lo; if(la<mny) mny=la; if(la>mxy) mxy=la; }
-      rings.push({xy:xy,b:[mnx,mny,mxx,mxy]});
-    });
-    return {lat1:j.lat1,lon0:j.lon0,w:j.w,h:j.h,idx:idx,f:f,d:d,z:z,rings:rings,hasLand:Array.isArray(j.land)};
+      to.push({xy:xy,b:[mnx,mny,mxx,mxy]});
+    }
+    (j.land||[]).forEach(function(fl){ dec(fl,rings); }); (j.rocks||[]).forEach(function(fl){ dec(fl,rocks); });
+    return {lat1:j.lat1,lon0:j.lon0,w:j.w,h:j.h,idx:idx,f:f,d:d,z:z,rings:rings,rocks:rocks,hasLand:Array.isArray(j.land)};
   }catch(e){ return null; }
 }
 function loadTile(key){
