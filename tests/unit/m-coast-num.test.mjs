@@ -33,3 +33,9 @@ test('κρίση: η εκτίμηση αλλάζει μόνο το «✓» σε 
   assert.match(rd('v4/wxcard.js'), /if\(own&&own\.warn&&v\.cls==='ok'\) v=\{cls:'warn'/); assert.match(rd('v4/map-view.js'), /if\(own&&own\.warn&&o\.cl==='ok'\)\{ o\.cl='nr'/);
   assert.match(rd('v4/wxpill.js'), /lvv===0&&!s\.land&&!s\.edge&&ms>=n0&&B\.wxCard&&B\.wxCard\.ownOver/); assert.doesNotMatch(rd('v4/wxtop.js'), /waveOwn/);
 });
+test('waveOwnLoad: true = ήρθε, false = δεν υπάρχει εδώ, null = απέτυχε', async () => {
+  const LF = SRC.slice(SRC.indexOf('function waveOwnLoad('), SRC.indexOf('B.waveOwnMsg='));
+  const go = async ({ cl = {}, m = { partial: false }, ts = 'ok', on = true, alg = 'w2a', thr = false }) => { let n = 0; const SC = { ALG: alg, tkey: () => 'k', tileState: () => ts, cellLoad: () => thr ? Promise.reject(new Error('x')) : Promise.resolve(cl) }; const c = { window: { AlkyonSeaCore: SC }, navigator: { onLine: on }, Promise, Math, waveDay: () => { n++; return Promise.resolve(m); } }; vm.createContext(c); vm.runInContext(LF, c); return [await c.waveOwnLoad(34.9, 33.6), n]; };
+  assert.deepEqual(await go({}), [true, 1]); assert.deepEqual(await go({ m: null }), [null, 1]); assert.deepEqual(await go({ m: { partial: true } }), [null, 1]);
+  assert.deepEqual(await go({ cl: null }), [false, 0]); assert.deepEqual(await go({ cl: null, ts: 'error' }), [null, 0]); assert.deepEqual(await go({ on: false }), [null, 0]); assert.deepEqual(await go({ alg: 'w1a' }), [false, 0]); assert.deepEqual(await go({ thr: true }), [null, 0]);
+});
