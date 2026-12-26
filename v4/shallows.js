@@ -209,7 +209,7 @@ function hzMsg(f){ var m=Math.round(f.d/10)*10;
 function hzBar(txt,soft){
   if(!HZ.bar){ HZ.bar=h('div',{class:'hzbar',role:'alert'}); HZ.bar.addEventListener('click',function(){ HZ.bar.hidden=true; }); document.body.append(HZ.bar); }
   HZ.bar.className='hzbar'+(soft?' soft':''); HZ.bar.replaceChildren(h('b',{text:'⚠'}),h('span',{text:txt}),h('small',{text:T('πάτα για κλείσιμο','tap to close')})); HZ.bar.hidden=false; clearTimeout(HZ.hide); HZ.hide=setTimeout(function(){ if(HZ.bar) HZ.bar.hidden=true; },15000); }
-function hzShow(f,pos,far){ var txt=hzMsg(f); if(!far) hzBar(txt,false);
+function hzShow(f,pos,far){ var txt=hzMsg(f); if(!far){ hzBar(txt,false); HZ.bf=f.ring||null; }
   try{ if(navigator.vibrate) navigator.vibrate([350,150,350,150,350]); }catch(e){}
   try{ if(B.say) B.say(txt,'hz','hz-'+f.k,0); }catch(e){}
   var m=M(); if(m&&!f.again&&!far&&document.body.classList.contains('mapon')){ try{ var bb=L.latLngBounds([[pos.lat,pos.lon],[f.q.lat,f.q.lon]]); if(m.getZoom()<15||!m.getBounds().pad(-0.15).contains(bb)) m.fitBounds(bb.pad(1.2),{maxZoom:16,animate:true}); }catch(e){} }
@@ -225,17 +225,17 @@ function hzCoast(p,pos,spd,hd,now){ if(!B.landAhead) return null; var kn=spd*1.9
   B.landPre(p.lat,p.lon,hd,Math.max(L,900)); var S0=B.landAhead({la:p.lat,lo:p.lon,hd:hd,L:L,W:W,tight:Math.max(25,Math.min(60,+p.acc||0))}), al, far;
   /* μεγάλη ακτή: 30 δευτ. (ή 100 m)· αν ακολουθείς την ακτή (πάνω από 1′ ως 250 m από στεριά) 12 δευτ. (ή 60 m), αλλιώς σε ακανόνιστη ακτή χτυπά κάθε λίγο. Νησάκια πάντα όλο το μήκος */
   if(B.landNear(p.lat,p.lon,250)<=250){ if(!HZ.al) HZ.al=now; } else HZ.al=0; /* στροφή πάνω από 30° από την πορεία του τελευταίου λεπτού (π.χ. προς ακρωτήρι): αμέσως ο πλήρης χρόνος */ HZ.hs=(HZ.hs||[]).filter(function(x){ return now-x[0]<60000&&x[0]<=now; }); var sx=0, sy=0; HZ.hs.forEach(function(x){ sx+=Math.sin(x[1]*Math.PI/180); sy+=Math.cos(x[1]*Math.PI/180); }); var dh=HZ.hs.length?Math.abs(((hd-Math.atan2(sx,sy)*180/Math.PI)%360+540)%360-180):180; HZ.hs.push([now,hd]);
-  al=!!HZ.al&&now-HZ.al>60000&&dh<=30; var full=Math.max(100,spd*30), mainD=S0.dir&&!S0.dir.isle&&S0.dir.d<=full; if(HZ.lt&&now-HZ.lt>15000){ HZ.al=0; HZ.ps=0; HZ.hs=[]; al=false; } HZ.lt=now; if(mainD) HZ.ps=HZ.ps||now; else HZ.ps=0; if(HZ.ps&&now-HZ.ps>=5000) al=false; /* σταθερά προς τη στεριά 5″: δεν ακολουθείς πια την ακτή, πλήρης χρόνος */ far=al?Math.max(60,spd*12):full;
+  al=!!HZ.al&&now-HZ.al>60000&&dh<=30; var full=Math.max(100,spd*30), mainD=S0.dirMain&&S0.dirMain.d<=full; if(HZ.lt&&now-HZ.lt>15000){ HZ.al=0; HZ.ps=0; HZ.hs=[]; al=false; } HZ.lt=now; if(mainD) HZ.ps=HZ.ps||now; else HZ.ps=0; if(HZ.ps&&now-HZ.ps>=5000) al=false; /* σταθερά προς τη στεριά 5″: δεν ακολουθείς πια την ακτή, πλήρης χρόνος */ far=al?Math.max(60,spd*12):full;
   if(S0.st==='none'||S0.st==='miss'){ HZ.miss=(HZ.miss||0)+1; if(HZ.miss>=(S0.st==='none'?2:8)) hzNo('coast'); } else HZ.miss=0;
   if(kn<6&&S0.hit){ try{ var cl=B.landClosed(p.lat,p.lon,250); har=cl>=9||(cl>=6&&!!(window.AlkyonRoute&&AlkyonRoute.nearBw&&AlkyonRoute.nearBw([p.lat,p.lon],[p.lat,p.lon],150))); }catch(e){} if(har) S0=B.landAhead({la:p.lat,lo:p.lon,hd:hd,L:Math.max(20,spd*15),W:W,direct:true}); }
   function pick(a,b){ return a&&!a.isle&&a.d>far?b:a; } var f=pick(S0.dir,S0.dirIsle), beside=false, nx=f&&S0.dirIsle&&S0.dirIsle.d>f.d+1?S0.dirIsle:null; if(!f){ f=pick(S0.hit,S0.isle); beside=!!f; } /* η πορεία τον κόβει (ή ως 25 m) → πλήρης προειδοποίηση· αλλιώς «δίπλα» */ if(!f){ HZ.slow=0; return null; }
   if(kn<4){ if(!(HZ.slow&&now-HZ.slow<30000)){ HZ.slow=now; return null; } HZ.slow=now; }
-  function mk(f,b){ return {k:'land',d:f.d,q:{lat:f.la,lon:f.lo},ring:f.ring,isle:f.isle,size:f.size,s:f.d/spd,beside:b,side:f.side}; } var r=mk(f,beside); if(nx) r.next=mk(nx,false);
-  else if(f.isle&&!beside&&S0.dirMain&&S0.dirMain.d<=far){ r.next=mk(S0.dirMain,false); r.next.main=true; } /* m-coast-rocks: στεριά πίσω από βραχάκι δεν σωπαίνει επειδή ειπώθηκε το βραχάκι */ /* νησάκι πίσω από την πιο κοντινή ακτή: εξετάζεται όταν εκείνη έχει ήδη ειπωθεί */ return r; }
+  function mk(f,b){ return {k:'land',d:f.d,q:{lat:f.la,lon:f.lo},ring:f.ring,isle:f.isle,size:f.size,s:f.d/spd,beside:b,side:f.side}; } var r=mk(f,beside); if(nx) r.next=mk(nx,false); /* νησάκι πίσω από την πιο κοντινή ακτή: εξετάζεται όταν εκείνη έχει ήδη ειπωθεί */
+  else if(f.isle&&!beside&&S0.dirMain&&S0.dirMain.d<=far){ r.next=mk(S0.dirMain,false); r.next.main=true; } /* m-coast-rocks: στεριά πίσω από βραχάκι δεν σωπαίνει επειδή ειπώθηκε το βραχάκι */ return r; }
 /* ίδιο εμπόδιο = σημείο ως 100 m από το προηγούμενο (βραχάκι με βραχάκι, στεριά με στεριά), ή η ίδια μεγάλη ακτή· ξαναχτυπά μετά από 60″, στη μισή απόσταση, ή (μεγάλη ακτή: π.χ. ακρωτήρι πιο πέρα) όταν μένουν < 25″ και η προηγούμενη ήταν πριν από 15″ */
 /* «δίπλα» (25–60 m): κίτρινη μπάρα, χωρίς δόνηση και μετακίνηση χάρτη, φωνή ως μία φορά στα 3′ */
 function hzBeside(f,now){ var A=HZ.obs||[]; if(A.some(function(x){ return now-x.t<60000&&x.ring===f.ring; })) return; if(HZ.bs&&HZ.bs.ring===f.ring&&now-HZ.bs.t<60000) return; HZ.bs={ring:f.ring,t:now};
-  var w=hzWord(f), txt=f.side==='R'?w[2]:w[3]; hzBar(txt,true); if(!HZ.bsv||now-HZ.bsv>180000){ HZ.bsv=now; try{ if(B.say) B.say(txt,'hz','hz-side',0); }catch(e){} } }
+  var w=hzWord(f), txt=f.side==='R'?w[2]:w[3]; hzBar(txt,true); HZ.bf=null; if(!HZ.bsv||now-HZ.bsv>180000){ HZ.bsv=now; try{ if(B.say) B.say(txt,'hz','hz-side',0); }catch(e){} } }
 function hzSeen(f,now){ var A=HZ.obs=(HZ.obs||[]).filter(function(x){ return now-x.t<60000; }), same=null; A.forEach(function(x){ if(((hzDist(x.q,f.q)<100&&!x.isle===!f.isle)||(x.ring===f.ring&&!f.isle))&&(!same||x.t>same.t)) same=x; });
   if(same&&f.d>same.d*0.5&&!(!f.isle&&f.s<(HZ.al?10:25)&&now-same.t>15000&&hzDist(same.q,f.q)>=100)) return true; if(!same&&A.length&&now-A[A.length-1].t<4000) return true; /* να προλάβει να ακουστεί η προηγούμενη· ο έλεγχος ξανατρέχει στο επόμενο στίγμα */
   if(same) f.again=true; A.push({q:f.q,ring:f.ring,isle:f.isle,d:f.d,t:now}); return false; }
@@ -251,7 +251,7 @@ B.hazardCheck=function(p){ if(!p||ls.get('alkyon-hz',true)===false) return null;
     else for(var i=0;i<near.length;i++){ var s3=near[i]; if((s3[2]==null||s3[2]<=LIMD+2)&&hzDist(q,{lat:s3[0],lon:s3[1]})<50){ found={k:'shoal',d:d,q:{lat:s3[0],lon:s3[1]}}; break; } } } }
   var co=null; try{ co=hzCoast(p,pos,spd,hd,now); }catch(e){ if(window.console) console.warn('hz coast',e); }
   if(co&&co.beside){ if(!found){ hzBeside(co,now); return null; } co=null; }
-  if(co){ var say=!hzSeen(co,now)?co:co.next&&!hzSeen(co.next,now)?co.next:null; if(say){ hzShow(say,pos,!!(say.main&&HZ.bar&&!HZ.bar.hidden)); /* η μπάρα μένει στο πιο κοντινό, η στεριά πιο πέρα με φωνή */ if(!found||say.d<=found.d||hzDist(found.q,say.q)<100) return say; /* ίδιο σημείο από δύο πηγές: μία φορά */ } if(!found) return co; }
+  if(co){ var say=!hzSeen(co,now)?co:co.next&&!hzSeen(co.next,now)?co.next:null; if(say){ hzShow(say,pos,!!(say.main&&HZ.bar&&!HZ.bar.hidden&&HZ.bf&&HZ.bf===co.ring)); /* η μπάρα μένει στο πιο κοντινό βραχάκι ΜΟΝΟ αν γράφει αυτό, η στεριά πιο πέρα με φωνή */ if(!found||say.d<=found.d||hzDist(found.q,say.q)<100) return say; /* ίδιο σημείο από δύο πηγές: μία φορά */ } if(!found) return co; }
   if(!found) return null;
   /* οι παλιοί έλεγχοι κρατούν δική τους μνήμη: ένα βραχάκι που ειπώθηκε δεν σωπαίνει ποτέ τη στεριά πιο πέρα· μόνο το ΙΔΙΟ σημείο ακτής δεν λέγεται διπλά */
   if(found.k==='land'&&(HZ.obs||[]).some(function(x){ return now-x.t<60000&&!x.isle&&found.d>x.d*0.5&&hzDist(x.q,found.q)<250; })) return found;

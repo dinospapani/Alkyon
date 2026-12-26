@@ -80,7 +80,7 @@ function decodeTile(j){
     if(!rle(atob(j.cells),n,function(a,b){ for(var q=a;q<b;q++) idx[q]=k++; })||k!==j.n) return null;
     var f=bytes(j.f); if(f.length!==k*16) return null;
     var d=j.d?bytes(j.d):null, z=j.z?bytes(j.z):null;
-    var rings=[], rocks=[]; /* m-coast-rocks: rocks = βραχάκια κάτω από ~200 m², ΧΩΡΙΣΤΑ από το land: το διαβάζει μόνο το v4/landpt.js, κύμα και σχέδιο χάρτη δεν αλλάζουν (η διαδρομή τα έχει ήδη από τα coast/) */
+    var rings=[], rocks=[]; /* m-coast-rocks: rocks = βραχάκια, σχεδόν όλα κάτω από ~200 m², ΧΩΡΙΣΤΑ από το land: το διαβάζει μόνο το v4/landpt.js, κύμα και σχέδιο χάρτη δεν αλλάζουν (η διαδρομή τα έχει ήδη από τα coast/) */
     function dec(fl,to){
       var m=fl.length>>1, xy=new Float64Array(fl.length), x=0, y=0, mnx=1e9, mny=1e9, mxx=-1e9, mxy=-1e9;
       for(var i=0;i<m;i++){ x+=fl[2*i]; y+=fl[2*i+1]; var lo=x/1e5, la=y/1e5; xy[2*i]=lo; xy[2*i+1]=la; if(lo<mnx) mnx=lo; if(lo>mxx) mxx=lo; if(la<mny) mny=la; if(la>mxy) mxy=la; }

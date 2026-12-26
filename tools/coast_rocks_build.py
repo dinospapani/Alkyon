@@ -3,7 +3,7 @@
 Το coastline_build.py πετά από το `land` ό,τι είναι κάτω από ~200 m² (2e-8 μοίρες²). Εδώ γράφονται χωριστά, στο πεδίο `rocks` κάθε πλακιδίου.
 Πηγή: coast_cy.geojson / coast_gr.geojson (OpenStreetMap land polygons, © OpenStreetMap contributors, ODbL 1.0), που κρατούν όσα
 έχουν πάνω από ~10 m² ΜΕΤΑ την απλοποίηση. ΔΕΝ είναι πλήρη: κάποια χάνονται στην απλοποίηση, τα ελληνικά βγαίνουν συχνά πιο μικρά από το πραγματικό,
-και έξω από τα κουτιά των geojson (REGIONS στο coastline_build.py) δεν υπάρχουν. Θέση: συνήθως 10–20 m στην Ελλάδα, μπορεί και πάνω από 30 m, συν το λάθος του OSM.
+και έξω από τα κουτιά των geojson (REGIONS στο coastline_build.py) δεν υπάρχουν. Θέση: ως ~5 m στην Κύπρο, συνήθως 10–20 m στην Ελλάδα, μπορεί και πάνω από 30 m, συν το λάθος του OSM.
 ΔΕΝ αλλάζει κανένα άλλο πεδίο (κύμα, βάθη, `land`, διαδρομή). Το διαβάζει μόνο το v4/landpt.js.
     python3 tools/coast_rocks_build.py [ρίζα]          γράφει
     python3 tools/coast_rocks_build.py [ρίζα] --check  βγαίνει 1 αν τα cx_* δεν ταιριάζουν με τα geojson
