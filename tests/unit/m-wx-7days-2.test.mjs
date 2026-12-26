@@ -14,7 +14,7 @@ function load(EN) {
   const lw = X.slice(X.indexOf('function limWhy(s,i)'), X.indexOf('function limCap(t)'));
   const ctx = { B: {}, Date: class extends Date { static now() { return NOW + 17 * 60000; } }, Math, Object, Number, String,
     T: (el, en) => EN ? en : el, hourLab: (ms, long) => 'D' + Math.round((ms - NOW) / HR) + (long ? 'h' : ''), lims: () => ({ wind: 14, wave: 0.9, gust: 24 }), windTxt: k => k + ' kn', waveTxt: m => m + ' m' };
-  vm.runInNewContext(X.slice(a, e) + '\nfunction dayName(ms){ return hourLab(ms,false); }\nfunction sdMap(s){ return stormDays(s.ms.map(function(m,i){ return [m,s.code[i]]; })); }\n' + ok + lw + '\nB.okUntil=okUntil; B.level=level; B.limWhy=limWhy; B.n0=n0;', ctx);
+  vm.runInNewContext(X.slice(a, e) + '\nfunction dayName(ms){ return hourLab(ms,false); }\nfunction sdMap(s){ return stormDays(s.ms.map(function(m,i){ return [m,s.code[i]]; })); }\nfunction gSt(){ return false; }\n' + ok + lw + '\nB.okUntil=okUntil; B.level=level; B.limWhy=limWhy; B.n0=n0;', ctx);
   return ctx.B;
 }
 test('όρια ανά στρώμα σε 24ωρα από την τρέχουσα ώρα: βροχή μέρα 3, ρεύματα μέρα 4, ενδεικτικό μέρες 5–7, τίποτα μετά τη μέρα 7', () => {

@@ -14,7 +14,7 @@ function load(EN) {
   const lw = X.slice(X.indexOf('function limWhy(s,i)'), X.indexOf('function limCap(t)'));
   const ctx = { B: {}, Date: class extends Date { static now() { return NOW + 17 * 60000; } }, Math, Object, Number, String,
     T: (el, en) => EN ? en : el, hourLab: (ms, long) => 'D' + Math.round((ms - NOW) / HR) + (long ? 'h' : ''), lims: () => ({ wind: 14, wave: 0.9, gust: 24 }), windTxt: k => k + ' kn', waveTxt: m => m + ' m' };
-  vm.runInNewContext(X.slice(a, e) + '\nvar pfc=null;\nfunction dayName(ms){ return hourLab(ms,false); }\nfunction sdMap(s){ return stormDays(s.ms.map(function(m,i){ return [m,s.code[i]]; })); }\n' + ok + lw + '\nB.okUntil=okUntil; B.level=level; B.limWhy=limWhy;', ctx);
+  vm.runInNewContext(X.slice(a, e) + '\nvar pfc=null;\nfunction dayName(ms){ return hourLab(ms,false); }\nfunction sdMap(s){ return stormDays(s.ms.map(function(m,i){ return [m,s.code[i]]; })); }\nfunction gSt(){ return false; }\n' + ok + lw + '\nB.okUntil=okUntil; B.level=level; B.limWhy=limWhy;', ctx);
   return ctx.B;
 }
 const L = { wind: 14, wave: 0.9, gust: 24 };
@@ -64,7 +64,7 @@ test('σύνοψη «✓ … ως …»: λέει μόνο ό,τι κρίθηκ�
 test('η κάρτα εφαρμόζει τους κανόνες: σειρά ωρών, εφεδρική σειρά, όριο «!» σε μέρα με ⚡, κείμενα χωρίς «⚡?»', () => {
   assert.match(X, /var mi=lvv<0\?'':miss\(o\.w\[j\],o\.g\[j\],o\.h\[j\],sea,o\.code\[j\]\);[^\n]*lvv=lvFix\(lvv,mi,o\.code\[j\],uj\);[^\n]*o\.miss\.push\(lvv<0\?'':mi\); o\.lv\.push\(lvv\);/);
   assert.match(X, /var SDp=stormDays\(o\.ms\.map\(function\(m,i2\)\{ return \[m,o\.code\[i2\]\]; \}\),NW\); for\(j=0;j<hs\.length;j\+\+\)\{ var cp=o\.lv\[j\]>=0&&SDp\[dayKey\(o\.ms\[j\]\)\]\?1:0; o\.cap\.push\(cp\); if\(cp&&o\.lv\[j\]===0\) o\.lv\[j\]=1; \}/);
-  assert.match(X, /function lvMap\(s\)\{ var o=lvMap0\(s\), SD=sdMap\(s\); Object\.keys\(o\)\.forEach\(function\(m\)\{ if\(o\[m\]===0&&SD\[dayKey\(\+m\)\]\) o\[m\]=1; \}\); return o; \}/);
+  assert.match(X, /function lvMap\(s\)\{ var o=lvMap0\(s\), SD=sdMap\(s\); Object\.keys\(o\)\.forEach\(function\(m\)\{ if\(o\[m\]===0&&SD\[dayKey\(\+m\)\]\) o\[m\]=1; else if\(o\[m\]===0&&gSt\(s,\+m\)\) o\[m\]=1; else if\(o\[m\]===0&&sdUnk\(s,\+m\)\) o\[m\]=-1; \}\); return o; \}/); /* m-map-storm-edge (δηλωμένη αλλαγή): άγνωστη καταιγίδα στο πλέγμα → κανένα «✓» */
   assert.match(X, /var l0=lvFix\(level\(L,q\.wind,q\.gust,q\.wave,q\.period,codeAt\(q\.code,qm\)\),miss\(q\.wind,q\.gust,q\.wave,sea0,q\.code\),q\.code,uq\); if\(l0>=0\) o\[qm\]=l0;/);
   assert.match(X, /function seaPt\(c\)\{ if\(B\.landIs\) return !\(pfc&&pfc\.lake\)&&!B\.landIs\(c\.lat,c\.lng\); var ld=-1; try\{ ld=B\.landAt\?B\.landAt\(c\.lat,c\.lng\):-1; \}catch\(e\)\{\} return !\(pfc&&pfc\.lake\)&&ld!==true&&ld!==1; \}/);
   assert.ok(!/⚡\?['<]/.test(X) && !X.includes("' · ⚡?'") && !X.includes("' ⚡?'"), 'κανένα «⚡?» στην οθόνη της κάρτας');

@@ -13,7 +13,7 @@
 'use strict';
 var B=window.AK; if(!B) return; var T=B.T, EN=B.EN, HR=3600000;
 var SEG=[[7,10],[10,14],[14,17]], EXT=[5,6,17,18,19,20], ALLH=[0,1,2,3,4,5,6,17,18,19,20,21,22,23], VIS=24, PTR=1/3, BOLT='⚡\uFE0E'; /* \uFE0E: το ⚡ ως γράμμα (παίρνει το χρώμα του κειμένου), όχι κίτρινο emoji */
-var el=null, ptB=null, vWas=null, updT=0, hand=null, winL=null, staleEl=null, openEl=null, hdL=null, infoB=null, ver=null, nums=null, zone=null, cv=null, scaleEl=null, pb=null, nowB=null, daysEl=null, dayB=[];
+var el=null, ptB=null, vWas=null, updT=0, hand=null, winL=null, gapC=null, gapCB=null, staleEl=null, openEl=null, hdL=null, infoB=null, ver=null, nums=null, zone=null, cv=null, scaleEl=null, pb=null, nowB=null, daysEl=null, dayB=[];
 var on=false, open=false, raf=0, D=[], drag=null, rowKey='', openKey='', lastH=-1, tapK=-1, sdKey='', tb={}, footEl=null, un=0, keepMs=null, pend=null, pendT=0, pendN=0, keepT=0, fitKey='', hxEl=null;
 function bc(c){ return document.body.classList.contains(c); }
 function Wt(){ return B.wxTop; }
@@ -31,7 +31,7 @@ function wtxt(kn){ var X=Wt()&&Wt().fmt; return X?X.wind(kn):Math.round(kn)+' kn
 function vtxt(m){ var X=Wt()&&Wt().fmt; return X?X.wave(m):num(m,1)+' m'; }
 function htxt(ms,long){ var X=Wt()&&Wt().fmt; if(X) return X.hour(ms,long); var d=new Date(ms); return pad(d.getHours())+':00'; }
 /* κρίση της ώρας i: ίδια με την ετικέτα του σταυρού (το πλέγμα της Βροχής μπορεί να ανεβάσει ένα «✓» σε «!») */
-function lvAt(s,i){ if(s.land) return {lv:-1,k:'',n:!!(s.night&&s.night[i])}; /* m-map-wxcard-d: σταυρός στη στεριά → καμία κρίση */ var cz={k:'',lv:-1}; try{ cz=Wt().cause(s,i); }catch(e){} var lv=s.lv[i]>=0?Math.max(s.lv[i],cz.lv):s.lv[i]; if((s.unk||s.edge)&&(lv===0||cz.k==='night')) lv=-1; /* m-depth-land: φεύγει το «✓», τα «!» και «✕» μένουν */ return {lv:lv,k:lv<0||cz.lv!==lv?'':cz.k,n:!!(s.night&&s.night[i])}; } /* η αιτία γράφεται μόνο όταν είναι του ίδιου βαθμού με την κρίση */
+function lvAt(s,i){ if(s.land) return {lv:-1,k:'',n:!!(s.night&&s.night[i])}; /* m-map-wxcard-d: σταυρός στη στεριά → καμία κρίση */ var cz={k:'',lv:-1}; try{ cz=Wt().cause(s,i); }catch(e){} var lv=s.lv[i]>=0?Math.max(s.lv[i],cz.lv):s.lv[i]; if((s.unk||s.edge)&&(lv===0||cz.k==='night')) lv=-1; /* m-depth-land: φεύγει το «✓», τα «!» και «✕» μένουν */ try{ if((lv===0||cz.k==='night')&&Wt().sdUnk&&Wt().sdUnk(s,s.ms[i])) lv=-1; }catch(e){} /* m-map-storm-edge */ return {lv:lv,k:lv<0||cz.lv!==lv?'':cz.k,n:!!(s.night&&s.night[i])}; } /* η αιτία γράφεται μόνο όταν είναι του ίδιου βαθμού με την κρίση */
 var SDAY={}; /* τοπικές μέρες με καταιγίδα (από το model)· καμία ώρα τους δεν γράφει σκέτο «✓» */
 function lvAdj(s,i){ var q=lvAt(s,i); if(q.lv===0&&SDAY[dayStart(s.ms[i])]) return {lv:1,k:'sday',n:q.n}; return q; }
 /* ---------- 7 μέρες (καθαρή συνάρτηση, για τα tests) ----------
@@ -129,7 +129,7 @@ function build(){
   daysEl=mk('div','wcdays'); daysEl.setAttribute('role','group'); daysEl.setAttribute('aria-label',T('Μέρες · άγγιξε μια μέρα για λεπτομέρειες','Days · tap a day for details'));
   for(var k=0;k<7;k++){ (function(k){ var b=mk('button','wcday'); b.type='button'; b.addEventListener('click',function(){ dayTap(k); }); dayB.push(b); daysEl.append(b); })(k); }
   nowB=mk('button','wcnow'); nowB.type='button'; nowB.addEventListener('click',function(){ tapK=-1; pend=null; try{ Wt().now(); }catch(e){} sync(); });
-  row.append(pb,daysEl,nowB); var top=mk('div','wctop'); top.append(ptB,winL,tb.loc,tb.lay,tb.bell,hand); el.append(top,openEl,row); document.body.append(el);
+  row.append(pb,daysEl,nowB); var top=mk('div','wctop'); top.append(ptB,winL,tb.loc,tb.lay,tb.bell,hand); gapC=mk('div','wcgap'); gapC.hidden=true; gapC.append(mk('span')); gapC.firstChild.setAttribute('role','status'); var gs=mk('i','wcgs'); gs.setAttribute('aria-hidden','true'); gapC.append(gs); gapCB=mk('button','wtgapb',T('Ξανά','Retry')); gapCB.type='button'; gapCB.setAttribute('aria-label',T('Ξαναφόρτωσε την πρόγνωση βροχής και καταιγίδας','Reload the rain and storm forecast')); gapCB.addEventListener('click',function(){ try{ B.rfcRetry(); }catch(e){} }); gapC.append(gapCB); el.append(top,gapC,openEl,row); document.body.append(el);
   touch();
   try{ new ResizeObserver(function(){ hVar(); if(open) drawStrip(); }).observe(el); }catch(e){} }
 function hVar(){ var h=on&&el&&!el.hidden?Math.round(el.getBoundingClientRect().height):0; if(h===lastH) return; lastH=h; document.documentElement.style.setProperty('--wxcardh',h+'px'); try{ if(B.colPos) B.colPos(); }catch(e){} try{ if(B.wxPill) B.wxPill.sync(); }catch(e){} }
@@ -175,6 +175,7 @@ function paint(){ raf=0; if(!check()) return; var W=Wt(), s=null, c=null, i=-1; 
   var nk=isNow||!c?'now':String(c.ms)+(c.obs?'o':''); if(nowB._k!==nk){ nowB._k=nk; if(isNow||!c){ nowB.className='wcnow dim'; nowB.textContent=T('Τώρα','Now'); nowB.setAttribute('aria-label',T('Ο χάρτης δείχνει την τρέχουσα ώρα','The map shows the current hour')); }
     else { var d2=new Date(c.ms); nowB.className='wcnow'; nowB.innerHTML='<b>'+esc(htxt(c.ms,false))+'</b><span>'+pad(d2.getHours())+':'+pad(d2.getMinutes())+'</span>'; nowB.setAttribute('aria-label',T('Ο χάρτης δείχνει ','The map shows ')+htxt(c.ms,true)+T(' · πάτα για επιστροφή στο τώρα',' · tap to go back to now')); } }
   hand.setAttribute('aria-expanded',String(open)); hand.setAttribute('aria-label',open?T('Μάζεμα της κάρτας καιρού','Collapse the weather card'):T('Άνοιγμα της κάρτας καιρού: τιμές και ώρες','Open the weather card: values and hours'));
+  var gp=null; try{ gp=W.gap(); }catch(e){} var gt=gp?gp.t:''; if(gapC.firstChild.textContent!==gt) gapC.firstChild.textContent=gt; var gs=gapC.children[1], g2=gp&&gp.s||''; if(gs.textContent!==g2) gs.textContent=g2; gapCB.hidden=!(gp&&gp.retry); if(gapC.hidden===!!gp){ gapC.hidden=!gp; fitKey=''; } /* m-map-storm-edge: άγνωστη βροχή / καταιγίδα */
   toolsPaint(); if(open) paintOpen(W,s,c,i,now); else { var pc=!!(B.ptOpen&&B.ptOpen()), wk=bc('ndsea')?'s':'d'; if(winL._k!==wk+(pc?'p':'')){ winL._k=wk+(pc?'p':''); winL.classList.toggle('sh',wk==='s'); /* Κύμα ανοιχτό: η προειδοποίηση για την ακτή στη θέση της εξήγησης των ημερών, που μένει στο ⓘ (Dinos 26/12 02:01) */
     if(wk==='s'){ winL.innerHTML=SHI+'<span>'+(pc?'<b>'+T('Κέντρο χάρτη','Map centre')+'</b> · ':'')+shoreTx()+'</span>'; winL.removeAttribute('aria-hidden'); } else if(pc){ winL.textContent=T('Πρόγνωση στο κέντρο του χάρτη','Forecast at the map centre'); winL.removeAttribute('aria-hidden'); } else { winL.textContent=T('Μέρες 07–17 · «! 16» = χαλάει στις 16:00','Days 07–17 · “! 16” = turns at 16:00'); winL.setAttribute('aria-hidden','true'); } } } fitH(); hVar(); }
 /* m-map-labels7: όσο έρχεται η πρόγνωση του σημείου (ριπές, καταιγίδα) ή το κύμα, μέρα χωρίς συμπέρασμα γράφει «…»· μετά από 20″, σε αποτυχία ή χωρίς σήμα, «?» */

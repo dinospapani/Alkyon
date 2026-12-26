@@ -74,6 +74,7 @@ function paint(){ raf=0; if(!enabled()||!eligible()){ hide(); return; } ensure()
     try{ if((lvv===0||cz.k==='night')&&Wt.stale&&Wt.stale()){ lvv=-1; cz={k:'',lv:-1}; } }catch(e){} /* m-map-wxcard-c: με παλιά δεδομένα κανένα «✓» ούτε στον σταυρό */
     try{ if((lvv===0||cz.k==='night')&&!s.land&&!s.edge&&ms>=n0&&B.wxCard&&B.wxCard.ownOver&&B.wxCard.ownOver(c,ms,s.h[i],Wt.limOf(s,i).wave)){ lvv=1; cz={k:'wave',lv:1}; } }catch(e){} /* m-coast-num: ίδια με την κάτω κάρτα */
     if(s.land||((s.edge||s.unk)&&(lvv===0||cz.k==='night'))){ lvv=-1; cz={k:'',lv:-1}; } /* m-map-wxcard-d */
+    try{ if((lvv===0||cz.k==='night')&&Wt.sdUnk&&Wt.sdUnk(s,ms)){ lvv=-1; cz={k:'',lv:-1}; } }catch(e){} /* m-map-storm-edge: ίδιος κανόνας με την ταινία */
     var ind=false; try{ ind=!!(B.wxUnc&&B.wxUnc.at&&B.wxUnc.at(ms).ind); }catch(e){}
     var mini=!!(B.wxCard&&B.wxCard.open&&B.wxCard.open()), r=build({mini:!!(B.wxCard&&B.wxCard.open&&B.wxCard.open()),ic:1,ind:ind,land:land,w:s.w[i],d:s.d[i],g:s.g[i],h:s.h[i],hd:s.hd[i],cur:cur,lv:lvv,cz:cz,dh:dh,ms:ms});
     var ref=r.html!==lastHtml||r.cls!==lastCls||pill.hidden||lastW!==window.innerWidth; if(r.html!==lastHtml){ pill.innerHTML=r.html; lastHtml=r.html; pill.setAttribute('aria-label',r.say); } if(r.cls!==lastCls){ pill.className='wxpill '+r.cls; lastCls=r.cls; } pill.hidden=false; var ok=obsKey()+'@'+pill.style.left; if(ref||ok!==lastObs){ lastW=window.innerWidth; lastObs=ok; fit(); }

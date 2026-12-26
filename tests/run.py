@@ -14050,6 +14050,111 @@ with sync_playwright() as p:
         if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/mv_%s_an.png'%_mvk)
         check('m-miss-verdict (%s): Ανάλυση, ίδιο συμπέρασμα με την κάρτα'%_mvk, a and (any('✓' in x for x in a) if _mvk=='ok' else not any('✓' in x for x in a) if _mvk=='over' else not any('✓' in x or 'g-ok' in x or 'st-ok' in x or 'Εντός ορίων σου' in x or 'Within your limits for' in x for x in a) and any('fcanxf' in x and ('δεν ξέρουμε' in x or 'can’t tell' in x) for x in a) and any('st-na' in x or 'st-warn' in x or 'st-ret' in x for x in a)), a)
         c.close()
+    print('# m-map-storm-edge (26/12/2026, ασφάλεια, Dinos 13:45): έξω από το πλέγμα της βροχής ο χάρτης γράφει «άγνωστο», ποτέ καθαρό · αργή / αποτυχημένη φόρτωση · τιμές που λείπουν')
+    import datetime as _sed, urllib.parse as _seu, threading as _seth, time as _set
+    from fakeom import val as _seval
+    _seG={'mode':'ok','calls':[],'null':None,'hold':None,'held':[]}
+    def _sev(v,i,off,grid):
+        vl=v.lower()
+        if grid and _seG['null']:
+            r=_seG['null'](vl,i,off)
+            if r!='-': return r
+        if 'code' in vl: return (95 if grid else 1)
+        if 'precip' in vl: return .5 if grid else 0
+        if 'gust' in vl: return 7
+        if 'wind_speed' in vl: return 4
+        if 'wave_height' in vl: return .2
+        return _seval(v,i,off)
+    def _seresp(route):
+        q=dict(_seu.parse_qsl(_seu.urlparse(route.request.url).query)); lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(','); hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]
+        grid=len(lats)==289 and 'weather_code' in hv
+        if grid:
+            _seG['calls'].append([_set.time(),float(lats[0]),float(lons[0])])
+            if _seG['mode']=='500': return route.fulfill(status=500,body='x')
+            if _seG['mode']=='429': return route.fulfill(status=429,body='x')
+            if _seG['mode']=='abort': return route.abort()
+        now=_sed.datetime.now(_sed.timezone.utc).replace(minute=0,second=0,microsecond=0); ph=int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0); st=now-_sed.timedelta(hours=ph)
+        n=(int(q.get('forecast_hours',0) or 0) or 24*int(q.get('forecast_days',3) or 3))+ph; ts=[(st+_sed.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(n)]; out=[]
+        for i,(la,lo) in enumerate(zip(lats,lons)):
+            o={'latitude':float(la),'longitude':float(lo),'utc_offset_seconds':0,'timezone':'GMT'}
+            if hv: o['hourly']=dict([('time',ts)]+[(v,[_sev(v,i,k-ph,grid) for k in range(n)]) for v in hv])
+            if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,_sev(v,i,0,grid)) for v in cv])
+            out.append(o)
+        js=out if len(out)>1 else out[0]
+        if grid and _seG['mode']=='hold': _seG['held'].append((route,js)); return   # η απάντηση δίνεται αργότερα (_serel)
+        route.fulfill(json=js)
+    def _serel():
+        for r,j in _seG['held']:
+            try: r.fulfill(json=j)
+            except Exception: pass
+        _seG['held']=[]
+    # για κάθε σημείο της οθόνης πάνω στον χάρτη: γνωστό (μέσα στο πλέγμα, με τιμές) ή κουκκίδες· ποτέ «ούτε το ένα ούτε το άλλο»
+    _seCH="""()=>{ const m=AlkyonCore.map(), cvs=[...document.querySelectorAll('.rfcveil canvas')], e=document.querySelector('div.wxtop'), g=e&&e.querySelector('.wtgap'), k0=AK.wxTop.cur(), S=m.getSize(), P=m.getPane('mapPane').getBoundingClientRect(), o={bad:0,dots:0,known:0,ov:0};
+      const T=[]; if(m.getPane('rfcVeil')&&getComputedStyle(m.getPane('rfcVeil')).display!=='none') cvs.forEach(c=>{ const p=L.DomUtil.getPosition(c); T.push([p.x,p.y,c]); });
+      for(let x=20;x<S.x;x+=37) for(let y=20;y<S.y;y+=41){ const ll=m.containerPointToLatLng([x,y]), t=AK.tlAt(ll.lat,ll.lng), i=t&&k0?t.t.indexOf(k0.ms):-1, kn=i>=0&&t.p[i]!=null&&t.c[i]!=null, lp=m.containerPointToLayerPoint([x,y]); let a=0; for(const q of T){ const dx=lp.x-q[0], dy=lp.y-q[1]; if(dx>=0&&dy>=0&&dx<256&&dy<256){ const r=q[2].width/256; a=q[2].getContext('2d').getImageData(Math.floor(dx*r),Math.floor(dy*r),1,1).data[3]; } }
+        if(kn){ o.known++; if(a) o.ov++; } else if(a) o.dots++; else o.bad++; }
+      o.l1=e.querySelector('.wtl1').innerText; o.gap=g&&!g.hidden?g.innerText:''; o.retry=!!g&&!g.hidden&&!g.querySelector('.wtgapb').hidden; o.th=document.querySelectorAll('.rfcth').length; const x=AK.tlExt(); o.st=x&&x.st; o.busy=x&&x.busy; o.has=!!AK.tlAt(34.5,33); o.lim=e.querySelector('.wtlimst').hidden?'':e.querySelector('.wtlimst').textContent;
+      const s=AK.wxTop.series(), j=s&&k0?s.ms.indexOf(k0.ms):-1; o.unk=s&&k0?AK.wxTop.sdUnk(s,k0.ms):null; o.lv=j>=0?s.lv[j]:null; return o; }"""
+    _seGO="""async(h)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), HR=3600000, n0=Math.floor(Date.now()/HR)*HR; AK.wxTop.to(n0+h*HR); await W(700); return AK.wxTop.cur(); }"""
+    _seMV="""async(a)=>{ AlkyonCore.map().setView([a[0],a[1]],a[2]||AlkyonCore.map().getZoom(),{animate:false}); await new Promise(z=>setTimeout(z,a[3]||1100)); }"""
+    _seON="""async(re)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([34.40,33.04],9,{animate:false}); const b=[...document.querySelectorAll('.mchips .mchip')]; b[0].click(); for(let k=0;k<40;k++){ await W(250); const w=window.AlkyonWindMap; if(w&&w.hours().length&&AK.wxTop.series&&document.body.classList.contains('wxtopon')) break; }
+      document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(300); const t=[...document.querySelectorAll('.mcpan .ltile b')].find(x=>new RegExp(re).test(x.textContent)); t.closest('.ltile').click(); await W(300); const d=document.querySelector('.mcdim'); d&&d.click(); await W(2500); }"""
+    _seI="localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-limtip','true');localStorage.setItem('alkyon-limits',JSON.stringify({wind:14,wave:0.9,gust:24}));"
+    def _seopen(lg='el',vw=390,vh=780,extra=''):
+        _seG.update(mode='ok',calls=[],null=None,held=[]); c=ctx(b,lang=lg); c.add_init_script(_seI+extra); c.route('**/*open-meteo.com/**',_seresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_seON,'^Βροχή, κατ' if lg=='el' else '^Rain'); pg.evaluate(_seGO,5); return c,pg
+    for _selg,_sevw in (('el',390),('en',320)):
+        _seT=(lambda a,bb: a) if _selg=='el' else (lambda a,bb: bb)
+        c,pg=_seopen(_selg,_sevw); a0=pg.evaluate(_seCH)
+        check('m-map-storm-edge (%s %d): μέσα στο πλέγμα → χρώμα και κεραυνοί, καμία κουκκίδα πάνω σε γνωστό σημείο, η κάρτα γράφει βροχή και καταιγίδα'%(_selg,_sevw), a0['bad']==0 and a0['ov']==0 and a0['known']>20 and a0['th']>5 and _seT('καταιγίδα','thunderstorm') in a0['l1'] and not a0['gap'], a0)
+        bd=pg.evaluate("()=>{ const f=document.querySelector('div.wxtop .wtfc'), l=document.querySelector('div.wxtop .wtl1'), r=f.getBoundingClientRect(); return [f.textContent, Math.round(r.right-l.getBoundingClientRect().right), l.scrollWidth-l.clientWidth, document.documentElement.scrollWidth-innerWidth]; }")
+        check('m-map-storm-edge (%s %d): το σήμα γράφει μέρα και ώρα πριν από το «+5h», χωρίς να κόβεται'%(_selg,_sevw), re.search(_seT(r'^ΠΡΟΓΝΩΣΗ · \S+ \d\d:00',r'^FORECAST · \S+ \d\d:00'),bd[0]) and bd[1]<=1 and bd[2]<=1 and bd[3]<=0, bd)
+        mv=[]
+        for k,(la,lo) in enumerate(((34.40,34.6),(34.40,36.2),(33.4,36.2),(33.4,38.0),(32.2,38.0))):
+            pg.evaluate(_seMV,[la,lo,9,250]); mv.append(pg.evaluate(_seCH)); pg.wait_for_timeout(1000); mv.append(pg.evaluate(_seCH))
+        check('m-map-storm-edge (%s %d): 5 μετακινήσεις μέσα σε 61″, καταιγίδα παντού → κάθε σημείο της οθόνης έχει χρώμα ή κουκκίδες, η κάρτα ποτέ κενή· ως 2 πραγματικές κλήσεις το λεπτό'%(_selg,_sevw), all(x['bad']==0 and x['ov']==0 and len(x['l1'].split('\n')[0].strip())>6 for x in mv) and len(_seG['calls'])<=2, [mv,len(_seG['calls'])])
+        z=mv[-1]
+        check('m-map-storm-edge (%s %d): όσο περιμένει το όριο, η κάρτα γράφει «%s … %s»'%(_selg,_sevw,_seT('άγνωστο εδώ','unknown here'),_seT('ξανά σε N″','retry in N s')), _seT('Βροχή, καταιγίδες: άγνωστο εδώ','Rain, storms: unknown here') in z['l1'] and re.search(_seT(r'ξανά\sσε\s\d+″',r'retry\sin\s\d+\ss'),z['l1']) and z['busy'] and z['st']['k']=='lim' and _seT('χωρίς καταιγίδα','no storm') not in z['l1'], z)
+        pg.evaluate("async()=>{ AK._n0=Date.now; const n=Date.now; Date.now=()=>n()+62000; AK.rfcRetry(); await new Promise(z=>setTimeout(z,1800)); }"); z2=pg.evaluate(_seCH)
+        check('m-map-storm-edge (%s %d): μετά την αναμονή φορτώνει η ΤΕΛΕΥΤΑΙΑ περιοχή και οι κουκκίδες φεύγουν'%(_selg,_sevw), z2['bad']==0 and z2['known']>20 and z2['dots']==0 and z2['th']>5 and not pg._errs, [z2,pg._errs]); c.close()
+    # A → B (αργό) → A · αποτυχίες · χωρίς σήμα
+    c,pg=_seopen(); _seG['mode']='hold'; n0=len(_seG['calls']); pg.evaluate(_seMV,[34.40,36.0,9]); h1=pg.evaluate(_seCH); pg.evaluate(_seMV,[34.40,33.04,9]); h2=pg.evaluate(_seCH); _serel(); _seG['mode']='ok'; pg.wait_for_timeout(1200); h3=pg.evaluate(_seCH)
+    check('m-map-storm-edge: A → B αργό → A: στο B κουκκίδες και «φορτώνει…», πίσω στο A τα δεδομένα του A, και η παλιά απάντηση του B δεν τα αντικαθιστά', h1['bad']==0 and h1['dots']>20 and 'φορτώνει' in h1['l1'] and h2['dots']==0 and h3['dots']==0 and h3['bad']==0 and h3['known']>20 and not h3['busy'], [h1,h2,h3]); c.close()
+    c,pg=_seopen(); _seG['mode']='500'; pg.evaluate(_seMV,[34.40,36.0,9,1600]); f1=pg.evaluate(_seCH); _seG['mode']='ok'
+    fb=pg.evaluate("()=>{ const r=document.querySelector('div.wxtop .wtgapb').getBoundingClientRect(); return [Math.round(r.width),Math.round(r.height)]; }"); pg.evaluate("async()=>{ document.querySelector('div.wxtop .wtgapb').click(); await new Promise(z=>setTimeout(z,1600)); }"); f2=pg.evaluate(_seCH)
+    check('m-map-storm-edge: HTTP 500 → «δεν φορτώθηκε» και κουμπί «Ξανά» (≥ 44 px)· πατιέται → φορτώνει', f1['bad']==0 and 'άγνωστο εδώ' in f1['l1'] and 'Δεν φορτώθηκε' in f1['gap'] and f1['retry'] and f1['st']['k']=='err' and fb[0]>=44 and fb[1]>=44 and (f2['known']>20 and f2['dots']==0 or f2['st']['k']=='lim'), [f1,fb,f2]); c.close()
+    c,pg=_seopen(); _seG['mode']='429'; pg.evaluate(_seMV,[34.40,36.0,9,1600]); g1=pg.evaluate(_seCH); c.close()
+    check('m-map-storm-edge: HTTP 429 → αντίστροφη μέτρηση ~61″, χωρίς κουμπί', g1['bad']==0 and g1['st']['k']=='lim' and 50<=g1['st']['s']<=61 and not g1['retry'], g1)
+    c,pg=_seopen(); _seG['mode']='abort'; c.set_offline(True); pg.evaluate(_seMV,[34.40,36.0,9,1600]); o1=pg.evaluate(_seCH); _seG['mode']='ok'; c.set_offline(False); pg.wait_for_timeout(2200); o2=pg.evaluate(_seCH)
+    check('m-map-storm-edge: χωρίς σήμα → «χωρίς σύνδεση»· μόλις έρθει σήμα φορτώνει μόνη της', o1['bad']==0 and 'χωρίς σύνδεση' in o1['l1'] and o2['known']>20 and o2['dots']==0, [o1,o2]); c.close()
+    # τιμές που λείπουν μέσα στο πλέγμα (κέντρο = 8 × 17 + 8)
+    def _senull(f): _seG['null']=f
+    _seC=lambda i: 5<=i//17<=11 and 5<=i%17<=11
+    for nm,f,want,no in (
+        ('λείπει ο κωδικός, 0 mm', lambda v,i,o:(None if _seC(i) else 1) if 'code' in v else 0 if 'precip' in v else '-', ['Χωρίς βροχή','καταιγίδα άγνωστη'], ['χωρίς καταιγίδα']),
+        ('λείπει η βροχή, υπάρχει κεραυνός', lambda v,i,o:95 if 'code' in v else (None if _seC(i) else 0) if 'precip' in v else '-', ['καταιγίδα','Βροχή άγνωστη'], ['Χωρίς βροχή','χωρίς καταιγίδα']),
+        ('λείπει ο κωδικός σε 1 από τις 3 ώρες', lambda v,i,o:(None if o==7 else 1) if 'code' in v else 0 if 'precip' in v else '-', ['Χωρίς βροχή','καταιγίδα άγνωστη'], ['χωρίς καταιγίδα']),
+        ('λείπει ο κωδικός σε 1 από τις 3 ώρες, άλλη έχει 95', lambda v,i,o:(None if o==7 else 95) if 'code' in v else 0 if 'precip' in v else '-', ['καταιγίδα'], ['άγνωστη','χωρίς καταιγίδα']),
+        ('όλα υπάρχουν, χωρίς καταιγίδα', lambda v,i,o:1 if 'code' in v else 0 if 'precip' in v else '-', ['Χωρίς βροχή','εδώ χωρίς καταιγίδα στην πρόγνωση'], ['άγνωστ'])):
+        _seG0=_seopen; c=None
+        _seG.update(mode='ok',calls=[],held=[]); c=ctx(b); c.add_init_script(_seI); c.route('**/*open-meteo.com/**',_seresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); _senull(f); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_seON,'^Βροχή, κατ'); pg.evaluate(_seGO,5); r=pg.evaluate(_seCH); pg.evaluate(_seGO,110); r5=pg.evaluate(_seCH)
+        un='άγνωστη' in ''.join(want); lost='κωδικός, 0' in nm
+        check('m-map-storm-edge: %s → «%s»%s'%(nm,' · '.join(want),', κουκκίδες εκεί' if un else ''), all(w in r['l1'] for w in want) and not any(w in r['l1'] for w in no) and r['bad']==0 and (r['dots']>0)==un and (not lost or (r5['unk'] is True and not r5['lim'].startswith('✓'))) and (un or r5['lim'].startswith('✓') or 'άλλη' in nm), [r,r5]); c.close()
+    # πρώτη φόρτωση που αποτυγχάνει ενώ φαίνεται ραντάρ → στην πρόγνωση κουκκίδες, στο ραντάρ όχι
+    _seG.update(mode='500',calls=[],null=None,held=[]); c=ctx(b); c.add_init_script(_seI); c.route('**/*open-meteo.com/**',_seresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_seON,'^Βροχή, κατ'); v0=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), n0=Math.floor(Date.now()/36e5)*36e5, q=()=>document.querySelectorAll('.rfcveil canvas').length, o=[]; AK.tlShow(n0-6e5,true); await W(50); o.push(q()); AK.tlShow(n0+5*36e5,false); await W(50); o.push(q()); return o; }")
+    check('m-map-storm-edge: η πρώτη φόρτωση απέτυχε → σε εικόνα ραντάρ καμία κουκκίδα, σε ώρα πρόγνωσης κουκκίδες παντού', v0[0]==0 and v0[1]>0, v0); c.close()
+    # κεραυνός του πλέγματος στον σταυρό, πρόγνωση σημείου χωρίς: ποτέ «✓»· κεραυνός λίγο πιο πέρα → «κοντά»
+    for nm,f,w in (('στον σταυρό',lambda v,i,o:95 if 'code' in v else '-','καταιγίδα'),('δύο κόμβους πιο πέρα',lambda v,i,o:(95 if i%17 in (0,3,6,9,12,15) and i//17%3==0 else 1) if 'code' in v else '-','καταιγίδα')):
+        _seG.update(mode='ok',calls=[],null=f,held=[]); c=ctx(b); c.add_init_script(_seI); c.route('**/*open-meteo.com/**',_seresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_seON,'^Βροχή, κατ')
+        g=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), HR=36e5, n0=Math.floor(Date.now()/HR)*HR, s=AK.wxTop.series(); let h=1; while(h<30&&s.night[s.ms.indexOf(n0+h*HR)]) h++; AK.wxTop.to(n0+(h+1)*HR); await W(700); const e=document.querySelector('div.wxtop'), c=AK.wxTop.cur(), s2=AK.wxTop.series(), i=s2.ms.indexOf(c.ms); return {l1:e.querySelector('.wtl1').innerText, lim:e.querySelector('.wtlimst').hidden?'':e.querySelector('.wtlimst').textContent, cz:AK.wxTop.cause(s2,i), lv:s2.lv[i]}; }""")
+        check('m-map-storm-edge: κεραυνός του πλέγματος %s, σημείο χωρίς → η κάρτα το γράφει, ποτέ «χωρίς καταιγίδα»%s'%(nm,', κανένα «✓»' if nm=='στον σταυρό' else ''), w in g['l1'] and 'χωρίς καταιγίδα' not in g['l1'] and (nm!='στον σταυρό' or (g['cz']['k']=='cap' and not g['lim'].startswith('✓'))), g); c.close()
+    # σύννεφα και ραντάρ
+    c,pg=_seopen(); pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(300); const t=[...document.querySelectorAll('.mcpan .ltile b')].find(x=>/^Σύννεφα/.test(x.textContent)); t.closest('.ltile').click(); await W(300); const d=document.querySelector('.mcdim'); d&&d.click(); await W(2500); }"); pg.evaluate(_seGO,5); _seG['mode']='hold'; pg.evaluate(_seMV,[34.40,36.0,9]); k1=pg.evaluate(_seCH)
+    pg.evaluate("()=>{ const a=AK.wxTop.axis(); if(a.obs.length) AK.wxTop.to(a.obs[a.obs.length-1]); }"); pg.wait_for_timeout(500); k2=pg.evaluate("()=>[AK.wxTop.cur(), document.querySelectorAll('.rfcveil canvas').length]"); _seG['held']=[]
+    check('m-map-storm-edge: Σύννεφα → «Σύννεφα: άγνωστο εδώ» έξω από το πλέγμα· σε εικόνα δορυφόρου καμία κουκκίδα', 'Σύννεφα: άγνωστο εδώ' in k1['l1'] and k1['dots']>20 and (not k2[0]['obs'] or k2[1]==0), [k1,k2]); c.close()
+    # νέα κάτω κάρτα: ίδιο κείμενο, μαζεμένη και ανοιχτή
+    c,pg=_seopen('el',360,780,"localStorage.setItem('alkyon-v4-wxcard','true');"); _seG['mode']='500'; pg.evaluate(_seMV,[34.40,36.0,9,1700])
+    w1=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), g=()=>{ const e=document.querySelector('.wxcard .wcgap'), c=document.querySelector('.wxcard'); return [document.body.classList.contains('wxcardon'), !!e&&!e.hidden, e?e.innerText:'', c?c.scrollWidth-c.clientWidth:0]; }; const a=g(); AK.wxCard.setOpen(true); await W(600); return [a,g()]; }")
+    check('m-map-storm-edge: νέα κάτω κάρτα (360), μαζεμένη και ανοιχτή → «άγνωστο εδώ · δεν φορτώθηκε» και «Ξανά»', all(x[0] and x[1] and 'Βροχή, καταιγίδες: άγνωστο εδώ' in x[2] and 'Ξανά' in x[2] and x[3]<=0 for x in w1) and not pg._errs, [w1,pg._errs]); c.close()
 
     # m-wind-note (Dinos 26/12 14:50): «κράτα περιθώριο στον άνεμο ›» στην ίδια πρόταση με το «μέσα στα όριά σου», όχι δίπλα σε άλλη προειδοποίηση ανέμου.
     print('# m-wind-note: περιθώριο στον άνεμο δίπλα στο «μέσα στα όριά σου»')
