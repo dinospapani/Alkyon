@@ -2287,3 +2287,7 @@ body.stormline .bigtrip .btgrid,body.stormline .bigtrip .btgrid:has(~ .btsp){gri
 
 /* m-hz-land: βράχια δίπλα, όχι στην πορεία */
 .hzbar.soft{background:#ffd166!important;color:#3a2a00!important}.hzbar.soft *{color:#3a2a00!important}
+/* ---------- m-map-overlap (26/12/2026): ώρα στους σταθμούς όταν ο χάρτης δείχνει άλλη ώρα · η πινέζα πρόγνωσης γυρίζει γύρω από το σημείο της ---------- */
+.wstt{position:absolute;left:50%;top:100%;translate:-50% 0;margin-top:1px;padding:1px 6px 2px;border-radius:7px;background:rgba(11,27,36,.88);color:#fff;font:600 12px/1.2 var(--font);white-space:nowrap;text-shadow:none;text-align:center}
+.mapbox.mrot .leaflet-marker-icon.mk.fcpmk:not(.me)>.fcpt{transform-origin:16px 16px}
+.mapbox.mrot .leaflet-marker-icon.mk.fcpmk:not(.me)>b{transform-origin:-21px 12px}
