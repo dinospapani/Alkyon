@@ -10,7 +10,7 @@
 (function(){
 'use strict';
 var B=window.AK; if(!B) return; var T=B.T, EN=B.EN;
-var VIS=36, limSt=null, stormEl=null, ptrEl=null, el=null, l1=null, src=null, zone=null, cv=null, bub=null, pb=null, nowB=null, scale=null, hdr=null, info=null;
+var VIS=36, shEl=null, limSt=null, stormEl=null, ptrEl=null, el=null, l1=null, src=null, zone=null, cv=null, bub=null, pb=null, nowB=null, scale=null, hdr=null, info=null;
 var on=false, pos=0, S0=null, drag=null, fling=0, lastHi=-1, ser=null, serKey='', pfc=null, pfKey='', pfAt=0, pfBusy=false, mvT=0;
 function W(){ return window.AlkyonWindMap; }
 function SS(){ return window.AlkyonSeaState; }
@@ -122,14 +122,14 @@ function build(){
   zone=mk('div','wtzone'); zone.tabIndex=0; zone.setAttribute('role','slider'); zone.setAttribute('aria-label',T('Ώρα πρόγνωσης στον χάρτη','Forecast hour on the map')); zone.setAttribute('aria-valuemin','0');
   bub=mk('span','wtbub'); ptrEl=mk('i','wtptr'); var ptr=ptrEl; cv=mk('canvas','wtcv'); cv.setAttribute('aria-hidden','true'); zone.append(cv,ptr,bub);
   tr.append(pb,zone,nowB);
-  scale=mk('div','wtscale');
+  scale=mk('div','wtscale'); shEl=mk('div','wtshore'); shEl.hidden=true; shEl.innerHTML='<i class="wcshs" aria-hidden="true"></i>'; shEl.append(mk('span','',T('Κοντά στην ακτή ίσως πιο ψηλό κύμα','Near shore, waves may be higher')));
   limSt=mk('div','wtlimst'); limSt.hidden=true; stormEl=mk('div','wtstorm'); stormEl.hidden=true; /* m-wx-7days-2: «⚡ Πιθανές καταιγίδες <μέρα>» για τη μέρα της επιλεγμένης ώρας (μετά τη μέρα 4) */ /* m-topcard-fix #12: «✓ Μέσα στα όριά σου ως …» */
   lim=mk('div','wtlim'); lim.setAttribute('role','status'); lim.hidden=true;
   openB=mk('button','wtopen'); openB.type='button'; openB.addEventListener('click',function(){ setStrip(!stripOpen); });
   cdEl=mk('span','wtcd'); cdEl.setAttribute('aria-hidden','true'); srow.append(cdEl); sayEl=mk('span','wtsay'); sayEl.setAttribute('aria-live','polite'); sayEl.setAttribute('role','status'); srow.append(sayEl);
   panelSlot=mk('div','wtpanel');
   var lrow=mk('div','wtlrow'); lrow.append(lim,openB);
-  el.append(hdr,lrow,srow,tr,limSt,stormEl,scale,panelSlot); document.body.append(el);
+  el.append(hdr,lrow,srow,tr,limSt,stormEl,scale,shEl,panelSlot); document.body.append(el);
   try{ if(!trip()&&!B.ls.get('alkyon-v4-limtip',false)){ setTimeout(function(){ if(on&&!trip()&&!collapsed()&&B.toast&&!B.ls.get('alkyon-v4-limtip',false)){ B.ls.set('alkyon-v4-limtip',true); }else return; if(B.toast) B.toast('✓ '+T('μέσα','within')+' · ! '+T('κοντά','close')+' · ✕ '+T('πάνω από τα όριά σου','over your limits'),6000); },1500); } }catch(e){}
   el.addEventListener('pointerdown',function(){ if(stripOpen) idle(); },true); el.addEventListener('keydown',function(){ if(stripOpen) idle(); },true);
   touch(); keys();
@@ -147,7 +147,7 @@ setInterval(sbSync,800);
 function posVar(){ noteH(); sbSync(); var r=el&&!el.hidden?el.getBoundingClientRect():null; document.documentElement.style.setProperty('--wxtoph',r?Math.round(r.bottom)+'px':'0px'); try{ if(B.colPos) B.colPos(); }catch(e){} } /* η στήλη κουμπιών ακολουθεί αμέσως το ύψος της κάρτας */
 function layout(){ if(!el) return; var c=collapsed(); el.classList.toggle('col',c); hdr.setAttribute('aria-expanded',String(!c)); hdr.setAttribute('aria-label',c?T('Καιρός στον σταυρό · πάτα για ταινία ώρας','Weather at the crosshair · tap for the time strip'):T('Καιρός στον σταυρό · πάτα για μάζεμα','Weather at the crosshair · tap to collapse')); paint(); setTimeout(posVar,30); setTimeout(function(){ try{ B.crossAt&&B.crossAt(); }catch(e){} },60); }
 /* ---------- ενεργοποίηση ---------- */
-function check(){ var want=eligible()&&(trip()||anyOn()); if(el) el.classList.toggle('trip',trip()); if(!trip()&&stripOpen){ stripOpen=false; clearIdle(); } if(want===on) return; on=want; if(on&&!el) build(); if(el) el.hidden=!on; document.body.classList.toggle('wxtopon',on);
+function check(){ var want=eligible()&&(trip()||anyOn()); if(shEl) shEl.hidden=!seaOn(); if(el) el.classList.toggle('trip',trip()); if(!trip()&&stripOpen){ stripOpen=false; clearIdle(); } if(want===on) return; on=want; if(on&&!el){ build(); shEl.hidden=!seaOn(); } if(el) el.hidden=!on; document.body.classList.toggle('wxtopon',on);
   var D=document.getElementById('ndMapDock'); if(D&&D._sync) D._sync();
   if(on){ ser=null; lastHi=-1; atNow=true; layout(); pfLoad(); } else { stopFling(); stopPlay(); cur=null; xKind=''; posVar(); }
   try{ window.dispatchEvent(new Event('resize')); }catch(e){} }

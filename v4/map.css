@@ -2155,5 +2155,13 @@ body.mapon:not(.navslid) .mcdrw .mcdim{bottom:calc(var(--nav-h,64px) + var(--saf
 .wxcard .wcpt.sh i{display:none}
 .wxcard .wcn:nth-child(3){flex:1.22}  /* χωρά το «Κύμα ανοιχτά» */
 /* m-map-labels7: ριγέ περιοχή = τα μοντέλα διαφωνούν */
-.wxcard .wchx{display:flex;align-items:center;gap:8px;margin:4px 2px 0;font:700 13px/1.25 var(--font);color:rgba(var(--wt-rgb),.9)}.wxcard .wchx[hidden]{display:none}
+.wxcard .wchx{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:4px 2px 0;font:700 13px/1.25 var(--font);color:rgba(var(--wt-rgb),.9)}.wxcard .wchx[hidden]{display:none}
 .wchxs{flex:none;display:inline-block;width:22px;height:14px;border-radius:3px;vertical-align:-2px;background:repeating-linear-gradient(135deg,#a9c4ee 0 2px,#4f7ec9 2px 6px)}
+/* μόνιμη προειδοποίηση για το χρώμα κοντά στην ακτή, μόνο με ανοιχτό Κύμα (Dinos 26/12 02:01)· ποτέ «…», σε μεγάλα γράμματα δεύτερη σειρά */
+.wcshl{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px}
+.wcshs{flex:none;display:inline-block;width:20px;height:7px;border-radius:4px;background:linear-gradient(90deg,#bfe4ee,#4a7cc9,#3c3a86)}
+.wxcard:not(.open) .wctop{height:auto;min-height:30px}
+.wxcard .wcwin.sh{display:flex;align-items:center;gap:7px;white-space:normal;overflow:visible;line-height:1.25;color:rgba(var(--wt-rgb),.95)}
+.wxtop .wtshore{display:flex;align-items:center;gap:8px;margin:4px 16px 0;font:700 12px/1.25 var(--font);color:rgba(var(--wt-rgb),.95)}
+.wxtop .wtshore[hidden]{display:none}
+.wxtop.col .wtshore{margin:2px 16px 6px}  /* μένει και με μαζεμένη την παλιά κάρτα και σε έξοδο: το χρώμα φαίνεται, άρα και η προειδοποίηση */

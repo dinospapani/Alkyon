@@ -115,7 +115,7 @@ function build(){
   var hd=mk('div','wchd'); hdL=mk('span','wchl'); infoB=mk('button','wcinfo','ⓘ'); infoB.type='button'; infoB.setAttribute('aria-label',T('Τι δείχνει η κάρτα και από πού είναι τα δεδομένα','What the card shows and where the data comes from'));
   infoB.addEventListener('click',function(){ try{ Wt().info(); }catch(e){} }); staleEl=mk('span','wcstale'); staleEl.hidden=true; hd.append(hdL,staleEl,infoB); /* m-map-wxcard-c Β3: τα όρια είναι κάτω από κάθε αριθμό */
   ver=mk('button','wcver'); ver.type='button'; ver.addEventListener('click',function(){ try{ Wt().limSheet(); }catch(e){} });
-  nums=mk('div','wcnums'); hxEl=mk('div','wchx'); hxEl.hidden=true; hxEl.innerHTML='<i class="wchxs" aria-hidden="true"></i>'; hxEl.append(mk('span','',T('Ριγέ στον χάρτη: αβέβαιο κύμα','Hatched on the map: uncertain waves')));
+  nums=mk('div','wcnums'); hxEl=mk('div','wchx'); hxEl.hidden=true; hxEl._k='';
   zone=mk('div','wczone'); zone.tabIndex=0; zone.setAttribute('role','slider'); zone.setAttribute('aria-label',T('Ώρα πρόγνωσης στον χάρτη','Forecast hour on the map')); zone.setAttribute('aria-valuemin','0');
   cv=mk('canvas','wccv'); cv.setAttribute('aria-hidden','true'); zone.append(cv,mk('i','wcptr'));
   scaleEl=mk('div','wcscale'); scaleEl.setAttribute('data-l',T('Χρώμα χάρτη','Map colour'));
@@ -172,13 +172,16 @@ function paint(){ raf=0; if(!check()) return; var W=Wt(), s=null, c=null, i=-1; 
   var nk=isNow||!c?'now':String(c.ms)+(c.obs?'o':''); if(nowB._k!==nk){ nowB._k=nk; if(isNow||!c){ nowB.className='wcnow dim'; nowB.textContent=T('Τώρα','Now'); nowB.setAttribute('aria-label',T('Ο χάρτης δείχνει την τρέχουσα ώρα','The map shows the current hour')); }
     else { var d2=new Date(c.ms); nowB.className='wcnow'; nowB.innerHTML='<b>'+esc(htxt(c.ms,false))+'</b><span>'+pad(d2.getHours())+':'+pad(d2.getMinutes())+'</span>'; nowB.setAttribute('aria-label',T('Ο χάρτης δείχνει ','The map shows ')+htxt(c.ms,true)+T(' · πάτα για επιστροφή στο τώρα',' · tap to go back to now')); } }
   hand.setAttribute('aria-expanded',String(open)); hand.setAttribute('aria-label',open?T('Μάζεμα της κάρτας καιρού','Collapse the weather card'):T('Άνοιγμα της κάρτας καιρού: τιμές και ώρες','Open the weather card: values and hours'));
-  toolsPaint(); if(open) paintOpen(W,s,c,i,now); else if(winL._k!=='d'){ winL._k='d'; winL.textContent=T('Μέρες 07–17 · «! 16» = χαλάει στις 16:00','Days 07–17 · “! 16” = turns at 16:00'); winL.setAttribute('aria-hidden','true'); } fitH(); hVar(); }
+  toolsPaint(); if(open) paintOpen(W,s,c,i,now); else { var wk=bc('ndsea')?'s':'d'; if(winL._k!==wk){ winL._k=wk; winL.classList.toggle('sh',wk==='s'); /* Κύμα ανοιχτό: η προειδοποίηση για την ακτή στη θέση της εξήγησης των ημερών, που μένει στο ⓘ (Dinos 26/12 02:01) */
+    if(wk==='s'){ winL.innerHTML=SHI+'<span>'+shoreTx()+'</span>'; winL.removeAttribute('aria-hidden'); } else { winL.textContent=T('Μέρες 07–17 · «! 16» = χαλάει στις 16:00','Days 07–17 · “! 16” = turns at 16:00'); winL.setAttribute('aria-hidden','true'); } } } fitH(); hVar(); }
 /* m-map-labels7: όσο έρχεται η πρόγνωση του σημείου (ριπές, καταιγίδα) ή το κύμα, μέρα χωρίς συμπέρασμα γράφει «…»· μετά από 20″, σε αποτυχία ή χωρίς σήμα, «?» */
 var pfW={k:'',t:0};
 function crossP(){ try{ return (B.crossFrozen&&B.crossFrozen())||B.crossLL||(B.crossAt&&B.crossAt())||null; }catch(e){ return null; } }
 function waiting(s){ if(!s) return false; try{ var c=crossP(), f=c&&B.crossFc?B.crossFc(c.lat,c.lng):null, k=s.wst==='load'?'w':'', ld=!!(f&&f.loading); if(ld) k+=f.k; if(!k||(f&&f.offline)){ pfW.k=''; return false; }
   if(pfW.k!==k){ pfW={k:k,t:Date.now()}; setTimeout(sync,20100); } return Date.now()-pfW.t<20000; }catch(e){ return false; } }
 /* ο σταυρός μέσα σε ριγέ περιοχή του χάρτη (ίδιος υπολογισμός με τις ρίγες) */
+var SHI='<i class="wcshs" aria-hidden="true"></i>';
+function shoreTx(){ return T('Κοντά στην ακτή ίσως πιο ψηλό κύμα','Near shore, waves may be higher'); }
 function hatched(){ try{ if(!bc('ndsea')) return false; var c=crossP(), S=window.AlkyonSeaState, r=c&&S&&S.pointInfo?S.pointInfo(c.lat,c.lng):null; return !!(r&&r.unc&&r.hs>=0); }catch(e){ return false; } }
 function isStale(W){ try{ return !!W.stale(); }catch(e){ return false; } }
 function cell(lab,val,unit,cls,pre,lim){ return '<span class="wcn'+(cls?' '+cls:'')+'"><i>'+esc(lab)+'</i><b>'+(pre||'')+esc(val)+(unit?'<u>'+esc(unit)+'</u>':'')+'</b><small>'+(lim?T('όριο ','limit ')+esc(lim):'&nbsp;')+'</small></span>'; }
@@ -215,7 +218,8 @@ function paintOpen(W,s,c,i,now){ var U=B.wxUnc, x=null; try{ x=W.ext(); }catch(e
     if(q.k!=='steep'&&x&&x.kind==='rain'&&x.v&&x.v.p!=null) parts.push(cell(T('Βροχή','Rain'),num(x.v.p,1),'mm',''));
     else if(cur&&cur.kn!=null) parts.push(cell(T('Ρεύμα','Current'),num(cur.kn,1),'kn','',B.arrowSvg&&cur.dir!=null?'<em class="wca" aria-hidden="true">'+B.arrowSvg(((cur.dir%360)+360)%360,'currentColor',18)+'</em>':''));
     else parts.push(s.tp[i]>=1&&!s.land?cell(T('Περίοδος','Period'),String(Math.round(s.tp[i])),'s',q.k==='steep'?'warn':''):cell(T('Περίοδος','Period'),'–','')); }
-  var hp=false; try{ hp=!!W.playing(); }catch(e){} /* όσο παίζει το ▶ η γραμμή μένει όπως ήταν: η κάρτα δεν αλλάζει ύψος */ var hx=hp?!hxEl.hidden:has&&!past&&!s.land&&s.wst!=='load'&&hatched(); if(hxEl.hidden===hx){ hxEl.hidden=!hx; fitKey=''; }
+  var hp=false; try{ hp=!!W.playing(); }catch(e){} /* όσο παίζει το ▶ η γραμμή μένει όπως ήταν: η κάρτα δεν αλλάζει ύψος */ var sea=bc('ndsea'), hx=sea&&(hp?hxEl._k==='h':has&&!past&&!s.land&&s.wst!=='load'&&hatched()), hk=!sea?'':hx?'h':'s';
+  if(hxEl._k!==hk||hxEl.hidden===sea){ hxEl._k=hk; hxEl.hidden=!sea; fitKey=''; if(sea) hxEl.innerHTML='<span class="wcshl">'+SHI+'<span>'+(hx?shoreTx():T('Κοντά στην ακτή ίσως πιο ψηλό κύμα απ’ ό,τι το χρώμα','Near shore, waves may be higher than the colour shows'))+'</span></span>'+(hx?'<span class="wcshl"><i class="wchxs" aria-hidden="true"></i><span>'+T('Ριγέ στον χάρτη: αβέβαιο κύμα','Hatched on the map: uncertain waves')+'</span></span>':''); }
   var key=[badge,upd,stale?1:0,v.cls,v.txt,parts.join('')].join('§');
   if(key!==openKey){ openKey=key; hdL.textContent=badge; hdL.className='wchl'+(past?' past':isNow?' now':''); staleEl.hidden=!stale; if(stale) staleEl.innerHTML='⚠ '+T('παλιά','old')+(upd?' · <span>'+T('ενημ. ','updated ')+'</span>'+esc(upd):'');
     winL._k='o'; ver.className='wcver '+v.cls; ver.textContent=v.txt;
