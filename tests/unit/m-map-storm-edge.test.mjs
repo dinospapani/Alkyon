@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 const R = p => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8'), M = R('v4/map-view.js'), X = R('v4/wxtop.js'), C = R('v4/wxcard.js'), P = R('v4/wxpill.js');
 const fn = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return s.slice(i, j); };
 const N = 17;
-function at(D) { const src = 'var rfc={data:D},RFN=17,B={},hav=(a,b)=>Math.hypot(a.lat-b.lat,(a.lon-b.lon)*.82)*111200;' + fn(M, 'function rfcAtA(', '/* ===== m-map-storm-edge') + fn(M, 'B.tlAt=function', 'B.tlShow=') + ';return {a:rfcAtA,t:B.tlAt};'; return new Function('D', src)(D); }
+function at(D) { const src = 'var RING=.37,rfcRing=l=>RING/Math.cos(l*Math.PI/180),rfc={data:D},RFN=17,B={},hav=(a,b)=>Math.hypot(a.lat-b.lat,(a.lon-b.lon)*.82)*111200;' + fn(M, 'function rfcAtA(', '/* ===== m-map-storm-edge') + fn(M, 'B.tlAt=function', 'B.tlShow=') + ';return {a:rfcAtA,t:B.tlAt};'; return new Function('D', src)(D); }
 function grid(p, c, cu) { const n = N * N, f = (T, v) => { const a = new T(n); for (let i = 0; i < n; i++) a[i] = v(i); return a; }; return { s: 34, n: 36, w: 32, e: 34, t: [0], p: [f(Float32Array, p)], k: [f(Float32Array, () => 10)], c: [f(Uint8Array, c)], cu: [f(Uint8Array, cu || (() => 0))] }; }
 test('τιμή που λείπει → null, όχι 0· γειτονικός κόμβος με μηδενικό βάρος δεν μολύνει', () => {
   const g = at(grid(i => i === 8 * N + 8 ? NaN : 2, () => 1));

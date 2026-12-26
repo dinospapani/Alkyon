@@ -255,7 +255,7 @@ function l1Ext(obsNow){ var x=A&&A.x; if(!x||!cur) return ''; var rain=x.kind===
   return '<b>'+T('Νέφωση ','Cloud ')+Math.round(pk)+'%</b>'; }
 /* m-map-storm-edge: ο σταυρός είναι εκεί που δεν έχουμε πρόγνωση βροχής / καταιγίδας. Λέξη «άγνωστο», ποτέ «χωρίς δεδομένα καταιγίδας» (διαβάζεται «χωρίς καταιγίδα») */
 function unkTxt(noErr,plain){ var x=A&&A.x, q=x&&x.st||{k:'',s:0}; return (x&&x.kind==='cloud'?T('Σύννεφα: άγνωστο εδώ','Clouds: unknown here'):T('Βροχή, καταιγίδες: άγνωστο εδώ','Rain, storms: unknown here'))+(q.k==='load'?T(' · φορτώνει…',' · loading…'):q.k==='lim'?(plain?T(' · περιμένει',' · waiting'):' · '+secTxt(q.s)):q.k==='err'&&!noErr?T(' · δεν φορτώθηκε',' · not loaded'):q.k==='off'?T(' · χωρίς σύνδεση',' · no connection'):''); }
-function noSt(){ return T('εδώ χωρίς καταιγίδα στην πρόγνωση','no storm forecast here'); }
+function noSt(){ return T('εδώ χωρίς καταιγίδα στην πρόγνωση','no storm in the forecast here'); }
 /* η πρόγνωση σημείου (από αυτήν κρίνονται τα όρια) στο ίδιο τρίωρο: 1 = καταιγίδα, −1 = άγνωστη (δεν ήρθε ή λείπει κωδικός), 0 = όχι. Έτσι η κάρτα δεν γράφει «χωρίς καταιγίδα» δίπλα σε «✕ καταιγίδα» */
 function ptStorm(s,ms){ var c=[], r=0; if(s) s.ms.forEach(function(m,i){ if(m>=ms&&m<=ms+2*HR) c.push(s.code[i]); }); else { var c0=cross(); if(c0&&pfOk(c0)){ var tz=Number.isFinite(+pfc.tz)?+pfc.tz:0; pfc.days.forEach(function(d){ (d.hours||[]).forEach(function(q){ if(!q||!q.t) return; var m=Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000; if(m>=ms&&m<=ms+2*HR) c.push(q.code); }); }); } }
   if(!c.length) return -1; c.forEach(function(v){ if(v!=null&&v>=95) r=1; else if(v==null&&!r) r=-1; }); return r; }
@@ -280,7 +280,9 @@ function sdMap(s){ var pr=[]; if(s) s.ms.forEach(function(m,i){ pr.push([m,s.cod
   var f=A&&A.x&&A.x.kind==='rain'?(s&&s.pt?tlPt(s):fcAt()):null; if(f) f.t.forEach(function(m,i){ pr.push([m,f.c[i]]); }); return stormDays(pr); }
 /* m-map-storm-edge: στις μέρες 5–7 η καταιγίδα κρίνεται και από το πλέγμα της Βροχής· αν εκεί είναι άγνωστη για τη μέρα (ή δεν υπάρχει πλέγμα στο σημείο) → κανένα «✓» */
 var suK='', suM={};
-function sdUnk(s,ms){ if(!A||!A.x||A.x.kind!=='rain'||!unc(ms).stormDay) return false; var pt=s&&s.pt, f=pt?tlPt(s):fcAt(); if(!f) return true; var k=(pt?'p'+s.lat+','+s.lon+'|'+A.x.at:'c'+fcKey); if(k!==suK){ suK=k; suM={}; f.t.forEach(function(m,i){ if(f.c[i]==null) suM[dayKey(m)]=1; }); } return !!suM[dayKey(ms)]; }
+function sdUnk(s,ms){ if(!A||!A.x||A.x.kind!=='rain') return false; var u0=unc(ms), pt=s&&s.pt, f=pt?tlPt(s):fcAt();
+  if(!u0.stormDay){ /* train-386: και στις μέρες 1–4, όσο η Βροχή γράφει «άγνωστο» εδώ ή δεν καλύπτει τα 40 km γύρω → κανένα «✓» */ if(u0.past||u0.d<0) return false; if(!f) return true; var i0=f.t.indexOf(ms); return i0>=0&&!(f.n&&f.n[i0])&&(f.c[i0]==null||!!f.r); }
+  if(!f) return true; var k=(pt?'p'+s.lat+','+s.lon+'|'+A.x.at:'c'+fcKey); if(k!==suK){ suK=k; suM={}; f.t.forEach(function(m,i){ if(f.c[i]==null) suM[dayKey(m)]=1; }); } return !!suM[dayKey(ms)]; }
 function tlPt(s){ var k=A.x.at; if(s._tk!==k){ s._tk=k; try{ s._tl=B.tlAt?B.tlAt(s.lat,s.lon):null; }catch(e){ s._tl=null; } } return s._tl; } /* m-map-tapcard: το πλέγμα της βροχής στο σημείο της σειράς, όχι στον σταυρό */
 function dayName(ms){ return hourLab(ms,false); }
 /* «ενδεικτικό» δίπλα στην ώρα του σήματος «ΠΡΟΓΝΩΣΗ · +100h», στις μέρες 5–7 */
@@ -403,7 +405,7 @@ function limSheet(){ if(B.limitsCard&&B.sheet){ var ch=false, f=function(){ ch=t
    {k:'storm'|'wave'|'wind'|'gust'|'steep'|'cap'|'miss'|'night'|'', lv:2|1|0} */
 function cause(s,i){ if(!s||i<0) return {k:'',lv:-1}; var L=lims(); if(s.night&&s.night[i]&&B.nightStrict&&B.nightStrict()&&B.nightLims) L=B.nightLims(L); var w=s.w[i], g=s.g[i], h=s.h[i], tp=s.tp[i], cd=s.code[i], over=function(v,l){ return v!=null&&v>l; }, near=function(v,l){ return v!=null&&v>0.8*l; };
   if(cd!=null&&cd>=95&&!unc(s.ms[i]).stormDay) return {k:'storm',lv:2};
-  if(over(h,L.wave)) return {k:'wave',lv:2}; if(over(w,L.wind)) return {k:'wind',lv:2}; if(over(g,L.gust)) return {k:'gust',lv:2}; if(s.obs&&s.obsI===i&&!((s.cap&&s.cap[i])||sdMap(s)[dayKey(s.ms[i])]||gSt(s,s.ms[i]))) return {k:'obs',lv:1}; /* m-map-obs-verdict: μόνο «!», μόνο για τώρα */
+  if(over(h,L.wave)) return {k:'wave',lv:2}; if(over(w,L.wind)) return {k:'wind',lv:2}; if(over(g,L.gust)) return {k:'gust',lv:2}; if(s.obs&&s.obsI===i&&!((s.cap&&s.cap[i])||sdMap(s)[dayKey(s.ms[i])])) return {k:'obs',lv:1}; /* train-386: η μέτρηση σταθμού δεν χάνεται πίσω από κοντινή καταιγίδα· το limWhy γράφει και τα δύο */ /* m-map-obs-verdict: μόνο «!», μόνο για τώρα */
   if(h!=null&&tp>0&&tp<4&&h>=0.5*L.wave) return {k:'steep',lv:1};
   if(near(h,L.wave)) return {k:'wave',lv:1}; if(near(g,L.gust)) return {k:'gust',lv:1}; if(near(w,L.wind)) return {k:'wind',lv:1};
   if((s.cap&&s.cap[i])||sdMap(s)[dayKey(s.ms[i])]||gSt(s,s.ms[i])) return {k:'cap',lv:1};

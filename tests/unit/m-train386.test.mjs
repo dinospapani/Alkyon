@@ -11,3 +11,15 @@ test('το «✕» κρίνεται πριν από την κοντινή κατ
 test('βέλος σταυρού: μοίρες μείον B.mapRot()', () => {
   const a = pill.match(/^function arrow\(deg\)\{.*$/m)[0]; const f = rot => new Function('B', a + ';return arrow')({ mapRot: () => rot, arrowSvg: d => String(d) });
   assert.match(f(0)(90), />90</); assert.match(f(-90)(90), />180</); assert.match(f(-180)(270), />90</); assert.equal(f(0)(null), ''); });
+const map = fs.readFileSync(path.join(ROOT, 'v4/map-view.js'), 'utf8');
+test('πλέγμα βροχής: με μεγάλο ζουμ καλύπτει πάντα 40 km γύρω από την οθόνη', () => {
+  const a = map.slice(map.indexOf('var RING='), map.indexOf('function rfcAt(h,lat,lon)'));
+  const Bd = (s, n, w, e) => ({ getSouth: () => s, getNorth: () => n, getWest: () => w, getEast: () => e, pad(p) { const y = (n - s) * p, x = (e - w) * p; return Bd(s - y, n + y, w - x, e + x); } });
+  for (const [s, n, w, e] of [[34.6, 34.7, 33, 33.05], [34.6, 34.61, 33.2, 33.21], [60, 60.1, 5, 5.1], [34, 36, 32, 34]]) { const q = new Function('map', a + ';return rfcBounds()')({ getBounds: () => Bd(s, n, w, e) }), k = Math.cos(n * Math.PI / 180) * 111.2;
+    assert.ok((s - q.s) * 111.2 >= 40 && (q.n - n) * 111.2 >= 40 && (w - q.w) * k >= 40 && (q.e - e) * k >= 40, JSON.stringify(q)); } });
+const us = top.slice(top.indexOf("var suK=''"), top.indexOf('\n', top.indexOf('if(!f) return true; var k=(pt?')));
+const U = (f, kind = 'rain') => new Function('A', 'unc', 'tlPt', 'fcAt', 'fcKey', 'dayKey', us + ';return sdUnk')({ x: { kind, at: 1 } }, () => ({ stormDay: false, d: 3 }), () => f, () => f, 'k', String)({ pt: 1, lat: 1, lon: 1 }, 5);
+test('μέρες 1–4 με ανοιχτή Βροχή: άγνωστο εδώ ή γύρω → κανένα «✓»· γνωστό → όπως πριν', () => {
+  assert.equal(U(null), true); assert.equal(U({ t: [5], c: [null], n: [false] }), true); assert.equal(U({ t: [5], c: [3], n: [false], r: true }), true);
+  assert.equal(U({ t: [5], c: [3], n: [false], r: false }), false); assert.equal(U({ t: [5], c: [null], n: [true], r: true }), false); assert.equal(U({ t: [6], c: [3], n: [false] }), false); assert.equal(U(null, 'cloud'), false); });
+test('σταθμός πάνω από το όριο: μένει αιτία και με κοντινή καταιγίδα', () => { const l = top.split('\n').find(x => x.includes("return {k:'obs',lv:1}")); assert.ok(!l.slice(0, l.indexOf("return {k:'obs'")).includes('gSt(')); });
