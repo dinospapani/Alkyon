@@ -28,7 +28,7 @@ test('πριν: μόνο η αμέσως προηγούμενη ώρα', () => {
 test('κωδικός που λείπει ή είναι κάτω από 95 δεν μετρά· άδεια λίστα δεν σκάει· αλλαγή ημέρας', () => {
   const due = T0 + 4 * H;
   assert.deepEqual(run({ 5: { code: null }, 6: { code: 82 }, '-1': { code: undefined } }, due), [null, null]);
-  assert.deepEqual(near([], ms, T0, due, due), { before: null, after: null, gap: true });
+  assert.deepEqual(near([], ms, T0, due, due), { before: null, after: null, gap: true, gapB: true });
   const N = Date.parse('2026-12-26T21:00:00Z'), r = Array.from({ length: 8 }, (_, i) => ({ ms: N + i * H, code: i === 5 ? 95 : 1 }));
   assert.equal(new Date(near(r, ms, N, N + 3 * H + 15 * M, N + 3 * H).after.ms).toISOString(), '2026-12-27T02:00:00.000Z');
 });

@@ -157,11 +157,13 @@ function sampleSrc(src,h,lat,lon){ if(!grid) return null; var u=bil(src.u[h],lat
    και πάνω από τη θάλασσα: σταθμός στεριάς με 4 kn έκανε τους 18 kn του μοντέλου 6,5 και το «✕» γινόταν «μέσα στα όρια». Μαζί άλλαζε και το κύμα ακτής και η Τομή.
    Η μέτρηση φαίνεται χωριστά (δείκτης στον χάρτη, γραμμή «Σταθμός» στο φύλλο σημείου), με ώρα, και δεν αλλάζει καμία τιμή, χρώμα ή κρίση. */
 var OBS_MAX=20;
-/* ο πιο κοντινός σταθμός (≤ 20 km, μέτρηση ≤ 90′), μόνο με ανοιχτούς Σταθμούς και μόνο για την τωρινή ώρα του χάρτη */
-function obsNear(lat,lon){
-  if(!stOn||!stations||!stations.length||!hours.length||hi!==nowIdx) return null; var now=Date.now(), best=null, bd=OBS_MAX;
-  dedupe(stations.filter(function(x){ var a=now-Date.parse(x.t||''); return a>-10*60000&&a<90*60000; })).forEach(function(st){ var dx=(st.lon-lon)*Math.cos(lat*Math.PI/180)*111.2, dy=(st.lat-lat)*111.2, d=Math.sqrt(dx*dx+dy*dy); if(d<=bd){ bd=d; best=st; } });
-  return best?{name:best.name||best.id||'',sp:+best.spd,gust:best.gust!=null?+best.gust:null,dir:best.dir!=null&&best.spd>=1?+best.dir:null,t:Date.parse(best.t),dist:bd}:null;
+/* μέτρηση κοντά στο σημείο (≤ 20 km, ≤ 90′), μόνο με ανοιχτούς Σταθμούς. L = {wind,gust}: αν κάποιος σταθμός περνά το όριο, γυρίζει ο χειρότερος με over:true (ένας απάγκιος
+   δεν κρύβει τον δυνατό δίπλα)· αλλιώς ο πιο κοντινός. Η πρόγνωση δεν αλλάζει: το wxtop.js κάνει μόνο το «✓» της ΤΩΡΙΝΗΣ ώρας «!», ποτέ το αντίθετο. */
+function obsNear(lat,lon,L){
+  if(!stOn||!stations||!stations.length) return null; var now=Date.now(), best=null, bd=OBS_MAX, wo=null, wr=1;
+  dedupe(stations.filter(function(x){ var a=now-Date.parse(x.t||''); return a>-10*60000&&a<90*60000; })).forEach(function(st){ var dx=(st.lon-lon)*Math.cos(lat*Math.PI/180)*111.2, dy=(st.lat-lat)*111.2, d=Math.sqrt(dx*dx+dy*dy); if(!(d<=OBS_MAX)) return; if(d<=bd){ bd=d; best=[st,d]; }
+    var r=L?Math.max(L.wind>0?st.spd/L.wind:0,L.gust>0&&st.gust!=null?st.gust/L.gust:0):0; if(r>wr){ wr=r; wo=[st,d]; } });
+  var q=wo||best; if(!q) return null; var b=q[0]; return {name:b.name||b.id||'',sp:+b.spd,gust:b.gust!=null?+b.gust:null,dir:b.dir!=null&&b.spd>=1?+b.dir:null,t:Date.parse(b.t),dist:q[1],over:!!wo};
 }
 function sample(lat,lon,h){ if(!grid) return null; var src=SEL===0||!grid.m[SEL-1]?grid.mean:grid.m[SEL-1]; return sampleSrc(src,h==null?hi:h,lat,lon); }
 function adiff(a,b){ var d=Math.abs(a-b)%360; return d>180?360-d:d; }
@@ -300,8 +302,8 @@ async function loadStations(){
     var r=await fetch((window.ALKYON_OBS_URL||SUPA+'/functions/v1/smart-api'),{signal:ac.signal,headers:{apikey:SKEY,Authorization:'Bearer '+SKEY}}); clearTimeout(tm);
     if(r.status===404) throw new Error('nofn'); if(!r.ok) throw new Error('HTTP '+r.status);
     var j=await r.json(); stations=(Array.isArray(j)?j:(j.stations||[])).filter(function(x){ return x&&isFinite(x.lat)&&isFinite(x.lon)&&x.spd!=null; });
-  }catch(e){ stations=null; stErr=(e&&e.message==='nofn')?'nofn':'err'; }
-  drawStations(); label();
+  }catch(e){ /* m-map-obs-verdict: αποτυχία ανανέωσης δεν σβήνει μετρήσεις που ισχύουν ακόμη (αλλιώς το «!» γινόταν «✓»)· τις λήγει το όριο των 90′ */ stErr=(e&&e.message==='nofn')?'nofn':'err'; }
+  drawStations(); label(); try{ window.dispatchEvent(new CustomEvent('alkyon-obs')); }catch(e){}
 }
 function drawStations(){
   if(stLayer){ map.removeLayer(stLayer); stLayer=null; }
