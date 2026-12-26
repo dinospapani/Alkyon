@@ -1,0 +1,22 @@
+{
+ "title": "Habitat map of the coastal waters of Cyprus in the Eastern Mediterranean Sea (CY005001)",
+ "owner": "Department of Fisheries and Marine Research (DFMR), Cyprus",
+ "via": "EMODnet Seabed Habitats",
+ "record": "https://gis.ices.dk/geonetwork/srv/api/records/decd1149-b37e-41b5-a379-b068d9782920",
+ "licence": "CC BY 4.0",
+ "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+ "dataset": "2024-05-20",
+ "survey": "0-50 m: 09/2022 · 50-250 m: 04/2019, 10/2023",
+ "changes": "Modified by Alkyon: habitat percentages per 100 m cell written to an image on the same UTM 36N grid; no positions or values interpolated.",
+ "grid": {
+  "crs": "EPSG:32636",
+  "cell": 100,
+  "x0": 429500,
+  "yTop": 3896100,
+  "w": 1730,
+  "h": 763
+ },
+ "cells": 174475,
+ "sourceSha256": "69c0e333f95b16a86f3002d1af48efca652102520cd64ce3c3ca2e632515a47c",
+ "pngSha256": "373d157ba22649bf9989cd8a7f80f56122134245f3cd88f8c07dfaf18a254640"
+}
