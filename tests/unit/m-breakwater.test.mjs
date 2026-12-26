@@ -62,6 +62,8 @@ test('μηνύματα ΕΛ/EN: κομμένη, αρχή, λείπουν, ευθ
     const t = (r, ln) => S(r, 200, 3, ln);
     const all = [t({ pts: P, cut: { d: 91, bw: true } }), t({ pts: P, cut: { d: 300 } }), t({ pts: P, startGap: 60 }), t({ pts: P, bw: 'fail' }), t({ err: 'nopath' }, true)];
     for (const x of all) { assert.equal(x.lvl, 'warn'); assert.doesNotMatch(x.txt, /ασφαλ|safe/i); }
-    assert.match(all[0].txt, en ? /stops 90 m short/ : /σταματά 90 m πριν/); assert.match(all[4].txt, en ? /Do not follow/ : /Μην την ακολουθήσεις/);
+    assert.match(all[0].txt, en ? /stops 90 m short/ : /σταματά 90 m πριν/); assert.match(all[4].txt, en ? /Do not go straight/ : /Μην πας ευθεία/);
     assert.equal(t({ pts: P, nearCoast: true }).lvl, 'info'); assert.match(t({ pts: P, nearBw: true }).txt, en ? /swimmers/ : /λουόμενοι/); assert.equal(t({ pts: P, coast: 'osm' }), null);
-    assert.match(t({ pts: P, unsafe: true, bad: [[0, 1]], cut: { d: 50, bw: true } }).txt, /\n/); } });
+    const u = t({ pts: P, unsafe: true, bad: [[0, 1]], cut: { d: 50, bw: true }, startGap: 60, bw: 'fail' }); assert.match(u.txt, en ? /red dashed/ : /κόκκινη διακεκομμένη/); assert.match(u.more[0], /50 m/); assert.equal(u.more.length, 4);
+    assert.match(S({ pts: P, cut: { d: 91, bw: true } }, 200, 3, false, true).txt, en ? /End of route/ : /Τέλος διαδρομής/); assert.equal(all[4].more.length, 1);
+    ctx.window.AlkyonUnits = { cfg: { dist: 'nm' }, dist: k => (k / 1.852).toFixed(1) + ' nm' }; assert.match(t({ pts: P, cut: { d: 91, bw: true } }).txt, /90 m/); ctx.window.AlkyonUnits.cfg.dist = 'mi'; assert.match(t({ pts: P, cut: { d: 91, bw: true } }).txt, /100 yd/); } });

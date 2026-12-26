@@ -730,6 +730,25 @@ with sync_playwright() as p:
               any(x[0]=='#D4453F' and x[1]=='10 8' for x in r['lines']) and r['haz']>=2 and r['ack'] and (('μακριά από' if L_ else 'stays away from') in r['warn']) and r2['ack'] and r2['cue'] and not r3['ack'] and r3['cue'], [r,r2,r3])
         check('%s routefix 7: σύνδεση βάρκας → κοντινότερο σημείο διακεκομμένη όταν περνά από στεριά'%lang, any(x[0]=='#D4453F' and x[1]=='4 6' for x in r2['lines']), r2['lines'])
         check('routefix: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-breakwater (Dinos 26/12 01:20): διαδρομή που σταματά πριν από κυματοθραύστη, ευθεία που τον κόβει')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.ns){sessionStorage.ns=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-direct',JSON.stringify({lat:35.05,lon:33.35,name:'Παραλία'}));}")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(6000); L_=lang=='el'
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s), o={}, R=window.AlkyonRoute||{};
+          const ln=()=>{ const a=[]; AlkyonCore.map().eachLayer(l=>{ if(l instanceof L.Polyline&&!(l instanceof L.Polygon)&&/^#(E4572E|D4453F)$/.test(l.options.color)) a.push({c:l.options.color,d:l.options.dashArray||'',e:l.getLatLngs().slice(-1)[0]}); }); return a; };
+          window.AlkyonRoute=Object.assign({},R,{overLand:()=>false,nearBw:()=>false,loadBw:()=>Promise.resolve(true),plan:(f,t)=>Promise.resolve({pts:[[f.lat,f.lon],[f.lat,f.lon+0.03],[t.lat-0.0008,t.lon]],len:6000,direct:5000,coast:'osm',nearBw:true,cut:{d:89,bw:true}})});
+          AK.goTo(35.05,33.35,'Παραλία'); await W(2500); const wa=q('.dtbar .dtwarn'), bx=q('.dtbar').getBoundingClientRect();
+          o.l1=ln(); o.haz=document.querySelectorAll('.dthaz').length; o.w1=wa.className+'|'+wa.textContent; o.fit=bx.left>=0&&bx.right<=innerWidth&&bx.bottom<innerHeight*0.6&&wa.scrollWidth<=wa.clientWidth+1; o.h=Math.round(bx.height);
+          return o; }""")
+        if os.environ.get('BWSHOT'): pg.screenshot(path='/tmp/bw_%s_1.png'%lang)
+        c.set_geolocation({'latitude':35.0494,'longitude':33.3500}); pg.wait_for_timeout(3500)
+        r2=pg.evaluate("()=>({cue:document.querySelector('.dtbar .dtcue').hidden, end:document.querySelector('.dtbar .dtwarn').textContent, info:document.querySelector('.dtbar .dtinfo').textContent, toast:(document.querySelector('.toast')||{}).textContent||''})")
+        r3=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)); window.AlkyonRoute.plan=()=>Promise.resolve({err:'nopath'}); window.AlkyonRoute.nearBw=()=>true; AK.goTo(35.051,33.36,'Παραλία'); await W(2500); const a=[]; AlkyonCore.map().eachLayer(l=>{ if(l instanceof L.Polyline&&!(l instanceof L.Polygon)&&l.options.dashArray==='8 8') a.push(l.options.color); }); return {a:a,w:document.querySelector('.dtbar .dtwarn').textContent}; }""")
+        if os.environ.get('BWSHOT'): pg.screenshot(path='/tmp/bw_%s_2.png'%lang)
+        check('%s m-breakwater: ο δρόμος σταματά πριν από τον κυματοθραύστη (⚠, τίποτα πιο πέρα), το λέει, χωρά'%lang, len(r['l1'])>=1 and all(x['e']['lat']<=35.0493 for x in r['l1']) and r['haz']>=1 and 'warn|' in r['w1'] and (('σταματά 90 m πριν' if L_ else 'stops 90 m short') in r['w1']) and (('λουόμενοι' if L_ else 'swimmers') in r['w1']) and r['fit'] and r['h']<=230, r)
+        check('%s m-breakwater: πέρα από το τέλος του δρόμου καμία οδηγία, κανένα «Εκτός διαδρομής»'%lang, r2['cue'] and (('Εκτός' if L_ else 'Off route') not in r2['toast']) and (('Τέλος διαδρομής' if L_ else 'End of route') in r2['end']) and '°' not in r2['info'], r2)
+        check('%s m-breakwater: ευθεία πάνω από κυματοθραύστη → δεν σχεδιάζεται, «Μην πας ευθεία»'%lang, r3['a']==[] and (('Μην πας ευθεία' if L_ else 'Do not go straight') in r3['w']), r3)
+        check('m-breakwater: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# offline-areas (§20): Χάρτες offline, διαγραφή ανά περιοχή, Έλεγχος πριν βγεις, ουρά sync χωρίς σήμα')
     for lang in ('el','en'):
         now=int(time.time()*1000)

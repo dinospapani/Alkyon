@@ -274,7 +274,7 @@ function plan(from,to,clr,mul,opt){
     if(!r) return {err:'nopath',bw:bwFail?'fail':undefined};
     if(bwFail) r.bw='fail'; else if(ob) r.bw='ok';
     if(info) r.safety=info;
-    if(SAFE&&r.pts&&lines&&P.dist[b[1]*P.w+b[0]]<=400) r.nearCoast=true;
+    if(SAFE&&r.pts&&lines&&Math.min(P.dist[b[1]*P.w+b[0]],P.dist[a[1]*P.w+a[0]])<=400) r.nearCoast=true;
     /* routefix 1: ξέρες/βράχια/ναυάγια κοντά στην αρχή ή στο τέλος → σημάδια ⚠ στον χάρτη */
     if(SAFE&&opt&&opt.shoals){ var eh=[]; opt.shoals.forEach(function(x){ var la=+x[0], lo=+x[1]; if(x[2]!=null&&isFinite(+x[2])&&+x[2]>=Math.max(+opt.minDepth||0,MINDEPTH)) return; if(hav(from.lat,from.lon,la,lo)<=END_FREE+SHOAL_AWASH||hav(to.lat,to.lon,la,lo)<=END_FREE+SHOAL_AWASH) eh.push([la,lo]); }); if(eh.length) r.endHaz=eh.slice(0,30); }
     return r;
@@ -285,7 +285,7 @@ function overLand(p,q){ if(!last||!last.g) return null; var g=last.g, n=Math.max
   for(var u=0;u<=n;u++){ var la=p[0]+(q[0]-p[0])*u/n, lo=p[1]+(q[1]-p[1])*u/n, i=Math.floor((lo-g.x0)/g.dx), j=Math.floor((la-g.y0)/g.dy); if(i<0||j<0||i>=g.w||j>=g.h) return null; var v=g.data[j*g.w+i]; if(!(v>0)) return true; }
   return false; }
 /* m-breakwater: κόβει ή πλησιάζει η ευθεία p→q γνωστό κυματοθραύστη; null αν δεν ξέρουμε (δεν φορτώθηκε) */
-function nearBw(p,q){ return bwNow?obHit(bwNow,p,q,BW_M,0):null; }
+function nearBw(p,q,m){ return bwNow?obHit(bwNow,p,q,m||BW_M,0):null; }
 /* φορτώνει τα εμπόδια για την ευθεία p→q (όταν δεν υπάρχει διαδρομή) → true όταν υπάρχουν, false όταν απέτυχε, null έξω από περιοχή με αρχείο */
 function loadBw(p,q){ return obstacles({s:Math.min(p[0],q[0]),n:Math.max(p[0],q[0]),w:Math.min(p[1],q[1]),e:Math.max(p[1],q[1])}).then(function(o){ return o?!o.fail:null; }); }
 window.AlkyonRoute={nearBw:nearBw,loadBw:loadBw,_ob:obParse,_obHit:obHit,overLand:overLand,_segHit:segHit,plan:plan,_prep:prep,_safety:safety,_fineLeg:fineLeg,_osmLines:osmLines,_coastLines:coastLines};
