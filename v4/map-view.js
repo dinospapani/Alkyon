@@ -667,6 +667,15 @@ function dtFmt(m){ var U=window.AlkyonUnits; if(U&&U.cfg&&U.cfg.dist&&U.cfg.dist
 /* m-mob-clear: προς MOB κάτω από 1 km πάντα μέτρα, και με μονάδα nm / mi («0,0 nm» κοντά στον άνθρωπο)· κάτω από 10 m καμία κατεύθυνση */
 function dtDist(d,t){ return t&&t.mob&&d<1000?Math.round(d)+' m':dtFmt(d); }
 function mobHere(d,t){ return !!(t&&t.mob&&d<10); }
+/* m-troll-mob: προς MOB πάντα ΕΥΘΕΙΑ απόσταση και πορεία, χρόνος από την πτώση· στίγμα σκάφους παλιότερο από 15″ → κανένας αριθμός (παγωμένη απόσταση παραπλανά) */
+function mobStale(f){ return !f||!f.t||Math.abs(Date.now()-f.t)>15000; }
+/* το πιο φρέσκο στίγμα: το fixNow του χάρτη μένει παλιό όταν έλειπες από τη σελίδα */
+function dtFix(){ var b=B.trip&&B.trip.fix?B.trip.fix():null; return fixNow&&b&&b.t>fixNow.t?b:fixNow||b||B.lastPos(); }
+function mobInfo(t,f){ var s=Math.max(0,Math.round((Date.now()-t.mob)/1000)), el=s<60?s+'″':s<3600?Math.floor(s/60)+'′':Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+'′', ag=f&&f.t?Math.max(0,Math.round((Date.now()-f.t)/1000)):null;
+  if(mobStale(f)) return T('Χάθηκε το GPS · απόσταση και πορεία άγνωστες','GPS lost · distance and course unknown')+(ag!=null?T(' · στίγμα πριν ',' · fix ')+(ag<120?ag+'″':Math.round(ag/60)+'′')+T('',' ago'):'')+mobSep()+el;
+  var d=hav(f,t), b=Math.round(brg(f,t)), ac=f.acc>30?' ± '+Math.round(f.acc)+' m':''; return (mobHere(d,t)?T('Στο σημάδι · κοίτα γύρω','At the mark · look around'):dtDist(d,t)+ac+' · '+b+'° '+COMP[Math.round(b/45)%8])+mobSep()+el; }
+function mobSep(){ return B.mobSearch&&B.mobSearch()?'\n'+T('Πέρασαν ','Elapsed '):' · '; } /* στην αναζήτηση ο χρόνος σε δική του σειρά */
+setInterval(function(){ var t=dtTarget(); if(!t||!t.mob||!map) return; var f=dtFix(), x=mobInfo(t,f), st=mobStale(f); if(!st&&dtNS&&dtNS.noDir) return; /* m-breakwater: καμία κατεύθυνση μέσα από κυματοθραύστη */ [].forEach.call(document.querySelectorAll('.dtbar .dtinfo,.mcpanel .mpnav .mpin'),function(e){ if(e.textContent!==x) e.textContent=x; }); [].forEach.call(document.querySelectorAll('.dtbar .dtic,.mcpanel .mpnav .mpar'),function(e){ e.style.visibility=st||mobHere(f?hav(f,t):99,t)?'hidden':''; }); },1000);
 var dtFar=false;
 function dtTarget(){ return ls.get('alkyon-direct',null); }
 function drawDirect(){
@@ -675,7 +684,7 @@ function drawDirect(){
   if(!dtBar) return;
   if(!t){ dtBar.hidden=true; document.body.classList.remove('hasdt'); return; }
   dtBar.hidden=false; document.body.classList.add('hasdt');
-  var f=fixNow||(B.trip&&B.trip.fix&&B.trip.fix())||B.lastPos(); gDt=L.layerGroup().addTo(map);
+  var f=dtFix(); gDt=L.layerGroup().addTo(map);
   L.marker([t.lat,t.lon],{icon:icon('dtgt','<i></i>'),interactive:false,zIndexOffset:900}).addTo(gDt);
   var nm=dtBar.querySelector('.dtname'), inf=dtBar.querySelector('.dtinfo');
   nm.textContent=(t.name||T('Σημείο','Point'));
@@ -716,7 +725,7 @@ function drawDirect(){
   /* m-breakwater: στο τέλος κομμένης διαδρομής, ή όταν η ευθεία περνά από κυματοθραύστη, καμία κατεύθυνση προς τον στόχο */
   var pE=rp&&rp.cut?rp.pts[rp.pts.length-1]:null, endC=!!(pE&&(hav(f,t)<=rp.cut.d+40||hav(f,{lat:pE[0],lon:pE[1]})<=50)), bwF=!!(NS&&dtPlan.key===key&&dtPlan.res&&dtPlan.res.bw==='fail'),
     /* αρχή που δεν ελέγχθηκε: καμία οδηγία ώσπου να μπεις στο ελεγμένο κομμάτι */ gapZ=!!(rp&&rp.startGap&&NS&&hav(f,{lat:rp.pts[0][0],lon:rp.pts[0][1]})<=rp.startGap+30&&(NS.xte(rp.pts,f)||{d:0}).d>20), noDir=endC||bwLn||bwF||gapZ;
-  inf.textContent=mobHere(hav(f,t),t)?T('Εδώ · κοίτα γύρω','Here · look around'):(rp?T('γύρω από τη στεριά ','around land ')+'· ':'')+dtDist(d,t)+(noDir?'':' · '+Math.round(b)+'° '+COMP[Math.round(b/45)%8])+(kn!=null&&kn>=1?' · '+B.num(kn,1)+' kn':'')+(noDir?'':eta);
+  inf.textContent=t.mob&&!noDir?mobInfo(t,f):mobHere(hav(f,t),t)?T('Στο σημάδι · κοίτα γύρω','At the mark · look around'):(rp?T('γύρω από τη στεριά ','around land ')+'· ':'')+dtDist(d,t)+(noDir?'':' · '+Math.round(b)+'° '+COMP[Math.round(b/45)%8])+(kn!=null&&kn>=1?' · '+B.num(kn,1)+' kn':'')+(noDir?'':eta);
   var nt0=dtBar.querySelector('.dtnote'); if(nt0){ var ntx=t.mob&&B.mobNote?B.mobNote(t.mob):(B.navSafe?B.navSafe.NOTE:''); if(nt0.textContent!==ntx) nt0.textContent=ntx; nt0.classList.toggle('mobw',/^⚠/.test(ntx)); }
   /* nav-safety (§19): κατάσταση ασφάλειας, απόκλιση, διόρθωση πορείας, μόνιμη σημείωση */
   if(NS){ var st=dtPlan.key===key||!clr||bwLn?NS.status(dtPlan.key===key||!clr?dtPlan.res:null,clr,cf.md,bwLn,endC):null, wEl=dtBar.querySelector('.dtwarn'), cEl=dtBar.querySelector('.dtcue');
@@ -742,9 +751,9 @@ function drawDirect(){
   if(t.mob){ var dM=hav(f,t); if(dM>60) dtFar=true; else if(dM<40&&dtFar&&!(dtPlan.bwAt&&Date.now()-dtPlan.bwAt<6000)){ dtFar=false; var nM=T('Κοντά στο σημείο MOB. Κόψε ταχύτητα, ψάξε γύρω.','Near the MOB point. Slow down, search around.'); if(B.say) B.say(nM,'nav','mob'+t.mob+Date.now(),1000); B.toast(nM,6000); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} } }
   else if(hav(f,t)<40&&!dtArr){ dtArr=true; if(B.say) B.say(T('Έφτασες','Arrived')+(t.name?', '+t.name:''),'nav','arr'+key,600000); B.toast(T('Έφτασες: ','Arrived: ')+(t.name||'')); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} }
 }
-B.goTo=function(lat,lon,name,mob){ var o={lat:+lat,lon:+lon,name:String(name||'').slice(0,40)}; if(mob) o.mob=mob; /* m-mob-clear: ποιο MOB είναι ο προορισμός (ώρα του) */ ls.set('alkyon-direct',o); dtArr=false; dtFar=false; dtSpd=null; dtPrev=null; dtDev=false; if(!dtPlan.busy){ dtPlan.key=null; dtPlan.from=null; } /* nav-safety: νέο «Πήγαινε εκεί» = νέος υπολογισμός διαδρομής */ B.closeSheet&&B.closeSheet();
+B.goTo=function(lat,lon,name,mob,quiet){ if(B.mobSearch&&B.mobSearch()&&B.mobSearch().ids.indexOf(mob)<0){ B.toast(T('Ψάχνεις άνθρωπο στη θάλασσα: ο προορισμός δεν αλλάζει. Πρώτα «Τέλος αναζήτησης».','You are searching for a person: the destination stays. Tap “End search” first.'),6000); return; } /* quiet (m-troll-mob): χωρίς μήνυμα και χωρίς να κλείσει φύλλο */ var o={lat:+lat,lon:+lon,name:String(name||'').slice(0,40)}; if(mob) o.mob=mob; /* m-mob-clear: ποιο MOB είναι ο προορισμός (ώρα του) */ ls.set('alkyon-direct',o); dtArr=false; dtFar=false; dtSpd=null; dtPrev=null; dtDev=false; if(!dtPlan.busy){ dtPlan.key=null; dtPlan.from=null; } /* nav-safety: νέο «Πήγαινε εκεί» = νέος υπολογισμός διαδρομής */ if(!quiet&&B.closeSheet) B.closeSheet();
   if(!map||!root){ location.hash='#map'; } else drawDirect(); setTimeout(function(){ if(map){ var f=fixNow||B.lastPos(); if(f) map.fitBounds(L.latLngBounds([[f.lat,f.lon],[+lat,+lon]]),{padding:[70,70],maxZoom:15}); else map.setView([+lat,+lon],14); } },400);
-  B.toast(T('Πλοήγηση προς: ','Navigating to: ')+(name||T('σημείο','point'))); };
+  if(quiet){ try{ if(map&&root) setFollow(false); }catch(e){} modeTick(); return; } B.toast(T('Πλοήγηση προς: ','Navigating to: ')+(name||T('σημείο','point'))); };
 B.goClear=function(){ ls.set('alkyon-direct',null); drawDirect(); modeTick(); /* m-mob-clear: και η γραμμή στο πάνελ φεύγει αμέσως, όχι ως 5″ μετά */ };
 /* m-mob-clear: ήρθε πιο ακριβής θέση για το MOB που πλοηγείς → αλλάζει μόνο το σημείο, χωρίς νέο μήνυμα ή μετακίνηση του χάρτη */
 B.goMob=function(m){ var d=dtTarget(); if(!d||!m||d.mob!==m.t) return; d.lat=m.lat; d.lon=m.lon; ls.set('alkyon-direct',d); if(!dtPlan.busy){ dtPlan.key=null; dtPlan.from=null; } dtArr=false; drawDirect(); modeTick(); };
@@ -1542,7 +1551,7 @@ function modePaint(){ if(!root) return; var m=md.m;
   function navRow(t,f,showD){ var d=hav(f,t), b=brg(f,t), ns=dtNS, bw=ns&&ns.want!=null?ns.want:b /* nav-safety: βέλος προς το επόμενο σημείο της διαδρομής */, rel=youHead!=null?((bw-youHead)%360+360)%360:bw, kn=md.kn, eta='';
     if(kn!=null&&kn>=1){ var sec=d/(kn/1.94384), at=new Date(Date.now()+sec*1000); eta=B.pad(at.getHours())+':'+B.pad(at.getMinutes()); }
     var nm=t.name&&!/°/.test(t.name)?t.name:T('Σημείο','Point');
-    var nD=!!(ns&&ns.noDir), hr0=mobHere(d,t), info=hr0?T('Εδώ · κοίτα γύρω','Here · look around'):(showD||nD?dtDist(d,t):'')+(nD?'':(showD?' · ':'')+Math.round(b)+'°')+(eta&&!nD?T(' · άφιξη ',' · ETA ')+eta:'');
+    var nD=!!(ns&&ns.noDir), hr0=mobHere(d,t), info=t.mob&&!nD?mobInfo(t,f):hr0?T('Στο σημάδι · κοίτα γύρω','At the mark · look around'):(showD||nD?dtDist(d,t):'')+(nD?'':(showD?' · ':'')+Math.round(b)+'°')+(eta&&!nD?T(' · άφιξη ',' · ETA ')+eta:'');
     return h('div',{class:'mpto mpnav',role:'button',tabindex:'0',onclick:function(ev){ if(ev.target.closest('.mpstop')) return; try{ map.fitBounds(L.latLngBounds([[f.lat,f.lon],[t.lat,t.lon]]),{padding:[90,90],maxZoom:15}); setFollow(false); }catch(e){} }},
       nD&&!hr0?h('span',{class:'mpar',text:'⚠'}):hr0?null:h('span',{class:'mpar',style:'transform:rotate('+Math.round(rel)+'deg)',html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 19-7-4-7 4z"/></svg>'}),
       h('span',{class:'mpnm',text:nm}),h('span',{class:'mpin',text:info}),
@@ -1773,6 +1782,7 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
     var sp=document.querySelector('.stl.mp'); if(sp){ var sr=sp.getBoundingClientRect(); if(sr.height>0) top=Math.max(top,sr.bottom+10); } /* γραμμή καταιγίδας χωρίς πάνω κάρτα */
     /* m-map-tripui Α (⚠ ασφάλεια): κάθε ορατή μπάρα (συναγερμός άγκυρας, πλοήγηση, έξοδος, ρηχά, SOS, εκκρεμής επιστροφή) και η μικρή κάρτα συρτής· χωρίς το όριο του 60% */
     if(!document.body.classList.contains('trck')) [].forEach.call(document.querySelectorAll(BARS),function(e){ if(e.hidden) return; var cs=getComputedStyle(e), r=e.getBoundingClientRect(); if(cs.display!=='none'&&cs.visibility!=='hidden'&&r.height>0&&r.top<window.innerHeight*0.5) top=Math.max(top,r.bottom+10); });
+    if(document.body.classList.contains('mobsearch')) top=st+12; /* m-troll-mob: οι κάρτες της αναζήτησης είναι στην απέναντι πλευρά */
     B.tripTopY=top;
     var fb=document.querySelector('.fishbtns'), nv=document.querySelector('.nav'), fr=fb&&getComputedStyle(fb).display!=='none'?fb.getBoundingClientRect():null, nr=nv?nv.getBoundingClientRect():null;
     /* m-maprail 1Β (P0 ασφάλεια): η στήλη στήνεται πάντα πάνω από την ΠΡΟΕΠΙΛΕΓΜΕΝΗ θέση του ψαριού (κάτω άκρη). Ό,τι βάζει το fishAvoid στο style.bottom δεν μετρά. */
@@ -1787,7 +1797,7 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
     var end=opp?(nr&&nr.height>0&&nr.width>window.innerWidth*0.5?nr.top:window.innerHeight)-8:bot;
     /* m-map-tripui: αν ούτε έτσι χωρά, φεύγουν με τη σειρά πυξίδα και στόχευση· αν ούτε το MOB μόνο του, μπαίνει ΠΑΝΩ από τις μπάρες */
     var sl=opp?0:24; if(Math.max(y,top)+H>end+sl){ if(moH){ t3=true; y+=moH; H-=moH; moH=0; } if(Math.max(y,top)+H>end+sl&&mobH){ t4=true; H-=tgH+18; } }
-    colTrip2.tight=t3||t4||(stln&&t2&&y<top); y=Math.max(y,top); if(mobH&&y+62>end){ y=Math.max(st+8,Math.round(end-62)); over=true; }
+    colTrip2.tight=t3||t4||(stln&&t2&&y<top); y=Math.max(y,top); if(bc.contains('mobsearch')&&mobH) y=Math.max(top,Math.min(y,Math.round(window.innerHeight*0.54-76))); /* πάνω από το μισό φύλλο βοήθειας */ if(mobH&&y+62>end){ y=Math.max(st+8,Math.round(end-62)); over=true; }
     bc.toggle('colt1',t1); bc.toggle('colt2',t2); bc.toggle('colt3',t3); bc.toggle('colt4',t4); bc.toggle('colover',over);
     d.setProperty('--colT',y+'px'); d.setProperty('--colY',(y+mobH+moH)+'px'); lay.style.top=(y+mobH+moH+60)+'px'; if(bl) bl.style.top=bh?(y+mobH+moH+120)+'px':'';
     /* m-map-tripui Γ: ψάρι αριστερά → 🏠 και μπάρα συρτής ξεκινούν δεξιά του (κλάση στο body, γιατί το .trwrap είναι έξω από τον χάρτη) */
