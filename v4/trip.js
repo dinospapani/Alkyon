@@ -783,8 +783,8 @@ function lossList(){ var s=load(); return s.active&&Array.isArray(s.tkLoss)?s.tk
 var STORM=95; /* ίδιο με το storm.code του score-config.js */
 function stormCode(q){ return !!(q&&q.code!=null&&q.code>=STORM); }
 function stormScan(hs,ms,now0,end){ var o={storm:null,now:false,gap:false}, next=now0; for(var i=0;i<hs.length;i++){ var t=ms(hs[i]); if(t>=end) break; if(t<now0) continue; if(t>next) o.gap=true; next=t+3600000; if(typeof hs[i].code!=='number'||!isFinite(hs[i].code)) o.gap=true; if(!o.storm&&stormCode(hs[i])){ o.storm=hs[i]; o.now=t<=now0; } } if(next<end) o.gap=true; return o; }
-B._stormScan=stormScan;
-B.trip={extTo:extTo,dueSheet:dueSheet,extLine:function(){ return extLine(load()); },loss:{add:lossAdd,del:lossDel,list:lossList,box:function(){ var s=load(); return s.active&&s.lure&&Array.isArray(s.lure.box)?s.lure.box.slice():[]; }},state:load,active:function(){ return !!load().active; },mergeNow:function(){ return NT()&&load().active?mergeQ():Promise.resolve(0); },back:back,reopen:reopen,ext:ext,sos:sos,srv:function(){ return srv; },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
+B._stormScan=stormScan; B.STORM=STORM;
+B.trip={extTo:extTo,dueSheet:dueSheet,extLine:function(){ return extLine(load()); },loss:{add:lossAdd,del:lossDel,list:lossList,box:function(){ var s=load(); return s.active&&s.lure&&Array.isArray(s.lure.box)?s.lure.box.slice():[]; }},state:load,active:function(){ return !!load().active; },mergeNow:function(){ return NT()&&load().active?mergeQ():Promise.resolve(0); },back:back,reopen:reopen,ext:ext,sos:sos,srv:function(){ return srv; },onServer:function(){ var s=load(); return !!(s.active&&s.onSrv&&s.synced!==false); },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
 /* trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ): έξοδος που ξεκίνησε στο ρολόι → ίδια έξοδος και στο κινητό (ίδιος κωδικός, ίδια ώρα έναρξης), χωρίς ειδοποίηση επαφής.
    Τα τεχνητά: το κουτί της προηγούμενης εξόδου (alkyon-lure-last), αν έχει, ώστε να δουλεύει το «Άλλαξα τεχνητό» στο ρολόι. */
 B.tripJoin=function(tid,startMs){ if(load().active||!tid) return false; var lure=null;
@@ -1276,6 +1276,7 @@ B.tripSheet=function(){
     (function(){ var q9=Cl()?cStat(s):null; return q9&&q9.t&&(q9.k==='old'||q9.k==='pend')&&alertOn(s)?h('p',{class:'sub tccst warn',style:{margin:'6px 0 0'},text:(q9.k==='pend'?'⏳ ':'')+q9.t}):null; })(),
     srv?h('p',{class:'sub',style:{margin:'6px 0 0'},text:(wnd||s.sosAt)?srv.replace(T(' Η υπενθύμιση στο κινητό δουλεύει κανονικά.',' The reminder on your phone still works.'),''):srv}):null, /* m-watch-return α: σε έξοδο ρολογιού ή μετά από SOS δεν υπάρχει υπενθύμιση στο κινητό (το pushTrip μένει ανέγγιχτο, το κείμενο κόβεται εδώ) */
     extLine(s)?h('p',{class:'sub extline'+(s.extN.st==='fail'?' warn':''),style:{margin:'6px 0 0'},text:extLine(s)}):null));
+  try{ var stb=B.stormTrip&&B.stormTrip.tripBox(); if(stb) body.append(stb); }catch(e){} /* m-storm-trip: καταιγίδα / «δεν ελέγχθηκε» / «με κλειστή οθόνη…» */
   /* nc265: έξοδος σε φράγμα της Κύπρου → οι ώρες και προειδοποίηση εκτός ωρών */
   try{ var dp=B.lastPos?B.lastPos():null; if(s.prof==='lake'&&B.damCy&&B.damCy(dp&&dp.lat,dp&&dp.lon)){ var dh=B.damText(dp&&dp.lat,dp&&dp.lon); if(dh) body.append(h('p',{class:'trhint damhint'+(dh.w.ok?'':' warn'),text:(dh.w.ok?'':T('⚠ Τώρα είναι εκτός ωρών. ','⚠ It is outside the hours now. '))+dh.t})); } }catch(e){}
   var sx=B.tripSheetExtras&&B.tripSheetExtras(); if(sx) body.append(sx);
@@ -1408,16 +1409,29 @@ B.mobs=function(){ var m=ls.get('alkyon-mob',[]); return Array.isArray(m)?m:[]; 
 /* r-sos (15/12/2026): μετά το σημάδι, το ίδιο φύλλο βοήθειας με το SOS (VHF 16 / DSC, θέση MOB με μεγάλα γράμματα, αριθμός της χώρας, «Πήγαινε στο σημείο») */
 /* m-topcard-trip (16/12/2026): το MOB ενεργοποιείται ΑΜΕΣΑ με ένα πάτημα (όχι κράτημα, όχι «σίγουρα;»), φανερή επιβεβαίωση
    και μεγάλο «Ακύρωση» για 10″ (σβήνει το σημάδι και κλείνει το φύλλο βοήθειας). */
+/* m-map-tripui Α: το MOB πατιέται και με δεύτερο δάχτυλο (ενώ κρατάς το ψάρι): down + up του ίδιου δαχτύλου μέσα στο κουμπί = μία κλήση. Το click της ΙΔΙΑΣ χειρονομίας αγνοείται·
+   σκέτο click (TalkBack, πληκτρολόγιο) καλεί κανονικά. */
+B.mobTap=function(btn,fn){ if(!btn) return btn; var pid=null, eat=0;
+  function inside(e){ var r=btn.getBoundingClientRect(); return e.clientX>=r.left-6&&e.clientX<=r.right+6&&e.clientY>=r.top-6&&e.clientY<=r.bottom+6; }
+  /* το click της αφής θα έπεφτε στο φύλλο βοήθειας (VHF / 112) που μόλις άνοιξε κάτω από το δάχτυλο και θα το έκλεινε (έλεγχος agent, P0): preventDefault στο touchend,
+     και για 700 ms κανένα click ΑΥΤΗΣ της χειρονομίας δεν φτάνει πουθενά· νέο άγγιγμα περνά αμέσως */
+  function shield(){ var off=function(){ clearTimeout(tm); document.removeEventListener('click',eatC,true); document.removeEventListener('pointerdown',off,true); }, eatC=function(e){ if(e.detail>0){ e.preventDefault(); e.stopImmediatePropagation(); } off(); }, tm=setTimeout(off,700); document.addEventListener('click',eatC,true); document.addEventListener('pointerdown',off,true); }
+  btn.addEventListener('pointerdown',function(e){ eat=0; if(e.button>0) return; pid=e.pointerId; });
+  btn.addEventListener('pointerup',function(e){ if(e.pointerId!==pid) return; pid=null; if(!inside(e)) return; eat=Date.now(); shield(); fn(e); });
+  btn.addEventListener('pointercancel',function(e){ if(e.pointerId===pid) pid=null; });
+  btn.addEventListener('touchend',function(e){ if(eat&&Date.now()-eat<700&&e.cancelable) e.preventDefault(); },{passive:false});
+  btn.addEventListener('click',function(e){ var same=eat&&Date.now()-eat<700&&e.detail>0; eat=0; if(!same) fn(e); }); return btn; };
 function mobOk(t,pos){ var old=document.querySelector('.mobok'); if(old) old.remove(); var left=10, bar=h('div',{class:'mobok',role:'alert'}), pq=h('small',{class:'mobpos',style:'display:block;font:700 13px/1.3 var(--font);opacity:.95',text:pos||''}), txt=h('b',{},T('MOB σημειώθηκε ','MOB marked ')+hm(t)+' ✓',pq,h('small',{style:'display:block;font:700 12px/1.3 var(--font);opacity:.95',text:T('Το σημάδι μπήκε στον χάρτη. Δεν στάλθηκε μήνυμα σε κανέναν — κάλεσε ή στείλε από το φύλλο.','The mark is on the map. No message was sent to anyone — call or send from the sheet.')})), cancel=h('button',{type:'button','aria-label':T('Ακύρωση του MOB (λάθος πάτημα)','Cancel the MOB (wrong tap)'),text:T('Ακύρωση','Cancel')+' (10)'});
   var iv=setInterval(function(){ left--; if(left<=0||!bar.isConnected){ clearInterval(iv); bar.remove(); return; } cancel.textContent=T('Ακύρωση','Cancel')+' ('+left+')'; },1000);
-  cancel.addEventListener('click',function(){ clearInterval(iv); bar.remove(); B.mobDel(t); try{ var sh=document.querySelector('.sheet.on'); if(sh&&/MOB/.test(sh.textContent)&&B.closeSheet) B.closeSheet(); }catch(e){} B.toast(T('Το MOB ακυρώθηκε.','MOB cancelled.'),3000); });
+  var own=false; cancel.addEventListener('pointerdown',function(){ own=true; }); /* μόνο πάτημα που ξεκίνησε πάνω της· το σήκωμα του δαχτύλου από το MOB δεν ακυρώνει */
+  cancel.addEventListener('click',function(e){ if(!own&&e.detail>0) return; clearInterval(iv); bar.remove(); B.mobDel(t); try{ var sh=document.querySelector('.sheet.on'); if(sh&&/MOB/.test(sh.textContent)&&B.closeSheet) B.closeSheet(); }catch(e){} B.toast(T('Το MOB ακυρώθηκε.','MOB cancelled.'),3000); });
   bar.append(txt,cancel); document.body.append(bar); try{ cancel.focus(); }catch(e){} bar._pos=function(x){ pq.textContent=x; }; return bar; }
 B.mobOk=mobOk;
 /* m-safety-ui (17/12/2026): το MOB σημειώνεται ΑΜΕΣΩΣ με την τελευταία γνωστή θέση (σημάδι, δόνηση, μπάρα «Ακύρωση»), με την ηλικία της θέσης.
    Μετά ζητά φρέσκια θέση (έως 10″ παλιά, timeout 15″)· όταν έρθει, το σημάδι μετακινείται εκεί. Πριν περίμενε το GPS (έως 15″) χωρίς καμία ένδειξη
    και μπορούσε να κρατήσει θέση 60″ (≈185 m στους 6 κόμβους). Το φύλλο VHF 16 / 112 ανοίγει αμέσως αν η θέση είναι ≤ 60″, αλλιώς με τη φρέσκια (ή χωρίς θέση). */
 function ageTxt(sec){ return sec<=1?T('θέση τη στιγμή του MOB','position at the MOB moment'):sec<120?T('θέση πριν ','position ')+sec+T('″','″ ago'):T('θέση πριν ','position ')+Math.round(sec/60)+T('′','′ ago'); }
-B.mob=function(){ vib([200,100,200]); var t0=Date.now(), p0=null, sheetDone=false;
+B.mob=function(){ if(B.toastClear) B.toastClear(); vib([200,100,200]); var t0=Date.now(), p0=null, sheetDone=false;
   try{ if(fixP) p0={lat:fixP.lat,lon:fixP.lon,t:fixP.t}; else { var lp=ls.get('alkyon-v4-pos',null); if(lp&&typeof lp.lat==='number') p0={lat:lp.lat,lon:lp.lon,t:+lp.t||0}; } }catch(e){}
   var age0=p0&&p0.t?Math.max(0,Math.round((t0-p0.t)/1000)):null;
   if(p0){ var m=B.mobs(); m.push({lat:p0.lat,lon:p0.lon,t:t0,age:age0}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); }

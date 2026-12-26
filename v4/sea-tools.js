@@ -32,7 +32,7 @@ function fillDepths(){
   var boatOf=function(b){ return b.prof?b.prof==='boat':(B.prof?B.prof():'boat')==='boat'; };
   var list=B.store.raw('bites').filter(function(b){ return !b.deleted&&typeof b.lat==='number'&&typeof b.lon==='number'&&(b.depth==null||b.depth==='')&&!tried[b.id]&&boatOf(b)&&!b.gear; }).slice(0,12), i=0;
   (function next(){ if(i>=list.length){ dBusy=false; return; } var b=list[i++];
-    B.depthAt(b.lat,b.lon).then(function(d){ tried[b.id]=1; var cur=B.store.get('bites',b.id); if(!cur||(cur.depth!=null&&cur.depth!=='')) return; if(d!=null&&d>0) B.store.save('bites',Object.assign({},cur,{depth:d,depthSrc:'chart'})); })
+    B.depthAt(b.lat,b.lon).then(function(d){ var Lp=B.landPtNow?B.landPtNow(b.lat,b.lon):null; /* m-depth-land: ίδιος κανόνας με το Νέο ψάρι — στεριά / βράχια → μένει κενό· η ακτή δεν φόρτωσε → ξαναδοκιμάζει άλλη φορά */ if(Lp&&Lp.k==='unknown'&&Lp.cov) return; tried[b.id]=1; if(Lp&&(Lp.k==='land'||Lp.k==='edge')) return; var cur=B.store.get('bites',b.id); if(!cur||(cur.depth!=null&&cur.depth!=='')) return; if(d!=null&&d>0) B.store.save('bites',Object.assign({},cur,{depth:d,depthSrc:'chart'})); })
       .catch(function(){}).then(function(){ setTimeout(next,1200); }); })();
 }
 /* m-fc-fix3 E2 (Dinos 17/12 05:23): μία φορά σε κάθε κινητό, για όλους — ψάρια σκάφους με βάθος από το ωμό EMODnet → καλύτερη πηγή (ΤΚΧ/δορυφόρος/Copernicus).
@@ -48,7 +48,7 @@ function depFix(){ try{ if(B.ls.get(FIXK,false)||navigator.onLine===false) retur
   var best=function(la,lo){ try{ if(B.depthBest&&B.depthBest.at) return B.depthBest.at(la,lo); if(B.loadMap) return B.loadMap().then(function(){ return B.depthBest&&B.depthBest.at?B.depthBest.at(la,lo):null; },function(){ return null; }); }catch(e){} return Promise.resolve(null); };
   (function next(){ if(i>=list.length){ B.ls.set(FIXK,true); if(n) try{ console.log('[depfix-1217] διορθώθηκαν',n); }catch(e){} return; } if(navigator.onLine===false){ return; } var b=list[i++], old=+b.depth;
     var isAuto=b.depthSrc==='chart'?Promise.resolve(true):(inEmod(b.lat,b.lon)?emodDepth(b.lat,b.lon).then(function(e){ return e!=null&&Math.abs(old-Math.round(e))<=1; },function(){ return false; }):Promise.resolve(false));
-    isAuto.then(function(ok){ if(!ok) return null; return best(b.lat,b.lon).then(function(bx){ var cur=B.store.get('bites',b.id); if(!bx||!cur||+cur.depth!==old||!depNeed(old,bx.v)) return;
+    isAuto.then(function(ok){ if(!ok) return null; return (B.landPt?B.landPt(b.lat,b.lon):Promise.resolve(null)).then(function(L){ return L&&(L.k!=='sea'&&(L.cov||L.k!=='unknown'))?null:best(b.lat,b.lon); }).then(function(bx){ /* m-depth-land: ποτέ βάθος από στεριά, άκρη ή ανεπιβεβαίωτο */ var cur=B.store.get('bites',b.id); if(!bx||!cur||+cur.depth!==old||!depNeed(old,bx.v)) return;
         B.store.save('bites',Object.assign({},cur,{depth:Math.round(bx.v*10)/10,depthSrc:'chart',depthBy:bx.src,depthFix:'1217',depthOld:old})); n++; }); })
       .catch(function(){}).then(function(){ setTimeout(next,900); }); })(); }
 setTimeout(depFix,45000);
@@ -90,7 +90,7 @@ function wxLims(){ var G=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:2
   try{ var sn=B.vessels&&B.vessels.tripSnap&&B.vessels.tripSnap(); if(sn&&sn.limits&&B.vessels.limOf){ var V=B.vessels.limOf(sn.limits); ['wind','gust','wave'].forEach(function(k){ if(typeof V[k]==='number'&&isFinite(V[k])&&V[k]>0) L[k]=Math.min(L[k],V[k]); }); trip=true; } }catch(e){ trip=false; }
   var NS=null; try{ if(B.nightStrict&&B.nightStrict()&&B.nightLims) NS=B.nightLims(L); }catch(e){ NS=null; }
   return {day:L,night:NS,trip:trip}; }
-B.wxAlerts={on:wxOn,winOn:winOn,lims:wxLims,winSet:function(v){ ls.set('alkyon-wxwin',!!v); if(v){ askPerm(); setTimeout(wxTick,500); } },set:function(v){ ls.set('alkyon-wxal',!!v); if(v){ try{ if('Notification' in window&&Notification.permission==='default') Notification.requestPermission(); }catch(e){} setTimeout(wxTick,500); } }};
+B.wxAlerts={tick:function(){ return wxTick(); },on:wxOn,winOn:winOn,lims:wxLims,winSet:function(v){ ls.set('alkyon-wxwin',!!v); if(v){ askPerm(); setTimeout(wxTick,500); } },set:function(v){ ls.set('alkyon-wxal',!!v); if(v){ try{ if('Notification' in window&&Notification.permission==='default') Notification.requestPermission(); }catch(e){} setTimeout(wxTick,500); } }};
 function notify(title,body,tag){ if(B.inboxAdd) B.inboxAdd(title,body,'sea');
   try{ if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){ navigator.serviceWorker.getRegistration(new URL('../',location.href).href).then(function(r){ if(r) r.showNotification(title,{body:body,icon:'../icon-192.png',tag:tag||'alkyon-sea',vibrate:[200,100,200]}); else new Notification(title,{body:body}); }).catch(function(){ new Notification(title,{body:body}); }); return; } }catch(e){}
   B.toast(title+(body?' · '+body:''));
@@ -98,9 +98,9 @@ function notify(title,body,tag){ if(B.inboxAdd) B.inboxAdd(title,body,'sea');
 var wxBusy=false;
 function tripOn(){ return !!(B.trip&&B.trip.active&&B.trip.active()); }
 function wxTick(){
-  var PF=window.PF; if(!PF||(!wxOn()&&!winOn())||wxBusy) return; var c=B.lastPos(); if(!c) return; wxBusy=true;
-  var cache=ls.get('alkyon-wxa',null), p=(cache&&cache.f&&Date.now()-cache.t<25*60000&&Math.abs(cache.lat-c.lat)<0.05&&Math.abs(cache.lon-c.lon)<0.05)?Promise.resolve(cache.f):PF.getForecast(c.lat,c.lon,null,{days:2}).then(function(f){ ls.set('alkyon-wxa',{t:Date.now(),lat:c.lat,lon:c.lon,f:f}); return f; });
-  p.then(wxCheck).catch(function(){}).then(function(){ wxBusy=false; });
+  var PF=window.PF; if(!PF||(!wxOn()&&!winOn())||wxBusy) return; var c=B.lastPos(); if(!c) return; wxBusy=true; var t0=Date.now();
+  var cache=ls.get('alkyon-wxa',null), p=(cache&&cache.f&&Date.now()-cache.t<25*60000&&Math.abs(cache.lat-c.lat)<0.05&&Math.abs(cache.lon-c.lon)<0.05)?Promise.resolve(cache.f):PF.getForecast(c.lat,c.lon,null,{days:2}).then(function(f){ ls.set('alkyon-wxa',{t:Date.now(),ft:B.wxFt?B.wxFt(c.lat,c.lon,t0):null,lat:c.lat,lon:c.lon,f:f}); return f; });
+  return p.then(wxCheck).catch(function(){}).then(function(){ wxBusy=false; });
 }
 function wxCheck(f){
   if(!f||!f.days||!f.nowLocal) return;
@@ -126,12 +126,12 @@ function wxCheck(f){
   var ngtTop=!!(hx&&WL.night&&LH(hx)===WL.night);
   var body=txt+'. '+(WL.trip?T('Με τα όρια της εξόδου σου','Using the limits of your trip'):T('Με τα όριά σου για άνεμο και κύμα','Using your wind and wave limits'))+(ngtTop?T(' (νύχτας)',' (night)'):'')+'. '+T('Η απόφαση είναι πάντα δική σου.','The decision is always yours.');
   var sentW=false;
-  if(wxOn()){ if(bad&&once('bad',3*3600000)){ notify(why(),body,'alkyon-sea'); sentW=true; }
-    else if(warn&&(tripOn()||anc)&&once('warn',3*3600000)){ notify(why(),body,'alkyon-sea'); sentW=true; } }
+  if(wxOn()){ if(bad&&once('bad',3*3600000)){ if(!(B.stormTrip&&B.stormTrip.join(why()))) notify(why(),body,'alkyon-sea'); sentW=true; }
+    else if(warn&&(tripOn()||anc)&&once('warn',3*3600000)){ if(!(B.stormTrip&&B.stormTrip.join(why()))) notify(why(),body,'alkyon-sea'); sentW=true; } }
   /* έλεγχος ChatGPT (P1.2): η «καλή ώρα» έχει δική της ετικέτα (δεν πατά την προειδοποίηση στο κινητό), δεν φεύγει στην ίδια εκτέλεση με προειδοποίηση ούτε όταν οι επόμενες ώρες περνούν όρια,
      και το διάστημά της ελέγχεται με τα όρια που ισχύουν (έξοδος / νύχτα)· το once() καταναλώνεται μόνο όταν όντως φεύγει */
   function winOk(d){ var hs=(d.hours||[]).filter(function(x){ return x&&x.t&&x.hr>=d.win.s&&x.hr<=d.win.e; }); return hs.length>0&&hs.every(function(x){ var L=LH(x); return (x.wind||0)<=L.wind&&(x.gust||0)<=L.gust&&(x.wave||0)<=L.wave; }); }
-  var d0=f.days[0]; if(winOn()&&!sentW&&!bad&&!over&&d0&&d0.win&&d0.safe&&winOk(d0)){ var m=parseInt(f.nowLocal.slice(11,13),10)*60+parseInt(f.nowLocal.slice(14,16)||'0',10), until=d0.win.s*60-m;
+  var d0=f.days[0]; if(winOn()&&!sentW&&!(B.stormTrip&&B.stormTrip.ahead())&&!bad&&!over&&d0&&d0.win&&d0.safe&&winOk(d0)){ var m=parseInt(f.nowLocal.slice(11,13),10)*60+parseInt(f.nowLocal.slice(14,16)||'0',10), until=d0.win.s*60-m;
     if(until>=20&&until<=75&&once('win'+d0.date,20*3600000)) notify(T('Έρχεται καλή ώρα για ψάρεμα','A good fishing window is coming'),T('Ξεκινά σε ~','Starts in ~')+until+T(' λεπτά (',' min (')+B.pad(d0.win.s)+':00–'+B.pad(d0.win.e+1)+':00)','alkyon-win'); }
 }
 setTimeout(wxTick,9000); setInterval(function(){ if(!document.hidden) wxTick(); },10*60000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(wxTick,1500); });

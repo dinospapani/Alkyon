@@ -2202,6 +2202,80 @@ body:has(.sheet.on) .ptcard{visibility:hidden!important}
 .ptsv{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:750}.ptsv small{display:block;font-weight:600;font-size:13px;opacity:.85}
 .wcrows+.btn.ptsz,.wcrows+.btn,.ptsz+.btn{margin-top:10px}
 @media (prefers-reduced-motion:no-preference){.ptcard{animation:ptin .16s ease-out}@keyframes ptin{from{opacity:0}to{opacity:1}}}
+
+/* m-map-tripui (Dinos 26/12 01:28, ⚠ ασφάλεια): κανένα μήνυμα πάνω στη στήλη του MOB */
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos{left:var(--toast-l,12px);right:var(--toast-r,90px);bottom:var(--toast-b);top:auto;max-width:min(440px,calc(100vw - var(--toast-l,12px) - var(--toast-r,90px)));max-height:var(--toast-mh,none);box-sizing:border-box;transition:opacity .2s,transform .2s;display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos>span{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos.long:not(.full)>span{overflow:hidden;flex:none}
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos:not(.catch) .tacts{flex-direction:row;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:8px}
+body.maptrip .toast.fbpos .tact{min-height:48px}
+/* κουμπιά του μηνύματος ψαριού: ≥ 48×48, κενό 8, με φόντο */
+.toast.catch{gap:10px;flex-direction:column;align-items:stretch;text-align:left}
+.toast.catch .tacts{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;align-items:stretch;flex:none}
+.toast.catch .tact{min-height:48px;padding:6px 10px;border-radius:12px;background:var(--bg);color:var(--ink);font:800 15px/1.15 var(--font);white-space:nowrap;flex:1 1 calc(50% - 4px);min-width:min-content}
+.toast.catch .tact:nth-child(3){flex-basis:100%}
+@media (max-width:340px){.toast.catch{padding-left:12px;padding-right:12px}}
+.toast.tcmp{gap:6px;padding:8px 12px}
+.toast.tcmp>span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis;display:block!important;flex:none}
+.toast.tcmp .tact:nth-child(3),.toast.tmin .tact:nth-child(n+2){display:none}
+body.maptrip:not(:has(.sheet.on)):not(.trck) .toast.fbpos.tmin{flex-direction:row;align-items:center;padding:4px 6px 4px 12px}
+.toast.tmin>span{flex:1 1 auto!important;min-width:0}
+.toast.tmin .tact{padding:2px 10px}
+body.toastlow .trwrap,body.toastbes .rtwrap{visibility:hidden}
+/* στήλη: μετά το καμπανάκι και τα στρώματα φεύγουν πυξίδα, στόχευση· το MOB ποτέ, και αν δεν μένει χώρος μπαίνει πάνω από τις μπάρες */
+body.colt3.mapclean .seabar>.mo-btn{display:none!important}
+body.colt4.mapclean .mapbar .gpsb{display:none!important}
+body.colover.maptrip .seabar{z-index:9100}
+.mobbtn{touch-action:manipulation}
+/* Γ: ψάρι αριστερά → 🏠 και μπάρα συρτής δεξιά του, πριν από τη στήλη */
+body.fishl.maptrip .rtwrap{left:var(--fishR);bottom:var(--fishB);max-width:calc(100vw - var(--fishR) - 90px)}
+body.fishl.maptrip .trwrap{left:12px;bottom:var(--fishT);max-width:min(230px,calc(100vw - 110px))}
+body.fishl.maptrip.lefty .rtwrap{max-width:calc(100vw - var(--fishR) - 12px)}
+body.fishl.maptrip.lefty .trwrap{left:90px}
+body.colopp.maptrip.lefty :is(.rtwrap,.trwrap){left:90px;max-width:calc(100vw - 180px)}
+body.fishl.maptrip .rtchip{white-space:normal;text-align:left;padding:6px 14px;line-height:1.25;border-radius:20px}
+
+/* m-storm-trip (Dinos 26/12 08:24, ⚠ ασφάλεια): μόνιμη γραμμή καταιγίδας, χωρίς ✕. Το «Τώρα» γεμάτο κίτρινο· το κόκκινο μένει στο MOB. */
+.stl{display:flex;align-items:flex-start;gap:8px;width:100%;box-sizing:border-box;margin:0;padding:8px 12px;border:0;border-radius:14px;background:#4a3a08;color:#fff;box-shadow:inset 0 0 0 2px #F5C542;font-family:var(--font);text-align:left}
+button.stl{min-height:48px;cursor:pointer}
+.stl .stic{flex:none;width:22px;height:22px;color:#F5C542}.stl .stic svg{width:22px;height:22px;display:block}
+.stl .sttx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.stl b{font:800 1.03125rem/1.25 var(--font);overflow-wrap:anywhere}
+.stl .stad{font:700 1rem/1.3 var(--font);overflow-wrap:anywhere}
+.stl small{font:600 .8125rem/1.3 var(--font);opacity:.92}
+.stl .stgo{flex:none;align-self:center;font:800 1.5rem/1 var(--font);font-style:normal}
+.stl.s3{background:#F5C542;color:#1A0A04;box-shadow:none}.stl.s3 .stic{color:#1A0A04}.stl.s3 .stcan{font-weight:800;text-decoration:underline;opacity:1}
+.stl.s0{background:rgba(20,30,36,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);padding:6px 12px}.stl.s0 b{font:650 .875rem/1.3 var(--font)}
+html.nightred .stl{background:#1a0000;color:#fff;box-shadow:inset 0 0 0 2px #fff}html.nightred .stl .stic{color:#fff}html.nightred .stl.s3{background:#fff;color:#1a0000}html.nightred .stl.s3 .stic{color:#1a0000}
+.wxtop>.stl{width:calc(100% - 24px);margin:4px 12px 6px}
+.wxtop.hasst .wtlrow{justify-content:flex-end;padding-bottom:6px}
+body>.stl{position:fixed;left:10px;right:10px;width:auto;max-width:560px;margin:0 auto;z-index:49;box-shadow:inset 0 0 0 2px #F5C542,0 6px 18px rgba(0,0,0,.4);bottom:calc(var(--nav-h) + var(--safe-b) + 26px)}
+body>.stl.s3{box-shadow:0 6px 18px rgba(0,0,0,.4)}
+body>.stl.mp{bottom:auto;top:calc(var(--safe-t,0px) + 8px);z-index:60}
+body>.stl.sx{left:86px;z-index:197}
+body>.stl.tr{z-index:650;bottom:calc(var(--safe-b,0px) + 8px)}
+body.stormpage .app{padding-bottom:calc(var(--nav-h) + var(--safe-b) + var(--stormh,0px) + 48px)}
+body.stormpage:not(:has(.sheet.on)) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + var(--stormh,0px) + 36px)}
+body.stormpage.kbd>.stl,body.kbopen>.stl{display:none}
+.bigtrip>.stl b{font-size:1.25rem}.bigtrip>.stl .stad{font-size:1.125rem}.bigtrip>.stl.s0 b{font-size:.9375rem}
+body.stcmp1 .wxtop .stl .stcan{display:none}
+@media (max-height:700px){.bigtrip>.stl .stcan{display:none}}
+.wxtop.hasst .wtlim[hidden]{display:none!important}
+.stl .stgo{display:flex;flex-direction:column;align-items:center;gap:4px}.stl .stgo u{display:none;font:800 .8125rem/1 var(--font)}body.stcmp1 .wxtop .stl.s3 .stgo u{display:inline}
+.stl.s3 .stcan{font-size:.9375rem}
+.stsh .sttop.s0{background:rgba(20,30,36,.94);box-shadow:none}
+body.stcmp2 .wxtop .mcpanel .mpc{min-height:0;padding-top:2px;padding-bottom:2px}body.stcmp2 .wxtop .mcpanel .mprow{display:none}body.stcmp2 .wxtop .wtpanel{margin-top:4px}
+.stsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.stsh{display:flex;flex-direction:column;gap:12px;font-family:var(--font)}
+.stsh .sttop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#4a3a08;color:#fff;box-shadow:inset 0 0 0 2px #F5C542}.stsh .sttop.s3{background:#F5C542;color:#1A0A04;box-shadow:none}
+.stsh .sttx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.stsh .sttop b{font:800 1.125rem/1.25 var(--font)}.stsh .stad{font:700 1.0625rem/1.3 var(--font)}
+.stmob{flex:none;width:62px;height:62px;border-radius:50%;border:3px solid #fff;background:#ff3b30;color:#fff;font:900 15px var(--font);box-shadow:0 4px 12px rgba(0,0,0,.4);touch-action:manipulation;cursor:pointer}
+.stsh p{margin:0;font:500 1rem/1.45 var(--font);color:var(--ink)}.stsh .stthn{font-weight:700}.stsh ul{margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:8px;font:500 1rem/1.4 var(--font);color:var(--ink)}
+.stsh .stcl,.stbox .stcl{font-weight:700}.stsh .sub{font-size:.8125rem;color:var(--ink-2)}
+.stbox{display:flex;flex-direction:column;gap:6px}
+/* με γραμμή καταιγίδας τα μεγάλα κουμπιά δεν μικραίνουν: η σελίδα κυλά */
+body.stormline .bigtrip .btgrid,body.stormline .bigtrip .btgrid:has(~ .btsp){grid-template-rows:minmax(100px,1fr) minmax(104px,1fr)}
+
 /* m-coast-num: «Alkyon εδώ ≈ 0,6 m · δοκιμή, ίσως ψηλότερο» (δική μας εκτίμηση κύματος) */
 .ptcard .ptw2{margin:4px 4px 0;font:650 12px/1.3 var(--font);color:rgba(var(--wt-rgb),.92)}.ptcard .ptw2[hidden],.ptcard.tiny .ptw2{display:none}
 .ptcard .ptw2.warn,.wxcard .wcown.warn{color:var(--wt-ink);font-weight:850}

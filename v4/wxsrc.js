@@ -32,27 +32,32 @@ function liveBase(){ try{ if(G.navigator&&G.navigator.webdriver&&G.localStorage&
 function wxUrl(n,base){ base=base==null?liveBase():base; if(!base||n.host==='customer-api') return null; if(n.host==='geocoding-api'&&n.path!=='search') return null; return base.replace(/\/$/,'')+'/om/'+n.host+'/v1/'+n.path+'?'+n.qs+(multi(n)?'&fmt=c':''); }
 /* στους αυτόματους ελέγχους η σημαία αλλάζει με alkyon-om-direct = 0/1 (ποτέ στους χρήστες) */
 function directOk(){ try{ if(G.navigator&&G.navigator.webdriver&&G.localStorage){ var v=G.localStorage.getItem('alkyon-om-direct'); if(v==='0') return false; if(v==='1') return true; } }catch(e){} return OM_DIRECT_FALLBACK; }
-function getText(u,n){ return nativeFetch(u).then(function(r){ return r.text().then(function(t){ if(!r.ok){ var e=new Error('HTTP '+r.status); e.status=r.status; e.body=t; throw e; } return t; }); }); }
+/* m-storm-trip: ώρα λήψης κάθε απάντησης. Από το δίκτυο = τώρα· από αποθήκη του service worker (x-alk-cached) = το x-alk-at της, αλλιώς άγνωστη (null). */
+function atOf(r){ try{ if(r.headers&&r.headers.get('x-wx-stale')) return null; /* ο Worker έδωσε παλιά απάντηση (ως ~12 ώρες) */ if(!r.headers||!r.headers.get('x-alk-cached')) return Date.now(); var a=+r.headers.get('x-alk-at'); return a>0?a:null; }catch(e){ return Date.now(); } }
+var LOG=[]; function note(n,at){ try{ var la=/(?:^|&)latitude=([-\d.]+)(?:&|$)/.exec(n.qs), lo=/(?:^|&)longitude=([-\d.]+)(?:&|$)/.exec(n.qs); if(!la||!lo||n.host!=='api'||n.qs.indexOf('weather_code')<0) return; /* μόνο αιτήματα με κωδικό καιρού */ LOG.push({la:+la[1],lo:+lo[1],at:at,t:Date.now()}); if(LOG.length>40) LOG.shift(); }catch(e){} }
+function ftOf(la,lo,t0){ for(var i=LOG.length-1;i>=0;i--){ var x=LOG[i]; if(x.t>=t0&&Math.abs(x.la-la)<0.001&&Math.abs(x.lo-lo)<0.001) return x.at; } return null; }
+function mark(t,at){ var s=new String(t); s.at=at; return s; }
+function getText(u,n){ return nativeFetch(u).then(function(r){ var at=atOf(r); return r.text().then(function(t){ if(!r.ok){ var e=new Error('HTTP '+r.status); e.status=r.status; e.body=t; throw e; } return mark(t,at); }); }); }
 function load(u,n){ var w=wxUrl(n);
-  if(w) return getText(w,n).then(function(t){ var j=JSON.parse(t); if(j&&j.c===1) t=JSON.stringify(expand(j)); stat('worker'); return t; })
+  if(w) return getText(w,n).then(function(t){ var j=JSON.parse(String(t)); if(j&&j.c===1) t=mark(JSON.stringify(expand(j)),t.at); stat('worker'); return t; })
     .catch(function(e){ if(directOk()) return getText(u,n).then(function(t){ stat('direct'); return t; });
-      var old=mem.get(n.key); if(old){ stat('stale'); var s=new String(old.text); s.stale=1; return s; } throw e; });
+      var old=mem.get(n.key); if(old){ stat('stale'); var s=new String(old.text); s.stale=1; s.at=old.ft===undefined?null:old.ft; return s; } throw e; });
   /* χωρίς Worker (π.χ. αυτόματοι έλεγχοι με WX_BASE κλειστό): όπως πριν· με τη σημαία κλειστή και Worker ενεργό δεν φτάνουμε εδώ */
   return getText(u,n).then(function(t){ stat('direct'); return t; }); }
 function wxFetch(input,init){
   var u=typeof input==='string'?input:(input&&input.url)||'', m=(init&&init.method)||(input&&input.method)||'GET', n=norm(u);
   if(!n||String(m).toUpperCase()!=='GET'||(init&&init.body)) return nativeFetch(input,init);
   var sig=init&&init.signal, now=Date.now(), c=(init&&init.cache==='no-store')?null:mem.get(n.key);   /* «no-store» (π.χ. Έλεγχος συστήματος): όχι από τη μνήμη */
-  if(c&&now-c.at<(TTL[n.host]||600000)){ stat('mem'); mem.delete(n.key); mem.set(n.key,c); return Promise.resolve(resp(c.text,'mem')); }
+  if(c&&now-c.at<(TTL[n.host]||600000)){ stat('mem'); note(n,c.ft===undefined?c.at:c.ft); mem.delete(n.key); mem.set(n.key,c); return Promise.resolve(resp(c.text,'mem')); }
   var p=fly.get(n.key);
-  if(!p){ p=load(u,n).then(function(t){ if(t&&t.stale) return t; mem.set(n.key,{at:Date.now(),text:t}); while(mem.size>MAXN) mem.delete(mem.keys().next().value); return t; });
+  if(!p){ p=load(u,n).then(function(t){ if(t&&t.stale) return t; mem.set(n.key,{at:Date.now(),ft:t.at,text:String(t)}); while(mem.size>MAXN) mem.delete(mem.keys().next().value); return t; });
     fly.set(n.key,p); p.then(function(){ fly.delete(n.key); },function(){ fly.delete(n.key); }); }
-  var out=p.then(function(t){ return resp(String(t),t&&t.stale?'stale':'net'); },function(e){ stat('fail'); if(e&&e.status) return new Response(e.body||'',{status:e.status,headers:{'Content-Type':'application/json'}}); throw e; });
+  var out=p.then(function(t){ note(n,t.at===undefined?null:t.at); return resp(String(t),t&&t.stale?'stale':'net'); },function(e){ stat('fail'); if(e&&e.status) return new Response(e.body||'',{status:e.status,headers:{'Content-Type':'application/json'}}); throw e; });
   if(!sig) return out;
   if(sig.aborted) return Promise.reject(new DOMException('Aborted','AbortError'));
   return new Promise(function(res,rej){ var ab=function(){ rej(new DOMException('Aborted','AbortError')); }; sig.addEventListener('abort',ab,{once:true}); out.then(function(r){ sig.removeEventListener('abort',ab); res(r); },function(e){ sig.removeEventListener('abort',ab); rej(e); }); }); }
 var API={norm:norm,expand:expand,wxUrl:wxUrl,direct:directOk,base:function(){ return liveBase(); },stats:function(){ try{ return JSON.parse(localStorage.getItem(KS)||'null'); }catch(e){ return null; } },
-  clear:function(){ mem.clear(); },_fetch:wxFetch};
+  ftOf:ftOf,clear:function(){ mem.clear(); },_fetch:wxFetch};
 G.AlkyonWx=API;
 if(nativeFetch&&G.document&&!G.__alkyonWxOff){ G.fetch=wxFetch; }
 })(typeof window!=='undefined'?window:globalThis);

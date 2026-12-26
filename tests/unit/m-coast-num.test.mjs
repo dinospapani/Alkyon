@@ -31,5 +31,5 @@ test('waveOwn: χωρίς νέο υπολογισμό, στοιχεία ή κε�
 test('waveOwn: «πάνω από το όριο» με τη στρογγυλεμένη τιμή που φαίνεται', () => { assert.equal(own(W(0.54, 0.4), 0.4, 0.5)[1], false); assert.equal(own(W(0.56, 0.4), 0.4, 0.5)[1], true); });
 test('κρίση: η εκτίμηση αλλάζει μόνο το «✓» σε «!», ποτέ προς το πιο χαλαρό', () => {
   assert.match(rd('v4/wxcard.js'), /if\(own&&own\.warn&&v\.cls==='ok'\) v=\{cls:'warn'/); assert.match(rd('v4/map-view.js'), /if\(own&&own\.warn&&o\.cl==='ok'\)\{ o\.cl='nr'/);
-  assert.match(rd('v4/wxpill.js'), /lvv===0&&!s\.land&&ms>=n0&&B\.wxCard&&B\.wxCard\.ownOver/); assert.doesNotMatch(rd('v4/wxtop.js'), /waveOwn/);
+  assert.match(rd('v4/wxpill.js'), /lvv===0&&!s\.land&&!s\.edge&&ms>=n0&&B\.wxCard&&B\.wxCard\.ownOver/); assert.doesNotMatch(rd('v4/wxtop.js'), /waveOwn/);
 });
