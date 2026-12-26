@@ -1849,8 +1849,8 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>{const a=AK.store.raw('bites'); const x=a[a.length-1]; return x?[x.lat,x.lon]:null}")
     check('νέο ψάρι: το σημείο του μεγάλου χάρτη αποθηκεύεται (όχι η θέση GPS) (1.9.55)', r and abs(r[0]-35.0)>0.003 and abs(r[1]-33.3)>0.003 and not pg._errs, [r,pg._errs]); c.close()
     print('# 1.14.88+ μέρος 44: νέο ψάρι: το βάθος ακολουθεί το σημείο του χάρτη')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
-    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
-    pg.evaluate("()=>{ AK.depthAt=(la,lo)=>Promise.resolve(Math.abs(la-35.0)<0.0005&&Math.abs(lo-33.3)<0.0005?150:42); AK.biteForm(); }"); pg.wait_for_timeout(2000)
+    c=ctx(b); c.set_geolocation({'latitude':34.5,'longitude':33.3}); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    pg.evaluate("()=>{ AK.depthAt=(la,lo)=>AK.landPt(la,lo).then(()=>Math.abs(la-34.5)<0.0005&&Math.abs(lo-33.3)<0.0005?150:42); AK.biteForm(); }"); pg.wait_for_timeout(2000)
     d0=pg.evaluate("()=>{const i=[...document.querySelectorAll('input')].find(x=>x.closest('.fld')&&/Βάθος|Depth/.test(x.closest('.fld').textContent)&&x.type!=='checkbox'); return i?i.value:null}")
     pg.evaluate("()=>[...document.querySelectorAll('.wpb')][1].click()"); pg.wait_for_timeout(2000)
     bx=pg.locator('.bpov .bpm').bounding_box(); x=bx['x']+bx['width']/2; y=bx['y']+bx['height']/2
@@ -8675,7 +8675,8 @@ with sync_playwright() as p:
     _tcM=[]
     def _tcRoute(route):
         _tcM.append(route.request.url); return respond(route)
-    c=ctx(b); c.add_init_script(_tcI); c.route('**/*open-meteo.com/**',_tcRoute); c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_tcON)
+    c=ctx(b); c.add_init_script(_tcI); c.route('**/*open-meteo.com/**',_tcRoute); c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate("()=>{ const m0=window.AlkyonCore&&AlkyonCore.map&&AlkyonCore.map(); if(m0) m0.setView([34.40,33.04],m0.getZoom(),{animate:false}); }")   # m-depth-land, δηλωμένη αλλαγή: σταυρός στη θάλασσα
+    pg.evaluate(_tcON)
     r=pg.evaluate("""()=>{ const e=document.querySelector('.wxtop'), r=e.getBoundingClientRect(), Wd=innerWidth, cs=s=>{ const x=document.querySelector(s); return x?getComputedStyle(x).display:'none'; }, w=AlkyonWindMap, hs=w.hours();
       const D=document.getElementById('ndMapDock'), nav=document.querySelector('.nav>div').getBoundingClientRect(), om=document.querySelector('.omcred .omlink');
       const z=e.querySelector('.wtzone').getBoundingClientRect(), btn=[...e.querySelectorAll('button')].filter(x=>x.offsetParent).map(x=>{ const q=x.getBoundingClientRect(); return {c:x.className,l:Math.round(q.left),r:Math.round(Wd-q.right),w:Math.round(q.width),h:Math.round(q.height)}; });
@@ -10368,7 +10369,7 @@ with sync_playwright() as p:
             out.append(o)
         route.fulfill(json=out if len(out)>1 else out[0])
     _w7I="localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-limtip','true');if(!sessionStorage.__w7){sessionStorage.__w7=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:9,wave:0.5,gust:14}));}"
-    _w7ON="""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const b=[...document.querySelectorAll('.mchips .mchip')]; b[0].click(); await W(400); b[1].click(); for(let k=0;k<60;k++){ await W(250); const w=window.AlkyonWindMap; if(document.body.classList.contains('wxtopon')&&w&&w.hours().length&&AK.wxTop.series()) break; } await W(800); return true; }"""
+    _w7ON="""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const m0=window.AlkyonCore&&AlkyonCore.map&&AlkyonCore.map(); if(m0) m0.setView([34.40,33.04],m0.getZoom(),{animate:false}); /* m-depth-land, δηλωμένη αλλαγή: ο σταυρός ήταν στη στεριά (34,86 / 33,20), όπου πια δεν υπάρχει κρίση */ const b=[...document.querySelectorAll('.mchips .mchip')]; b[0].click(); await W(400); b[1].click(); for(let k=0;k<60;k++){ await W(250); const w=window.AlkyonWindMap; if(document.body.classList.contains('wxtopon')&&w&&w.hours().length&&AK.wxTop.series()) break; } await W(800); return true; }"""
     _w7TILE="""async(re)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(300);
       const b=[...document.querySelectorAll('.mcpan .ltile b')].find(x=>new RegExp(re).test(x.textContent)); b&&b.closest('.ltile').click(); await W(300); const d=document.querySelector('.mcdim'); d&&d.click(); await W(4000); return !!b; }"""
     _w7GO="""async(h)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), HR=3600000; AK.wxTop.now(); await W(300); const c=AK.wxTop.cur(), ax=AK.wxTop.axis(), n0=Math.floor(Date.now()/HR)*HR, i0=ax.st.findIndex(s=>s.ms===c.ms&&s.obs===c.obs), j=ax.st.findIndex(s=>!s.obs&&s.ms===n0+h*HR); if(j<0) return null; AK.wxTop.go(j-i0); await W(900);
@@ -10657,7 +10658,7 @@ with sync_playwright() as p:
         check('m-map-wxcard α (%s %d): ώρα με καταιγίδα → «✕ ⚡» κόκκινο, η ώρα μπροστά· ώρα που πέρασε → γκρι με «%s», καμία κρίση'%(_wqlg,_wqvw,_wqT('πέρασε','past')),
               _wpIn(qs) and 'away bad' in qs['cls'] and '✕ ⚡' in qs['txt'] and _wpIn(qp) and _wqT('πέρασε','past') in qp['txt'] and 'away past' in qp['cls'] and '✓' not in qp['txt'] and '✕' not in qp['txt'] and '!' not in qp['txt'], [qs,qp])
         ld2=pg.evaluate(_wpSEA,[34.95,33.00]); pg.evaluate(_wqGO,_wqhd); pg.wait_for_timeout(500); ql=pg.evaluate(_wpQ)
-        check('m-map-wxcard α (%s %d): σταυρός σε στεριά → η ετικέτα μένει με τον άνεμο, χωρίς κύμα και χωρίς βάθος'%(_wqlg,_wqvw), ld2==1 and ql and not ql.get('none') and not ql['hid'] and ' m' not in ql['txt'] and ('Bft' in ql['txt'] or 'kn' in ql['txt']) and ql['dep']=='', [ld2,ql])
+        check('m-map-wxcard α (%s %d): σταυρός σε στεριά → η ετικέτα μένει με τον άνεμο, χωρίς κύμα, «Στεριά» αντί για βάθος'%(_wqlg,_wqvw), ld2==1 and ql and not ql.get('none') and not ql['hid'] and ' m' not in ql['txt'] and ('Bft' in ql['txt'] or 'kn' in ql['txt']) and ql['dep'] in ('Στεριά','Land'), [ld2,ql])
     print('# m-notif-ux2: ρυθμιστικά ακτής κάτω από τον άνεμο, «Από στεριά» σε κάθε γραμμή, μέρες σε δύο κομμάτια, προεπισκόπηση σε στήλες')
     for _lg,_vw in (('el',360),('en',390)):
         c=ctx(b,lang=_lg); c.grant_permissions(['geolocation','notifications'])
