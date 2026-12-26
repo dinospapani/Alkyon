@@ -26,7 +26,7 @@ const MAXPTS = 300, HOTN = 60;
 /* wx-chunk100 (Dinos 8/12 10:19, απάντηση Open-Meteo 8/12: μέγιστο 100 τοποθεσίες ανά αίτημα): προς το Open-Meteo κομμάτια ≤ OM_MAX */
 export const OM_MAX = 100;
 const inflight = new Map(), hits = { req: 0, mem: 0, up: 0, stale: 0, bad: 0 }, ipc = new Map();
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, x-alkyon-srv', 'Access-Control-Max-Age': '86400' };
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, x-alkyon-srv', 'Access-Control-Expose-Headers': 'x-wx, x-wx-stale', 'Access-Control-Max-Age': '86400' };   /* wx-expose (26/12/2026): οι εφαρμογές κινητού ζητούν από άλλη προέλευση· χωρίς Expose δεν έβλεπαν το x-wx-stale και μια παλιά απάντηση περνούσε για φρέσκια */
 const snap = v => { const n = Number(v); if (!isFinite(n)) return null; return (Math.round(n / GRID) * GRID).toFixed(2); };
 
 export function key(u) {

@@ -29,6 +29,8 @@ test('cache: second nearby request served from memory; upstream down → stale c
   assert.ok(!E.calls[0].includes('34.71'), 'upstream gets the rounded position'); assert.ok(E.calls[0].includes('latitude=34.70'));
   const k = [...E.store.keys()][0], x = E.store.get(k); x.h['x-wx-at'] = String(Date.now() - 3600 * 1000); fail = true;
   r = await W.default.fetch(req('api/v1/forecast?latitude=34.7&longitude=33&hourly=pressure_msl'), {}, E.ctx); assert.equal(r.headers.get('x-wx-stale'), '1'); assert.equal(r.status, 200);
+  /* wx-expose (26/12/2026): οι εφαρμογές κινητού είναι άλλη προέλευση· χωρίς αυτό δεν βλέπουν την κεφαλίδα */
+  assert.match(r.headers.get('access-control-expose-headers') || '', /(^|,\s*)x-wx-stale(,|$)/);
   r = await W.default.fetch(req('api/v1/forecast?latitude=40&longitude=20&hourly=pressure_msl'), {}, E.ctx); assert.equal(r.status, 502);
 });
 /* wx-proxy-worker 1.14.191 (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ TEST, Dinos 7/12 16:39 «κάν' το έτσι»): όριο ανά IP 120 → 1.200/λεπτό συνολικά (+ 300 νέες κλήσεις, βλ. wx-proxy-worker.test.mjs) */
