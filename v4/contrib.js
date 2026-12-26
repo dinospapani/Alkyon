@@ -24,11 +24,8 @@ function rowOf(kind,x){
   var c={}; CK.forEach(function(k){ var v=x[k]; if(typeof v==='number'&&isFinite(v)) c[k]=Math.round(v*10)/10; else if(typeof v==='string'&&v.length<=12) c[k]=v; });
   if(x.cond&&x.cond.v===2){ c.wv=x.cond.wv||'open'; if(x.cond.src) c.csrc=String(x.cond.src).slice(0,6); } /* cond-v2: σε ποια κλίμακα είναι το κύμα και από πού ήρθαν οι συνθήκες */
   if(x.species) c.nm=String(x.species).trim().slice(0,40); /* 1.14.28: όνομα είδους για το «Τι πιάνεται τώρα» */
-  if(typeof x.len==='number'&&x.len>0) c.len=Math.round(x.len); /* 1.14.25: μικρά/μεγάλα */
-  /* 1.14.26: ποιο τεχνητό έπιασε (από τον Εξοπλισμό): χρώμα, μέγεθος, είδος, για το «Δούλεψε» */
-  if(x.tk&&x.tk.length){ try{ var TK=B.store.raw('tackle'), lu=null; x.tk.some(function(id){ var it=TK.filter(function(y){ return y.id===id; })[0]; if(it&&it.type==='lure'){ lu=it; return true; } return false; });
-    if(lu){ if(lu.color) c.lc=String(lu.color).trim().toLowerCase().slice(0,24); var lw=x.tkw&&x.tkw[lu.id]!=null?x.tkw[lu.id]:(lu.w&&lu.w.length===1?lu.w[0]:null); if(lw!=null) c.lw=lw; if(lu.kind) c.lk=String(lu.kind).slice(0,12); } }catch(e){} }
-  if(x.bait) c.bait=String(window.baitBase?window.baitBase(x.bait):x.bait).trim().slice(0,40); if(typeof x.depth==='number'&&isFinite(x.depth)) c.depth=Math.round(x.depth); /* 1.14.23: για το «τι δούλεψε» */
+  /* m-contrib-min (Dinos 23/12/2026, Ε7.1): τεχνητό (χρώμα, βάρος, είδος), δόλωμα, βάθος και μήκος ΔΕΝ στέλνονται, ώσπου να εγκριθεί νέο κείμενο συναίνεσης που να τα γράφει.
+     Μένουν στο ψάρι του χρήστη, στον δικό του λογαριασμό. Όσα είχαν σταλεί: η γραμμή αλλάζει, άρα ξαναστέλνεται χωρίς αυτά και το cond στον server αντικαθίσταται. */
   if(x.pb&&typeof x.pb.hpa==='number'){ c.pb=x.pb.hpa; if(typeof x.pb.d3==='number') c.pbd3=Math.round(x.pb.d3*10)/10; }
   var sp=String(x.latin||x.species||'').trim().toLowerCase().slice(0,80)||null;
   if(!x.miss&&!sp) return null;

@@ -284,8 +284,8 @@ with sync_playwright() as p:
 
     print('# 1.14.23 μαθαίνει: στόχος, «Ψάρεψα, τίποτα», δείκτης')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
-    r=pg.evaluate("()=>{ const f=AK.contrib._rowOf; const t=f('trip',{id:'t9',date:'2026-11-10',startMs:1,endMs:7200001,lat:34.7,lon:32.4,count:0,target:{name:'Λαβράκι',latin:'Dicentrarchus labrax'}}); const b=f('b',{id:'b9',date:'2026-11-10',time:'06:00',species:'Λαβράκι',lat:34.7,lon:32.4,bait:'Σαρδέλα',depth:42.4}); return [t.sp,b.cond.bait,b.cond.depth]; }")
-    check('Στόχος εξόδου και δόλωμα/βάθος στα ανώνυμα στοιχεία (1.14.23)', r==['dicentrarchus labrax','Σαρδέλα',42], r)
+    r=pg.evaluate("()=>{ const f=AK.contrib._rowOf; const t=f('trip',{id:'t9',date:'2026-11-10',startMs:1,endMs:7200001,lat:34.7,lon:32.4,count:0,target:{name:'Λαβράκι',latin:'Dicentrarchus labrax'}}); const b=f('b',{id:'b9',date:'2026-11-10',time:'06:00',species:'Λαβράκι',lat:34.7,lon:32.4,bait:'Σαρδέλα',depth:42.4,len:31}); return [t.sp,!!b,Object.keys(b.cond||{}).filter(k=>['bait','depth','len'].includes(k)),/Σαρδέλα|42|31/.test(JSON.stringify(b))]; }")
+    check('Στόχος εξόδου στα στοιχεία πρόγνωσης· δόλωμα, βάθος, μήκος ΔΕΝ στέλνονται (m-contrib-min, δηλωμένη αλλαγή)', r==['dicentrarchus labrax',True,[],False], r)
     k=pg.evaluate("()=>{ const L={ins:[{f:'pt',b:0,lift:2,n:60,src:'both'},{f:'wind',b:3,lift:0.5,n:10,src:'cc'}]}; const sm={rise:390,set:1020}; const h1=PF.learnAdj(L,sm,{hr:7,ptrend:'slow',wind:3,score:60,bite:60}); const h2=PF.learnAdj(L,sm,{hr:7,ptrend:'rise',wind:3,score:60,bite:60}); const h3=PF.learnAdj({ins:[{f:'pt',b:0,lift:9,n:5000,src:'both'}]},sm,{hr:7,ptrend:'fast',score:90,bite:90}); return [h1.score,h1.learn&&h1.learn.k,h2.score,!!h2.learn,h3.score]; }")
     check('Ο δείκτης μαθαίνει: πίεση πέφτει ×2 (60 ψάρια) → +15% το πολύ, λίγα στοιχεία → τίποτα (1.14.23)', k[0]==69 and k[1]==1.15 and k[2]==60 and not k[3] and k[4]==100, k)
     pg.evaluate("()=>{ AK.store.save('bites',{date:'2026-11-01',time:'07:00',species:'Λαβράκι',latin:'Dicentrarchus labrax',lat:34.7,lon:32.4}); AK.store.save('bites',{date:'2026-11-02',time:'07:00',species:'Λαβράκι',latin:'Dicentrarchus labrax',lat:34.7,lon:32.4}); }")
@@ -352,8 +352,8 @@ with sync_playwright() as p:
       const L={by:{sea:{ins:[{f:'pt',b:0,lift:2,n:60,src:'both'}]},ceph:{ins:[{f:'aft',b:2,lift:2,n:60,src:'both'}]}},sp:{'sepia officinalis':{ins:[{f:'aft',b:2,lift:0.5,n:60,src:'blend'}]}}};
       const sm={rise:390,set:1020,f:0.5}; const h={hr:19,ptrend:'stable',score:60,bite:60};
       const sq=PF.learnAdj(PF.learnPick(L,{l:'Todarodes sagittatus'}),sm,Object.assign({},h)).score, cu=PF.learnAdj(PF.learnPick(L,'sepia officinalis'),sm,Object.assign({},h)).score, no=PF.learnAdj(PF.learnPick(L,null),sm,Object.assign({},h)).score;
-      return [a.cond.lc,a.cond.lw,a.cond.lk,sq,cu,no]; }''')
-    check('Καλαμαριέρα στο «Δούλεψε»· δείκτης: θράψαλο→κεφαλόποδα, σουπιά→το είδος της, αλλιώς προφίλ (1.14.26)', r[:3]==['πορτοκαλί',2.5,'egi'] and r[3]==69 and r[4]==51 and r[5]==60, r)
+      return [a.sp,Object.keys(a.cond||{}).filter(k=>['lc','lw','lk'].includes(k)),/πορτοκαλί|egi/i.test(JSON.stringify(a)),sq,cu,no]; }''')
+    check('Καλαμαριέρα: το τεχνητό ΔΕΝ στέλνεται (m-contrib-min, δηλωμένη αλλαγή)· δείκτης: θράψαλο→κεφαλόποδα, σουπιά→το είδος της, αλλιώς προφίλ (1.14.26)', r[:3]==['loligo vulgaris',[],False] and r[3]==69 and r[4]==51 and r[5]==60, r)
     card=pg.evaluate('''()=>{ localStorage.setItem('alkyon-fprof','boat'); const st=[{key:'all',n:120,users:3,data:{v:3,grp:'sea',ins:[],f:{}}},{key:'g:ceph',n:30,users:3,data:{v:3,grp:'ceph',ins:[{f:'dark',b:1,lift:2.1,n:20,src:'cc',w:{lure:['πορτοκαλί 2.5'],tech:[],bait:[],dep:[]}}],f:{}}},{key:'g:ceph|sp:loligo vulgaris',n:22,users:3,data:{v:3,grp:'ceph',blend:true,ins:[{f:'aft',b:2,lift:1.7,n:8,src:'blend'}],f:{}}}];
       AK.cloud.pub=()=>Promise.resolve(new Response(JSON.stringify(st),{status:200})); const c=AK.biteStatsCard(); document.body.append(c);
       return new Promise(r=>setTimeout(()=>{ const ch=[...c.querySelectorAll('.bschips .chip')]; const ce=ch.find(x=>/Κεφαλόποδα/.test(x.textContent)); ce&&ce.click(); const t1=c.textContent; const sq=[...c.querySelectorAll('.bschips .chip')].find(x=>/Καλαμάρι|Loligo/.test(x.textContent)); sq&&sq.click(); r([ch.map(x=>x.textContent),t1,c.textContent]); },1500)); }''')
