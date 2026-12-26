@@ -1,12 +1,12 @@
 // m-wx-agree-dl (Dinos 26/12/2026 10:18 «Ναι», Ε8.37): λήψη των 20 σημείων θάλασσας του κλειδωμένου πρωτοκόλλου wx-agree-v1 με το ίδιο εργαλείο.
-// Χωρίς δίκτυο και χωρίς κλειδί. Το PRE είναι ίδιο με του m-wind-retro.test.mjs.
+// Χωρίς δίκτυο και χωρίς κλειδί. Το PRE είναι του m-wind-retro.test.mjs, μόνο που δίνει όσες ώρες ζητήθηκαν.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import path from 'node:path'; import fs from 'node:fs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const KEY = 'S3cr3t/K+y=abc';
 const PRE = `import sys,json,os,io,tempfile,gzip,urllib.parse,urllib.error,datetime as dt
 sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); import wind_retro as W
-U=dt.timezone.utc; KEY=${JSON.stringify(KEY)}; END=dt.date(2026,12,21)
+SHORT=0; U=dt.timezone.utc; KEY=${JSON.stringify(KEY)}; END=dt.date(2026,12,21)
 def R(s): return dt.datetime.strptime(s,'%Y-%m-%dT%H:%M').replace(tzinfo=U)
 def body(model, run, n=5, suffix=False, unit='kn', t0=None, npts=None, bad=None):
     out=[]; P=list(W.POINTS[:npts])
@@ -37,7 +37,7 @@ def fake(gone=(), drift=(), boom=(), metar_empty=()):
         assert d['apikey']==KEY
         if d['run'] in boom: raise RuntimeError('fail '+url)
         if d['run'] in gone: raise http(400, json.dumps({'error':True,'reason':'The requested model run is not available. Model: x, run: '+d['run']+'Z apikey='+KEY}))
-        b=json.loads(body(d['models'], R(d['run'])))
+        b=json.loads(body(d['models'], R(d['run']), n=SHORT or int(d['forecast_hours'])))
         if d['run'] in drift: b[0]['hourly']['wind_speed_10m'][0]=99.9
         return Resp(json.dumps(b))
     return op, seen
@@ -96,4 +96,32 @@ test('workflow: το σύνολο περνά μόνο μέσα από έλεγχ
   assert.match(WF, /\n      set:\n[\s\S]*?options: \[airports, sea20-land, sea20-sea\]\n        default: airports\n/);
   assert.match(WF, /case "\$SET" in airports\|sea20-land\|sea20-sea\) ;; \*\) echo [^\n]*exit 1;; esac/);
   assert.equal((WF.match(/--set "\$SET"/g) || []).length, 2); assert.equal((WF.match(/inputs\.set/g) || []).length, 1);
+});
+
+test('sea20: λάθος end ή ξεχασμένο set σταματά πριν από κάθε αίτημα· verify μήνα που δεν γράφτηκε βγαίνει κόκκινο', () => {
+  const r = py(`os.environ['OM_KEY']=KEY
+d=tempfile.mkdtemp(); out=[]
+def go(*x):
+    n=net(); c=W.main(['--out',os.path.join(d,str(len(out))),'--months','2026-04']+list(x), net=n); out.append([c,len(n.seen)])
+go('--mode','write','--end','2026-12-20'); go('--mode','probe','--end','2026-12-20')
+go('--mode','write','--set','sea20-sea'); go('--mode','probe','--set','sea20-sea'); go('--mode','verify','--set','sea20-sea','--end','2026-12-19')
+go('--mode','verify','--set','sea20-sea','--end','2026-12-20','--data',d)
+go('--mode','probe','--set','sea20-sea','--end','2026-12-20')
+print(json.dumps(out))`);
+  assert.deepEqual(r, [[1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [0, 3]]);
+});
+
+test('sea20: κοντή απάντηση δεν γράφεται ποτέ· κενές τιμές μέσα σε έκδοση φαίνονται στη σύνοψη', () => {
+  const r = py(`os.environ['OM_KEY']=KEY
+d=tempfile.mkdtemp(); a=['--mode','write','--months','2026-04','--end','2026-12-20','--set','sea20-sea']
+c0=W.main(a+['--out',os.path.join(d,'a')], net=net()); s0=open(os.path.join(d,'a/summary.md'),encoding='utf-8').read()
+SHORT=12; c1=W.main(a+['--out',os.path.join(d,'b')], net=net()); wrote=os.path.isdir(os.path.join(d,'b/fc')); SHORT=0
+n=net(); op0=n.open
+def op(url):
+    b=json.loads(op0(url).t)
+    if q(url)['run']=='2026-04-05T12:00': b[2]['hourly']['wind_speed_10m'][3]=None
+    return Resp(json.dumps(b))
+n.open=op; c2=W.main(a+['--out',os.path.join(d,'c')], net=n); s2=open(os.path.join(d,'c/summary.md'),encoding='utf-8').read()
+print(json.dumps([c0, 'κενές' in s0, c1, wrote, c2, s2.count('⚠ 1 κενές τιμές ανέμου')]))`);
+  assert.deepEqual(r, [0, false, 1, false, 0, 3]);
 });

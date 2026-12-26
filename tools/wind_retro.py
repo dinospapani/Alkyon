@@ -62,6 +62,7 @@ SEA20 = (
 SEA20_MODELS = {m: {'cycles': (12,), 'hours': 37} for m in ('icon_eu', 'ecmwf_ifs', 'gfs_global')}
 SEA20_SOURCE = 'Alkyon protocol wx-agree-v1 (locked 2026-12-26 09:45:14, Asia/Nicosia): 10 sea points Cyprus, 10 Greece.'
 SEA20_RULE = 'Πρωτόκολλο wx-agree-v1: έκδοση που λείπει ή είναι άδεια = κενή μέρα σε όλα τα σημεία. Σημείο με πάνω από %g %% κενές μέρες σε ΟΛΗ την περίοδο βγαίνει· ο μήνας μόνος του δεν βγαίνει.'
+SEA20_END = dt.date(2026, 12, 20)          # κλειδωμένο τέλος: άλλο end θα έγραφε δεύτερο αρχείο Δεκεμβρίου με τις ίδιες εκδόσεις
 SETS = ('airports', 'sea20-land', 'sea20-sea')
 POINTS_SOURCE = 'Cyprus: Alkyon vf-collect points. Greece: IEM station catalog GR__ASOS (checked 2026-12-25), except LGPA = new Paros airport (IEM still lists the old site, 1.7 km away).'
 FAR_DEG = 0.25                             # κελί πιο μακριά από το σημείο = λάθος σημείο ή αντιμετάθεση. Το vf-collect έχει 0,6·
@@ -119,6 +120,14 @@ def use_set(name):
 
 def man_rel(model, st):
     return 'manifest/%s%s/%s.json' % (PFX, model, st)
+
+
+def null_note(man):
+    """sea20: πόσες τιμές ανέμου λείπουν μέσα σε εκδόσεις που ήρθαν (φαίνεται στη σύνοψη, δεν απορρίπτει τίποτα)."""
+    if not PFX:
+        return ''
+    n = sum(x['n'] * len(man['points']) - x['ws_valid'] for x in man['runs'] if x['status'] == 'ok')
+    return ' ⚠ %d κενές τιμές ανέμου' % n if n else ''
 
 
 def log(*a):
@@ -226,6 +235,8 @@ def parse_fc(body, model, run):
                 raise Retry('οι ώρες δεν είναι συνεχόμενες')
         if n0 is None:
             n0 = len(t)
+            if PFX and n0 != MODELS[model]['hours']:        # sea20: κοντή απάντηση δεν περνά ποτέ ως πλήρης (τα αρχεία δεν ξαναγράφονται)
+                raise Retry('άλλο πλήθος ωρών από όσες ζητήθηκαν')
         if len(t) != n0:
             raise Retry('τα σημεία έχουν άλλο πλήθος ωρών')
         lat, lon = d.get('latitude'), d.get('longitude')
@@ -566,6 +577,8 @@ def main(argv=None, net=None):
             raise RetroErr('end: ΕΕΕΕ-ΜΜ-ΗΗ')
         if end < START or end >= now.date():
             raise RetroErr('end: από %s ως χθες' % START.isoformat())
+        if (end == SEA20_END) != bool(PFX):
+            raise RetroErr('end και set δεν ταιριάζουν: τα sea20-* τρέχουν μόνο με end %s, και τα airports ποτέ με αυτό' % SEA20_END.isoformat())
         if any(not month_days(m, end) for m in months):
             raise RetroErr('μήνας έξω από την περίοδο %s – %s' % (START.isoformat(), end.isoformat()))
         sha = os.environ.get('GITHUB_SHA', '')[:12]
@@ -608,7 +621,7 @@ def main(argv=None, net=None):
                     try:
                         blob, man = build_month(model, month, end, fetch_month(net, model, month, end), sha, dt.datetime.now(UTC))
                         put(a.out, man['file'], blob); put(a.out, rel, man); done += 1; wrote += 1
-                        S.append('| %s | %s | %d από %d εκδόσεις, «δεν υπάρχει» %d, χωρίς τιμές %d (λείπει %.1f %%)%s, %d KB |' % (model, st, man['ok'], man['expected'], man['nodata'], man['empty'], man['missing_pct'], (' ⚠ ΠΑΝΩ ΑΠΟ 5 %' + ('' if PFX else ': ο μήνας βγαίνει για το μοντέλο')) if man['over_limit'] else '', man['bytes'] // 1024))
+                        S.append('| %s | %s | %d από %d εκδόσεις, «δεν υπάρχει» %d, χωρίς τιμές %d (λείπει %.1f %%)%s, %d KB |' % (model, st, man['ok'], man['expected'], man['nodata'], man['empty'], man['missing_pct'], null_note(man) + ((' ⚠ ΠΑΝΩ ΑΠΟ 5 %' + ('' if PFX else ': ο μήνας βγαίνει για το μοντέλο')) if man['over_limit'] else ''), man['bytes'] // 1024))
                     except Retry as e:
                         fail += 1; S.append('| %s | %s | ΔΕΝ γράφτηκε (%s) |' % (model, st, public_err(e, 'λήψη')))
                     except Fatal as e:
@@ -653,6 +666,9 @@ def main(argv=None, net=None):
             rep, diff_lines = {'schema': SCHEMA, 'kind': 'verify', **({'set': SET} if PFX else {}), 'utc': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'months': months, 'models': {}}, []
             S += ['', '| Μοντέλο | Ελέγχθηκαν | Ίδιες | Διαφέρουν | Δεν απάντησε τώρα (παροδικό) |', '|---|---|---|---|---|']
             stop = None
+            gap = ['%s %s' % (model, m) for model in MODELS for m in months if PFX and not have(a.data, man_rel(model, stem(m, end)))]
+            if gap:                         # sea20: μήνας που δεν έχει γραφτεί δεν περνά σιωπηλά ως ελεγμένος
+                raise RetroErr('verify: δεν υπάρχουν ακόμη %s' % ', '.join(gap)[:200])
             for model in MODELS:
                 stored = []
                 if stop:
