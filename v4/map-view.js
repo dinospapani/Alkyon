@@ -900,7 +900,7 @@ function wcDraw(){
   function cell(lab,ic,big,sub,sub2,color,sub3){ return h('div',{class:'wcc'},h('small',{text:lab}),h('div',{class:'wcv'},ic?h('span',{html:ic}):null,h('b',{text:big,style:color?'color:'+color:''})),sub?h('span',{class:'wcs',text:sub}):null,sub2?h('span',{class:'wcs',text:sub2}):null,sub3?h('span',{class:'wcs wcs3',text:sub3}):null); }
   var cw;
   if(v){ var kn=v.sp, bf=U&&U.bft?U.bft(kn):null, main=U?U.wind(kn):Math.round(kn)+' kn', alt=(U&&U.cfg&&U.cfg.wind==='kn')?(bf!=null?bf+' Bft':''):Math.round(kn)+' kn', c=W.col?W.col(kn):'#4f9fd8';
-    cw=cell(T('Άνεμος','Wind'),wcArrow(v.dir,c),main,COMP[Math.round((((v.dir%360)+360)%360)/45)%8]+' '+Math.round(v.dir)+'°'+(alt?' · '+alt:''),v.obs&&v.obs.near?T('με διόρθωση σταθμού','station-corrected'):''); }
+    cw=cell(T('Άνεμος','Wind'),wcArrow(v.dir,c),main,COMP[Math.round((((v.dir%360)+360)%360)/45)%8]+' '+Math.round(v.dir)+'°'+(alt?' · '+alt:'')); }
   else cw=cell(T('Άνεμος','Wind'),'',' –',windOn()?T('εκτός περιοχής','outside the area'):'',null);
   if(!windOn()&&!v) cw=h('button',{type:'button',class:'wcc wcoff',onclick:function(){ setWind(true); setTimeout(wcDraw,1500); }},h('small',{text:T('Άνεμος','Wind')}),h('b',{text:'+'}),h('span',{class:'wcs',text:T('Άνοιξε τον άνεμο','Turn wind on')}));
   var cs;
@@ -937,7 +937,7 @@ function wcSheet(P,into){ /* P = ptRead() της κάρτας σημείου (m-
   row(T('Ώρα','Time'),wcHour()); row(T('Θέση','Position'),wcLL.lat.toFixed(5)+', '+wcLL.lng.toFixed(5));
   var PF2=P&&P.s&&B.wxTop?B.wxTop.fmt:null, lim=function(v,l,f){ return v==null?'–':f(v)+' · '+T('όριο ','limit ')+f(l)+(v>l?' ✕':''); }; if(P&&P.dist) row(T('Από εσένα','From you'),P.dist); if(P&&P.land) r=null;
   if(v){ row(T('Άνεμος','Wind'),dn(v.dir)+' '+Math.round(v.dir)+'° · '+Wd(v.sp)+(U&&U.cfg&&U.cfg.wind!=='kn'?' ('+Math.round(v.sp)+' kn)':'')+(PF2?' · '+T('όριο ','limit ')+PF2.wind(P.L.wind)+(P.w>P.L.wind?' ✕':''):''));
-    if(v.obs&&v.obs.near){ var ob=v.obs.near; row(T('Σταθμός','Station'),ob.name+' ('+Math.round(v.obs.dist)+' km) · '+T('μέτρηση ','observed ')+Wd(ob.obs)+' · '+T('μοντέλο ','model ')+Wd(ob.mod)); }
+    var ob=W&&W.obsNear?W.obsNear(wcLL.lat,wcLL.lng):null; if(ob){ var ot=new Date(ob.t), oL=P&&P.L&&P.L.wind; row(T('Σταθμός, μέτρηση ','Station, observed ')+B.pad(ot.getHours())+':'+B.pad(ot.getMinutes()),ob.name.split(',')[0]+' ('+Math.round(ob.dist)+' km) · '+(ob.dir!=null?dn(ob.dir)+' ':'')+Wd(ob.sp)+(ob.gust!=null?' · '+T('ριπές ','gusts ')+Wd(ob.gust):'')+(oL&&(ob.sp>oL||(ob.gust!=null&&P.L.gust&&ob.gust>P.L.gust))?' · '+T('πάνω από το όριό σου','over your limit')+' ✕':'')); } /* m-map-obs-verdict: χωριστή γραμμή· δεν αλλάζει την πρόγνωση */
     if(PF2) row(T('Ριπές','Gusts'),lim(P.g,P.L.gust,PF2.wind));
     var all=W.sampleAll?W.sampleAll(wcLL.lat,wcLL.lng):[]; if(all.length>1) row(T('Μοντέλα ανέμου','Wind models'),all.map(function(a){ return a.name+' '+Wd(a.sp!=null?a.sp:(a.v&&a.v.sp)||0); }).join(' · ')); }
   if(PF2&&!P.land) row(T('Κύμα ανοιχτά','Offshore waves'),lim(P.h,P.L.wave,PF2.wave));
