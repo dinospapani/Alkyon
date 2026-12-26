@@ -16,7 +16,7 @@ function spot(o){ var r=radius(o.m,o.acc), pts=[[0,0]], i, d, p, q, lo=Infinity,
 /* κομμάτια της γραμμής μέσα στη ζώνη, από την τομή P [{d, z}] (μόνο μπροστά). Το κενό κόβει το κομμάτι· gapAt = πρώτο κενό */
 function zones(P,zn){ var out=[], cur=null, gapAt=null; P.forEach(function(p){ if(p.d<=0) return; if(p.z==null){ if(gapAt==null) gapAt=p.d; cur=null; return; } if(p.z>=zn.lo&&p.z<=zn.hi){ if(cur) cur[1]=p.d; else out.push(cur=[p.d,p.d]); } else cur=null; }); return {seg:out,gapAt:gapAt}; }
 /* πού πέφτει η βολή ως προς τη ζώνη: in | chart | maybe | before {dm, a} | after {dm} | edge | none. Απόσταση μικρότερη από το σφάλμα της βολής δεν γράφεται ποτέ ως μέτρα */
-function rel(o){ var s=o.spot, zn=o.zone, Z=zones(o.P,zn), b=null, a=null, e; if(s.elo>=zn.lo&&s.ehi<=zn.hi) return {st:'in'}; if(s.lo>=zn.lo&&s.hi<=zn.hi) return {st:'chart'}; if(s.hi>=zn.lo&&s.lo<=zn.hi) return {st:'maybe'};
+function rel(o){ var s=o.spot, zn=o.zone, Z=zones(o.P,zn), b=null, a=null, e; if(s.soft&&s.hi>=zn.lo&&s.lo<=zn.hi) return {st:'maybe'};   /* δορυφόρος, ή δικό του που δεν ξέρει όλο τον δίσκο της βολής: ποτέ πάνω από «ίσως» */ if(s.elo>=zn.lo&&s.ehi<=zn.hi) return {st:'in'}; if(s.lo>=zn.lo&&s.hi<=zn.hi) return {st:'chart'}; if(s.hi>=zn.lo&&s.lo<=zn.hi) return {st:'maybe'};
   Z.seg.forEach(function(q){ if(q[0]>o.m){ if(!b) b=q; } else if(q[1]<o.m) a=q; }); e=Math.max(CFG.edgeMin,s.r);
   if(b&&(!a||b[0]-o.m<=o.m-a[1])) return b[0]-o.m<e?{st:'edge'}:{st:'before',dm:Math.round((b[0]-o.m)/5)*5,a:b[0]}; if(a) return o.m-a[1]<e?{st:'edge'}:{st:'after',dm:Math.round((o.m-a[1])/5)*5}; return {st:'none',gap:Z.gapAt}; }
 return {CFG:CFG,clean:clean,radius:radius,spot:spot,zones:zones,rel:rel};
