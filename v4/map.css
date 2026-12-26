@@ -2279,3 +2279,4 @@ body.stormline .bigtrip .btgrid,body.stormline .bigtrip .btgrid:has(~ .btsp){gri
 /* m-mob-clear: μικρή κάρτα MOB κάτω από την πλοήγηση (η θέση από το mobOk) */
 .mobok.mini{left:12px;right:auto;width:max-content;max-width:calc(100vw - 100px);padding:6px 6px 6px 12px;gap:8px;border-radius:14px}
 .mobok.mini b{flex:none;font-size:15px}.mobok.mini button{min-width:0;min-height:48px;padding:0 10px;font-size:14px}
+.dtbar .dtnote.mobw,.mcpanel .mpns .mobw{font-size:14px;font-weight:800;opacity:1}.dtbar .dtnote.mobw{color:#FFD27A}
