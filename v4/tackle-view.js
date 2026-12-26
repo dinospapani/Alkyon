@@ -1189,9 +1189,9 @@ function form(it,opt){
   if(e&&e.photo) thumb(e.id).then(function(u){ if(u&&!newBlob){ pv.src=u; pv.hidden=false; rmB.hidden=false; } });
   var msg=h('p',{class:'sub',role:'status'}), err=h('p',{class:'err',role:'alert'});
   /* m-tk-accsave: το μήνυμα που σταματά την αποθήκευση φαίνεται πάντα· για πεδίο, ακριβώς από κάτω του (έξω από το label, για να μη γίνει μέρος του ονόματός του)· τα υπόλοιπα (err) στην μπάρα «Αποθήκευση» */
-  var feI=null, feD=null, feEl=h('p',{class:'tkferr',id:'tkferr'});
+  var feI=null, feD=null, feEl=h('p',{class:'err tkferr',id:'tkferr'});
   function feClr(){ if(feI){ feI.removeAttribute('aria-invalid'); if(feD) feI.setAttribute('aria-describedby',feD); else feI.removeAttribute('aria-describedby'); feI.classList.remove('tkbad'); feI=null; } feEl.remove(); }
-  function fieldErr(lab,inp,txt){ feClr(); txt=txt||err.textContent; err.textContent=''; /* χωρίς txt: το μήνυμα του err κατεβαίνει κάτω από το πεδίο */ if(!moreOpen&&lab.closest('.tkfold')){ moreOpen=true; lvis(); } var at=lab.parentNode&&lab.parentNode.classList.contains('row2')?lab.parentNode:lab; feEl.replaceChildren(h('span',{'aria-hidden':'true',text:'⚠ '}),txt); at.after(feEl);
+  function fieldErr(lab,inp,txt){ feClr(); txt=txt||err.textContent; err.textContent=''; /* χωρίς txt: το μήνυμα του err κατεβαίνει κάτω από το πεδίο */ if(!moreOpen&&lab.closest('.tkfold')){ moreOpen=true; lvis(); } var at=lab.parentNode&&lab.parentNode.classList.contains('row2')?lab.parentNode:lab; feEl.textContent=txt; at.after(feEl);
     feI=inp; feD=inp.getAttribute('aria-describedby'); inp.classList.add('tkbad'); inp.setAttribute('aria-invalid','true'); inp.setAttribute('aria-describedby',(feD?feD+' ':'')+'tkferr'); try{ inp.focus({preventScroll:true}); at.scrollIntoView({block:'center'}); }catch(x){} }
   /* 1.14.114: τα χαρακτηριστικά μένουν όπως γράφτηκαν (μετρικά από τη βιβλιοθήκη)· από κάτω, πώς δείχνονται στις μονάδες σου */
   var spU=h('small',{class:'sub tkspu',hidden:true}); function spPaint(){ try{ spGrow(); }catch(x){} var v=sp.value.trim(), c=v?B.tkUnits.specText(v,ty.value):''; spU.hidden=!c||c===v; spU.textContent=c&&c!==v?T('Στις μονάδες σου: ','In your units: ')+c:''; }
