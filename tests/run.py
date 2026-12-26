@@ -11870,6 +11870,81 @@ with sync_playwright() as p:
         check('m-tk-acccol (%s %d): λίστα: ΜΙΑ κουκκίδα χωρισμένη πάνω (1ο) / κάτω (2ο)· ένα χρώμα = ολόκληρη· η 2η γραμμή δεν ξαναγράφει το χρώμα· η αναζήτηση βρίσκει και το 2ο χρώμα'%(_aclg,_acvw), _dt[0] is True and _dt[2]==2 and _dt[1]==['rgb(245, 211, 58)','rgb(34, 34, 34)'] and r.get('dot1')==1 and not re.search(r'κίτρινο|yellow',r.get('sub') or '') and (not r.get('sq') or r.get('found',0)>=2), [_dt,r.get('dot1'),r.get('dot1t'),r.get('sub'),r.get('sq'),r.get('found')])
         check('m-tk-acccol (%s %d): κανένα σφάλμα σελίδας (χρώματα)'%(_aclg,_acvw), not pg._errs, pg._errs[:3])
         c.close()
+    print('# m-tk-accsave')
+    # m-tk-accsave (brief claude/alkyon-m-tk-accsave-brief-2026-12-26.md v4 · Dinos 26/12/2026 01:35 «Ναι σε όλα»): φελλός / βαρίδι / χάντρες / φωτάκι χωρίς μοντέλο, μήνυμα πάντα ορατό, «Έχεις ήδη» χωρίς βάρος, «επόμενο» με ίδιο είδος
+    _svTK=json.dumps([{'id':'SV1','type':'acc','kind':'float','name':'Ball · κίτρινο/μαύρο · 3 g','cl':'yellow','cl2':'black','color':'κίτρινο/μαύρο','w':[3],'qty':4,'_u':1},
+      {'id':'SV2','type':'acc','kind':'float','name':'Φελλός · μπλε · 2 g','cl':'blue','color':'μπλε','w':[2],'qty':2,'_u':1},
+      {'id':'SV3','type':'acc','kind':'float','name':'Φελλός · πράσινο · 5 g','cl':'green','color':'πράσινο','w':[5],'qty':2,'_u':1},
+      {'id':'SV4','type':'acc','kind':'float','name':'Φελλός · καφέ · 5 g','cl':'brown','color':'καφέ','w':[5],'qty':2,'_u':1},
+      {'id':'SV5','type':'acc','kind':'beads','name':'Beads · red','cl':'red','color':'red','qty':20,'_u':1},
+      {'id':'SV6','type':'acc','kind':'beads','name':'Χάντρες · μαύρο 4 g','cl':'black','_u':1}])
+    for _svl,_svw,_svth in (('el',390,'light'),('en',360,'dark'),('el',360,'sun')):
+        c=ctx(b,lang=_svl); c.add_init_script("if(!sessionStorage.__sv){sessionStorage.__sv=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_svTK)); pg=page(c)
+        pg.set_viewport_size({'width':_svw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200); pg.evaluate("t=>{ document.documentElement.dataset.theme=t; }",_svth)
+        pg.evaluate("""()=>{ const W=window.__W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), S=AK.store, X=window.__X={top,S};
+          X.R=()=>S.raw('tackle').filter(x=>!x.deleted); const ids=new Set(X.R().map(x=>x.id)); X.NEW=()=>X.R().filter(x=>!ids.has(x.id)); X.mark=()=>X.R().forEach(x=>ids.add(x.id));
+          X.shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500); };
+          X.vis=el=>{ if(!el||!el.offsetParent) return false; const r=el.getBoundingClientRect(), bar=top().querySelector('.tksavebar'), bb=bar&&!bar.contains(el)&&bar.offsetParent?bar.getBoundingClientRect().top:innerHeight; return r.height>0&&r.top>=0&&r.bottom<=bb+0.5; };
+          X.kind=async k=>{ const ak=[...top().querySelectorAll('select')].find(s=>[...s.options].some(x=>x.value==='sinker')); ak.value=k; ak.dispatchEvent(new Event('change',{bubbles:true})); await W(200); }; X.kv=()=>[...top().querySelectorAll('select')].find(s=>[...s.options].some(x=>x.value==='sinker')).value;
+          X.nw=async(k,ty)=>{ await X.shut(); AK.tackleNew({type:ty||'acc'}); await W(900); if(k) await X.kind(k); }; X.ed=async id=>{ await X.shut(); AK.tackleEdit(id); await W(900); };
+          X.nmI=()=>top().querySelector('.tksw input'); X.name=v=>{ const n=X.nmI(); n.value=v; n.dispatchEvent(new Event('input',{bubbles:true})); n.dispatchEvent(new Event('change',{bubbles:true})); };
+          X.col=async(...ks)=>{ if(top().querySelector('.tkacbx').hidden) top().querySelector('.tkacsb').click(); await W(60); for(const k of ks){ top().querySelectorAll('.tkacg .tkacc')[AK.tkAc.PAL.indexOf(k)].click(); await W(60); } };
+          X.wt=async t=>{ [...top().querySelectorAll('.tkaw .tkhzc')].find(x=>x.textContent.trim()===t).click(); await W(80); };
+          X.pv=()=>{ const p=top().querySelector('.tkacpv'); return p&&p.offsetParent?p.querySelector('b').textContent:null; };
+          X.save=async nx=>{ top().querySelector(nx?'.tksavebar .tksec button:not([hidden])':'.tksavebar button[type=submit]').click(); await W(900); };
+          X.ask=()=>{ const a=top()&&top().querySelector('.tkhzask:not([hidden])'); return a&&X.vis(a.querySelector('p'))?a.textContent:null; }; X.lab=()=>X.nmI().closest('label').querySelector('span').textContent;
+          X.fe=()=>{ const t=top(), m=t&&t.querySelector('.tkferr'); if(!m) return null; const i=t.querySelector('.tkbad'), lum=c=>{ const a=c.map(v=>{ v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); }); return .2126*a[0]+.7152*a[1]+.0722*a[2]; }, cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true}), rgb=s=>{ cv.clearRect(0,0,1,1); cv.fillStyle=s; cv.fillRect(0,0,1,1); return [...cv.getImageData(0,0,1,1).data].slice(0,3); }, a=lum(rgb(getComputedStyle(m).color)), b=lum(rgb(getComputedStyle(t.querySelector('.tksavebar')).backgroundColor));
+            return {t:m.textContent,vis:X.vis(m),foc:document.activeElement===i,inv:i&&i.getAttribute('aria-invalid'),db:/tkferr/.test(i&&i.getAttribute('aria-describedby')||''),out:i&&getComputedStyle(i).outlineWidth,below:i&&m.getBoundingClientRect().top>=i.getBoundingClientRect().bottom-1,cr:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),inLab:!!m.closest('label')}; }; }""")
+        r=pg.evaluate("""async()=>{ const X=__X, W=__W, S=X.S, o={}, n1=()=>{ const a=X.NEW(); X.mark(); return a.map(x=>x.name).sort(); };
+          try{
+          /* 1 · χωρίς μοντέλο */
+          await X.nw('float'); o.lab=X.lab(); o.pv0=X.pv(); await X.col('blue','white'); await X.wt('2 g'); o.pv1=X.pv(); await X.save(); o.a=n1();
+          await X.nw('sinker'); await X.wt('40 g'); await X.wt('80 g'); await X.save(); o.b=n1();
+          await X.nw('led'); await X.col('green'); await X.save(); o.c=n1();
+          /* 2 · «Έχεις ήδη» με αυτόματο όνομα και χωρίς βάρος */
+          await X.nw('float'); await X.col('blue'); await X.wt('2 g'); await X.save(); o.d=[X.ask(),n1().length];
+          await X.nw('beads'); await X.col('red'); await X.save(); o.e=[X.ask(),n1().length]; { const a=top_ask(); a.querySelector('.linkbtn').click(); await W(900); } o.e.push(n1());
+          function top_ask(){ return X.top().querySelector('.tkhzask:not([hidden])'); }
+          await X.nw('beads'); await X.col('black'); await X.save(); o.f=[X.ask(),n1()]; /* το παλιό γράφει «4 g» στο κείμενο: δεν είναι το ίδιο */
+          await X.nw('float'); await X.save(); o.g=[X.ask()]; top_ask().querySelector('button').click(); await W(900); o.g.push(n1()); await X.nw('float'); await X.save(); top_ask().querySelector('button').click(); await W(900); o.g.push(X.ask(),n1().length);
+          { const n=X.nmI(); X.name('Άλλο'); await W(60); o.g.push(X.ask()); }
+          /* 3 · επεξεργασία */
+          await X.ed('SV1'); X.name(''); await W(60); o.h=[X.pv()]; await X.save(); { const x=S.get('tackle','SV1'); o.h.push(x.name,x.cl,x.cl2,JSON.stringify(x.w),x.qty); }
+          await X.ed('SV2'); await X.kind('sinker'); o.i=[X.pv()]; await X.save(); { const x=S.get('tackle','SV2'); o.i.push(x.name,x.kind); }
+          await X.ed('SV2'); await X.kind('swivel'); await X.save(); o.j=[X.fe(),S.get('tackle','SV2').kind,X.lab()]; X.name('Στριφτάρι Νο 6'); await W(60); o.j.push(!!X.top().querySelector('.tkferr'),X.nmI().hasAttribute('aria-invalid')); await X.save(); o.j.push(S.get('tackle','SV2').name);
+          /* 4 · δύο κινητά: το άλλο άλλαξε χρώμα / έγραψε μοντέλο με τη φόρμα ανοιχτή */
+          await X.ed('SV3'); S.save('tackle',Object.assign({},S.get('tackle','SV3'),{cl:'pink',color:'ροζ',name:'Φελλός · ροζ · 5 g'})); await W(300); if(X.top()){ X.top().querySelector('.tkacgl').click(); await W(80); await X.save(); } { const x=S.get('tackle','SV3'); o.k=[x.name,x.cl,x.glow]; }
+          await X.ed('SV4'); S.save('tackle',Object.assign({},S.get('tackle','SV4'),{name:'Yuki Pro · καφέ · 5 g'})); await W(300); if(X.top()){ X.top().querySelector('.tkacgl').click(); await W(80); await X.save(); } o.l=S.get('tackle','SV4').name;
+          /* 5 · «Αποθήκευση & επόμενο» */
+          X.mark(); await X.nw('sinker'); await X.col('red'); await X.wt('150 g'); await X.save(true); o.m=[n1(),!!X.top(),X.top()&&X.kv(),X.top()&&X.pv(),X.top()?X.top().querySelectorAll('.tkaw .tkhzc[aria-pressed=true]').length:-1];
+          /* 6 · υποχρεωτικό μοντέλο / μήκος: το μήνυμα κάτω από το πεδίο */
+          await X.nw('swivel'); o.nl=X.lab(); X.top().querySelector('.tksavebar button[type=submit]').click(); await W(700); o.n=X.fe(); await X.nw('','reel'); X.top().querySelector('.tksavebar button[type=submit]').click(); await W(700); o.n2=X.fe();
+          await X.nw('','rod'); X.name('Rod T'); const ln=[...X.top().querySelectorAll('label.fld')].find(l=>l.offsetParent&&/^(Μήκος|Length)/.test(l.textContent)).querySelector('input'); ln.value='30'; ln.dispatchEvent(new Event('input',{bubbles:true})); X.top().querySelector('.tksavebar button[type=submit]').click(); await W(700); o.p=X.fe();
+          await X.nw('','net'); X.top().querySelector('.tksavebar button[type=submit]').click(); await W(700); o.p2=X.fe(); X.name('Δίχτυ Τ'); const pl=[...X.top().querySelectorAll('label.fld')].find(l=>l.offsetParent&&/^(Μήκος|Length)/.test(l.textContent)).querySelector('input'); pl.value='30000'; pl.dispatchEvent(new Event('input',{bubbles:true})); X.top().querySelector('.tksavebar button[type=submit]').click(); await W(700); o.p3=X.fe();
+          /* 7 · γενικό μήνυμα στην μπάρα */
+          await X.nw('','set'); X.top().querySelector('.tksavebar button[type=submit]').click(); await W(400); { const er=X.top().querySelector('.tksavebar .err'), r=er.getBoundingClientRect(); er.textContent=AK.EN?'This item was deleted on another device. Close the form and add it again if you want it.':'Το κομμάτι διαγράφηκε από άλλη συσκευή. Κλείσε τη φόρμα· αν το θέλεις, πρόσθεσέ το ξανά.'; await W(100); const r2=er.getBoundingClientRect(), bd=er.closest('.body'); o.q=[r.height>0&&r.top>0&&r.bottom<=innerHeight,Math.round(r2.height/17.5),parseFloat(bd.style.scrollPaddingBottom)-er.closest('.tksavebar').offsetHeight,document.documentElement.scrollWidth<=innerWidth+1]; }
+          await X.shut();
+          }catch(z){ o.err=String(z&&z.stack||z).slice(0,500); } return o; }""")
+        if os.environ.get('SV_SHOT'):
+            for _i,_js in enumerate(("await __X.nw('float'); await __X.col('blue','white'); __X.top().querySelector('.tkacdn').click(); await __X.wt('2 g')","await __X.nw('swivel'); __X.top().querySelector('.tksavebar button[type=submit]').click(); await __W(700)","await __X.nw('beads'); await __X.col('red'); __X.top().querySelector('.tkacdn').click(); await __X.save()","await __X.nw('','set'); __X.top().querySelector('.tksavebar button[type=submit]').click(); await __W(500)")): pg.evaluate("async()=>{ %s; }"%_js); pg.screenshot(path='%s/%s%d_%d.png'%(os.environ['SV_SHOT'],_svth,_svw,_i))
+        # 8 · πληκτρολόγιο: Enter με μικρή ορατή περιοχή (kbon)
+        pg.evaluate("async()=>{ await __X.nw('swivel'); __X.nmI().focus(); await __W(400); }"); pg.set_viewport_size({'width':_svw,'height':430}); pg.wait_for_timeout(500); _k0=pg.evaluate("()=>document.body.classList.contains('kbon')"); pg.keyboard.press('Enter'); pg.wait_for_timeout(900)
+        k1=pg.evaluate("()=>__X.fe()"); pg.evaluate("async()=>{ await __X.shut(); AK.tackleNew({type:'set'}); await __W(900); const i=__X.nmI(); i.focus(); await __W(400); }"); _k2=pg.evaluate("()=>document.body.classList.contains('kbon')"); pg.keyboard.press('Enter'); pg.wait_for_timeout(700)
+        k3=pg.evaluate("()=>{ const er=__X.top().querySelector('.tksavebar .err'), r=er.getBoundingClientRect(); return [document.body.classList.contains('kbon'),er.textContent,r.height>0&&r.bottom<=innerHeight]; }"); pg.set_viewport_size({'width':_svw,'height':780})
+        E_=_svl=='en'; _t=lambda el,en: en if E_ else el; _g='m-tk-accsave (%s %d %s)'%(_svl,_svw,_svth); _F=_t('Φελλός','Float'); _B=_t('Βαρίδι','Sinker')
+        check(_g+': νέος φελλός χωρίς μοντέλο: «Μοντέλο (προαιρετικό)», «Θα γραφτεί» από την αρχή, όνομα ίδιο με την αποθήκευση', not r.get('err') and r.get('lab')==_t('Μοντέλο (προαιρετικό)','Model (optional)') and r.get('pv0')==_F and r.get('pv1')==_F+_t(' · μπλε/άσπρο · 2 g',' · blue/white · 2 g') and r.get('a')==[r.get('pv1')], [r.get(k) for k in ('err','lab','pv0','pv1','a')])
+        check(_g+': βαρίδι με δύο βάρη = δύο εγγραφές· φωτάκι χωρίς βάρος', r.get('b')==[_B+' · 40 g',_B+' · 80 g'] and r.get('c')==[_t('Φωτάκι · πράσινο','LED light · green')], [r.get('b'),r.get('c')])
+        check(_g+': «Έχεις ήδη» με αυτόματο όνομα (ΕΛ = EN), και χωρίς βάρος, ορατό· «Θέλω χωριστό» γράφει· όνομα με «g» δεν μετρά', re.search(r'Έχεις ήδη|You already have',(r.get('d') or [''])[0] or '') and r['d'][1]==0 and re.search(r'Έχεις ήδη|You already have',(r.get('e') or [''])[0] or '') and r['e'][1]==0 and r['e'][2]==[_t('Χάντρες · κόκκινο','Beads · red')] and not re.search(r'NaN|undefined',r['e'][0]) and r.get('f')==[None,[_t('Χάντρες · μαύρο','Beads · black')]], [r.get('d'),r.get('e'),r.get('f')])
+        check(_g+': φελλός «χωρίς βάρος»: ερώτηση, γράφεται· δεύτερη φορά «Έχεις ήδη»· φεύγει όταν αλλάξει το μοντέλο', r.get('g') and re.search(r'Χωρίς βάρος|No weight',r['g'][0] or '') and r['g'][1]==[_F] and re.search(r'Έχεις ήδη|You already have',r['g'][2] or '') and r['g'][3]==0 and r['g'][4] is None, r.get('g'))
+        check(_g+': σβήσιμο ονόματος στην επεξεργασία: χρώμα και βάρος μένουν (P0)', r.get('h')==[_F+_t(' · κίτρινο/μαύρο · 3 g',' · yellow/black · 3 g')]*2+['yellow','black','[3]',4], r.get('h'))
+        check(_g+': φελλός → βαρίδι: νέο όνομα· → στριφτάρι: θέλει περιγραφή, δεν γράφεται «Φελλός»', r.get('i')==[_B+_t(' · μπλε · 2 g',' · blue · 2 g')]*2+['sinker'] and (r.get('j') or [None])[0] and r['j'][0]['vis'] and r['j'][1]=='sinker' and r['j'][2]==_t('Μοντέλο ή περιγραφή','Model or description') and r['j'][3:]==[False,False,'Στριφτάρι Νο 6'], [r.get('i'),r.get('j')])
+        check(_g+': δύο κινητά: τα τελικά χρώματα στο όνομα· μοντέλο από το άλλο κινητό μένει', r.get('k')==[_F+_t(' · ροζ · φωσφοριζέ · 5 g',' · pink · glow · 5 g'),'pink',True] and r.get('l')=='Yuki Pro · '+_t('καφέ · φωσφοριζέ · 5 g','brown · glow · 5 g'), [r.get('k'),r.get('l')])
+        check(_g+': «Αποθήκευση & επόμενο»: ίδιο είδος, άδεια χρώμα και βάρη', r.get('m')==[[_B+_t(' · κόκκινο · 150 g',' · red · 150 g')],True,'sinker',_B,0], r.get('m'))
+        _ok=lambda q: bool(q) and q['vis'] and q['foc'] and q['inv']=='true' and q['db'] and q['out']=='2px' and q['below'] and q['cr']>=4.5 and not q['inLab']
+        check(_g+': στριφτάρι, μουλινέ, μήκος καλαμιού, δίχτυ (όνομα, μήκος): μήνυμα ορατό κάτω από το πεδίο, αντίθεση ≥ 4,5, aria, εστίαση', _ok(r.get('n')) and _ok(r.get('n2')) and _ok(r.get('p')) and _ok(r.get('p2')) and _ok(r.get('p3')) and r.get('nl')==_t('Μοντέλο ή περιγραφή','Model or description'), [r.get('n'),r.get('n2'),r.get('p'),r.get('p2'),r.get('p3'),r.get('nl')])
+        check(_g+': γενικό μήνυμα μέσα στην μπάρα, ορατό, ως 3 σειρές το πιο μεγάλο· το scroll-padding ακολουθεί το ύψος', r.get('q') and r['q'][0] and r['q'][1]<=3 and r['q'][2]==8 and r['q'][3], r.get('q'))
+        check(_g+': Enter με ανοιχτό πληκτρολόγιο: μήνυμα πεδίου ορατό· γενικό μήνυμα: κλείνει το πληκτρολόγιο και φαίνεται η μπάρα', _k0 and k1 and k1['vis'] and k1['foc'] and _k2 and k3[0] is False and k3[1] and k3[2], [_k0,k1,_k2,k3])
+        check(_g+': κανένα σφάλμα σελίδας', not pg._errs, pg._errs[:3]); c.close()
     print('# m-notif-closed: σημείωση «στόχος κλειστός / απαγορεύεται» στη γραμμή «Η καλή μου μέρα» (Μ4.23 · Dinos 24/12/2026 20:02 «Ναι»)')
     for _lg,_vw in (('el',360),('en',390)):
         c=ctx(b,lang=_lg); c.add_init_script("try{ if(!sessionStorage.__ncl){ sessionStorage.__ncl=1; localStorage.setItem('alkyon-advsp',JSON.stringify('Ξιφίας')); localStorage.setItem('alkyon-places',JSON.stringify([{id:'t1',name:'Λεμεσός',lat:34.66,lon:33.04}])); } }catch(e){}")

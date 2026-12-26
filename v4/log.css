@@ -762,6 +762,12 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* m-tk-fix 3 (brief §1.3): αδιαφανής μπάρα σε όλο το πλάτος, όπως η .bfsavebar (app.css)· το Camera/Gallery φαίνεται ολόκληρο στο τέλος, χωρίς «◤» */
 .bform .tksavebar{position:sticky;bottom:calc(-18px - var(--safe-b,0px));z-index:3;margin:6px -16px 0;padding:10px 16px calc(28px + max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)));background:var(--bg);box-shadow:0 -8px 16px -6px rgba(0,0,0,.35)}
 .bform .tksavebar>.btn{margin:0}
+/* m-tk-accsave: μήνυμα κάτω από το πεδίο και μέσα στην μπάρα· χρώμα με αντίθεση ≥ 4,5:1 σε φωτεινό, σκούρο και «Ήλιος» */
+.sheet.tkform{--tkerr:color-mix(in srgb,var(--poor) 80%,var(--ink))}
+.tkferr{margin:-4px 0 0;color:var(--poor);color:var(--tkerr);font-weight:600;font-size:14.5px;line-height:1.3;scroll-margin:80px}
+.bform .tkbad{outline:2px solid var(--tkerr);outline-offset:-2px}
+.bform .tksavebar .err{margin:0 0 8px;color:var(--tkerr);font-size:14px;line-height:1.25}
+.bform .tksavebar .err:not(:empty)::before{content:"⚠ ";content:"⚠ "/""}
 .sheet.tkform .body{scroll-padding-bottom:96px}
 .sheet.tkform{padding-bottom:0}.sheet.tkform .body{padding-bottom:calc(18px + var(--safe-b,0px))} /* έλεγχος agent: Αρχειοθέτηση/Διαγραφή κάτω από τη μπάρα δεν πέφτουν κάτω από τη γραμμή του iPhone */ /* η μπάρα κρατά μόνη της την περιοχή ασφαλείας (όπως .bfsavebar) */
 body.kbon .sheet .bform .tksavebar{display:none!important}
