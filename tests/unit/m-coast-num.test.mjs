@@ -43,5 +43,5 @@ test('«πάνω από το όριο από τις …»: δεν σβήνει �
   const S = rd('v4/wxcard.js'), a = S.indexOf('function ownFrom('), c = { HR: 3600000, dayStart: m => new Date(m).setHours(0, 0, 0, 0) }; vm.createContext(c); vm.runInContext(S.slice(a, S.indexOf('\n', a)), c);
   const T0 = new Date(2026, 11, 26, 8).getTime(), s = { ms: [...Array(40)].map((_, i) => T0 + i * 3600000) }, over = j => j >= 8;
   assert.equal(c.ownFrom(s, 0, () => ({ lv: 0 }), over), 8); assert.equal(c.ownFrom(s, 0, j => ({ lv: j >= 5 ? 1 : 0 }), over), null); assert.equal(c.ownFrom(s, 0, j => ({ lv: j === 5 ? -1 : 0 }), over), null);
-  assert.equal(c.ownFrom(s, 0, () => ({ lv: 0 }), j => j >= 20), null, 'άλλη μέρα δεν μετρά'); s.ms[6] += 3600000; assert.equal(c.ownFrom(s, 0, () => ({ lv: 0 }), over), null, 'κενό ωρών');
+  assert.equal(c.ownFrom(s, 0, j => (j >= 7 ? { lv: 1, k: 'night' } : { lv: 0 }), over), 8, 'νύχτα μέσα στα όρια δεν κρύβει την εκτίμηση'); assert.equal(c.ownFrom(s, 0, () => ({ lv: 0 }), j => j >= 20), null, 'άλλη μέρα δεν μετρά'); s.ms[6] += 3600000; assert.equal(c.ownFrom(s, 0, () => ({ lv: 0 }), over), null, 'κενό ωρών');
 });
