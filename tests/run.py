@@ -13681,6 +13681,30 @@ with sync_playwright() as p:
               re.search(_rT('Νέα: 0 · τα έχεις ήδη: 3','New: 0 · already here: 3'),_g('again',3)[0] or '') and _g('again',3)[1] is False and _g('again',3)[2]==3 and re.search(_rT('ίσως είναι κομμένο','may be cut short'),_g('cut',3)[0] or '') and o.get('shut')==[True,None] and not pg._errs, [o.get('again'),o.get('cut'),o.get('shut'),pg._errs])
         c.close()
 
+    # ---- m-mob-clear (26/12/2026, ⚠ ασφάλεια, βίντεο Dinos 11:26): η κόκκινη κάρτα δεν σκεπάζει την απόσταση · «Ακύρωση» καθαρίζει και την πλοήγηση, μόνο αν πάει σε αυτό το MOB ----
+    print('# m-mob-clear: μετά το «Πήγαινε στο σημείο MOB» φαίνονται απόσταση και κατεύθυνση, η «Ακύρωση» καθαρίζει μόνο τη δική του πλοήγηση')
+    for _mg,_mw,_mh,_mz,_mk in (('el',360,740,1,'fish'),('en',412,892,1,'run'),('el',390,844,1.3,'fish'),('el',360,740,1,'no')):
+        c=ctx(b,lang=_mg,touch=True); c.set_geolocation({'latitude':34.6,'longitude':33.04,'accuracy':5})
+        c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-acct-seen',String(Date.now()));")
+        if _mk!='no': c.add_init_script("if(!sessionStorage.__mc){sessionStorage.__mc=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-mc',start:Date.now()-3600e3,due:Date.now()+3*3600e3,route:'',fish:0,prof:'boat'}));}")
+        pg=page(c); pg.set_viewport_size({'width':_mw,'height':_mh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        if _mz!=1: pg.add_style_tag(content='.mobok,.mobok *{font-size:20px!important}')
+        if _mk=='run': pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); for(let i=0;i<4&&AK.mapMode()!=='run';i++){ const k=document.querySelector('.mcmode'); k&&k.click(); await W(300); } }")
+        r=pg.evaluate("""async(k)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, $=q=>document.querySelector(q), vis=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0, L=(x)=>AK.ls.get('alkyon-direct',null);
+          const nav=()=>[...document.querySelectorAll('.mpnav,.dtbar')].filter(vis)[0], hit=(a,b)=>{ a=a.getBoundingClientRect(); b=b.getBoundingClientRect(); return a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1; };
+          AK.mob(); for(let i=0;i<30&&!$('.sheet.on .sosgo');i++) await W(100); const t=AK.mobs().slice(-1)[0].t; o.big=vis($('.mobok'))&&!$('.mobok').classList.contains('mini'); $('.sheet.on .sosgo').click(); await W(1300); if(AK.mcPanelNow) AK.mcPanelNow(); await W(300);
+          const m=$('.mobok'), n=nav(); o.mini=!!m&&m.classList.contains('mini'); o.nav=n?n.textContent:''; o.cover=!!(m&&n)&&hit(m,n); const u=['.mpnav .mpin','.dtbar .dtinfo','.mpnav .mpar'].map($).filter(vis)[0]; if(u){ const q=u.getBoundingClientRect(), z=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2); o.top=!!(z&&(z===u||u.contains(z)||n.contains(z))); }
+          o.mob=[...document.querySelectorAll('.seabar .mobbtn,.gpsb,.mclay')].filter(vis).filter(x=>m&&hit(m,x)).map(x=>x.className); const R=m&&m.getBoundingClientRect(), bt=m&&m.querySelector('button'), B0=bt&&bt.getBoundingClientRect(); o.btin=!!B0&&B0.right<=R.right+1&&B0.bottom<=R.bottom+1; o.in=!!R&&o.btin&&R.left>=0&&R.right<=innerWidth&&R.bottom<innerHeight-80; o.bh=B0?Math.round(B0.height):0; o.toast=[...document.querySelectorAll('.toast.on')].filter(vis).some(x=>hit(x,n)||hit(x,m)); o.dm=!!(L()&&L().mob===t); return o; }""",_mk)
+        if os.environ.get('ALK_SHOTS'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'mobclear-%s-%d-%s-%s.png'%(_mg,_mw,_mk,'big' if _mz!=1 else 'n')))
+        check('m-mob-clear (%s %d %s%s): μετά το «Πήγαινε στο σημείο MOB» η κάρτα μικραίνει, δεν σκεπάζει πλοήγηση, MOB ή κουμπιά, «Ακύρωση» ≥ 48 px'%(_mg,_mw,_mk,' 130%' if _mz!=1 else ''), r['big'] and r['mini'] and r['nav'] and 'MOB' in r['nav'] and re.search(r'\d+ m',r['nav']) and not r['cover'] and r.get('top') and not r['mob'] and r['in'] and r['bh']>=48 and not r['toast'] and r['dm'] and not pg._errs, [r,pg._errs])
+        q=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, $=q=>document.querySelector(q), D=()=>AK.ls.get('alkyon-direct',null), vis=e=>!!e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0, nav=()=>[...document.querySelectorAll('.mpnav,.dtbar')].filter(vis).length, clr=()=>{ for(const s of document.querySelectorAll('.sheet.on')) AK.closeSheet(); };
+          const n0=AK.mobs().length; $('.mobok button').click(); await W(500); o.a=[AK.mobs().length-n0,D(),nav(),!!$('.mobok')];
+          /* προορισμός αλλού: το σημάδι φεύγει, η πλοήγηση μένει */ AK.goTo(34.7,33.1,'Λιμάνι'); await W(600); AK.mob(); await W(500); clr(); await W(400); $('.mobok button').click(); await W(400); o.b=[AK.mobs().length-n0,(D()||{}).name,nav()];
+          /* δύο MOB: ακυρώνω το δεύτερο, η πλοήγηση στο πρώτο μένει */ AK.mob(); await W(400); $('.sheet.on .sosgo').click(); await W(1200); const t1=AK.mobs().slice(-1)[0].t; AK.mob(); await W(500); clr(); await W(400); $('.mobok button').click(); await W(400); o.c=[AK.mobs().slice(-1)[0].t===t1,(D()||{}).mob===t1,nav()];
+          /* «Πήγαινε» και αμέσως «Ακύρωση»: δεν ξεκινά πλοήγηση σε σβησμένο σημάδι */ AK.goClear(); AK.mob(); await W(500); $('.sheet.on .sosgo').click(); await W(60); $('.mobok button').click(); await W(900); o.d=[D(),nav()]; return o; }""")
+        check('m-mob-clear (%s %d %s): «Ακύρωση» σβήνει σημάδι και πλοήγηση· πλοήγηση σε άλλο σημείο ή άλλο MOB μένει· ακύρωση πριν ξεκινήσει → καμία πλοήγηση'%(_mg,_mw,_mk), q['a']==[-1,None,0,False] and q['b'][0]==-1 and q['b'][1]=='Λιμάνι' and q['b'][2]>=1 and q['c'][0] and q['c'][1] and q['c'][2]>=1 and q['d']==[None,0] and not pg._errs, [q,pg._errs])
+        c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

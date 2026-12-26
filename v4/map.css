@@ -2275,3 +2275,7 @@ body.stcmp2 .wxtop .mcpanel .mpc{min-height:0;padding-top:2px;padding-bottom:2px
 .stbox{display:flex;flex-direction:column;gap:6px}
 /* με γραμμή καταιγίδας τα μεγάλα κουμπιά δεν μικραίνουν: η σελίδα κυλά */
 body.stormline .bigtrip .btgrid,body.stormline .bigtrip .btgrid:has(~ .btsp){grid-template-rows:minmax(100px,1fr) minmax(104px,1fr)}
+
+/* m-mob-clear: μικρή κάρτα MOB κάτω από την πλοήγηση (η θέση από το mobOk) */
+.mobok.mini{left:12px;right:auto;width:max-content;max-width:calc(100vw - 100px);padding:6px 6px 6px 12px;gap:8px;border-radius:14px}
+.mobok.mini b{flex:none;font-size:15px}.mobok.mini button{min-width:0;min-height:48px;padding:0 10px;font-size:14px}
