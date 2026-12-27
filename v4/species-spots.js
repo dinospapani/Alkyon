@@ -174,7 +174,7 @@ B.bsSpNote=function(a){ var sp=ls.get(BSK,''); if(!sp||!a||!a.p) return null; va
   if(info.sst&&a.p.sst!=null){ n++; var sin=a.p.sst>=info.sst[0]&&a.p.sst<=info.sst[1]; if(sin) ok++; parts.push((sin?'✓ ':'✕ ')+T('νερό ','water ')+n1(a.p.sst)+' °C'); }
   if(info.m){ n++; if(info.m[mo]>=2) ok++; parts.push((info.m[mo]>=2?'✓ ':'· ')+(info.m[mo]>=2?T('εποχή','season'):T('εκτός/άκρη εποχής','off/edge of season'))); }
   var own=raw('bites').filter(function(b){ return !b.miss&&typeof b.lat==='number'&&sameSp(b,info)&&km(b.lat,b.lon,a.p.la,a.p.lo)<=1; }).length; if(own) parts.push('🐟 '+own+T(' δικά σου εδώ',' of yours here'));
-  try{ var c=ls.get('alkyon-fc7',null), td=new Date().toISOString().slice(0,10), d=c&&c.fc&&(c.fc.days||[]).filter(function(x){ return x.date===td; })[0]; if(d&&d.win) parts.push(T('καλύτερα ','best ')+B.pad(d.win.s)+':00–'+B.pad(d.win.e+1)+':00'); }catch(e){}
+  try{ var c=ls.get('alkyon-fc7',null), td=new Date().toISOString().slice(0,10), d=c&&c.fc&&(!B.damFcOk||B.damFcOk(c,1))&&(c.fc.days||[]).filter(function(x){ return x.date===td; })[0]; if(d&&d.win) parts.push(T('καλύτερα ','best ')+B.pad(d.win.s)+':00–'+B.pad(d.win.e+1)+':00'); }catch(e){}
   return {txt:sp+': '+parts.join(' · '),ok:ok,n:n,good:n>0&&ok===n}; };
 B.speciesSpotsApi={spInfo:spInfo,habRange:B.habRange,emptySpots:B.emptySpots};
 })();

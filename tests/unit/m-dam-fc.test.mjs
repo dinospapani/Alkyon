@@ -6,7 +6,8 @@ import vm from 'node:vm';
 const R = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const C = R('v4/core.js'), F = R('v4/forecast-view.js'), M = R('v4/map-view.js');
 const tab = (s, n) => { const i = s.indexOf('var ' + n + '=['); return new Function(s.slice(i, s.indexOf('];', i) + 2) + 'return ' + n + ';')(); };
-const mk = () => { const i = C.indexOf('var cyDay='), j = C.indexOf('/* κείμενο ωρών για σήμερα'), B = {}; const c = { B, pad: n => String(n).padStart(2, '0'), Math, Date, Number, Object, String, parseInt }; vm.createContext(c); vm.runInContext(C.slice(i, j), c); return B; };
+const mk = () => { const i = C.indexOf('var cyDay='), j = C.indexOf('/* κείμενο ωρών για σήμερα'), B = {}; B.ls = { get: (k, d) => B._st && k in B._st ? B._st[k] : d }; const c = { B, pad: n => String(n).padStart(2, '0'), Math, Date, Number, Object, String, parseInt }; vm.createContext(c); vm.runInContext(C.slice(i, j), c); return B; };
+const fnOf = (src, n) => { const i = src.indexOf('function ' + n + '('); assert.ok(i >= 0, n); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) break; } return src.slice(i, j + 1); };
 
 test('ο πίνακας του core είναι ίδιος με του χάρτη (όνομα, θέση, κατάσταση)', () => {
   assert.deepEqual(tab(C, 'DAMP'), tab(M, 'DAMS').map(d => d.slice(0, 5)));
@@ -14,7 +15,7 @@ test('ο πίνακας του core είναι ίδιος με του χάρτη
 test('⚠ θαλασσινό σημείο κοντά σε φράγμα ΔΕΝ γίνεται ποτέ φράγμα· το GPS και το λιμάνι ποτέ', () => {
   const B = mk();
   assert.equal(B.damPl({ id: 'a', name: 'Ασπρόκρεμμος', lat: 34.7259, lon: 32.5543 })[1], 'Asprokremmos');
-  assert.equal(B.damPl({ id: 'a', name: 'Asprokremmos', lat: 34.74, lon: 32.56 })[1], 'Asprokremmos', 'με το όνομα ως 2,5 km');
+  for (const [n, a, o] of [['Pomos', 35.165, 32.565], ['Αργάκα', 35.06, 32.487], ['Αγία Μαρίνα', 35.13, 32.527], ['Asprokremmos', 34.74, 32.56]]) assert.equal(B.damPl({ id: 'x', name: n, kind: 'fcpoint', lat: a, lon: o }), null, 'ChatGPT P0: το όνομα δεν κάνει ποτέ φράγμα · ' + n);
   for (const p of [[35.165, 32.565], [35.06, 32.487], [34.86, 32.378], [35.13, 32.527], [34.70, 33.10], [34.66, 32.99]]) assert.equal(B.damPl({ id: 'x', name: 'Σημείο πρόγνωσης', kind: 'fcpoint', lat: p[0], lon: p[1] }), null, p.join());
   assert.equal(B.damPl({ id: 'gps', gps: true, lat: 34.7278, lon: 32.9178 }), null); assert.equal(B.damPl({ id: 'l', kind: 'port', lat: 34.7278, lon: 32.9178 }), null); assert.equal(B.damPl(null), null);
 });
@@ -32,4 +33,43 @@ test('αποθηκευμένη πρόγνωση παλιάς έκδοσης (κ�
   const g = n => { const i = F.indexOf('function ' + n + '('); return F.slice(i, F.indexOf('\n', i)); };
   const ok = new Function('DM', g('damOk') + 'return damOk;')(p => (p.d ? [1] : null)); assert.equal(ok({ fc: {} }, { d: 1 }), false); assert.equal(ok({ fc: { dam: 1 } }, { d: 1 }), true); assert.equal(ok({ fc: { dam: 1 } }, {}), false);
   let n = 0; const df = new Function('fetch', g('damFetch') + 'return damFetch;')(() => { n++; return 1; }); assert.deepEqual(await (await df('https://marine-api.x/v1')).json(), { hourly: { time: [] } }); assert.equal(n, 0); df('https://api.x'); assert.equal(n, 1);
+});
+
+/* σενάρια ChatGPT 27/12: κλείσιμο 17:46, η ώρα 17:00 είναι εν μέρει ανοιχτή */
+function page(o = {}) {
+  const B = mk(); B.damHours = () => ({ a: 356, b: 1066 }); B.damHM = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); B.damDay = () => o.on || 'open'; B.hm = t => B.damHM(t); B.fcMiss = q => q.some(x => x.gust == null) ? { q: q[0] } : null; B.fcNear = () => null; B.limMissWhat = () => 'ριπές';
+  const h = (t, a, ...k) => ({ t, a: a || {}, k: k.flat() }), txt = x => x == null ? '' : typeof x === 'string' ? x : (x.a && x.a.text || '') + (x.k || []).map(txt).join(' ');
+  const c = { B, T: a => a, h, hh: x => String(x).padStart(2, '0') + ':00', LIM: () => ({ wind: 14, gust: 24, wave: 0.9 }), U: { wind: v => v + ' kn', gust: v => v + ' kn' }, exitWx: () => null, st: {}, wvV: () => null, relWin: d => { d.win = { s: 15, e: 15 }; }, FP: () => 'lake', prof: () => 'lake', Math, Date, Infinity };
+  vm.createContext(c); vm.runInContext(['overWhy', 'damGate', 'packBy', 'packTxt', 'exitDam'].map(n => fnOf(F, n)).join('\n'), c);
+  const d = { date: '2026-12-28', rise: 400, set: 1000, hours: Array.from({ length: 24 }, (_, i) => Object.assign({ hr: i, wind: 5, gust: 8, code: 1, safe: true }, (o.hrs || {})[i])) }, fc = { days: [d] };
+  c.damGate(fc, [0, 0, 35, 33]); const W = d.win || { s: 15, e: 15 };
+  return { d, c, pk: c.packBy(d, W, fc), card: () => txt(c.exitDam(d, W, fc, false, { go: 15, back: { d, hr: 16 } }, (x, hr) => hr + ':00', (a, b, s) => h('div', null, a + ' ' + b + (s ? ' ' + s : '')))) };
+}
+test('⚠ η τελευταία, μισή ώρα (17:00 με κλείσιμο 17:46): δεν προτείνεται, αλλά ο καιρός της μετρά — ποτέ ψεύτικο «ως το κλείσιμο μέσα στα όριά σου»', () => {
+  const ok = page(); assert.equal(ok.d.hours[17].safe, false); assert.equal(ok.d.hours[17]._damP, true); assert.equal(ok.d.hours[18]._damP, false); assert.equal(ok.pk, null); assert.match(ok.card(), /Ως το κλείσιμο ο καιρός είναι μέσα/);
+  const w = page({ hrs: { 17: { wind: 30, safe: false } } }); assert.doesNotMatch(w.card(), /Ως το κλείσιμο/); assert.match(w.card(), /Από 17:00 εκτός ορίων σου \([^)]*30 kn/); assert.equal(w.pk.hr, 17); assert.equal(w.c.packTxt(w.pk), 'Φύγε πριν τις 17:00'); assert.doesNotMatch(w.pk.why, /ωραρίου/);
+  const s = page({ hrs: { 17: { code: 95, safe: false } } }); assert.match(s.card(), /Από 17:00 εκτός ορίων σου \(καταιγίδα/);
+  const m = page({ hrs: { 17: { gust: null } } }); assert.match(m.card(), /δεν ξέρουμε αν είναι μέσα/); assert.doesNotMatch(m.card(), /Ως το κλείσιμο/);
+  assert.equal(page({ hrs: { 18: { wind: 40, safe: false } } }).pk, null, 'μετά το κλείσιμο δεν αφορά');
+});
+test('κλειστό: καμία ώρα «ασφαλής» σε κανέναν καταναλωτή· άγνωστο: ποτέ «είναι ανοιχτό»', () => {
+  const s = page({ on: 'shut' }); assert.ok(s.d.hours.every(q => q.safe === false && q.closed === true)); assert.equal(s.c.overWhy(s.d.hours[12]), 'κλειστό φράγμα'); assert.equal(s.d.win, null);
+  const a = page({ on: 'ask' }); assert.match(a.card(), /Δεν ξέρουμε αν το φράγμα είναι ανοιχτό/); assert.doesNotMatch(a.card(), /Το φράγμα είναι ανοιχτό/);
+  assert.match(F, /q\.good=!\(hh&&\(hh\.closed\|\|hh\._dam\)\)&&/);
+});
+test('⚠ αποθηκευμένη πρόγνωση: φράγμα ποτέ σε έξοδο με σκάφος, παλιά χωρίς σημάδι ποτέ στην Αρχική', () => {
+  const B = mk(); B._st = { 'alkyon-places': [{ id: 'd', lat: 34.7259, lon: 32.5543 }, { id: 's', name: 'Pomos', lat: 35.165, lon: 32.565 }] };
+  assert.equal(B.damFcOk({ id: 'd', fc: {} }), false); assert.equal(B.damFcOk({ id: 'd', fc: { dam: 1 } }), true); assert.equal(B.damFcOk({ id: 'd', fc: { dam: 1 } }, 1), false); assert.equal(B.damFcOk({ id: 's', fc: { dam: 1 } }), false); assert.equal(B.damFcOk({ id: 's', fc: {} }, 1), true); assert.equal(B.damFcOk({ id: 'gps', fc: {} }, 1), true); assert.equal(B.damFcOk(null), false);
+  assert.match(R('v4/trip.js'), /c7\.id===p\.id&&c7\.fc&&!c7\.fc\.dam\?/);
+  const C7 = c => new Function('ls', 'B', fnOf(R('v4/start-pick.js'), 'C7') + 'return C7;')({ get: () => c }, B); const old = { id: 'd', fc: {} }, dm = { id: 'd', fc: { dam: 1 } }, sea = { id: 's', fc: {} };
+  assert.equal(C7(old)('boat'), null); assert.equal(C7(dm)('boat'), null); assert.equal(C7(dm)('lake'), dm); assert.equal(C7(sea)('boat'), sea);
+});
+test('Ευκαιρίες: ούτε από τους τόπους ούτε από τα Σημεία· αίτημα και γραφήματα ξεχωρίζουν φράγμα από θάλασσα', () => {
+  assert.equal((R('v4/opps.js').match(/!\(B\.damPl&&B\.damPl\((p|s)\)\)/g) || []).length, 2);
+  const g = n => { const i = F.indexOf('function ' + n + '('); return F.slice(i, F.indexOf('\n', i)); }, same = new Function('DM', 'RE', 'rqLim', 'rqWf', g('rqSame') + 'return rqSame;')(p => p.dm ? [1] : null, 1, () => 1, () => true);
+  assert.equal(same({ e: 1, la: 1, lo: 1, lm: 1, dm: true }, { lat: 1, lon: 1 }), false); assert.equal(same({ e: 1, la: 1, lo: 1, lm: 1, dm: true }, { lat: 1, lon: 1, dm: 1 }), true);
+  assert.match(F, /c\.id!==p\.id\|\|!!c\.lk!==lk/);
+});
+test('ωράριο σε ώρα Κύπρου, χειμώνα και καλοκαίρι', () => {
+  const B = {}; new Function('B', 'pad', C.match(/B\.damHM=[^\n]*/)[0])(B, String); assert.equal(B.damHM(Date.parse('2026-12-28T15:46:00Z')), '17:46'); assert.equal(B.damHM(Date.parse('2026-07-10T17:46:00Z')), '20:46');
 });

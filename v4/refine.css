@@ -869,6 +869,7 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .fcpage .ftop .place>svg,.fcpage .ftop .place>.ico{grid-row:1/span 2}
 .fcpage .ftop .place b{grid-column:2;grid-row:1;font-size:16px;line-height:1.2}
 .fcpage .ftop .place .fcamode{grid-column:2;grid-row:2;font-size:13px;line-height:1.2;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.fcamode .fcamx{font-style:normal}@media (max-width:375px){.fcamode .fcamx{display:none}.fcpage .ftop .place .fcamode{overflow:visible}}
 .fcpage .ftop .place>i{grid-column:3;grid-row:1/span 2}
 .dtile .dgate{top:auto;left:auto;bottom:24px;right:3px;font-size:12px}
 .fbwhy .fbr2{grid-template-columns:minmax(0,1fr) 72px 34px}
