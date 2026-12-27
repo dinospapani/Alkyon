@@ -823,6 +823,7 @@ var follow=true, gpsBtn=null;
 var crossBtn=null;
 function crossLLNow(){ var o=B.crossXY; if(!map) return null; if(!o) return map.getCenter(); return B.crossToLL?B.crossToLL(o.x,o.y,o.rot):map.getCenter(); }
 window.addEventListener('alkyon-rot',function(){ crossSync(); curClearSoon(); try{ if(B.wxPill) B.wxPill.sync(); if(B.wxCard) B.wxCard.sync(); }catch(e){} }); /* m-map-wxcard-d */
+B.crossDraw=function(){ crossSync(); }; /* train-387: ο σταυρός που φαίνεται ακολουθεί πάντα το σημείο που μετριέται */
 function crossSync(){ if(!map||!root||pk) return; try{ if(B.crossAt) B.crossAt(); }catch(e){} var o=B.crossXY, cr=document.querySelector('.cross'); if(!o||!cr) return;
   var mc=map.getContainer(); mc=mc.parentNode&&mc.parentNode.classList.contains('mapbox')?mc.parentNode:mc; var R=mc.getBoundingClientRect(), x=Math.round(R.left+o.x), y=Math.round(R.top+o.y);
   cr.style.left=x+'px'; cr.style.top=y+'px'; if(crossBtn){ crossBtn.style.left=x+'px'; crossBtn.style.top=(y+24)+'px'; } }
@@ -1834,7 +1835,7 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
   /* 1.9.11: το κουμπί Μέρα/Νύχτα έφυγε από τον χάρτη· είναι στο μενού › Εργαλεία (πρώτο) */
   /* m-topcard (16/12/2026): στον καθαρό χάρτη (όχι σε έξοδο) στόχευση + στρώματα σε στήλη στη δεξιά άκρη, κάθετα στη μέση του ελεύθερου χάρτη
      (κάτω από την πάνω κάρτα/μπάρα, πάνω από το μενού), 16 px από την άκρη· «Κουμπιά αριστερά» (αριστερόχειρες) → στη αριστερή άκρη. */
-  function colPos(){ var cl=document.body.classList; cl.toggle('lefty',ls.get('alkyon-v4-lefty',false)===true); if(!cl.contains('mapclean')) return false; var trip=cl.contains('maptrip')||cl.contains('ontrip'); if(trip) return colTrip();
+  function colPos(){ var cl=document.body.classList; cl.toggle('lefty',ls.get('alkyon-v4-lefty',false)===true); if(!cl.contains('mapclean')) return false; var trip=cl.contains('maptrip')||cl.contains('ontrip'); if(trip) return colTrip(); ['colt1','colt2','colt3','colt4','colover','colopp'].forEach(function(k){ if(cl.contains(k)) cl.remove(k); }); /* train-387 (βίντεο Dinos 27/12): αν σε έξοδο δεν χώρεσαν, «Στρώματα» και καμπανάκι έμεναν κρυμμένα και ΜΕΤΑ το τέλος της */
     /* m-topcard-fix #9 (Dinos 12:17): η στήλη ΔΕΝ μετακινείται. Θέση σταθερή, ακριβώς κάτω από το ΜΕΓΙΣΤΟ ύψος της πάνω κάρτας (ανοιχτή ταινία),
        ίδια με κάρτα ανοιχτή, μαζεμένη ή χωρίς κάρτα (πριν κεντραριζόταν ανάμεσα σε κάρτα και μενού και πηδούσε με άνεμο/κύμα/μάζεμα). */
     var st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t'))||0, mh=B.wxTop&&B.wxTop.maxH?B.wxTop.maxH():193, y=Math.round(st+mh+12);

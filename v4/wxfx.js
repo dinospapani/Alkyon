@@ -240,6 +240,7 @@ function crossAt(mc){ if(roMoving&&roXY){ var ll0=B.crossToLL(roXY.x,roXY.y,roXY
   var wc=vis(document.querySelector('.wxcard')); if(wc&&wc.bottom-70<bot) bot=wc.bottom-70; /* m-map-wxcard β: η κάτω κάρτα καιρού. Μετρά πάντα το ΜΑΖΕΜΕΝΟ ύψος της (70 px), ώστε ο σταυρός να μη μετακινείται όταν ανοίγει ή κλείνει */
   var rot=mc.classList.contains('mrot'), x=R.width/2, y=(top+bot)/2-R.top; if((rot&&!document.body.classList.contains('wxcardon'))||bot-top<120){ /* m-map-wxcard-d: με την κάτω κάρτα ο σταυρός μένει στο κέντρο του ΟΡΑΤΟΥ χάρτη και όταν γυρίζει (πριν έπεφτε κάτω από την κάρτα) */ x=R.width/2; y=R.height/2; }
   if(crEl){ crEl.style.left=Math.round(x)+'px'; crEl.style.top=Math.round(y)+'px'; } if(roMoving) roXY={x:x,y:y,rot:rot};
+  var xy0=B.crossXY; if((!xy0||Math.abs(xy0.x-x)>1||Math.abs(xy0.y-y)>1)&&B.crossDraw) setTimeout(function(){ try{ B.crossDraw(); }catch(e){} },0); /* train-387: άλλαξε το ύψος της κάρτας → το βάθος έβγαινε για άλλο σημείο από εκεί που ζωγραφιζόταν ο σταυρός (34 αντί 67 m) */
   B.crossXY={x:x,y:y,rot:rot}; /* 1.14.115: η θέση του σταυρού στο πλαίσιο του χάρτη, για τον μόνιμο σταυρό (.cross) του map-view.js */
   var ll=B.crossToLL(x,y,rot); B.crossLL=ll; return ll; }
 /* 1.14.115: ο σταυρός υπολογίζεται και χωρίς στρώμα καιρού (μόνιμος σταυρός, «Σημείο στον σταυρό») */
