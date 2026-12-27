@@ -51,6 +51,8 @@ function num(x){ return typeof x==='number'&&isFinite(x)&&x>=0; }
 function ago(m){ m=Math.round(m); if(m<60) return [m+' min',m+'′']; if(m<2880){ var h=Math.floor(m/60), r=m%60; return [h+' h'+(r?' '+r+' min':''),h+(h===1?' ώρα':' ώρες')+(r?' και '+r+'′':'')]; } var d=Math.floor(m/1440); return [d+' days',d+' μέρες']; }
 /* μία απάντηση: {at: πότε, j: περιεχόμενο} ή {at, err:'net'|'http'|'bad', n: συνεχόμενες αποτυχίες} */
 function live(r,now){ return !!(r&&r.j&&now-r.at>=-5000&&now-r.at<=HOLD_MS); }
+/* λεπτά που έγραφε ο server ΣΥΝ όσα πέρασαν από τη λήψη: αλλιώς το ✓ μένει ενώ το σημάδι πάλιωσε. Ό,τι δεν είναι αριθμός μένει άκυρο (null + 1 = 1 στη JS) */
+function aged(m,r,now){ return num(m)?m+Math.max(0,now-r.at)/6e4:NaN; }
 function lost(r,others){ return !!(r&&r.err&&r.n>=2&&others); }   /* «δεν απαντά» μόνο στη 2η συνεχόμενη αποτυχία και ενώ άλλα απαντούν */
 /* a = {guard,watch,live,wx,depth,dams}, o = {offline, ver, date(iso)->κείμενο} → {id:{st,text:[en,el]}} */
 function calc(a,now,o){
@@ -66,11 +68,11 @@ function calc(a,now,o){
   else { gok=true; put('guard','ok','Last check '+ago(Math.max(0,gm))[0]+' ago.','Τελευταίος έλεγχος πριν '+ago(Math.max(0,gm))[1]+'.'); }
   var says=function(k){ return gok&&down.indexOf(k)>=0; };
   /* ασφάλεια: πράσινο μόνο με φρέσκο έλεγχο, καμία αποτυχία ΚΑΙ φύλακα που συμφωνεί */
-  var w=live(a.watch,now)&&!o.offline?a.watch.j:null, hb=w&&w.hb, sf=w&&w.safeFails;
+  var w=live(a.watch,now)&&!o.offline?a.watch.j:null, hb=w?aged(w.hb,a.watch,now):NaN, sf=w&&w.safeFails, wok=!!w&&w.watch===1&&(w.ok===1||w.ok===true);   /* wok: η ίδια η απάντηση λέει «εντάξει»· αλλιώς ποτέ ✓, ○ ή ! */
   if(says('server')||says('safe')||(w&&num(hb)&&hb>SAFE_MAX)||(w&&num(sf)&&sf>=2))
     put('safe','bad',w&&num(hb)&&hb>SAFE_MAX?'The last check was '+ago(hb)[0]+' ago; it should run every 5 min.':w&&num(sf)&&sf>=2?'The check failed '+sf+' times in a row.':'The guard reports a fault.',
       w&&num(hb)&&hb>SAFE_MAX?'Ο τελευταίος έλεγχος έγινε πριν '+ago(hb)[1]+', ενώ γίνεται κάθε 5′.':w&&num(sf)&&sf>=2?'Ο έλεγχος απέτυχε '+sf+' φορές στη σειρά.':'Ο φύλακας αναφέρει βλάβη.');
-  else if(!w||!num(hb)||!num(sf)||says('read')) { if(!w) unk('safe',a.watch); else put('safe','unk','We could not read when it last ran.','Δεν διαβάστηκε πότε έτρεξε τελευταία φορά.'); }
+  else if(!w||!wok||!num(hb)||!num(sf)||says('read')) { if(!w) unk('safe',a.watch); else if(!wok&&num(hb)&&num(sf)) put('safe','unk','Its answer made no sense, so we do not know.','Η απάντησή του δεν βγάζει νόημα, άρα δεν ξέρουμε.'); else put('safe','unk','We could not read when it last ran.','Δεν διαβάστηκε πότε έτρεξε τελευταία φορά.'); }
   else if(sf===1) put('safe','warn','It ran '+ago(hb)[0]+' ago, but the last attempt failed. It tries again within 5 min.','Έτρεξε πριν '+ago(hb)[1]+', αλλά η τελευταία προσπάθεια απέτυχε. Ξαναδοκιμάζει μέσα σε 5′.');
   else if(!gok) put('safe','ans','It ran '+ago(hb)[0]+' ago with no failures. The guard has not confirmed it here. SOS is not checked here.','Έτρεξε πριν '+ago(hb)[1]+' χωρίς αποτυχίες. Εδώ δεν το επιβεβαίωσε ο φύλακας. Το SOS δεν ελέγχεται εδώ.');
   else put('safe','ok','It ran '+ago(hb)[0]+' ago with no failures, and the guard agrees. This does not prove a message reaches the contact. SOS is not checked here.','Έτρεξε πριν '+ago(hb)[1]+' χωρίς αποτυχίες και συμφωνεί ο φύλακας. Δεν αποδεικνύει ότι ένα μήνυμα φτάνει στην επαφή. Το SOS δεν ελέγχεται εδώ.');
@@ -88,7 +90,7 @@ function calc(a,now,o){
     else if(!o.offline&&lost(r,any)) put(x[0],'bad','It does not answer, while other parts do.','Δεν απαντά, ενώ άλλα κομμάτια απαντούν.'); else unk(x[0],r); });
   /* ραντάρ, άνεμος: ηλικία εγγραφής */
   var L=live(a.live,now)&&!o.offline?a.live.j:null;
-  [['radar','radarMin',RADAR_MAX,'ans'],['wind','windMin',WIND_MAX,'ok']].forEach(function(x){ var m=L&&L[x[1]], id=x[0];
+  [['radar','radarMin',RADAR_MAX,'ans'],['wind','windMin',WIND_MAX,'ok']].forEach(function(x){ var m=L?aged(L[x[1]],a.live,now):NaN, id=x[0];
     if(!L) { if(!o.offline&&lost(a.live,any)) put(id,'bad','It does not answer, while other parts do.','Δεν απαντά, ενώ άλλα κομμάτια απαντούν.'); else unk(id,a.live); }
     else if(!num(m)) put(id,'unk','We could not read when it was last written.','Δεν διαβάστηκε πότε γράφτηκε τελευταία φορά.');
     else put(id,m>x[2]?'warn':x[3],'Last written '+ago(m)[0]+' ago. Our limit is '+ago(x[2])[0]+'.'+(id==='radar'&&m<=x[2]?' We cannot see whether a new image came with it.':''),'Γράφτηκε πριν '+ago(m)[1]+'. Το όριό μας: '+ago(x[2])[1]+'.'+(id==='radar'&&m<=x[2]?' Δεν βλέπουμε αν ήρθε και νέα εικόνα.':'')); });
