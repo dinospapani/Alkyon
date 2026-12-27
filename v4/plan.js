@@ -74,8 +74,9 @@ function seaLine(p){ try{ var f=B.crossFc&&B.crossFc.peek?B.crossFc.peek(p.lat,p
     var wv0=B.limWave(q0,pb); /* m-open-wave: δείχνει το κύμα με το οποίο κρίνει */
     var vals=[(q0.dir!=null&&B.comp8?T('Άνεμος ','Wind ')+B.comp8(q0.dir)+' ':T('Άνεμος ','Wind '))+(q0.wind!=null?w(q0.wind):'–'),q0.gust!=null?T('ριπές ','gusts ')+w(q0.gust):'',wv0!=null&&p.prof!=='lake'?T('κύμα ','waves ')+(U&&U.wave?U.wave(wv0):B.num(wv0,1)+' m'):''].filter(Boolean).join(' · ');
     var mis=!bad&&B.limMiss?B.limMiss(win,p.prof==='lake',null,{ms:ms,from:p.dep,to:end}):null; /* m-miss-verdict */
-    var hd=bad?'⚠ '+T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00':old?T('Πρόγνωση','Forecast'):mis?'ⓘ '+B.limMissTxt(mis):'✓ '+T('Μέσα στα όριά σου','Within your limits');
-    return {hd:hd,wn:hd.charAt(0)==='✓'&&p.prof!=='lake',txt:hd+' · '+vals+' · '+T('ενημ. ','upd. ')+hmMs(f.at),cls:bad?'warn':old||mis?'old':'ok'}; }catch(e){ return null; } }
+    var nr=!bad&&!mis&&!old&&B.limNear?B.limNear(win,function(q){ return q._lim||(window.PF&&PF.lims?PF.lims():null); },p.prof==='lake',function(q){ return B.nearWv(q.wave,q.waveOff,p.prof==='boat'); }):null; /* m-near-lim */
+    var hd=bad?'⚠ '+T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00':old?T('Πρόγνωση','Forecast'):mis?'ⓘ '+B.limMissTxt(mis):nr?'! '+B.limNearTxt(nr):'✓ '+T('Μέσα στα όριά σου','Within your limits');
+    return {hd:hd,wn:(hd.charAt(0)==='✓'||!!nr)&&p.prof!=='lake',act:nr?B.limNearAct(nr):null,txt:hd+' · '+vals+' · '+T('ενημ. ','upd. ')+hmMs(f.at),cls:bad||nr?'warn':old||mis?'old':'ok'}; }catch(e){ return null; } }
 
 /* ---------- m-plan-b · Σενάρια (Dinos 18/12/2026 13:55 «Ναι» στο brief claude/alkyon-m-plan-brief-2026-12-18.md)
    Έτοιμες επιλογές για το σχέδιο: τύπος, τεχνική/εξοπλισμός, στόχοι, διάρκεια, τόπος, ξύπνημα, δικά σου στη λίστα, υπενθυμίσεις ναι/όχι.
@@ -203,7 +204,7 @@ B.planSheet=function(date,opt){ opt=opt||{}; var ex=B.plans.get(date), td=ds(Dat
   function paint(){ tmIn.value=hmMs(p.dep); var wa=wakeAt(p), ea=eveAt(p);
     placeEl.hidden=!p.name; placeEl.textContent=p.name?T('Τόπος: ','Place: ')+p.name:''; scPaint();
     wkOut.textContent=T('Ξύπνημα ','Get up at ')+hmMs(wa)+(ds(wa)!==p.date?' ('+dayTxt(ds(wa)).toLowerCase()+')':'');
-    var sl=seaLine(p); sea.hidden=!sl; if(sl){ var wn=sl.wn&&B.windNote?B.windNote(sl.hd,sl.txt.slice(sl.hd.length)):null; if(!wn) sea.textContent=sl.txt; else if(sea.textContent!==wn.textContent) sea.replaceChildren(wn); /* m-wind-note */ sea.className='tcond tplsea '+sl.cls; }
+    var sl=seaLine(p); sea.hidden=!sl; if(sl){ var wn=sl.wn&&B.windNote?B.windNote(sl.hd,sl.txt.slice(sl.hd.length),sl.act):null; if(!wn) sea.textContent=sl.txt; else if(sea.textContent!==wn.textContent) sea.replaceChildren(wn); /* m-wind-note */ sea.className='tcond tplsea '+sl.cls; }
     var b=[]; if(rEve.checked) b.push(ea>Date.now()+60000?T('Βράδυ ','Evening ')+hmMs(ea)+(ds(ea)!==p.date?' ('+dayTxt(ds(ea)).toLowerCase()+')':''):T('η βραδινή πέρασε','evening already passed'));
     if(rAm.checked) b.push(wa>Date.now()+60000?T('Πρωί ','Morning ')+hmMs(wa):T('η πρωινή πέρασε','morning already passed'));
     remInfo.textContent=(permOff?T('⚠ Οι ειδοποιήσεις της εφαρμογής είναι κλειστές στο κινητό: θα σου ζητηθούν στην αποθήκευση. ','⚠ App notifications are off on the phone: you will be asked when you save. '):'')+(b.length?b.join(' · ')+'. ':'')+(LN()?'':T('Οι υπενθυμίσεις δουλεύουν στην εφαρμογή του κινητού. ','Reminders work in the phone app. '))+T('Βάλε και ξυπνητήρι στο κινητό: η ειδοποίηση μπορεί να αργήσει λίγα λεπτά.','Also set an alarm on your phone: the notification can be a few minutes late.'); }

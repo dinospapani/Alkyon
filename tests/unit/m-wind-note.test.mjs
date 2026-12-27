@@ -20,5 +20,5 @@ test('το πάτημα πιάνεται και σε αντίγραφο· άλλ
 });
 test('η εξήγηση: τι μετρήσαμε και τι όχι, ποτέ «ασφαλές» ή «ακριβές»', () => { for (const en of [false, true]) { const s = mk(en).B.windNoteSheet(), t = s.title + txt(s.body); assert.match(t, en ? /1 in 6/ : /1 στις 6/); assert.match(t, en ? /not measured this at sea/ : /Για τη θάλασσα .* δεν το έχουμε μετρήσει/); assert.doesNotMatch(t, /ασφαλ|ακριβ|\bsafe|accura/i); if (en) assert.doesNotMatch(t, /[α-ωΑ-Ω]/); } });
 test('Σχέδιο, Έναρξη: μόνο με «✓» και όχι σε λίμνη· το forecast.js δεν άλλαξε', () => {
-  assert.match(rd('v4/plan.js'), /wn:hd\.charAt\(0\)==='✓'&&p\.prof!=='lake'/); assert.match(rd('v4/trip.js'), /hd\.indexOf\('✓ '\+wnT\)===0&&tProf!=='lake'/); assert.match(rd('v4/forecast-view.js'), /wnNo=lake\|\|missW\|\|bad\|\|stay\|\|retRed/); assert.doesNotMatch(rd('forecast.js'), /windNote/);
+  assert.match(rd('v4/plan.js'), /wn:\(hd\.charAt\(0\)==='✓'\|\|!!nr\)&&p\.prof!=='lake'/); assert.match(rd('v4/trip.js'), /wn=tProf==='lake'\|\|!B\.windNote\?null:hd\.indexOf\('✓ '\+wnT\)===0/); assert.match(rd('v4/forecast-view.js'), /wnNo=lake\|\|missW\|\|bad\|\|stay\|\|retRed/); assert.doesNotMatch(rd('forecast.js'), /windNote/);
 });

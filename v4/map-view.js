@@ -1783,8 +1783,9 @@ B.meLimits=function(){ var fc=meWxFc(); if(!fc) return null; var hs=meHours(fc),
   var nw=Date.now(); hs=hs.filter(function(q){ return ms(q)+3600000>nw; }); if(!hs.length) return null; bad=null; for(var j=0;j<hs.length;j++){ if(meBad(hs[j])){ bad=hs[j]; break; } }
   /* m-miss-verdict: λείπει κύμα ή ριπές ως την επιστροφή (ή ως την ώρα που χαλάει) → η πάνω κάρτα δεν γράφει «✓» */
   var lk=false; try{ lk=B.prof()==='lake'; }catch(e){} var mEnd=bad?ms(bad):due||Infinity, miss=B.limMiss?B.limMiss(hs.filter(function(q,i){ return i===0||ms(q)<mEnd; }),lk,null,{ms:ms,from:nw,to:mEnd===Infinity?nw:nAll>24?Math.min(mEnd,ms(hs[hs.length-1])+3600000):mEnd}):null; if(bad===hs[0]) miss=null;
-  if(!bad) return {ok:true,until:null,hrs:hs.length,miss:miss};
-  var bms=ms(bad); return {ok:bad!==hs[0]&&!(due&&bms<=due)?true:false,now:bad===hs[0],at:bad.t.slice(11,13)+':00',beforeDue:!!(due&&bms<=due),what:meOver(bad),ms:bms,miss:miss}; };
+  var near=!miss&&bad!==hs[0]&&B.limNear?B.limNear(hs.filter(function(q,i){ return i===0||ms(q)<mEnd; }),function(q){ return q._lim||(window.PF&&PF.lims?PF.lims():null); },lk,function(q){ return B.nearWv(q.wave,q.waveOff,B.prof()==='boat'); }):null; /* m-near-lim: ως την επιστροφή */
+  if(!bad) return {ok:true,until:null,hrs:hs.length,miss:miss,near:near};
+  var bms=ms(bad); return {ok:bad!==hs[0]&&!(due&&bms<=due)?true:false,now:bad===hs[0],at:bad.t.slice(11,13)+':00',beforeDue:!!(due&&bms<=due),what:meOver(bad),ms:bms,miss:miss,near:near}; };
 var mcBarT=null, mcBarRaf=0;
 B.mcBarNow=function(){ if(mcBarRaf||!mcBar||!document.body.classList.contains('mapclean')) return; mcBarRaf=requestAnimationFrame(function(){ mcBarRaf=0; var tx=mcBar&&mcBar.querySelector('.mct'); if(!tx) return; var bh=mcBarHTML(); mcBar.classList.toggle('mcme',meMode); mcBar.classList.toggle('mccx',!!bh&&cxMode); if(secTop()){ mcBar.classList.remove('mcme','mccx'); return; } if(bh&&tx.innerHTML!==bh) tx.innerHTML=bh; }); };
 function askLoc(){ var den=geoPerm==='denied'||geoErr===1, sh;
