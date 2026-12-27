@@ -91,13 +91,13 @@ var PROF={boat:T('Βάρκα','Offshore'),shore:T('Στεριά','Shore'),lake:T
    prof() = ο τύπος της ενεργής εξόδου, αλλιώς ο τύπος του Προφίλ (profBase). Οι ρυθμίσεις και ο server κρατούν το profBase. */
 function profBase(){ var p=ls.raw('alkyon-fprof'); return PROF[p]?p:'boat'; }
 var tpMemo={r:undefined,p:null};
-function tripProf(){ var r=ls.raw('alkyon-safe'); if(r!==tpMemo.r){ tpMemo.r=r; var p=null; try{ var s=r&&JSON.parse(r); if(s&&s.active&&PROF[s.prof]) p=s.prof; }catch(e){} tpMemo.p=p; } return tpMemo.p; }
+function tripProf(){ var r=ls.raw('alkyon-safe'); if(r!==tpMemo.r){ tpMemo.r=r; var p=null, x=null; try{ var s=r&&JSON.parse(r); if(s&&s.active&&PROF[s.prof]){ p=s.prof; x=s.ctx&&s.ctx.p||null; } }catch(e){} tpMemo.p=p; tpMemo.x=x; } return tpMemo.p; }
 /* trip-type-form (1.14.177, Dinos 7/12 01:57 «ναι»): στη φόρμα έναρξης εξόδου τα κομμάτια χτίζονται με τον τύπο που διάλεξες («Από πού ψαρεύεις;»),
    όχι με τον τύπο του Προφίλ. withProf(p,fn): ΜΟΝΟ συγχρονικά, για το χτίσιμο/ξαναζωγράφισμα αυτών των κομματιών· μετά επιστρέφει όπως ήταν. */
 var profTmp=null;
 function prof(){ return tripProf()||profTmp||profBase(); }
 /* m-open-wave: ΕΝΑΣ έλεγχος «από σκάφος» (έξοδος που τρέχει, αλλιώς Προφίλ). Από σκάφος τα όρια κρίνονται με το κύμα ανοιχτά (waveOff)· το q.wave είναι μειωμένο κοντά στην ακτή. Από στεριά και σε λίμνη μένει το τοπικό */
-function fromBoat(){ var p=prof(); if(p==='boat') return true; if(p!=='spear') return false; try{ return !!(AK.fishSide&&AK.fishSide()==='boat'); }catch(e){ return false; } }
+function fromBoat(){ var p=prof(); if(p==='boat') return true; if(p!=='spear') return false; if(tripProf()&&tpMemo.x) return tpMemo.x!=='shore'; /* ψαροντούφεκο: από πού βγήκες το λέει η έξοδος, όχι το Προφίλ */ try{ return !!(AK.fishSide&&AK.fishSide()==='boat'); }catch(e){ return false; } }
 function limWave(q,boat){ return boat&&q.waveOff!=null?q.waveOff:q.wave; }
 /* εκτός ορίων: ό,τι έκρινε η πρόγνωση (safe) Ή ανοιχτό κύμα πάνω από το όριο, όταν η έξοδος είναι από σκάφος και το Προφίλ δεν ήταν */
 function limBad(q,L,boat){ if(q.safe===false) return true; var v=limWave(q,boat); return !!(boat&&L&&v!=null&&v>L.wave); }

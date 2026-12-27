@@ -70,8 +70,8 @@ setTimeout(sweep,4000);
 function seaLine(p){ try{ var f=B.crossFc&&B.crossFc.peek?B.crossFc.peek(p.lat,p.lon):null; if(!f||!f.fc||!f.fc.days) return null; var fc=f.fc, tz=Number.isFinite(+fc.tz)?+fc.tz:0, hs=[];
     (fc.days||[]).forEach(function(d0){ (d0.hours||[]).forEach(function(q){ if(q&&q.t) hs.push(q); }); });
     var ms=function(q){ return Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000; }, end=p.dep+(+p.dur||4)*3600000, win=hs.filter(function(q){ return ms(q)+3600000>p.dep&&ms(q)<end; }); if(!win.length) return {txt:T('Η πρόγνωση δεν φτάνει ακόμα ως εκεί.','The forecast does not reach that far yet.'),cls:'old'};
-    var PL=B.limits?B.limits():null, bad=win.filter(function(q){ return B.limBad(q,PL,p.prof==='boat'); })[0], q0=win[0], U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; }, old=Date.now()-f.at>3*3600000;
-    var wv0=B.limWave(q0,p.prof==='boat'); /* m-open-wave: δείχνει το κύμα με το οποίο κρίνει */
+    var PL=B.limits?B.limits():null, pb=p.prof==='boat'||p.prof==='spear' /* στο Σχέδιο δεν ξέρουμε από πού μπαίνεις: το αυστηρότερο */, bad=win.filter(function(q){ return B.limBad(q,PL,pb); })[0], q0=win[0], U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; }, old=Date.now()-f.at>3*3600000;
+    var wv0=B.limWave(q0,pb); /* m-open-wave: δείχνει το κύμα με το οποίο κρίνει */
     var vals=[(q0.dir!=null&&B.comp8?T('Άνεμος ','Wind ')+B.comp8(q0.dir)+' ':T('Άνεμος ','Wind '))+(q0.wind!=null?w(q0.wind):'–'),q0.gust!=null?T('ριπές ','gusts ')+w(q0.gust):'',wv0!=null&&p.prof!=='lake'?T('κύμα ','waves ')+(U&&U.wave?U.wave(wv0):B.num(wv0,1)+' m'):''].filter(Boolean).join(' · ');
     var mis=!bad&&B.limMiss?B.limMiss(win,p.prof==='lake',null,{ms:ms,from:p.dep,to:end}):null; /* m-miss-verdict */
     var hd=bad?'⚠ '+T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00':old?T('Πρόγνωση','Forecast'):mis?'ⓘ '+B.limMissTxt(mis):'✓ '+T('Μέσα στα όριά σου','Within your limits');

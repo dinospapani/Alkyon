@@ -44,7 +44,7 @@ var atHome=0, endAsked=false, endAsking=false, endN=0, endMute=0;
    Πρώτα πρέπει να ψάρεψες κάπου: θέση όπου έμεινες (< 3 km/h) τουλάχιστον 10′ (έτσι η διαδρομή από το σπίτι προς το σημείο δεν μετρά).
    Μετά: πάνω από 1 km από εκεί και ταχύτητα > 15 km/h σε 2 συνεχόμενους ελέγχους (~2′). Ποτέ σιωπηλό τέλος (ασφάλεια): μόνο ερώτηση, μία φορά ανά έξοδο. */
 var drv={n:0,id:null,asked:false,slow:null,spot:null};
-function landTrip(){ var p=B.prof(); if(p==='shore'||p==='lake') return true; if(p==='spear') return (B.fishSide?B.fishSide():'shore')!=='boat'; return false; }
+function landTrip(){ return !B.fromBoat(); } /* m-open-wave: ίδιος έλεγχος με τα όρια */
 function landCheck(p,now){ try{ now=now||Date.now(); var ts=B.trip&&B.trip.state&&B.trip.state(); if(!ts||!ts.active||!landTrip()){ drv.n=0; return; } if(drv.id!==ts.id){ drv={n:0,id:ts.id,asked:false,slow:null,spot:null}; }
     var fx=B.trip.fix&&B.trip.fix(), v=fx&&fx.spd!=null&&fx.spd>=0&&now-(fx.t||0)<60000?fx.spd*3.6:null, lp=drv.lp; drv.lp={lat:p.lat,lon:p.lon,t:now};
     if(v==null&&lp&&now-lp.t>=30000&&now-lp.t<=300000) v=distKm(p.lat,p.lon,lp.lat,lp.lon)/((now-lp.t)/3600000);   /* χωρίς ταχύτητα από το GPS: από τις δύο τελευταίες θέσεις */
