@@ -43,7 +43,7 @@ body.mapon .app{padding:0;max-width:none}
 .dbtn[aria-pressed=true]{border-color:var(--accent)}.dbtn[aria-pressed=true] span::before{content:"✓ "}
 .dbtn.in{box-shadow:none}
 .dleg{display:none;flex-wrap:wrap;gap:4px 10px;padding:5px 10px;border-radius:10px;background:rgba(6,23,31,.82);color:#fff;font:650 13px/18px var(--font)}
-.dambar.far .dleg{display:flex}.dleg span{white-space:nowrap;display:flex;align-items:center;gap:4px}.dleg svg{width:16px;height:16px}.dleg i{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#1e8449;border:1.5px solid #fff;font:800 11px var(--font);font-style:normal}
+.dambar.far .dleg{display:flex}.dambar.late .dleg i{background:#f5c542;color:#0d2a36}.dleg span{white-space:nowrap;display:flex;align-items:center;gap:4px}.dleg svg{width:16px;height:16px}.dleg i{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#1e8449;border:1.5px solid #fff;font:800 11px var(--font);font-style:normal}
 .damsh{display:grid;gap:12px;color:var(--ink);font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
 .damsh>*{min-width:0}.damsh p{margin:0}.damsh .foot{margin:0}
 .damsh .dbtn{justify-self:start}
@@ -51,7 +51,7 @@ body.mapon .app{padding:0;max-width:none}
 .damdays button{min-height:50px;padding:4px 0;border:2px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink);font:650 13.5px/18px var(--font)}
 .damdays button span{font-size:13px;letter-spacing:-.2px}.damdays button span,.damdays button b{display:block;font-weight:inherit}
 .damdays button.off{color:var(--ink-3)}.damdays button.off b{text-decoration:line-through}
-.damdays button[aria-pressed=true]{border-color:var(--accent);background:var(--surface-2)}
+.damdays button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
 .tag.dmst{display:flex;align-items:flex-start;gap:10px;padding:0;border-radius:0;background:none;color:var(--ink);white-space:normal;font:400 15px/1.4 var(--font)}
 .tag.dmst::before{display:none}
 .dmst .dmh{display:block;font-size:18px;line-height:24px;font-weight:750}
@@ -82,7 +82,7 @@ body.mapon .app{padding:0;max-width:none}
 .damrow{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:58px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit}
 .damrow .dmw b{font-size:16px}.damrow .dkm{font-weight:650}
 @media (max-height:480px){ .damacts{padding:6px 16px calc(6px + var(--safe-b,0px))} .damdays button{min-height:44px} .dambar.far .dleg{display:none} }
-@media (max-width:340px){ .damdays{gap:3px} .damdays button{font-size:12.5px} .lvtop{gap:8px} }
+@media (max-width:340px){ .dleg{gap:2px 8px;padding:4px 8px;font-size:12px} .damdays{gap:3px} .damdays button{font-size:12.5px} .lvtop{gap:8px} }
 .mk.wind{display:flex;flex-direction:column;align-items:center;translate:-50% -50%;pointer-events:none}
 .mk.wind i{font:900 20px/1 var(--font);font-style:normal;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000;display:block}
 .mk.wind b{font:800 11px var(--font);color:#fff;background:rgba(10,38,51,.75);padding:1px 5px;border-radius:6px}

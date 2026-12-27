@@ -292,7 +292,7 @@ def main():
         c = sum(d['cap'] for d in dams.values()); st = sum(d['stor'] for d in dams.values())
         total = {'cap': round(c, 3), 'stor': round(st, 3), 'pct': round(st / c * 100, 1)}
     # αποτυχία του ιστορικού: μένουν τα «πέρσι» και οι 12 μήνες της ίδιας μέρας (οι μήνες και άλλης μέρας του ίδιου μήνα)
-    if old.get('date', '')[:7] == date[:7]:
+    if (old.get('date') or '')[:7] == date[:7]:
         for n, d in dams.items():
             o = (old.get('dams') or {}).get(n) or {}
             if 'yr' in d and o.get('yr') and not any(v is not None for v in d['yr']):
