@@ -709,7 +709,7 @@ B.biteForm=function(edit,opt){
   /* «Έτοιμο»: ΕΝΑ change στο κρυφό select και μετά η μέθοδος */
   function fsApply(d){ var pf=AKWhere.pfOf(d), t=''; ctxU=d; howSel=AKWhere.gear(d.h)&&d.g&&d.g!=='none'?d.g:'rod'; if(pfSel.value!==pf){ ctxOn=true; pfSel.value=pf; pfSel.dispatchEvent(new Event('change')); ctxOn=false; }
     if(d.w!=='sea'||d.h==='rod'){ t=tcan(tech.value); if(d.m&&t!==d.m){ setTech(d.m); gUser.meth=true; } else if(!d.m&&t){ tech.value=''; wiAutoT=false; rigAuto=false; gUser.meth=true; try{ syncTech(); }catch(x){} } }
-    try{ gPaint(); law(); }catch(x){} fsPaint(); }
+    try{ gPaint(); law(); }catch(x){} fsPaint(); fsNear(); }
   /* κοντά σε γνωστό φράγμα: μόνο πρόταση, μόνο για νέο ψάρι «τώρα» και «εδώ» */
   var fsNo=false, fsNb=h('div',{class:'wsnb',hidden:true,role:'status'});
   function fsNearTx(){ if(e||fsNo||pfSel.value==='lake'||!B.damNear) return ''; try{ if(Math.abs(Date.now()-(Date.parse(when.value)||Date.now()))>15*60000) return ''; var p=B.lastPos?B.lastPos():null, g=curLL(); if(!p||!g||(p.t&&Date.now()-p.t>30*60000)||Math.abs(p.lat-g.lat)>0.01||Math.abs(p.lon-g.lon)>0.01) return ''; var n=B.damNear(g.lat,g.lon); return n?T('Είσαι στο φράγμα; · ','At the reservoir? · ')+n:''; }catch(x){ return ''; } }
