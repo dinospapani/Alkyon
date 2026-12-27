@@ -5,7 +5,8 @@
   var EN=window.LANG==='en', M=null, L=null, N=-1, base=window.spName, baseD=window.dataName;
   /* γραφές που δεν υπάρχουν στις λίστες */
   var EXTRA={'dentex':'dentex dentex','synagrida':'dentex dentex','sea bass':'dicentrarchus labrax','seabass':'dicentrarchus labrax','amberjack':'seriola dumerili','barracuda':'sphyraena sphyraena','squid':'loligo vulgaris','calamari':'loligo vulgaris','octopus':'octopus vulgaris','grouper':'epinephelus marginatus',
-    /* m-stat-names (Dinos 27/12 08:25, 08:33): ίδιο ψάρι με άλλο όνομα */ 'λαμπούκα':'coryphaena hippurus','λαμπούγα':'coryphaena hippurus','mahi mahi':'coryphaena hippurus','mahi-mahi':'coryphaena hippurus','mahimahi':'coryphaena hippurus','dolphinfish':'coryphaena hippurus','ερυθρός τόνος':'thunnus thynnus','κόκκινος τόνος':'thunnus thynnus','bluefin tuna':'thunnus thynnus','bluefin':'thunnus thynnus','χάνος':'serranus cabrilla'};
+    /* m-stat-names (Dinos 27/12 08:25, 08:33): ίδιο ψάρι με άλλο όνομα */ 'λαμπούκα':'coryphaena hippurus','λαμπούγα':'coryphaena hippurus','mahi mahi':'coryphaena hippurus','mahi-mahi':'coryphaena hippurus','mahimahi':'coryphaena hippurus','dolphinfish':'coryphaena hippurus','ερυθρός τόνος':'thunnus thynnus','κόκκινος τόνος':'thunnus thynnus','bluefin tuna':'thunnus thynnus','bluefin':'thunnus thynnus','χάνος':'serranus cabrilla',
+    /* τα ονόματα που δείχνει το dataNameB να αναγνωρίζονται και όταν τα γράψει ο χρήστης */ 'λαυράκι (black bass)':'micropterus nigricans','λαβράκι (black bass)':'micropterus nigricans','πέρκα γλυκού νερού':'perca fluviatilis','τούρνα (λούτσος)':'esox lucius'};
   /* κυπριακά ονόματα (από τη λίστα του Τμήματος Αλιείας) για είδη που οι άλλες λίστες έχουν με άλλο όνομα· η πλήρης λίστα φορτώνει αργότερα */
   var CYN={"γόππα":"boops boops","γύλος":"coris julis","δράκαινα":"trachinus draco","κοκκαλάρης":"squalus acanthias","κολαούζος":"polyprion americanus","κουρκούνα άσπρη":"siganus rivulatus","κουρκούνα μαύρη":"siganus luridus","λυθρίνι":"pagellus erythrinus","μάκερελ":"scomberomorus commerson","μελάνα":"oblada melanura","μινέρι":"seriola dumerili","μουγγρί":"conger conger","μουδιάστρα":"torpedo marmorata","μούρμουρος":"lithognathus mormyrus","μπαλάς":"pagellus bogaraveo","μυλοκόπι":"umbrina cirrosa","ούγενα":"diplodus puntazzo","παπαπέτρος":"zeus faber","πεζουνόψαρο":"myliobatis aquila","πιθκιαύλι":"fistularia commersonii","πιλότος":"naucrates ductor","ράζα":"raja clavata","σάρπα":"sarpa salpa","σκαθάρι":"spondyliosoma cantharus","σκορπιός":"helicolenus dactylopterus","σορκός":"diplodus sargus","σορκός φαραώ":"diplodus cervinus","στρίλια":"mullus barbatus","σφύρνα":"sphyraena sphyraena","τονάκι":"thunnus alalunga","τούνα":"thunnus thynnus","φατσούκλι":"pagellus acarne","φρίσσα":"sardinella aurita","χάννος":"serranus cabrilla","χαρατζίδα":"diplodus vulgaris","χοίρος":"balistes capriscus"};
   /* ελληνικά ονόματα που στη θάλασσα σημαίνουν άλλο ψάρι από ό,τι στο γλυκό νερό */
@@ -17,6 +18,7 @@
      Αστακοί (κατάλογος εμπορικών ονομασιών ΕΕ, Dinos 19:38 «Ναι»): Palinurus = «Αστακός» (ΕΛ+ΚΥ)· Homarus = «Ευρωπαϊκός αστακός» (ΕΛ: «Αστακοκαραβίδα»,
      ΚΥ: «αστακός»· στην Κύπρο «αστακοκαραβίδα» = Nephrops)· η παλιά «Καραβίδα» της εφαρμογής ήταν ο Palinurus. */
   var REN={'sparisome cretense':'sparisoma cretense','schyliorhinus canicula':'scyliorhinus canicula','trigloporus lastoviza':'chelidonichthys lastoviza','dasyatis centroura':'bathytoshia centroura','rhinobatos cemiculus':'glaucostegus cemiculus','atherinomorus lacunosus':'atherinomorus forskalii','etrumeus teres':'etrumeus golanii','pempheris vanicolensis':'pempheris rhomboidea','καραβίδα':'palinurus elephas'};
+  var SYN={'xyrichthys novacula':'xyrichtys novacula'};   /* m-stat-names: ίδιο ψάρι γραμμένο με δύο λατινικά στις λίστες (cy100.js, species.js) */
   window.spRenamed=REN;
   var OVR={}; [SEA,LAKE].forEach(function(o){ Object.keys(o).forEach(function(k){ OVR[o[k]]=1; }); });
   function cnt(){ return ((window.SPKB||[]).length)+((window.SPECIES_DB||[]).length)+((window.CY100||[]).length); }
@@ -25,10 +27,10 @@
   var F=null, FC={}, FN=0; function fold(s0){ s0=String(s0); if(has(FC,s0)) return FC[s0]; var s=s0.trim().toLowerCase(); try{ s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,''); }catch(e){} s=s.replace(/ς/g,'σ').replace(/\s+/g,' '); if(++FN>3000){ FC={}; FN=1; } return FC[s0]=s; }
   function has(o,k){ return Object.prototype.hasOwnProperty.call(o,k); }
   function build(){ M={}; L={}; N=cnt();
-    function rec(el,en,lat){ if(!lat) return; var lk=String(lat).trim().toLowerCase(), c=L[lk]||(L[lk]={en:'',el:''});
+    function rec(el,en,lat){ if(!lat) return; var lk=String(lat).trim().toLowerCase(); lk=SYN[lk]||lk; var c=L[lk]||(L[lk]={en:'',el:''});
       var els=String(el||'').split('/').map(function(x){ return x.trim(); }).filter(Boolean), ens=String(en||'').split(/[\/,]/).map(function(x){ return x.trim(); }).filter(Boolean);
       if(!c.en&&ens[0]) c.en=ens[0]; if(!c.el&&els[0]) c.el=els[0];
-      els.concat(ens,[lk]).forEach(function(x){ var k=x.toLowerCase(); if(k.length>=3&&!M[k]) M[k]=lk; }); }
+      els.concat(ens,[lk,String(lat).trim()]).forEach(function(x){ var k=x.toLowerCase(); if(k.length>=3&&!M[k]) M[k]=lk; }); }
     (window.SPKB||[]).forEach(function(x){ rec(x.n,x.en,x.l); }); (window.SPECIES_DB||[]).forEach(function(e){ rec(e[0],e[1],e[2]); }); (window.CY100||[]).forEach(function(x){ rec(x.n,x.e,x.l); });
     Object.keys(REN).forEach(function(k){ if(L[REN[k]]) M[k]=REN[k]; });
     Object.keys(EXTRA).forEach(function(k){ if(!M[k]&&L[EXTRA[k]]) M[k]=EXTRA[k]; });
@@ -47,10 +49,10 @@
   if(!EN||baseD) window.dataName=function(n,pf){ return name(n,baseD,pf); }; else window.dataName=function(n,pf){ return name(n,function(x){ /* 1.14.57: στα αγγλικά και τα δολώματα/τεχνικές που γράφτηκαν ελληνικά (π.χ. «Ζωντανή σουπιά») */ try{ return window.AlkyonTr?window.AlkyonTr(x):x; }catch(e){ return x; } },pf); };
   /* m-stat-names: κλειδί και όνομα ενός ΑΛΙΕΥΜΑΤΟΣ (όχι σκέτου ονόματος), για ρεκόρ, στόχους, ρυθμούς και σελήνη: με το νερό όπου πιάστηκε, όχι με το τωρινό ψάρεμα.
      «Λαυράκι» σε φράγμα της Κύπρου = black bass (πίνακας ΤΑΘΕ, r-cy-2027), και στις παλιές εγγραφές, από τη θέση του ψαριού· χωρίς θέση μένει όπως γράφτηκε. Οι εγγραφές ΔΕΝ αλλάζουν. */
-  var BASS='micropterus nigricans', FRN={'micropterus nigricans':'Λαυράκι (black bass)','perca fluviatilis':'Πέρκα γλυκού νερού','esox lucius':'Λούτσος (τούρνα)'};
+  var BASS='micropterus nigricans', FRN={'micropterus nigricans':'Λαυράκι (black bass)','perca fluviatilis':'Πέρκα γλυκού νερού','esox lucius':'Τούρνα (λούτσος)'};
   function pfOf(b){ return b.prof||(/^(lake|river)$/.test(b.water||'')?'lake':'boat'); }
   window.spKeyB=function(b){ if(!b||!b.species) return ''; var pf=pfOf(b), k=window.spKey(b.species,pf);
-    if(k==='dicentrarchus labrax'&&/^(lake|river)$/.test(pf)){ try{ if(window.AK&&window.AK.region&&window.AK.region(b.lat,b.lon)==='cy') return BASS; }catch(e){} } return k; };
+    if(k==='dicentrarchus labrax'&&pf==='lake'&&b.water!=='river'){ try{ if(window.AK&&window.AK.region&&window.AK.region(b.lat,b.lon)==='cy') return BASS; }catch(e){} } return k; };
   window.dataNameB=function(b){ if(!b||!b.species) return b&&b.species; var pf=pfOf(b); if(!EN&&/^(lake|river)$/.test(pf)){ var n=FRN[window.spKeyB(b)]; if(n) return n; } if(EN&&window.spKeyB(b)===BASS&&L[BASS]) return L[BASS].en; return window.dataName?window.dataName(b.species,pf):b.species; };
   /* nc258: στη στατιστική/ημερολόγιο οι παλιές τιμές «… από στεριά» μετρούν μαζί με τις ίδιες τεχνικές (μόνο στην ανάγνωση, τα ψάρια δεν αλλάζουν) */
   (function(){ var TC={'Spinning από στεριά':'Spinning','Βυθού από στεριά':'Βυθού','Με πλωτήρα από στεριά':'Με πλωτήρα','Σαγλαντζιά':'Σαλαγκιά'}, /* nc263 */ d0=window.dataName; window.techCanon=function(n){ var k=String(n==null?'':n).trim(); return TC[k]||n; }; if(d0) window.dataName=function(n,pf){ return d0(window.techCanon(n),pf); }; })();

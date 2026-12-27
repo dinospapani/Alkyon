@@ -56,13 +56,14 @@ test('ομάδες: η μοιρασιά που ενέκρινε ο Dinos', () =>
   assert.equal(G.of({ species: 'Snapper χ', latin: 'Lutjanus campechanus', prof: 'boat' }), 'big'); assert.equal(G.of({ species: 'Νέο', latin: 'Epinephelus polyphekadion', prof: 'boat' }), 'big', 'νέο είδος γνωστού γένους');
   assert.equal(G.ofLatin('Novus piscis'), null); assert.ok(G.add('Novus', 'small')); assert.equal(G.ofLatin('Novus piscis'), 'small'); assert.ok(!G.add('Novus', 'τίποτα'));
 });
+const GKEY = (SRC('v4/records.js').match(/GK='([^']+)'/) || [])[1];
 function recs(bites) {
   const w = load(), subs = {}, h = (tag, a, ...k) => { const e = { tag, a: a || {}, k: k.flat().filter(Boolean), append(...x) { e.k.push(...x.filter(Boolean)); }, replaceChildren(...x) { e.k = x; } }; e.tx = () => [e.a.text || ''].concat(...e.k.map(x => x.tx ? x.tx() : [])).filter(Boolean); return e; };
   let L = bites, msgs = []; const timers = [], mem = {};
   Object.assign(w.AK, { T: el => el, EN: false, h, ls: { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = v; } }, num: (v, d) => Number(v).toFixed(d), pad: n => String(n).padStart(2, '0'), store: { bites: () => L, raw: () => [], get: (_, id) => L.find(x => x.id === id) }, on: (n, f) => { subs[n] = f; }, dateShort: d => d, toast: m => msgs.push(m), toastSoft: m => msgs.push(m) });
   w.setTimeout = f => { timers.push(f); return 0; }; w.document = { querySelector: () => null }; vm.runInContext(SRC('v4/records.js'), w);
   const run = () => { while (timers.length) timers.shift()(); }; run();
-  return { add: b => { L = L.concat(b); msgs = []; subs.store('alkyon-bites'); run(); return msgs; }, card: () => { const p = h('div'); w.AK.recordsCards(p); return p.tx().join('|'); }, goal: g => { mem['alkyon-goals'] = [g]; return p => p; } };
+  return { add: b => { L = L.concat(b); msgs = []; subs.store('alkyon-bites'); run(); return msgs; }, card: () => { const p = h('div'); w.AK.recordsCards(p); return p.tx().join('|'); }, goal: (sp, n) => { mem[GKEY] = [{ id: 'g', type: sp ? 'one' : 'species', per: 'year', n, sp: sp || '' }]; const p = h('div'); w.AK.recordsCards(p); return p.tx().find(x => / \/ /.test(x)); } };
 }
 test('ρεκόρ: Πέρκα λίμνης και θάλασσας χωριστά· black bass όχι ρεκόρ λαυρακιού· λαμπούκα και κυνηγός ένα', () => {
   const y = '2026-05-01', R = recs([{ id: 'a', species: 'Πέρκα', prof: 'boat', kg: 0.1, date: y }, { id: 'b', species: 'Λαυράκι', prof: 'shore', kg: 1, date: y }, { id: 'c', species: 'Κυνηγός', prof: 'boat', kg: 3, date: y }]);
@@ -70,6 +71,22 @@ test('ρεκόρ: Πέρκα λίμνης και θάλασσας χωριστά
   assert.deepEqual(R.add({ id: 'e', species: 'Λαυράκι', prof: 'lake', ...DAM, kg: 2, date: y }), ['🎉 Πρώτη φορά: Λαυράκι (black bass)!']);
   assert.match(R.add({ id: 'f', species: 'λαμπουκα', prof: 'boat', kg: 4, date: y })[0], /^🏆 Νέο ρεκόρ: Κυνηγός 4\.00 kg \(πριν 3\.00 kg\)/);
   const c = R.card(); for (const s of ['Πέρκα γλυκού νερού|0.5 kg', '|Πέρκα|0.1 kg', 'Λαυράκι (black bass)|2 kg', '|Λαυράκι|1 kg']) assert.ok(c.includes(s), s + ' … ' + c);
+});
+test('στόχος «ένα είδος»: μένει ό,τι μετρούσε με το όνομα· πιάνει και το νέο όνομα· «διαφορετικά είδη» με το νερό', () => {
+  const d = new Date().getFullYear() + '-01-01', R = recs([{ id: 'a', species: 'Λαυράκι', prof: 'lake', ...DAM, date: d, cnt: 2 }, { id: 'b', species: 'λαβρακι', prof: 'shore', date: d }, { id: 'c', species: 'ΛΑΜΠΟΥΚΑ', prof: 'boat', date: d }, { id: 'e', species: 'Πέρκα', prof: 'lake', date: d }, { id: 'f', species: 'Πέρκα', prof: 'boat', date: d }]);
+  assert.equal(R.goal('Λαυράκι', 9), '3 / 9'); assert.equal(R.goal('Λαυράκι (black bass)', 9), '2 / 9'); assert.equal(R.goal('Κυνηγός', 9), '1 / 9'); assert.equal(R.goal('', 9), '5 / 9');
+});
+test('ό,τι όνομα δείχνει το dataNameB ξαναδίνει το ίδιο κλειδί και την ίδια ομάδα (ΕΛ, EN)', () => {
+  for (const en of [false, true]) { const w = load({ en });
+    for (const b of [{ species: 'Λαυράκι', prof: 'lake', ...DAM }, { species: 'Πέρκα', prof: 'lake' }, { species: 'Λούτσος', prof: 'lake' }, { species: 'Πέρκα', prof: 'boat' }, { species: 'ΛΑΜΠΟΥΚΑ', prof: 'boat' }]) {
+      const n = { ...b, species: w.dataNameB(b) }; assert.equal(w.spKeyB(n), w.spKeyB(b), n.species); assert.equal(w.AlkyonSpGroup.of(n), w.AlkyonSpGroup.of(b), n.species); } }
+});
+test('εγγραφές χωρίς λατινικό: ποτάμι Κύπρου δεν είναι φράγμα, calamari, καραβίδα και χωρίς είδος στη λίμνη· οι ομάδες αθροίζουν στο σύνολο', () => {
+  const w = load(), G = w.AlkyonSpGroup; assert.equal(w.spKeyB({ species: 'Λαυράκι', prof: 'lake', water: 'river', ...DAM }), 'dicentrarchus labrax');
+  assert.ok(G.isCeph({ species: 'Calamari' })); assert.equal(G.of({ prof: 'lake' }), 'other'); assert.equal(G.of({ species: 'Κάτι', latin: 'Astacus astacus', prof: 'lake' }), 'other'); assert.equal(G.of({ species: 'Κουνουπιέρης', prof: 'lake' }), 'fresh');
+  assert.equal(w.spKey('Ποντικός'), w.spKey('Pearly razorfish'));
+  const L = [['Γόπα', 40, 'boat'], ['Ροφός', 1, 'spear'], ['', 3, 'boat'], ['Λαγοκέφαλος', 2, 'boat'], ['Πέρκα', 5, 'lake'], ['Calamari', 7, 'shore'], ['Σαργός', 4, 'shore'], ['Αστακός', 1, 'boat']].map(x => ({ species: x[0], cnt: x[1], prof: x[2] })), s = {};
+  L.forEach(b => { const g = G.of(b); assert.ok(G.ORDER.includes(g)); s[g] = (s[g] || 0) + b.cnt; }); assert.deepEqual(s, { small: 40, big: 1, other: 4, pest: 2, fresh: 5, ceph: 7, mid: 4 });
 });
 test('σύνδεση: το spgroup.js φορτώνει μετά το spcanon.js και πριν από όποιον το χρησιμοποιεί, και είναι στο SHELL· ένας κανόνας για καλαμάρια, σουπιές, χταπόδια', () => {
   const I = SRC('v4/index.html'), at = f => I.indexOf('src="' + f + '"'); assert.ok(at('spcanon.js') > 0 && at('spgroup.js') > at('spcanon.js'));

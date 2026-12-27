@@ -35,7 +35,7 @@ function progress(g){ var p=period(g), v=0;
   else { var bs=bites().filter(function(b){ return b.date>=p[0]&&b.date<=p[1]; });
     if(g.type==='fish') v=bs.reduce(function(s,b){ return s+bc(b); },0);
     else if(g.type==='species'){ var s={}; bs.forEach(function(b){ s[keyB(b)]=1; }); v=Object.keys(s).length; }
-    else if(g.type==='one') v=bs.filter(function(b){ return norm(b.species)===norm(g.sp); }).reduce(function(s,b){ return s+bc(b); },0); }
+    else if(g.type==='one') v=bs.filter(function(b){ return norm(b.species)===norm(g.sp)||keyB(b)===norm(g.sp); }).reduce(function(s,b){ return s+bc(b); },0); }
   return v; }
 var TY={trips:T('Έξοδοι','Trips'),fish:T('Ψάρια','Fish'),species:T('Διαφορετικά είδη','Different species'),one:T('Ψάρια ενός είδους','Fish of one species')};
 function gName(g){ return (g.type==='one'?(nmOf(g.sp)||'?'):TY[g.type])+' · '+(g.per==='month'?T('αυτόν τον μήνα','this month'):T('φέτος','this year')); }
