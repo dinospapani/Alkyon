@@ -119,7 +119,8 @@ function pNow(){ try{ var c=ls.get('alkyon-fc7',null), tz=c&&c.fc&&c.fc.tz; if(t
 function fcPt(c){ try{ if(!c) return null; if(c.id==='gps'){ var q=B.lastPos&&B.lastPos(); return q&&typeof q.lat==='number'?{lat:q.lat,lon:q.lon,name:''}:null; }
   var pl=(ls.get('alkyon-places',[])||[]).filter(function(x){ return x&&x.id===c.id; })[0]; return pl&&typeof pl.lat==='number'?pl:null; }catch(e){ return null; } }
 /* m-dam-fc: πρόγνωση φράγματος (χωρίς κύμα) δεν προτείνει ώρα ή «καλή θάλασσα» για σκάφος, ακτή, ψαροντούφεκο· μόνο για λίμνη */
-function C7(p){ var c=ls.get('alkyon-fc7',null); return c&&c.fc&&B.damFcOk&&!B.damFcOk(c,p!=='lake')?null:c; }
+function C7(p){ var c=ls.get('alkyon-fc7',null), lk=(p||(B.prof&&B.prof()))==='lake'; if(!c||!c.fc||!B.damFcOk) return c; if(!B.damFcOk(c,!lk)) return null; if(!c.fc.dam) return c;
+  var pl=fcPt(c), dm=pl&&B.damPl(pl); return dm&&B.fcDamReady&&B.fcDamReady(c.fc,dm)?c:null; } /* και στη λίμνη: ώρες μόνο μέσα στο ωράριο */
 function dayData(p){ var c=C7(p); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
   var d0=pNow(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), d=c.fc.days.filter(function(x){ return x.date===td; })[0], tom=false; if(!d) return null;
   if(!d.safe&&d.why==='night'){ var d2=c.fc.days[c.fc.days.indexOf(d)+1]; if(!d2) return null; d=d2; tom=true; }

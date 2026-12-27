@@ -146,7 +146,7 @@ function verdict(d){
 /* v31z539: τα όρια ασφαλείας του χρήστη (όχι σταθερά 14 kn / 0,9 m / 24 kn) */
 function LIM(){ try{ return PF.lims(); }catch(e){ return {wind:14,wave:0.9,gust:24}; } }
 /* γιατί μια ώρα είναι πάνω από τα όρια: «άνεμος 15 kn (όριό σου 14)» */
-function overWhy(q,w){ if(q._dam===true) return T('κλειστό φράγμα','reservoir closed'); if(q._dam&&!w) return T('εκτός ωραρίου φράγματος (','outside reservoir hours (')+q._dam+')'; var L=LIM(), r=[];
+function overWhy(q,w){ if(q._dam===true) return T('κλειστό φράγμα','reservoir closed'); if(q._dam==='—') return T('άγνωστο ωράριο φράγματος','reservoir hours unknown'); if(q._dam&&!w) return T('εκτός ωραρίου φράγματος (','outside reservoir hours (')+q._dam+')'; var L=LIM(), r=[];
   if(q.code!=null&&q.code>=95&&q._stq!==5) r.push(q._stq===3?T('πιθανή καταιγίδα ⚡ (λιγότερο βέβαιη)','possible thunderstorm ⚡ (less certain)'):T('καταιγίδα με κεραυνούς ⚡ (μείνε στη στεριά)','thunderstorm with lightning ⚡ (stay ashore)'));
   if(q._ngt) r.push(T('νύχτα (αυστηρότερα όρια νύχτας)','night (stricter night limits)'));
   /* αν στρογγυλεμένα βγαίνουν ίδια (π.χ. 0,92 και 0,9 m), γράφει «λίγο πάνω από το όριό σου» */
@@ -895,8 +895,10 @@ function safeV(q,fc){ var v=wvV(q,fc), w=wvQ(q,fc), f=wvF(), a=[];
 function damGate(fc,dm){ if(!dm) return; fc.days.forEach(function(d){ var on=B.damDay(dm,d.date), w=B.damHours(dm[2],dm[3],Date.parse(d.date+'T10:00:00Z')), mi=function(t){ var x=B.damHM(t).split(':'); return +x[0]*60+ +x[1]; }; d._damOn=on;
     if(on==='shut'){ (d.hours||[]).forEach(function(q){ q.closed=true; q._dam=true; q._damP=false; q.safe=false; }); d.win=null; d.safe=false; d.why='closed'; return; }
     if(!w){ d._damOn='ask'; (d.hours||[]).forEach(function(q){ q._dam='—'; q._damP=false; q.safe=false; }); d.win=null; d.safe=false; return; } /* χωρίς ωράριο: καμία ώρα δεν προτείνεται */ var a=mi(w.a), b=mi(w.b), tx=B.damHM(w.a)+'–'+B.damHM(w.b); d._damH=tx; d._damB=b; d._damE=B.damHM(w.b);
-    (d.hours||[]).forEach(function(q){ /* _sf = ο καιρός μόνος του· _damP = η ώρα είναι εν μέρει μέσα στο ωράριο (17:00 με κλείσιμο 17:46): δεν προτείνεται, αλλά ο καιρός της μετρά στις προειδοποιήσεις (ChatGPT P0) */ q._sf=q.safe; q._dam=q.hr*60>=a&&q.hr*60+60<=b?null:tx; q._damP=!!q._dam&&q.hr*60<b&&q.hr*60+60>a; if(q._dam) q.safe=false; }); if(!d._dol) relWin(d); }); }
+    (d.hours||[]).forEach(function(q){ /* _sf = ο καιρός μόνος του· _damP = η ώρα είναι εν μέρει μέσα στο ωράριο (17:00 με κλείσιμο 17:46): δεν προτείνεται, αλλά ο καιρός της μετρά στις προειδοποιήσεις (ChatGPT P0) */ q._sf=q._rel?true:q._safe0!==undefined?q._safe0:q.safe; /* από τον αρχικό καιρό, ώστε δεύτερο πέρασμα να μη βλέπει τη δική μας αλλαγή */ q._dam=q.hr*60>=a&&q.hr*60+60<=b?null:tx; q._damP=!!q._dam&&q.hr*60<b&&q.hr*60+60>a; if(q._dam) q.safe=false; }); if(!d._dol) relWin(d); }); }
 B.fcDamGate=damGate; /* για τα tests */
+/* Αρχική με Προφίλ Λίμνη: η αποθηκευμένη πρόγνωση είναι πριν από την πύλη ωραρίου· εδώ περνά από την ίδια σειρά με τη σελίδα */
+B.fcDamReady=function(fc,dm){ try{ fcMark(fc); stLake(fc); damGate(fc,dm); return true; }catch(e){ return false; } };
 function wvGate(fc){ if(!fc||!fc.days) return; if(B.fcMark) B.fcMark(fc); /* m-fc-storm3 / m-fc-dol: σημάδια καταιγίδας ανά απόσταση και «Κυνηγός κλειστός», πριν από την πύλη */
   if(FP()==='lake'){ if(B.fcStLake) B.fcStLake(fc); if(root) damGate(fc,DM(st.place||current())); return; }
   var L=LIM(); try{ wvLoad(); }catch(e){} /* m-wave-1a #5: η φόρτωση ξεκινά από την πύλη (κάθε όψη: κλασική κάρτα, Είδη), όχι μόνο από την κύρια κάρτα — αλλιώς η «εκκρεμής» αξιολόγηση δεν τελείωνε ποτέ */
@@ -1446,9 +1448,12 @@ function exitWx(D,W,fc,isT){ var X=window.PFwx; if(!X||!W||!D) return null; var 
 B.fcExitWx=exitWx; /* για τα tests */
 /* m-dam-fc: από όχθη δεν υπάρχει «ξεκίνα επιστροφή»· το τέλος το δίνει το ωράριο, εκτός αν ο άνεμος βγει νωρίτερα από τα όρια */
 function exitDam(D,W,fc,isT,x,dn,cell){
-  var op=(D.hours||[]).filter(function(q){ return q.hr>W.e&&(!q._dam||q._damP); }), bad=op.filter(function(q){ return q._sf===false; })[0], ms=op.length&&B.fcMiss?B.fcMiss(op,fc):null, nq=!bad&&!ms&&op.length&&B.fcNear?B.fcNear(op,fc):null;
+  var op=(D.hours||[]).filter(function(q){ return q.hr>W.e&&(!q._dam||q._damP); }), bad=op.filter(function(q){ return q._sf===false; })[0];
+  /* κάθε ώρα από το τέλος του παραθύρου ως το κλείσιμο (ή ως την πρώτη εκτός ορίων) πρέπει να υπάρχει και να έχει στοιχεία (ChatGPT P0: έλειπε ολόκληρη η 17:00) */
+  var hE=bad?bad.hr:Math.ceil(D._damB/60), pre=[], gap=false; for(var k=W.e+1;k<hE;k++){ var qk=op.filter(function(q){ return q.hr===k; })[0]; if(qk) pre.push(qk); else gap=true; }
+  var ms=(pre.length||gap)&&B.fcMiss?B.fcMiss(pre,fc,gap?pre.length+1:0):null, nq=!bad&&!ms&&pre.length&&B.fcNear?B.fcNear(pre.map(function(q){ return Object.assign({},q,{safe:q._sf}); }),fc):null, msT=ms?T('Για τις ώρες πριν: ','For the hours before: '):'';
   return h('section',{class:'fcanexit','aria-label':T('Ώρες','Times')},h('div',{class:'fcanxr'},cell(T('Από','From'),x.go==null?T('τώρα','now'):hh(x.go)),cell(T('Ως','Until'),dn(x.back.d,x.back.hr)),cell(T('Κλείνει','Closes'),D._damE,T('το φράγμα','the reservoir'))),exitWx(D,W,fc,isT),
-    h('p',{class:'fcanxf',text:(D._damOn==='ask'?T('Δεν ξέρουμε αν το φράγμα είναι ανοιχτό. Έλεγξέ το στο Τμήμα Αλιείας. Ώρες που ισχύουν στα φράγματα: ','We do not know if this reservoir is open. Check with the Department of Fisheries. Reservoir hours: '):T('Το φράγμα είναι ανοιχτό ','The reservoir is open '))+D._damH+'. '+(bad?T('Από ','From ')+hh(bad.hr)+T(' εκτός ορίων σου',' over your limits')+(overWhy(bad,true)?' ('+overWhy(bad,true)+')':'')+'.':ms?T('Για τις ώρες μετά: ','For the hours after: ')+B.limMissWhat(ms)+T(', δεν ξέρουμε αν είναι μέσα στα όριά σου.',', we can’t tell if they are within your limits.'):nq?T('Αν μείνεις: ','If you stay: ')+(function(t){ return t.charAt(0).toLowerCase()+t.slice(1); })(B.limNearTxt(nq))+T(' γύρω στις ',' around ')+hh(nq.q.hr)+'.':op.length?T('Ως το κλείσιμο ο καιρός είναι μέσα στα όριά σου.','Until closing the weather is within your limits.'):'')}),
+    h('p',{class:'fcanxf',text:(D._damOn==='ask'?T('Δεν ξέρουμε αν το φράγμα είναι ανοιχτό. Έλεγξέ το στο Τμήμα Αλιείας. Ώρες που ισχύουν στα φράγματα: ','We do not know if this reservoir is open. Check with the Department of Fisheries. Reservoir hours: '):T('Το φράγμα είναι ανοιχτό ','The reservoir is open '))+D._damH+'. '+(bad?T('Από ','From ')+hh(bad.hr)+T(' εκτός ορίων σου',' over your limits')+(overWhy(bad,true)?' ('+overWhy(bad,true)+')':'')+'.'+(ms?' '+msT+B.limMissWhat(ms)+T(', δεν ξέρουμε αν είναι μέσα στα όριά σου.',', we can’t tell if they are within your limits.'):''):ms?T('Για τις ώρες μετά: ','For the hours after: ')+B.limMissWhat(ms)+T(', δεν ξέρουμε αν είναι μέσα στα όριά σου.',', we can’t tell if they are within your limits.'):nq?T('Αν μείνεις: ','If you stay: ')+(function(t){ return t.charAt(0).toLowerCase()+t.slice(1); })(B.limNearTxt(nq))+T(' γύρω στις ',' around ')+hh(nq.q.hr)+'.':op.length?T('Ως το κλείσιμο ο καιρός είναι μέσα στα όριά σου.','Until closing the weather is within your limits.'):'')}),
     h('p',{class:'foot',text:T('Πρόταση από την πρόγνωση και τα όριά σου, όχι εγγύηση. Πάντα κοίτα τον καιρό πριν πας.','A suggestion from the forecast and your limits, not a guarantee. Always check the weather before you go.')})); }
 function exitCard(D,W,fc,isT){ var td=today(), x=exitPlan(D,W,fc,isT,nowHr()); if(!x) return null;
   var dn=function(d,hr){ return (d===D?'':B.dayName(d.date,td)+' ')+hh(hr); }, cell=function(k,v,s){ return h('div',{class:'fcanxc'},h('small',{text:k}),h('b',{text:v}),s?h('span',{text:s}):null); };
@@ -2028,7 +2033,7 @@ function pwFill(body,v,p,fc,rk,wb,dday){
       var lk=loc(mid), dd=(fc.days||[]).filter(function(z){ return z.date===lk.slice(0,10); })[0], hh=dd&&(dd.hours||[]).filter(function(z){ return z.hr===+lk.slice(11,13); })[0];
       q.vOk=!hh||hh.wave==null||FP()==='lake'||hh.wave<=Math.min(1,LL.wave||1);
       q.sOk=!hh||((hh.gust==null||hh.gust<=LL.gust)&&(hh.code==null||hh.code<95));
-      q.wOk=w==null||w<=LL.wind; q.pOk=d3==null||d3>-1.5; q.wv=hh&&hh.wave; q.good=!(hh&&(hh.closed||hh._dam))&&q.wOk&&q.pOk&&q.sOk&&mid>=pts[0].t&&mid<=pts[n-1].t; }});
+      q.wOk=w==null||w<=LL.wind; q.pOk=d3==null||d3>-1.5; q.wv=hh&&hh.wave; q.good=!(hh?hh.closed||hh._dam:fc.dam)&&q.wOk&&q.pOk&&q.sOk&&mid>=pts[0].t&&mid<=pts[n-1].t; }});
   var svg=C.svg, rd=C.rd, per=C.per, moonAt=C.moonAt, mLbl=C.mLbl, hasM=!!(PF.moonAlt&&PF.solunarPeriods);
   var out=[svg,rd];
   if(bands.length) out.splice(1,0,h('p',{class:'sub pwtsn',text:T('⚡ πιθανή καταιγίδα · μοντέλο, όχι κεραυνοί σε πραγματικό χρόνο','⚡ possible thunderstorm · model, not live lightning')})); /* m-fc-wx2 #1: λεζάντα της ζώνης (ορατή, όχι στο «Υπόμνημα») */

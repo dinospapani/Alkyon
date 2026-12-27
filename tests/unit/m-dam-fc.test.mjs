@@ -37,12 +37,12 @@ test('αποθηκευμένη πρόγνωση παλιάς έκδοσης (κ�
 
 /* σενάρια ChatGPT 27/12: κλείσιμο 17:46, η ώρα 17:00 είναι εν μέρει ανοιχτή */
 function page(o = {}) {
-  const B = mk(); B.damHours = () => ({ a: 356, b: 1066 }); B.damHM = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); B.damDay = () => o.on || 'open'; B.hm = t => B.damHM(t); B.fcMiss = q => q.some(x => x.gust == null) ? { q: q[0] } : null; B.fcNear = () => null; B.limMissWhat = () => 'ριπές';
+  const B = mk(); B.damHours = () => ({ a: 356, b: 1066 }); B.damHM = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); B.damDay = () => o.on || 'open'; B.hm = t => B.damHM(t); B.fcMiss = (q, f, n) => q.some(x => x.gust == null) || (n && q.length < n) ? { gust: true } : null; B.fcNear = q => { const x = q.filter(z => z.safe !== false && z.wind >= 14 * 0.8)[0]; return x ? { q: x } : null; }; B.limNearTxt = n => 'Άνεμος ' + n.q.wind + ' kn, κοντά στο όριό σου'; B.limMissWhat = () => 'ριπές';
   const h = (t, a, ...k) => ({ t, a: a || {}, k: k.flat() }), txt = x => x == null ? '' : typeof x === 'string' ? x : (x.a && x.a.text || '') + (x.k || []).map(txt).join(' ');
   const c = { B, T: a => a, h, hh: x => String(x).padStart(2, '0') + ':00', LIM: () => ({ wind: 14, gust: 24, wave: 0.9 }), U: { wind: v => v + ' kn', gust: v => v + ' kn' }, exitWx: () => null, st: {}, wvV: () => null, relWin: d => { d.win = { s: 15, e: 15 }; }, FP: () => 'lake', prof: () => 'lake', Math, Date, Infinity };
   vm.createContext(c); vm.runInContext(['overWhy', 'damGate', 'packBy', 'packTxt', 'exitDam'].map(n => fnOf(F, n)).join('\n'), c);
-  const d = { date: '2026-12-28', rise: 400, set: 1000, hours: Array.from({ length: 24 }, (_, i) => Object.assign({ hr: i, wind: 5, gust: 8, code: 1, safe: true }, (o.hrs || {})[i])) }, fc = { days: [d] };
-  c.damGate(fc, [0, 0, 35, 33]); const W = d.win || { s: 15, e: 15 };
+  const d = { date: '2026-12-28', rise: 400, set: 1000, hours: Array.from({ length: 24 }, (_, i) => Object.assign({ hr: i, wind: 5, gust: 8, code: 1, safe: true }, (o.hrs || {})[i])).filter(q => q.hr !== o.del) }, fc = { days: [d] };
+  c.damGate(fc, [0, 0, 35, 33]); if (o.twice) { c.damGate(fc, [0, 0, 35, 33]); c.damGate(fc, [0, 0, 35, 33]); } const W = d.win || { s: 15, e: 15 };
   return { d, c, pk: c.packBy(d, W, fc), card: () => txt(c.exitDam(d, W, fc, false, { go: 15, back: { d, hr: 16 } }, (x, hr) => hr + ':00', (a, b, s) => h('div', null, a + ' ' + b + (s ? ' ' + s : '')))) };
 }
 test('⚠ η τελευταία, μισή ώρα (17:00 με κλείσιμο 17:46): δεν προτείνεται, αλλά ο καιρός της μετρά — ποτέ ψεύτικο «ως το κλείσιμο μέσα στα όριά σου»', () => {
@@ -52,17 +52,24 @@ test('⚠ η τελευταία, μισή ώρα (17:00 με κλείσιμο 17
   const m = page({ hrs: { 17: { gust: null } } }); assert.match(m.card(), /δεν ξέρουμε αν είναι μέσα/); assert.doesNotMatch(m.card(), /Ως το κλείσιμο/);
   assert.equal(page({ hrs: { 18: { wind: 40, safe: false } } }).pk, null, 'μετά το κλείσιμο δεν αφορά');
 });
+test('⚠ γύρος 2 ChatGPT: λείπει ολόκληρη η ώρα, κοντά στο όριο στη μισή ώρα, άγνωστο πριν από υπέρβαση, διπλή πύλη', () => {
+  for (const del of [16, 17]) { const m = page({ del }); assert.match(m.card(), /δεν ξέρουμε αν είναι μέσα/); assert.doesNotMatch(m.card(), /Ως το κλείσιμο/); }
+  const n = page({ hrs: { 17: { wind: 13 } } }); assert.match(n.card(), /Αν μείνεις: άνεμος 13 kn, κοντά στο όριό σου γύρω στις 17:00/);
+  const b = page({ hrs: { 16: { gust: null }, 17: { wind: 30, safe: false } } }).card(); assert.match(b, /Από 17:00 εκτός ορίων σου/); assert.match(b, /Για τις ώρες πριν: ριπές, δεν ξέρουμε/);
+  const hrs = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i, { _safe0: true }])), t = page({ twice: 1, hrs }); assert.equal(t.d.hours[17]._sf, true); assert.equal(t.pk, null); assert.equal(t.card(), page({ hrs }).card());
+  assert.match(F, /q\._safe0!==undefined\?q\._safe0:q\.safe/); assert.match(R('forecast.js'), /timezone=auto/, 'οι ώρες έρχονται σε ώρα του τόπου, όχι της συσκευής');
+});
 test('κλειστό: καμία ώρα «ασφαλής» σε κανέναν καταναλωτή· άγνωστο: ποτέ «είναι ανοιχτό»', () => {
   const s = page({ on: 'shut' }); assert.ok(s.d.hours.every(q => q.safe === false && q.closed === true)); assert.equal(s.c.overWhy(s.d.hours[12]), 'κλειστό φράγμα'); assert.equal(s.d.win, null);
   const a = page({ on: 'ask' }); assert.match(a.card(), /Δεν ξέρουμε αν το φράγμα είναι ανοιχτό/); assert.doesNotMatch(a.card(), /Το φράγμα είναι ανοιχτό/);
-  assert.match(F, /q\.good=!\(hh&&\(hh\.closed\|\|hh\._dam\)\)&&/);
+  assert.match(F, /q\.good=!\(hh\?hh\.closed\|\|hh\._dam:fc\.dam\)&&/);
 });
 test('⚠ αποθηκευμένη πρόγνωση: φράγμα ποτέ σε έξοδο με σκάφος, παλιά χωρίς σημάδι ποτέ στην Αρχική', () => {
   const B = mk(); B._st = { 'alkyon-places': [{ id: 'd', lat: 34.7259, lon: 32.5543 }, { id: 's', name: 'Pomos', lat: 35.165, lon: 32.565 }] };
   assert.equal(B.damFcOk({ id: 'd', fc: {} }), false); assert.equal(B.damFcOk({ id: 'd', fc: { dam: 1 } }), true); assert.equal(B.damFcOk({ id: 'd', fc: { dam: 1 } }, 1), false); assert.equal(B.damFcOk({ id: 's', fc: { dam: 1 } }), false); assert.equal(B.damFcOk({ id: 's', fc: {} }, 1), true); assert.equal(B.damFcOk({ id: 'gps', fc: {} }, 1), true); assert.equal(B.damFcOk(null), false);
   assert.match(R('v4/trip.js'), /c7\.id===p\.id&&c7\.fc&&!c7\.fc\.dam\?/);
-  const C7 = c => new Function('ls', 'B', fnOf(R('v4/start-pick.js'), 'C7') + 'return C7;')({ get: () => c }, B); const old = { id: 'd', fc: {} }, dm = { id: 'd', fc: { dam: 1 } }, sea = { id: 's', fc: {} };
-  assert.equal(C7(old)('boat'), null); assert.equal(C7(dm)('boat'), null); assert.equal(C7(dm)('lake'), dm); assert.equal(C7(sea)('boat'), sea);
+  const C7 = c => new Function('ls', 'B', 'fcPt', fnOf(R('v4/start-pick.js'), 'C7') + 'return C7;')({ get: () => c }, B, () => B._st['alkyon-places'][0]); let gated = 0; B.fcDamReady = () => { gated++; return true; }; const old = { id: 'd', fc: {} }, dm = { id: 'd', fc: { dam: 1 } }, sea = { id: 's', fc: {} };
+  assert.equal(C7(old)('boat'), null); assert.equal(C7(dm)('boat'), null); assert.equal(C7(dm)('lake'), dm); assert.equal(gated, 1, 'και στην Αρχική περνά από το ωράριο'); assert.equal(C7(sea)('boat'), sea);
 });
 test('Ευκαιρίες: ούτε από τους τόπους ούτε από τα Σημεία· αίτημα και γραφήματα ξεχωρίζουν φράγμα από θάλασσα', () => {
   assert.equal((R('v4/opps.js').match(/!\(B\.damPl&&B\.damPl\((p|s)\)\)/g) || []).length, 2);
