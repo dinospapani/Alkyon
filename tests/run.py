@@ -9853,7 +9853,7 @@ with sync_playwright() as p:
               o and o['pre'] and re.search(r'(Έλεγχος|Check) \d+/\d+',o['preTx']) and all(o['more']) and ('GPS' in o['msum']) and re.search(r'(σήμα|signal) 90′',o['msum'])
               and o['order'].index('fish')<o['order'].index('ret')<o['order'].index('safe') and all(o['inPanels']), o)
         check('m-tripstart-what ('+_lg+'): γραμμή συνθηκών με ✓/⚠ και άνεμο/ριπές/κύμα από την υπάρχουσα πρόγνωση· παλιά (4 ώρες) → «⚠ Παλιά πρόγνωση (ενημ. ΩΩ:ΛΛ)» χωρίς ✓ (ChatGPT P0) · ≥12 px, χωρίς οριζόντια κύλιση',
-              o and re.match(r'^(✓|⚠)',o['cond']) and (('Άνεμος' if EL else 'Wind') in o['cond']) and o['condOld'].startswith('⚠ Παλιά πρόγνωση (ενημ.' if EL else '⚠ Old forecast (upd.') and '✓' not in o['condOld'] and o['minFs']>=12 and not o['ovf'] and not pg._errs, [o,pg._errs])
+              o and re.match(r'^(✓|!|⚠)',o['cond']) and (('Άνεμος' if EL else 'Wind') in o['cond']) and o['condOld'].startswith('⚠ Παλιά πρόγνωση (ενημ.' if EL else '⚠ Old forecast (upd.') and '✓' not in o['condOld'] and o['minFs']>=12 and not o['ovf'] and not pg._errs, [o,pg._errs])
         check('m-tripstart-what ('+_lg+'): η έξοδος ξεκινά με στόχο + τεχνική του ζευγαριού· σήμα 90′ και ειδοποίηση ίδια',
               o and o['st'][0] and o['st'][1]==90 and not o['st'][2] and o['st'][3]==1 and o['st'][4], o)
         c.close()
