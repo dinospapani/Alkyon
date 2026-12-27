@@ -96,6 +96,8 @@ function notify(title,body,tag){ if(B.inboxAdd) B.inboxAdd(title,body,'sea');
   if(B.mobSearch&&B.mobSearch()) return; /* m-troll-mob (ChatGPT / ψαράς P0): όσο ψάχνεις άνθρωπο, μήνυμα κύματος / ανέμου δεν βγαίνει πάνω στις κάρτες· μένει στις Ειδοποιήσεις. Η καταιγίδα (storm-trip.js) βγαίνει */
   B.toast(title+(body?' · '+body:''));
 }
+/* m-open-wave: από σκάφος κρίνει το κύμα ανοιχτά, όπως η Πρόγνωση (Β.4)· το x.wave είναι μειωμένο κοντά στην ακτή και η προειδοποίηση μπορούσε να μη βγει */
+function seaW(x){ var p=''; try{ var t=B.trip&&B.trip.state&&tripOn()?B.trip.state():null; p=t&&t.prof||ls.get('alkyon-trip-prof-last','')||''; }catch(e){} return (p!=='shore'&&x.waveOff!=null?x.waveOff:x.wave)||0; }
 var wxBusy=false;
 function tripOn(){ return !!(B.trip&&B.trip.active&&B.trip.active()); }
 function wxTick(){
@@ -109,11 +111,11 @@ function wxCheck(f){
   var next=hrs.slice(0,4), sent=ls.get('alkyon-wxa-sent',{})||{}, now=Date.now();
   function once(k,gap){ if(sent[k]&&now-sent[k]<gap) return false; sent[k]=now; ls.set('alkyon-wxa-sent',sent); return true; }
   var mxW=0, mxG=0, mxV=0, at='', cur=null; (f.days[0].hours||[]).forEach(function(x){ if(x.t&&x.t.slice(0,13)===nowH) cur=x; });
-  next.forEach(function(x){ if((x.wind||0)>mxW){ mxW=x.wind; at=x.t.slice(11,16); } mxG=Math.max(mxG,x.gust||0); mxV=Math.max(mxV,x.wave||0); });
+  next.forEach(function(x){ if((x.wind||0)>mxW){ mxW=x.wind; at=x.t.slice(11,16); } mxG=Math.max(mxG,x.gust||0); mxV=Math.max(mxV,seaW(x)); });
   /* m-notif-ux1: κάθε ώρα κρίνεται με τα όρια ΤΗΣ (έξοδος / γενικά, και νύχτας αν είναι ανοιχτά)· πριν: μόνο τα γενικά, για όλες τις ώρες */
   var WL=wxLims(), dmap={}; f.days.forEach(function(d9){ if(d9&&d9.date) dmap[d9.date]=d9; });
   function LH(x){ var d9=dmap[x.t.slice(0,10)], m9=+x.t.slice(11,13)*60+30; return (WL.night&&d9&&d9.rise!=null&&d9.set!=null&&(m9<d9.rise||m9>d9.set))?WL.night:WL.day; }
-  var bad=false, over=false, top=null; next.forEach(function(x){ var L=LH(x), w=x.wind||0, g=x.gust||0, v=x.wave||0;
+  var bad=false, over=false, top=null; next.forEach(function(x){ var L=LH(x), w=x.wind||0, g=x.gust||0, v=seaW(x);
     if(w>=L.wind+8||g>=L.gust+6||v>=L.wave*2) bad=true; if(w>L.wind||v>L.wave||g>L.gust) over=true;
     [[v/(L.wave||1),T('Κύμα έως ','Waves up to ')+(U?U.wave(v):v+' m')],[w/(L.wind||1),T('Άνεμος έως ','Wind up to ')+(U?U.wind(w):Math.round(w)+' kn')],[g/(L.gust||1),T('Ριπές έως ','Gusts up to ')+(U?U.wind(g):Math.round(g)+' kn')]].forEach(function(r){ if(!top||r[0]>top[0]) top=[r[0],r[1],x.t.slice(11,16),x]; }); });
   var rising=(cur&&cur.wind!=null&&mxW-cur.wind>=7), warn=!bad&&(over||rising), anc=!!ls.get('alkyon-anchor',null);
@@ -122,7 +124,7 @@ function wxCheck(f){
   function why(){ var r=useRise?[0,T('Ο άνεμος δυναμώνει: ','Wind picking up: ')+(U?U.wind(mxW):Math.round(mxW)+' kn'),at]:(top||[0,'','']);
     return '⚠ '+r[1]+(r[2]?' '+T('γύρω στις ','around ')+r[2]:''); }
   /* m-notif-ux1 (έλεγχος ChatGPT / agent): το σώμα λέει τις τιμές ΤΗΣ ΙΔΙΑΣ ώρας με τον τίτλο· χωρίς «ασφαλ…» (κανόνας Dinos)· λέει ποια όρια μέτρησαν */
-  var bw=hx?(hx.wind||0):mxW, bv=hx?(hx.wave||0):mxV, bt=hx?hx.t.slice(11,16):at;
+  var bw=hx?(hx.wind||0):mxW, bv=hx?seaW(hx):mxV, bt=hx?hx.t.slice(11,16):at;
   var txt=T('Άνεμος ','Wind ')+(U?U.wind(bw):Math.round(bw)+' kn')+(hx&&hx.gust?', '+T('ριπές ','gusts ')+(U?U.wind(hx.gust):Math.round(hx.gust)+' kn'):'')+(bv?', '+T('κύμα ','waves ')+(U?U.wave(bv):bv+' m'):'')+(bt?' '+T('γύρω στις ','around ')+bt:'');
   var ngtTop=!!(hx&&WL.night&&LH(hx)===WL.night);
   var body=txt+'. '+(WL.trip?T('Με τα όρια της εξόδου σου','Using the limits of your trip'):T('Με τα όριά σου για άνεμο και κύμα','Using your wind and wave limits'))+(ngtTop?T(' (νύχτας)',' (night)'):'')+'. '+T('Η απόφαση είναι πάντα δική σου.','The decision is always yours.');
@@ -131,7 +133,7 @@ function wxCheck(f){
     else if(warn&&(tripOn()||anc)&&once('warn',3*3600000)){ if(!(B.stormTrip&&B.stormTrip.join(why()))) notify(why(),body,'alkyon-sea'); sentW=true; } }
   /* έλεγχος ChatGPT (P1.2): η «καλή ώρα» έχει δική της ετικέτα (δεν πατά την προειδοποίηση στο κινητό), δεν φεύγει στην ίδια εκτέλεση με προειδοποίηση ούτε όταν οι επόμενες ώρες περνούν όρια,
      και το διάστημά της ελέγχεται με τα όρια που ισχύουν (έξοδος / νύχτα)· το once() καταναλώνεται μόνο όταν όντως φεύγει */
-  function winOk(d){ var hs=(d.hours||[]).filter(function(x){ return x&&x.t&&x.hr>=d.win.s&&x.hr<=d.win.e; }); return hs.length>0&&hs.every(function(x){ var L=LH(x); return (x.wind||0)<=L.wind&&(x.gust||0)<=L.gust&&(x.wave||0)<=L.wave; }); }
+  function winOk(d){ var hs=(d.hours||[]).filter(function(x){ return x&&x.t&&x.hr>=d.win.s&&x.hr<=d.win.e; }); return hs.length>0&&hs.every(function(x){ var L=LH(x); return (x.wind||0)<=L.wind&&(x.gust||0)<=L.gust&&seaW(x)<=L.wave; }); }
   var d0=f.days[0]; if(winOn()&&!sentW&&!(B.stormTrip&&B.stormTrip.ahead())&&!bad&&!over&&d0&&d0.win&&d0.safe&&winOk(d0)){ var m=parseInt(f.nowLocal.slice(11,13),10)*60+parseInt(f.nowLocal.slice(14,16)||'0',10), until=d0.win.s*60-m;
     if(until>=20&&until<=75&&once('win'+d0.date,20*3600000)) notify(T('Έρχεται καλή ώρα για ψάρεμα','A good fishing window is coming'),T('Ξεκινά σε ~','Starts in ~')+until+T(' λεπτά (',' min (')+B.pad(d0.win.s)+':00–'+B.pad(d0.win.e+1)+':00)','alkyon-win'); }
 }

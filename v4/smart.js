@@ -32,8 +32,8 @@ var chip=null, ringL=null, rtState={level:'',msg:'',txt:''};
 function badIn(){
   var c=ls.get('alkyon-wxa',null); if(!c||!c.f||!c.f.nowLocal||!c.f.days||Date.now()-c.t>4*3600000) return null;
   var base=Date.parse(c.f.nowLocal.slice(0,16)+':00Z'), el0=(Date.now()-c.t)/60000, best=null;
-  c.f.days.forEach(function(d){ (d.hours||[]).forEach(function(x){ if(!x.t||best) return; var tm=Date.parse(x.t.slice(0,13)+':00:00Z'); if(isNaN(tm)||tm<base-3600000) return;
-    if((x.wind||0)>=20||(x.gust||0)>=28||(x.wave||0)>=1.5) best={mins:Math.max(0,(tm-base)/60000-el0),wind:x.wind,gust:x.gust,wave:x.wave}; }); });
+  c.f.days.forEach(function(d){ (d.hours||[]).forEach(function(x){ if(!x.t||best) return; var wv=x.waveOff!=null?x.waveOff:x.wave /* m-open-wave: επιστροφή με σκάφος = κύμα ανοιχτά */, tm=Date.parse(x.t.slice(0,13)+':00:00Z'); if(isNaN(tm)||tm<base-3600000) return;
+    if((x.wind||0)>=20||(x.gust||0)>=28||(wv||0)>=1.5) best={mins:Math.max(0,(tm-base)/60000-el0),wind:x.wind,gust:x.gust,wave:wv}; }); });
   return best;
 }
 function tripId(){ try{ var t=B.trip&&B.trip.state&&B.trip.state(); return t&&(t.id||t.start)||''; }catch(e){ return ''; } }
