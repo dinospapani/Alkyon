@@ -23,7 +23,7 @@ test('save: an accessory with weight keeps w (unchanged if the field was not tou
   const s = V.slice(V.indexOf("if(v==='acc'){ if(hasW(v,ak.value))"), V.indexOf("if(v==='lure'){ var ws="));
   assert.match(s, /if\(wAcc\.length\) o\.w=\(wt\.value===i0\.wt&&e&&e\.w\)\?e\.w:wAcc; else delete o\.w; \} else delete o\.w;/);
   assert.ok(!/var wa=/.test(s), 'must not shadow the water select «wa» (var hoisting broke every save)');
-  assert.match(s, /wIn\(parseFloat\(x\.replace\(',','\.'\)\)\)/, 'decimal comma accepted, unit converted like lures');
+  assert.match(s, /var wAcc=wList\(wt\.value\)\.map\(wIn\)/, 'decimal comma accepted, unit converted like lures'); // m-tk-formsafe (δηλωμένη): το ίδιο μέσα από το wList, οι τιμές ελέγχονται στο m-tk-formsafe.test.mjs
 });
 
 test('list search finds weights written any common way, and the accessory kind name', () => {

@@ -10979,7 +10979,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_c3lg); c.add_init_script("if(!sessionStorage.__c3){sessionStorage.__c3=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%(json.dumps(_c3TK),json.dumps(_c3ST))); pg=page(c)
         pg.set_viewport_size({'width':_c3vw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, P=AK.tkLoc, K=AK.tkPack;
-          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const shut=async()=>{ for(let i=0;i<8&&top();i++){ const dl=document.querySelector('.tkleave.on .del'); if(dl) dl.click(); else history.back(); await W(450); } };
           const open=async()=>{ document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Ετοιμασία|Packing/.test(x.textContent)).click(); await W(700); return top(); };
           let ev=0; window.addEventListener('alkyon:tkpack',()=>ev++);
           o.zero=[/εκκρεμότ|to sort/.test((document.querySelector('.tkattn')||{}).textContent||''),AK.store.raw('stock').filter(x=>x.t==='want').length];
@@ -11047,7 +11047,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_uclg); c.add_init_script("if(!sessionStorage.__uc){sessionStorage.__uc=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%(json.dumps(_ucTK),json.dumps(_ucST))); pg=page(c)
         pg.set_viewport_size({'width':_ucvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, P=AK.tkLoc, K=AK.tkPack, S=AK.store;
-          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const shut=async()=>{ for(let i=0;i<8&&top();i++){ const dl=document.querySelector('.tkleave.on .del'); if(dl) dl.click(); else history.back(); await W(450); } };
           const card=()=>(document.querySelector('.tkattn')||{}).textContent||'';
           P.set('bag','g1','pl-home'); P.set('tk','R1','pl-home'); P.set('tk','M1','pl-home');
           for(const [k,ref] of [['bag','g1'],['tk','S1']]){ K.want('pl-boat',k,ref,true); }
@@ -11098,7 +11098,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_udlg); c.add_init_script("if(!sessionStorage.__ud){sessionStorage.__ud=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_udTK)); pg=page(c)
         pg.set_viewport_size({'width':_udvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, K=AK.tkPack, SK=AK.tkStock, S=AK.store, G=id=>S.get('tackle',id), BX=id=>SK.state(G(id)).box;
-          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const shut=async()=>{ for(let i=0;i<8&&top();i++){ const dl=document.querySelector('.tkleave.on .del'); if(dl) dl.click(); else history.back(); await W(450); } };
           const toast=()=>(document.querySelector('.toast')||{}).textContent||'';
           /* κάρτα: «Πού είναι τα 15;» */
           const blk=AK.tkSkBlock(G('H1'),()=>{}); document.body.append(blk); o.ask=[blk.textContent,[...blk.querySelectorAll('button')].map(x=>x.textContent),[...blk.querySelectorAll('button')].filter(x=>x.getBoundingClientRect().height<44).length];
@@ -11158,7 +11158,7 @@ with sync_playwright() as p:
         c.add_init_script("if(!sessionStorage.__ub){sessionStorage.__ub=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_ubTK)); pg=page(c)
         pg.set_viewport_size({'width':_ubvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, K=AK.tkPack, S=AK.store;
-          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const shut=async()=>{ for(let i=0;i<8&&top();i++){ const dl=document.querySelector('.tkleave.on .del'); if(dl) dl.click(); else history.back(); await W(450); } };
           const open=async()=>{ AK.tkPack.open({pl:'pl-boat'}); await W(800); const s=top(); return [[...s.querySelectorAll('.tkpgtc .chip')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent.replace('✓ ','')).join('+'),(s.querySelector('.tkpgsrc')||{}).textContent||'']; };
           const now=Date.now(), D=864e5;
           S.save('trips',{sid:'trip-y',date:'x',startMs:now-D-3*36e5,endMs:now-D-36e5,prof:'boat',lure:{tech:'squid'}}); await W(300);
@@ -11253,7 +11253,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_hzlg); c.add_init_script("if(!sessionStorage.__hz){sessionStorage.__hz=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_hzTK)); pg=page(c)
         pg.set_viewport_size({'width':_hzvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
-          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const shut=async()=>{ for(let i=0;i<8&&top();i++){ const dl=document.querySelector('.tkleave.on .del'); if(dl) dl.click(); else history.back(); await W(450); } };
           const toast=()=>(document.querySelector('.toast')||{}).textContent||'';
           const save=async()=>{ [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); };
           const chip=z=>[...top().querySelectorAll('.tkhzc')].find(x=>x.textContent.trim()===z);
@@ -11327,7 +11327,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_lwlg); c.add_init_script("if(!sessionStorage.__lw){sessionStorage.__lw=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_lwTK)); pg=page(c)
         pg.set_viewport_size({'width':_lwvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
-          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const shut=async()=>{ for(let i=0;i<8&&top();i++){ const dl=document.querySelector('.tkleave.on .del'); if(dl) dl.click(); else history.back(); await W(450); } };
           const toast=()=>(document.querySelector('.toast')||{}).textContent||'';
           const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
           const save=async()=>{ [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); };
@@ -11558,7 +11558,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_ldlg); c.add_init_script("if(!sessionStorage.__ld){sessionStorage.__ld=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_ldTK)); pg=page(c)
         pg.set_viewport_size({'width':_ldvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
-          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const shut=async()=>{ for(let i=0;i<8&&top();i++){ const dl=document.querySelector('.tkleave.on .del'); if(dl) dl.click(); else history.back(); await W(450); } };
           const toast=()=>(document.querySelector('.toast')||{}).textContent||'';
           const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
           const save=async()=>{ [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); };
@@ -11643,7 +11643,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_p2lg); c.add_init_script("if(!sessionStorage.__p2){sessionStorage.__p2=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_p2TK)); pg=page(c)
         pg.set_viewport_size({'width':_p2vw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
-          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const shut=async()=>{ for(let i=0;i<8&&top();i++){ const dl=document.querySelector('.tkleave.on .del'); if(dl) dl.click(); else history.back(); await W(450); } };
           const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
           const save=async()=>{ [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); };
           const SJ=()=>R().filter(x=>/^Saltiga SL Jig/.test(x.name));
@@ -11781,7 +11781,7 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':_shvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
           const forms=()=>document.querySelectorAll('section.sheet.tkform').length, onForms=()=>document.querySelectorAll('section.sheet.tkform.on').length, sheets=()=>document.querySelectorAll('section.sheet').length;
-          const shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(350); } await W(700); }; /* m-tk-acccol (δηλωμένη): περιμένει να κλείσει το φύλλο πριν από το επόμενο Back· με σταθερά 450 ms, σε αργό μηχάνημα το 2ο Back έβγαινε από τη σελίδα */
+          const shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('.tkleaveb .del')||t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(350); } await W(700); }; /* m-tk-acccol (δηλωμένη): περιμένει να κλείσει το φύλλο πριν από το επόμενο Back· με σταθερά 450 ms, σε αργό μηχάνημα το 2ο Back έβγαινε από τη σελίδα */
           const nmI=()=>top().querySelector('.tksw input');
           const btn=(t)=>[...top().querySelectorAll('button')].find(x=>t.test(x.textContent.trim()));
           const xBtn=()=>top().querySelector('header .iconbtn:not(.shback)'), scrim=()=>[...document.querySelectorAll('.scrim.on')].pop();
@@ -12076,7 +12076,7 @@ with sync_playwright() as p:
     # Η πληκτρολόγηση γίνεται με πραγματικά πλήκτρα (pg.keyboard)· μετριέται κάθε blur του πεδίου και αν ο κόμβος βγήκε έστω μία φορά από τη σελίδα.
     _acTK=json.dumps([{'id':'ACR','type':'rod','name':'Καλάμι Α','spec':'2,7 m','_u':1},{'id':'ACH','type':'hook','name':'Owner A','sz':['2/0'],'qty':5,'spec':'offset','_u':1},{'id':'ACF','type':'acc','kind':'float','name':'Φελλός Α · 3 g','w':[3],'qty':2,'spec':'συρόμενος','_u':1},{'id':'ACN','type':'net','name':'Δίχτυ Α','spec':'μονό','_u':1}])
     _acJS="""async(a)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop();
-      for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500);
+      for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('.tkleaveb .del')||t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500);
       if(a.id) AK.tackleEdit(a.id); else AK.tackleNew(a.kind?{type:a.type,kind:a.kind}:{type:a.type}); await W(900); const t=top(); if(!t||!t.classList.contains('tkform')) return {err:'no form'};
       const mb=t.querySelector('.tkmoreb'); if(mb&&!mb.hidden&&mb.getAttribute('aria-expanded')==='false'){ mb.click(); await W(250); }
       const lab=[...t.querySelectorAll('label.fld')].find(l=>a.re.test((l.querySelector(':scope > span')||{}).textContent||'')&&l.offsetParent!==null); if(!lab) return {err:'no field'};
@@ -12097,7 +12097,7 @@ with sync_playwright() as p:
         _acbad=[x for x in _acR if not (x[2] and x[2]['blur']==0 and x[2]['out']==0 and x[2]['act'] and x[2]['v']==(('abc'+'medium fast'+'def') if 'μέση' in x[0] else 'medium fast'))]
         check('m-tk-acccol (%s %d): 11 πλήκτρα στα «Χαρακτηριστικά» / «Σημειώσεις» σε 8 νέα είδη, 4 επεξεργασίες και στη μέση κειμένου: κανένα blur, το πεδίο δεν βγαίνει ποτέ από τη σελίδα, μένει εστιασμένο, το κείμενο ολόκληρο και στη σωστή θέση'%(_aclg,_acvw), len(_acR)==13 and not _acbad, _acbad[:4])
         # «Μοντέλο» → «Χαρακτηριστικά»: το change του μοντέλου τρέχει lvis σε επόμενο tick· το πεδίο που μόλις πάτησες κρατά την εστίαση
-        _acm=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500);
+        _acm=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('.tkleaveb .del')||t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500);
           AK.tackleNew({type:'hook'}); await W(900); const t=top(), mb=t.querySelector('.tkmoreb'); if(mb&&mb.getAttribute('aria-expanded')==='false'){ mb.click(); await W(250); }
           const nm=t.querySelector('.tksw input'), lab=[...t.querySelectorAll('label.fld')].find(l=>/^(Χαρακτηριστικά|Specs)/.test((l.querySelector(':scope > span')||{}).textContent||'')&&l.offsetParent!==null), el=lab.querySelector('input,textarea');
           nm.focus(); nm.value='Δοκιμή'; nm.dispatchEvent(new Event('input',{bubbles:true})); window.__acEl=el; window.__acBlur=0; window.__acOut=0; el.addEventListener('blur',()=>{ window.__acBlur++; });
@@ -12116,7 +12116,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_aclg); c.add_init_script("if(!sessionStorage.__ac2){sessionStorage.__ac2=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_acTK2)); pg=page(c)
         pg.set_viewport_size({'width':_acvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted), EN=AK.EN, PAL=AK.tkAc.PAL;
-          const shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500); };
+          const shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('.tkleaveb .del')||t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500); };
           /* κλειστό πλέγμα (Dinos 25/12 13:32, δηλωμένη): ο βοηθός πατά τη θέση που θα ήταν ενεργή (1η άδεια, αλλιώς 2η) */
           const opn=async()=>{ const t=top(), F=t&&t.querySelector('.tkac'); if(!F||F.hidden||!F.querySelector('.tkacbx').hidden) return; const b=[...F.querySelectorAll('.tkacsb')], e1=b[0].querySelector('.tkacsw').classList.contains('no'); b[e1?0:1].click(); await W(60); };
           const kind=async(k)=>{ const ak=[...top().querySelectorAll('select')].find(s=>[...s.options].some(x=>x.value==='sinker')); ak.value=k; ak.dispatchEvent(new Event('change',{bubbles:true})); await W(200); await opn(); };
@@ -12239,7 +12239,7 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width':_svw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200); pg.evaluate("t=>{ document.documentElement.dataset.theme=t; }",_svth)
         pg.evaluate("""()=>{ const W=window.__W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), S=AK.store, X=window.__X={top,S};
           X.R=()=>S.raw('tackle').filter(x=>!x.deleted); const ids=new Set(X.R().map(x=>x.id)); X.NEW=()=>X.R().filter(x=>!ids.has(x.id)); X.mark=()=>X.R().forEach(x=>ids.add(x.id));
-          X.shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500); };
+          X.shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('.tkleaveb .del')||t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500); };
           X.vis=el=>{ if(!el||!el.offsetParent) return false; const r=el.getBoundingClientRect(), bar=top().querySelector('.tksavebar'), bb=bar&&!bar.contains(el)&&bar.offsetParent?bar.getBoundingClientRect().top:innerHeight; return r.height>0&&r.top>=0&&r.bottom<=bb+0.5; };
           X.kind=async k=>{ const ak=[...top().querySelectorAll('select')].find(s=>[...s.options].some(x=>x.value==='sinker')); ak.value=k; ak.dispatchEvent(new Event('change',{bubbles:true})); await W(200); }; X.kv=()=>[...top().querySelectorAll('select')].find(s=>[...s.options].some(x=>x.value==='sinker')).value;
           X.nw=async(k,ty)=>{ await X.shut(); AK.tackleNew({type:ty||'acc'}); await W(900); if(k) await X.kind(k); }; X.ed=async id=>{ await X.shut(); AK.tackleEdit(id); await W(900); };
@@ -12321,7 +12321,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_spl); c.add_init_script("if(!sessionStorage.__sp){sessionStorage.__sp=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_spTK)); pg=page(c); _sp404=[]; pg.on('response',lambda q: _sp404.append(q.url) if q.status==404 and 'tk3' in q.url else None)
         pg.set_viewport_size({'width':_spw,'height':_sph}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200); pg.evaluate("t=>{ document.documentElement.dataset.theme=t; }",_spth)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), S=AK.store, o={}, X=window.__Y={}; const EN0=AK.EN, R=()=>S.raw('tackle').filter(x=>!x.deleted), ids=new Set(R().map(x=>x.id)), NEW=()=>{ const a=R().filter(x=>!ids.has(x.id)); a.forEach(x=>ids.add(x.id)); return a; };
-          const shut=X.shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500); };
+          const shut=X.shut=async()=>{ for(let i=0;i<5&&top();i++){ const t0=top(), cx=t0.querySelector('.tkleaveb .del')||t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&top()===t0;k++) await W(100); await W(150); } await W(500); };
           const sel=()=>[...top().querySelectorAll('select')].find(s=>[...s.options].some(x=>x.value==='sinker')), kind=async k=>{ sel().value=k; sel().dispatchEvent(new Event('change',{bubbles:true})); await W(200); }, nw=X.nw=async k=>{ await shut(); AK.tackleNew({type:'acc'}); await W(900); await kind(k); }, ed=X.ed=async id=>{ await shut(); AK.tackleEdit(id); await W(900); };
           const q=s=>top().querySelector(s), til=v=>q('.tkshk[data-v="'+v+'"]'), shp=X.shp=async v=>{ if(!q('.tkshs').hidden) { q('.tkshsb').click(); await W(80); } if(!til(v)){ q('.tkshm').click(); await W(80); } til(v).click(); await W(100); };
           const col=async(...ks)=>{ if(q('.tkacbx').hidden) q('.tkacsb').click(); await W(60); for(const k of ks){ top().querySelectorAll('.tkacg .tkacc')[AK.tkAc.PAL.indexOf(k)].click(); await W(60); } }, chips=()=>[...top().querySelectorAll('.tkaw .tkhzc:not(.tkhzx)')], chip=t=>chips().find(x=>x.textContent.trim()===t), pv=()=>{ const p=q('.tkacpv'); return p&&p.offsetParent?p.querySelector('b').textContent:null; }, save=async()=>{ q('.tksavebar button[type=submit]').click(); await W(900); }, ask=()=>{ const a=top()&&q('.tkhzask:not([hidden])'); return a&&a.offsetParent?a.textContent:null; };
@@ -12394,7 +12394,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_opl); c.add_init_script("if(!sessionStorage.__op){sessionStorage.__op=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_opTK)); pg=page(c)
         pg.set_viewport_size({'width':_opw,'height':_oph}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200); pg.evaluate("t=>{ document.documentElement.dataset.theme=t; }",_opth)
         pg.evaluate("""()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), X=window.__O={}, S=AK.store; X.W=W; X.top=()=>[...document.querySelectorAll('.sheet.on')].pop(); X.q=s=>X.top().querySelector(s); X.vis=e=>!!(e&&e.offsetParent&&getComputedStyle(e).visibility!=='hidden');
-          X.shut=async()=>{ for(let i=0;i<5&&X.top();i++){ const t0=X.top(), cx=t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&X.top()===t0;k++) await W(100); await W(150); } await W(500); };
+          X.shut=async()=>{ for(let i=0;i<5&&X.top();i++){ const t0=X.top(), cx=t0.querySelector('.tkleaveb .del')||t0.querySelector('header .iconbtn:not(.shback)'); if(cx) cx.click(); else history.back(); for(let k=0;k<80&&X.top()===t0;k++) await W(100); await W(150); } await W(500); };
           X.nw=async o=>{ await X.shut(); AK.tackleNew(o); await W(900); }; X.ed=async id=>{ await X.shut(); AK.tackleEdit(id); await W(900); }; X.save=async()=>{ X.q('.tksavebar button[type=submit]').click(); await W(900); };
           X.rec=id=>{ const x=Object.assign({},S.get('tackle',id)); delete x._u; delete x._su; delete x.ts; return x; }; X.n=()=>S.raw('tackle').filter(x=>!x.deleted).length;
           X.ak=()=>[...X.top().querySelectorAll('.tkpickw')].find(w=>[...w.querySelector('select').options].some(o=>o.value==='sinker')); X.tiles=w=>[...w.querySelectorAll('.tkpk')].filter(X.vis).map(b=>b.dataset.v); X.row=w=>{ const r=[...w.querySelectorAll('.tkpsel')].find(X.vis); return r?r.querySelector('b').textContent:null; };
@@ -12482,6 +12482,107 @@ with sync_playwright() as p:
         check(_g+': τεχνητό: κανένα χρώμα διαλεγμένο στην αρχή· διάλεξες → μία γραμμή· ξανά → όλα, κανένα διαλεγμένο', r==[0,[False,True],[True,0,None]], r)
         r=_oe("()=>({w:document.documentElement.scrollWidth<=innerWidth+1,h:[...__O.top().querySelectorAll('button')].filter(__O.vis).filter(b=>!b.closest('header')&&b.getBoundingClientRect().height<43.5).map(b=>b.className+':'+Math.round(b.getBoundingClientRect().height)).slice(0,6)})")
         check(_g+': τίποτα έξω από την οθόνη· κανένα σφάλμα σελίδας', r['w'] and not pg._errs, [r,pg._errs[:3]]); c.close()
+    print('# m-tk-formsafe')
+    # m-tk-formsafe (Dinos 27/12 07:52 «Ναι» · audit 24/12, T15): η φόρμα δεν πετά αλλαγές χωρίς ερώτηση, και δεν ρωτά όταν δεν άλλαξες τίποτα. Πραγματικά πατήματα.
+    # Δηλωμένη αλλαγή στα 15 «shut» των ενοτήτων m-tk-*: όταν κλείνουν αλλαγμένη φόρμα πατούν «Κλείσε χωρίς αποθήκευση» στη νέα ερώτηση.
+    _fsTK=json.dumps([{'id':'FS1','type':'lure','kind':'jig','name':'Jig Φ','color':'ροζ','w':[40],'qty':3,'_u':1},{'id':'FS2','type':'reel','name':'Μουλινέ Φ','drag':10,'_u':1},{'id':'FS3','type':'acc','kind':'sinker','shp':'egg','name':'Βαρίδι ελιά · 80 g','w':[80],'qty':4,'_u':1},{'id':'FS4','type':'hook','name':'Owner Φ · 3/0','sz':['3/0'],'qty':5,'_u':1},
+      {'id':'FS5','type':'lure','name':'BR200 Topwater 20 cm','brand':'KZ Lures BR200 Topwater 20 cm','kind':'popper','qty':1,'_u':1}])
+    for _fsl,_fsw,_fsh,_fsth in (('el',390,780,'light'),('en',360,640,'dark')):
+        c=ctx(b,lang=_fsl); c.add_init_script("if(!sessionStorage.__fs){sessionStorage.__fs=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_fsTK)); pg=page(c)
+        pg.set_viewport_size({'width':_fsw,'height':_fsh}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200); pg.evaluate("t=>{ document.documentElement.dataset.theme=t; }",_fsth)
+        pg.evaluate("""()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), F=window.__F={}, S=AK.store; F.top=()=>[...document.querySelectorAll('section.sheet.on')].pop(); F.vis=e=>!!(e&&e.offsetParent);
+          F.st=()=>{ const t=F.top(); return !t?'none':t.classList.contains('tkleave')?'ask':t.classList.contains('tkform')?'form':'other'; }; F.nm=()=>{ const i=[...document.querySelectorAll('section.sheet.tkform .tksw input')].pop(); return i?i.value:null; };
+          F.rec=id=>S.get('tackle',id); F.n=()=>S.raw('tackle').filter(x=>!x.deleted).length; F.forms=()=>document.querySelectorAll('section.sheet').length;
+          F.pt=(s,t)=>{ if(!F.top()) return null; const e=[...F.top().querySelectorAll(s)].filter(F.vis).find(e=>t==null||new RegExp(t).test(e.textContent.trim())); if(!e) return null; e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }; }""")
+        E_=_fsl=='en'; _t=lambda el,en: en if E_ else el; _g='m-tk-formsafe (%s %dx%d %s)'%(_fsl,_fsw,_fsh,_fsth); _fe=pg.evaluate; _st=lambda: _fe("()=>__F.st()")
+        _SV,_BK,_CL,_GO=_t('^Αποθήκευση$','^Save$'),_t('^Πίσω στη φόρμα$','^Back to the form$'),_t('^Κλείσε χωρίς αποθήκευση$','^Close without saving$'),_t('^Χωρίς τις αλλαγές: ','^Without the changes: ')
+        def _tap(s,t=None,w=450):
+            if not _fe("([s,t])=>__F.pt(s,t)",[s,t]): return False
+            pg.wait_for_timeout(80); q=_fe("([s,t])=>__F.pt(s,t)",[s,t]); pg.mouse.click(q[0],q[1]); pg.wait_for_timeout(w); return True
+        def _open(i):
+            _fe("i=>i&&i.id?AK.tackleEdit(i.id):AK.tackleNew(i||{})",i); pg.wait_for_timeout(1000)
+        def _leave(how):
+            if how=='x': _tap('header .iconbtn:not(.shback)')
+            elif how=='out': pg.mouse.click(_fsw/2,6); pg.wait_for_timeout(450)
+            elif how=='esc': pg.keyboard.press('Escape'); pg.wait_for_timeout(450)
+            elif how=='back': _fe("()=>history.back()"); pg.wait_for_timeout(600)
+            elif how=='drag': _fe("""()=>{ const g=__F.top().querySelector('.grab'), T=(n,y)=>{ const e=new Event(n,{bubbles:true}); e.touches=[{clientX:100,clientY:y}]; g.dispatchEvent(e); }; T('touchstart',100); T('touchmove',260); T('touchend',260); }"""); pg.wait_for_timeout(450)
+            return _st()
+        def _shot(n):
+            if os.environ.get('SV_SHOT'): pg.screenshot(path='%s/fs_%s_%s.png'%(os.environ['SV_SHOT'],_fsl,n))
+        HOW=['x','out','esc','back','drag']
+        # 1. τίποτα δεν άλλαξε: κλείνει αμέσως, σε κάθε είδος και τρόπο (και μετά από κύλιση, «Περισσότερα», άνοιγμα πλέγματος χωρίς επιλογή)
+        r=[]
+        for i,how in zip(['FS1','FS2','FS3','FS4','FS5'],HOW):
+            _open({'id':i}); pg.mouse.move(_fsw/2,300); pg.mouse.wheel(0,400); pg.wait_for_timeout(200); _tap('.tkmoreb,.lmore',None,300); r.append([i,how,_leave(how)]); pg.wait_for_timeout(500)
+        check(_g+': χωρίς αλλαγή κλείνει αμέσως, χωρίς ερώτηση (5 είδη, 5 τρόποι)', all(x[2]=='none' for x in r), r)
+        r=[]
+        for how in HOW: _open({}); r.append([how,_leave(how)]); pg.wait_for_timeout(500)
+        _open({}); _tap('.tkpickw .tkpk[data-v="acc"]'); _tap('.tkpickw .tkpk[data-v="float"]'); r.append(['μόνο είδος',_leave('x')]); pg.wait_for_timeout(500)
+        check(_g+': νέο κομμάτι άδειο, ή μόνο με διαλεγμένο είδος: κλείνει αμέσως', all(x[1]=='none' for x in r), r)
+        # 2. άλλαξε: ρωτά με κάθε τρόπο· «Πίσω στη φόρμα» κρατά τα πάντα· κλείσιμο της ίδιας της ερώτησης = πίσω στη φόρμα
+        r=[]; _open({'type':'rod'}); _tap('.tksw input',None,200); pg.keyboard.type('Vengeance X'); pg.wait_for_timeout(200)
+        for how in HOW:
+            a=_leave(how); 
+            if how=='x': _shot('ask')
+            _tap('.btn',_BK); r.append([how,a,_st(),_fe("()=>__F.nm()")])
+        _leave('x'); a=_leave('back'); r.append(['ερώτηση → Back','ask',a,_fe("()=>__F.nm()")])
+        check(_g+': με αλλαγές ρωτά (✕, έξω, Esc, Back, σύρσιμο) και το «Πίσω στη φόρμα» τα κρατά όλα', all(x[1]=='ask' and x[2]=='form' and x[3]=='Vengeance X' for x in r), r)
+        n0=_fe("()=>__F.n()"); _leave('x'); q=_fe("()=>[...__F.top().querySelectorAll('.tkleaveb .btn')].map(b=>{ const r=b.getBoundingClientRect(); return [b.textContent,r.height>=44,r.bottom<=innerHeight,r.left>=0&&r.right<=innerWidth]; })"); _tap('.btn',_CL); pg.wait_for_timeout(700)
+        check(_g+': τρία κουμπιά ≥ 44 px μέσα στην οθόνη· «Κλείσε χωρίς αποθήκευση» κλείνει και δεν γράφει', len(q)==3 and all(x[1] and x[2] and x[3] for x in q) and _st()=='none' and _fe("()=>__F.n()")==n0 and _fe("()=>__F.forms()")==0, [q,_st()])
+        # 3. «Αποθήκευση» από την ερώτηση
+        _open({'id':'FS2'}); _tap('.tksw input',None,150); pg.keyboard.press('End'); pg.keyboard.type(' Β'); _leave('back'); _tap('.btn',_SV,1200)
+        check(_g+': «Αποθήκευση» μέσα από την ερώτηση γράφει και κλείνει· μετά το Back μένει στον Εξοπλισμό', _fe("()=>__F.rec('FS2').name")=='Μουλινέ Φ Β' and _st()=='none' and _fe("()=>location.hash")=='#tackle', [_fe("()=>__F.rec('FS2').name"),_st()])
+        _open({}); _tap('.tksw input',None,150); pg.keyboard.type('Χωρίς είδος'); a=_leave('x'); _tap('.btn',_SV,900)
+        check(_g+': «Αποθήκευση» χωρίς είδος: μένει στη φόρμα με το μήνυμα δίπλα στο πεδίο', a=='ask' and _st()=='form' and _fe("()=>!!__F.top().querySelector('.tkferr')"), [a,_st()]); _leave('x'); _tap('.btn',_CL); pg.wait_for_timeout(600)
+        # 4. αλλαγές χωρίς πληκτρολόγιο: βάρος, σχήμα, μέγεθος, κουτί, διακόπτης· και επιστροφή στο ίδιο = καμία αλλαγή
+        r=[]; _open({'id':'FS4'}); _tap('.tkhzc[aria-pressed=true]'); _tap('.tkhzc','^4/0$'); r.append(['μέγεθος',_leave('x')]); _tap('.btn',_CL); pg.wait_for_timeout(600)
+        _open({'id':'FS4'}); _tap('.tkhzc[aria-pressed=true]'); _tap('.tkhzc','^4/0$'); _tap('.tkhzc[aria-pressed=true]'); _tap('.tkhzc','^3/0$'); r.append(['μέγεθος και πίσω',_leave('x')]); pg.wait_for_timeout(600)
+        _open({'id':'FS3'}); _tap('.tkhzc[aria-pressed=true]'); _tap('.tkhzc','^60 g$'); r.append(['βάρος',_leave('out')]); _tap('.btn',_CL); pg.wait_for_timeout(600)
+        check(_g+': αλλαγή με κουμπιά μετρά· αν γυρίσεις στο ίδιο δεν ρωτά', [x[1] for x in r]==['ask','none','ask'], r)
+        # 5. κουμπιά μέσα στην Επεξεργασία που κλείνουν τη φόρμα
+        r=[]; _open({'id':'FS2'}); _tap('.tksw input',None,150); pg.keyboard.press('End'); pg.keyboard.type(' Γ'); _tap('.btn.sm',_t('Συντηρήθηκε','Serviced')); r.append(_st()); _shot('quick'); _tap('.btn',_BK); r+=[_st(),_fe("()=>__F.nm()"),_fe("()=>__F.rec('FS2').svc||0")]
+        _tap('.btn.sm',_t('Συντηρήθηκε','Serviced')); _tap('.btn',_GO,900); r+=[_st(),_fe("()=>!!__F.rec('FS2').svc"),_fe("()=>__F.rec('FS2').name")]
+        check(_g+': «Συντηρήθηκε σήμερα» με αλλαγές: ρωτά πρώτα, και μετά κάνει τη δουλειά του', r==['ask','form','Μουλινέ Φ Β Γ',0,'none',True,'Μουλινέ Φ Β'], r)
+        _open({'id':'FS2'}); _tap('.btn.sm',_t('Συντηρήθηκε','Serviced'),700)
+        check(_g+': «Συντηρήθηκε σήμερα» χωρίς αλλαγές: αμέσως, όπως πριν', _st()=='none', _st())
+        # 6. Βιβλιοθήκη που φορτώνει αργά και φωτογραφία που έρχεται αργότερα
+        _open({'id':'FS1'}); pg.wait_for_timeout(1500); r=[_leave('x')]; pg.wait_for_timeout(600)
+        _open({'id':'FS2'}); _fe("""async()=>{ const c=document.createElement('canvas'); c.width=c.height=40; c.getContext('2d').fillRect(0,0,40,40); const b=await new Promise(z=>c.toBlob(z,'image/png')), i=__F.top().querySelector('input[type=file]'), d=new DataTransfer(); d.items.add(new File([b],'a.png',{type:'image/png'})); i.files=d.files; i.dispatchEvent(new Event('change')); }"""); pg.wait_for_timeout(900); r.append(_leave('x')); _tap('.btn',_CL); pg.wait_for_timeout(600)
+        check(_g+': ό,τι φέρνει μόνη της η Βιβλιοθήκη δεν είναι αλλαγή· νέα φωτογραφία είναι', r==['none','ask'], r)
+        # 6β. κριτές P1/P2: μοντέλο της Βιβλιοθήκης που φέρνει και το είδος, διπλό πάτημα στο ✕, κλείσιμο όσο γράφει, «Δοκίμασε ξανά», «Άνοιξέ το» με σημειώσεις
+        r=[]
+        for ty,mk in (('lure',"k==='lure'&&x[3]&&x[3].kind"),('acc',"k==='acc'&&x[3]&&x[3].kind")):
+            _open({'type':ty}); _fe("""async k=>{ for(let i=0;i<60&&!((window.TACKLE_LIB_K||{})[k]);i++) await new Promise(z=>setTimeout(z,100)); const x=window.TACKLE_LIB_K[k].find(x=>x[3]&&x[3].kind), i=[...document.querySelectorAll("section.sheet.tkform .tksw input")].pop(); i.value=(x[1]+" "+x[2]).trim(); i.dispatchEvent(new Event("change",{bubbles:true})); }""",ty); pg.wait_for_timeout(500); r.append([ty,_leave('x')]); _tap('.btn',_CL); pg.wait_for_timeout(600)
+        check(_g+': μοντέλο από τη Βιβλιοθήκη που αλλάζει και το είδος (τεχνητό, αξεσουάρ): ρωτά', [x[1] for x in r]==['ask','ask'], r)
+        _open({'id':'FS2'}); _tap('.tksw input',None,150); pg.keyboard.press('End'); pg.keyboard.type(' Ζ'); q=_fe("()=>__F.pt('header .iconbtn:not(.shback)')"); pg.mouse.dblclick(q[0],q[1]); pg.wait_for_timeout(700); r=[_st(),_fe("()=>[document.activeElement.tagName,__F.top().getAttribute('aria-describedby')]")]; _tap('.btn',_CL); pg.wait_for_timeout(600)
+        check(_g+': διπλό πάτημα στο ✕: η ερώτηση μένει, η εστίαση στον τίτλο της', r==['ask',['H2','tklvp']], r)
+        _fe("()=>{ const S=AK.store, P=S.Photos, sv=S.save, pp=P.put; window.__R=()=>{ S.save=sv; P.put=pp; }; P.put=function(){ return new Promise(z=>setTimeout(()=>z(pp.apply(this,arguments)),1500)); }; const SI=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(k==='alkyon-tackle'&&window.__full) throw new DOMException('full','QuotaExceededError'); return SI.apply(this,arguments); }; window.__full=1; }")
+        _open({'type':'rod'}); _tap('.tksw input',None,150); pg.keyboard.type('Γεμάτο Φ'); _fe("""async()=>{ const c=document.createElement("canvas"); c.width=c.height=40; const b=await new Promise(z=>c.toBlob(z,"image/png")), i=__F.top().querySelector("input[type=file]"), d=new DataTransfer(); d.items.add(new File([b],"a.png",{type:"image/png"})); i.files=d.files; i.dispatchEvent(new Event("change")); }"""); pg.wait_for_timeout(700)
+        n0=_fe("()=>__F.n()"); _tap('.tksavebar button[type=submit]',None,300); r=[_leave('x')]; pg.wait_for_timeout(1900); r+=[_fe("()=>__F.top().classList.contains('sgfailsh')"),_fe("()=>__F.nm()")]; _fe("()=>{ window.__full=0; }"); _tap('.btn',_t('^Δοκίμασε ξανά$','^Try again$'),2600); r+=[_fe("()=>__F.n()")-n0,_st()]; _fe("()=>__R()")
+        check(_g+': ✕ όσο γράφει δεν κλείνει· αποτυχία → η φόρμα μένει γεμάτη· «Δοκίμασε ξανά» (πραγματικό κουμπί, γεμάτος χώρος) → μία εγγραφή και κλείνει', r==['form',True,'Γεμάτο Φ',1,'none'], r)
+        # αποτυχία, άλλο μοντέλο, νέα χρώματα → όλα γράφονται, τα παλιά χρώματα δεν περνούν
+        _mc="c=>{ const t=__F.top(), add=()=>[...t.querySelectorAll('.tkmca')][0].click(); while(t.querySelectorAll('.tkmcr').length<c.length) add(); [...t.querySelectorAll('.tkmcr')].forEach((x,i)=>{ const n=x.querySelector('input'); n.value=c[i]||''; n.dispatchEvent(new Event('input',{bubbles:true})); }); }"
+        _open({'type':'lure'}); _fe("()=>{ const t=__F.top(), i=t.querySelector('.tksw input'); t.querySelector('.tkpk[data-v=popper]').click(); i.value='Μοντέλο Α'; ['input','change'].forEach(n=>i.dispatchEvent(new Event(n,{bubbles:true}))); }"); pg.wait_for_timeout(500); _fe("()=>{ window.__full=1; }"); n0=_fe("()=>__F.n()")
+        _tap('.tkmcl',None,600); _fe(_mc,['κόκκινο','μπλε']); _tap('.tksavebar .btn.pri',None,1200); r=[_fe("()=>__F.top().classList.contains('sgfailsh')")]; _tap('header .iconbtn:not(.shback)',None,700); _fe("()=>{ window.__full=0; const i=__F.top().querySelector('.tksw input'); i.value='Μοντέλο Β'; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); }"); pg.wait_for_timeout(300)
+        _tap('.tkmcl',None,600); r.append(_fe("()=>[...__F.top().querySelectorAll('.tkmcr input')].filter(i=>i.value==='μπλε').length")); _fe(_mc,['ροζ','άσπρο','μαύρο']); _tap('.tksavebar .btn.pri',None,1500); r+=[_fe("()=>__F.n()")-n0,_fe("()=>AK.store.raw('tackle').filter(x=>!x.deleted&&/Μοντέλο/.test(x.name)).map(x=>x.name.split(' · ')[0]+':'+x.color).sort().join()"),_st()]
+        check(_g+': αποτυχία → άλλο μοντέλο → 3 νέα χρώματα: 3 εγγραφές, κανένα χρώμα του παλιού', r==[True,0,3,'Μοντέλο Β:άσπρο,Μοντέλο Β:μαύρο,Μοντέλο Β:ροζ','none'], r)
+        r=[]
+        for note in ('','σημείωση'):
+            _open({'type':'acc'}); _tap('.tkpickw .tkpk[data-v="sinker"]'); _fe("()=>{ const g=[...__F.top().querySelectorAll('.tkshp button,.tkpk')].filter(__F.vis).find(b=>b.dataset.v==='egg'); if(g) g.click(); }"); pg.wait_for_timeout(300); _tap('.tkhzc','^80 g$')
+            if note: _fe("n=>{ const i=[...__F.top().querySelectorAll('label.fld')].find(l=>/^(Σημειώσεις|Notes)/.test(l.textContent)).querySelector('input,textarea'); i.value=n; i.dispatchEvent(new Event('input',{bubbles:true})); }",note); pg.wait_for_timeout(120)
+            _tap('.tksavebar button[type=submit]',None,900); a=_tap('.tkhzask .btn',_t('^Άνοιξέ το','^Open'),700); r.append([a,_st()])
+            if _st()=='ask': _tap('.btn',_BK); r.append(_st()); _leave('x'); _tap('.btn',_CL); pg.wait_for_timeout(600)
+            else: _leave('x'); pg.wait_for_timeout(600)
+        check(_g+': «Έχεις ήδη… Άνοιξέ το»: ανοίγει αμέσως, ρωτά μόνο αν έγραψες σημειώσεις', r==[[True,'form'],[True,'ask'],'form'], r)
+        # 7. αποθήκευση και διαγραφή δεν ρωτούν
+        _open({'id':'FS2'}); _tap('.tksw input',None,150); pg.keyboard.press('End'); pg.keyboard.type(' Δ'); _tap('.tksavebar button[type=submit]',None,1100); r=[_st(),_fe("()=>__F.rec('FS2').name")]
+        _open({'type':'rod'}); _tap('.tksw input',None,150); pg.keyboard.type('Επόμενο Φ'); _tap('.tknext',None,1500); r+=[_st(),_fe("()=>document.querySelectorAll('section.sheet.tkform').length")]; r.append(_leave('x')); pg.wait_for_timeout(500)
+        check(_g+': «Αποθήκευση» και «Αποθήκευση & επόμενο» δεν ρωτούν', r==['none','Μουλινέ Φ Β Δ','form',1,'none'], r)
+        # 8. τίτλος στη λίστα
+        r=_fe("()=>[...document.querySelectorAll('.tkli')].map(x=>x.textContent).filter(x=>/BR200/.test(x))"); _shot('list')
+        check(_g+': τίτλος «KZ Lures» + «BR200 Topwater 20 cm», μία φορά', len(r)>=1 and all(x.count('BR200')==1 and 'KZ Lures' in x for x in r), r)
+        check(_g+': κανένα φύλλο δεν έμεινε, κανένα σφάλμα σελίδας', _fe("()=>__F.forms()")==0 and not pg._errs, [_fe("()=>__F.forms()"),pg._errs[:3]]); c.close()
     print('# m-notif-closed: σημείωση «στόχος κλειστός / απαγορεύεται» στη γραμμή «Η καλή μου μέρα» (Μ4.23 · Dinos 24/12/2026 20:02 «Ναι»)')
     for _lg,_vw in (('el',360),('en',390)):
         c=ctx(b,lang=_lg); c.add_init_script("try{ if(!sessionStorage.__ncl){ sessionStorage.__ncl=1; localStorage.setItem('alkyon-advsp',JSON.stringify('Ξιφίας')); localStorage.setItem('alkyon-places',JSON.stringify([{id:'t1',name:'Λεμεσός',lat:34.66,lon:33.04}])); } }catch(e){}")
