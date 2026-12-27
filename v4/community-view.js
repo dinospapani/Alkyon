@@ -113,15 +113,43 @@ function avGet(u){ if(!u) return null; var old=ls.get(AVK,null), v=ls.get(AVK+'~
   if(old!==null){ if(v===null&&avMine(u,old)){ v=old; ls.set(AVK+'~'+u,v); } try{ localStorage.removeItem(AVK); }catch(e){} }
   return v===null?null:avMine(u,v)?v:''; }
 function avSet(u,v){ ls.set(AVK+'~'+u,v||''); F.prof[u]=v||undefined; if(uid()===u){ draw(); try{ B.emit('store',AVK); }catch(e){} } }
-function avDel(u,path){ if(avMine(u,path)&&uid()===u) C().storage('DELETE','community/'+path).catch(function(){}); } /* ποτέ αρχείο άλλου λογαριασμού */
 function avSame(u){ if(uid()!==u) throw new Error('account'); } /* ο λογαριασμός άλλαξε στη μέση: σταμάτα, μη γράψεις τίποτα */
 B.commAvatar=function(){ var u=uid(), v; if(!u) return ''; v=avGet(u); if(F.prof[u]) v=F.prof[u]; return v?avUrl(v):''; };
-function pickAvatar(){ if(!sess()){ needAcc(); return; } var u=uid(), fi=h('input',{type:'file',accept:'image/*'}); fi.addEventListener('change',function(){ var f=fi.files&&fi.files[0]; if(!f) return; B.toast(T('Ανεβαίνει…','Uploading…'));
-    squareJpeg(f,320).then(function(jb){ avSame(u); var path=u+'/avatar-'+Date.now().toString(36)+'.jpg', old=F.prof[u]||avGet(u);
-      return C().storage('POST','community/'+path,jb,'image/jpeg').then(function(r){ if(!r.ok) throw new Error('photo '+r.status); avSame(u); return rest('community_profiles',{method:'POST',body:JSON.stringify(Object.assign({user_id:u,avatar:path,updated_at:new Date().toISOString()},NAMECOL?{name:author()}:{})),headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}}); })
-        .then(function(){ avSet(u,path); if(old!==path) avDel(u,old); if(uid()===u) B.toast(T('Η φωτογραφία προφίλ άλλαξε.','Profile photo updated.')); }); })
-    .catch(function(){ if(uid()===u) B.toast(T('Δεν ανέβηκε η φωτογραφία.','Photo upload failed.')); }); }); fi.click(); }
-function removeAvatar(){ var u=uid(); if(!u) return; var old=F.prof[u]||avGet(u); rest('community_profiles?user_id=eq.'+esc(u),{method:'DELETE'}).then(function(){ avDel(u,old); avSet(u,''); if(uid()===u) B.toast(T('Αφαιρέθηκε.','Removed.')); }).catch(function(){ if(uid()===u) B.toast(T('Δεν έγινε.','Failed.')); }); }
+/* m-ph-cover (Dinos 26/12 02:36, 02:56): επιλογή → «Περικοπή» (κύκλος) → «Αποθήκευση». Ανεβαίνει ΜΟΝΟ το κομμάτι (320×320, χωρίς EXIF).
+   Η αρχική (1280, χωρίς EXIF) μένει μόνο σε αυτό το κινητό: me-orig~uid, κάδρο στο alkyon-me-crop~uid· η προηγούμενη στο me-prev~uid ώσπου να λήξει η «Αναίρεση».
+   Το παλιό αρχείο του server σβήνεται αφού λήξει η «Αναίρεση»· εκκρεμείς διαγραφές στο alkyon-av-del, τρέχουν και στο επόμενο άνοιγμα. */
+var AVC='alkyon-me-crop~', AVD='alkyon-av-del', UNDO=10000, avT=0;
+function PH(){ return B.store.Photos; }
+function avLater(u,path){ if(!avMine(u,path)) return; var a=(ls.get(AVD,[])||[]).filter(function(x){ return x.p!==path; }); a.push({u:u,p:path,t:Date.now()}); ls.set(AVD,a); clearTimeout(avT); avT=setTimeout(avSweep,UNDO+500); }
+function avKeep(path){ ls.set(AVD,(ls.get(AVD,[])||[]).filter(function(x){ return x.p!==path; })); }
+/* ποτέ αρχείο που δείχνει ακόμη ο λογαριασμός, ποτέ άλλου λογαριασμού· φεύγει από τη λίστα μόνο όταν απαντήσει ο server */
+function avSweep(){ var u=uid(); if(!u||!sess()) return; var cur=avGet(u); if(cur===null) return; (ls.get(AVD,[])||[]).forEach(function(x){ if(x.u!==u||Date.now()-x.t<UNDO) return; if(x.p===cur){ avKeep(x.p); return; }
+    C().storage('DELETE','community/'+x.p).then(function(r){ if(r.ok||r.status===404||r.status===400) avKeep(x.p); }).catch(function(){}); }); if(!(ls.get(AVD,[])||[]).some(function(x){ return x.u===u&&Date.now()-x.t<UNDO; })) PH().del('me-prev~'+u).catch(function(){}); }
+setTimeout(avSweep,9000);
+function avRow(u,path){ return rest('community_profiles',{method:'POST',body:JSON.stringify(Object.assign({user_id:u,avatar:path,updated_at:new Date().toISOString()},NAMECOL?{name:author()}:{})),headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}}).then(function(r){ if(r&&r.ok===false) throw new Error('row '+r.status); }); }
+function avForget(u){ if(!u) return Promise.resolve(); try{ localStorage.removeItem(AVC+u); }catch(e){} return Promise.all(['me-orig~','me-prev~'].map(function(k){ return PH().del(k+u).catch(function(){}); })); }
+B.commAvatarForget=avForget;
+B.commAvatarOrig=function(){ var u=uid(); return u&&B.commAvatar()?PH().get('me-orig~'+u).catch(function(){ return null; }):Promise.resolve(null); };
+/* πίσω στην προηγούμενη: πρώτα ο server, μετά το κινητό */
+function avUndo(u,was){ if(uid()!==u) return; avKeep(was.path); var now=avGet(u);
+  (was.path?avRow(u,was.path):rest('community_profiles?user_id=eq.'+esc(u),{method:'DELETE'})).then(function(){ avSame(u); return PH().get('me-prev~'+u).catch(function(){ return null; }); })
+    .then(function(o){ return (was.orig&&o?PH().put('me-orig~'+u,o):PH().del('me-orig~'+u)).catch(function(){}); }).then(function(){ avSame(u); if(was.cut) ls.set(AVC+u,was.cut); else localStorage.removeItem(AVC+u); avSet(u,was.path||''); if(now&&now!==was.path) avLater(u,now); PH().del('me-prev~'+u).catch(function(){}); B.toast(T('Αναιρέθηκε.','Undone.')); })
+    .catch(function(){ if(was.path) avLater(u,was.path); if(uid()===u) B.toast(T('Δεν έγινε. Έλεγξε τη σύνδεση.','Failed. Check the connection.')); }); }
+/* κρατά ό,τι χρειάζεται η «Αναίρεση»· γυρίζει {path, orig, cut} */
+function avWas(u){ var p=F.prof[u]||avGet(u)||''; return PH().get('me-orig~'+u).catch(function(){ return null; }).then(function(o){ var w={path:p,orig:!!o,cut:ls.get(AVC+u,null)}; return o?PH().put('me-prev~'+u,o).then(function(){ return w; },function(){ w.orig=false; return w; }):w; }); }
+function avCut(blob,isNew){ var u=uid(), cut=isNew?null:ls.get(AVC+u,null);
+  B.phc.edit({blob:blob,cut:cut,round:true,alt:T('Η φωτογραφία σου','Your photo'),save:function(c){ var path=u+'/avatar-'+Date.now().toString(36)+'.jpg', was;
+    return B.phc.load(blob).then(function(im){ return B.phc.jpeg(squareCut(im,c),.85); }).then(function(jb){ avSame(u); return C().storage('POST','community/'+path,jb,'image/jpeg'); }).then(function(r){ if(!r.ok) throw new Error('photo '+r.status); avSame(u); return avWas(u); })
+      .then(function(w){ was=w; avSame(u); return avRow(u,path); }).then(function(){ avSame(u); return (isNew?PH().put('me-orig~'+u,blob):Promise.resolve()).catch(function(){ return PH().del('me-orig~'+u).catch(function(){}); }); })
+      .then(function(){ if(uid()!==u) return; ls.set(AVC+u,c); avSet(u,path); if(was.path&&was.path!==path) avLater(u,was.path); setTimeout(function(){ B.toast(T('Η φωτογραφία προφίλ άλλαξε.','Profile photo updated.'),UNDO,{label:T('Αναίρεση','Undo'),fn:function(){ avUndo(u,was); }}); },60); },
+        function(e){ if(uid()===u&&!was) C().storage('DELETE','community/'+path).catch(function(){}); throw e; }); }}); }
+function squareCut(im,c){ var iw=im.naturalWidth, ih=im.naturalHeight, p=B.phc.part(c,iw/ih,1,1), cv=document.createElement('canvas'); cv.width=cv.height=320; cv.getContext('2d').drawImage(im,p.x*iw,p.y*ih,p.w*iw,p.h*ih,0,0,320,320); return cv; }
+function pickAvatar(){ if(!sess()){ needAcc(); return; } var u=uid(), fi=h('input',{type:'file',accept:'image/*'}); fi.addEventListener('change',function(){ var f=fi.files&&fi.files[0]; if(!f) return;
+    B.store.resize(f,{keep:true}).then(function(bl){ if(uid()!==u) return; if(!bl) throw new Error('img'); avCut(bl,true); }).catch(function(){ if(uid()===u) B.toast(T('Η φωτογραφία δεν ανοίγει. Δοκίμασε άλλη.','The photo cannot be opened. Try another.')); }); }); fi.click(); }
+function recropAvatar(){ var u=uid(); B.commAvatarOrig().then(function(bl){ if(bl&&uid()===u) avCut(bl,false); }); }
+function removeAvatar(){ var u=uid(); if(!u) return; var was; avWas(u).then(function(w){ was=w; avSame(u); return rest('community_profiles?user_id=eq.'+esc(u),{method:'DELETE'}); }).then(function(r){ if(r&&r.ok===false) throw new Error('row'); return PH().del('me-orig~'+u).catch(function(){}); })
+  .then(function(){ try{ localStorage.removeItem(AVC+u); }catch(e){} avSet(u,''); avLater(u,was.path); if(uid()===u) B.toast(T('Αφαιρέθηκε.','Removed.'),UNDO,{label:T('Αναίρεση','Undo'),fn:function(){ avUndo(u,was); }}); }).catch(function(){ if(uid()===u) B.toast(T('Δεν έγινε. Έλεγξε τη σύνδεση.','Failed. Check the connection.')); }); }
+B.commAvatarRecrop=recropAvatar;
 B.commAvatarPick=pickAvatar; B.commAvatarRemove=removeAvatar; /* forms-1202: και από το Προφίλ */
 /* νέο κινητό ή νέος λογαριασμός: φέρνει τη δική σου φωτογραφία προφίλ μία φορά ανά λογαριασμό */
 var avBusy='';
@@ -131,8 +159,6 @@ B.on('store',function(k){ if(k==='alkyon-sess') setTimeout(avFetch,1500); });
 /* m-comm-uid (Μ13.23, απόρρητο): άλλος λογαριασμός ή αποσύνδεση χωρίς επαναφόρτωση → φεύγει από τη μνήμη ό,τι ήταν του προηγούμενου (like, αναφορές διαχειριστή, «Σωσμένα» / «Ακολουθώ» / «Δικά μου») */
 var lastU=uid()||''; B.on('store',function(k){ if(k!=='alkyon-sess') return; var u=uid()||''; if(u===lastU) return; lastU=u; F.liked={}; F.cliked={}; F.admin=null; F.reports=null; F.myp=0; if(repSh){ try{ repSh.close(); }catch(e){} repSh=null; }
   if(/^(mine|saved|follow)$/.test(F.mode)) F.mode='all'; F.user=null; F.items=[]; F.cached=false; F.offset=0; F.end=false; F.gen=(F.gen||0)+1; F.loading=false; if(root){ checkAdmin(); load(true); } });
-function squareJpeg(blob,S){ return new Promise(function(res,rej){ var u=URL.createObjectURL(blob), im=new Image(); im.onload=function(){ var m=Math.min(im.width,im.height), cv=document.createElement('canvas'); cv.width=S; cv.height=S;
-  cv.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S); URL.revokeObjectURL(u); cv.toBlob(function(b){ if(b) res(b); else rej(new Error('jpeg')); },'image/jpeg',0.85); }; im.onerror=function(){ URL.revokeObjectURL(u); rej(new Error('img')); }; im.src=u; }); }
 /* 1.9.65: διαχειριστής (app_admins): αναφορές, απόκρυψη */
 function checkAdmin(){ if(!sess()||F.admin!==null) return; var u=uid(); F.admin=false; rest('rpc/community_is_admin',{method:'POST',body:'{}'}).then(function(r){ return r.json(); }).then(function(v){ if(uid()!==u) return; F.admin=v===true; if(F.admin) loadReports(); }).catch(function(){}); }
 function loadReports(){ var u=uid(); rest('rpc/community_reports_list',{method:'POST',body:'{}'}).then(function(r){ return r.json(); }).then(function(a){ if(uid()!==u||!F.admin) return; F.reports=Array.isArray(a)?a:[]; draw(); }).catch(function(){}); }
@@ -233,7 +259,7 @@ function profile(u,name){ if(!u) return; var ps=(F.all||[]).filter(function(p){ 
   if(bk.length){ body.append(h('h3',{text:T('Μεγαλύτερα ψάρια','Biggest fish')})); bk.forEach(function(k){ body.append(h('div',{class:'mrow'},h('span',{text:(mineRec.indexOf(k)>=0?'🏆 ':'')+k}),h('b',{text:kgTxt(best[k])}))); }); }
   /* 1.9.67: «Πιάνει συχνότερα» μόνο για είδη με 2+ ψάρια (αλλιώς είναι απλώς αλφαβητική λίστα) */
   var tk=top(sp,3).filter(function(k){ return sp[k]>=2; }), tt=top(te,2); if(tk.length) body.append(h('p',{class:'sub',text:T('Πιάνει συχνότερα: ','Catches most: ')+tk.join(', ')+(tt.length?T(' · Τεχνική: ',' · Technique: ')+tt.join(', '):'')}));
-  if(u===uid()&&sess()) body.append(h('div',{class:'row2'},h('button',{class:'btn pri',type:'button',text:F.prof[u]?T('Άλλαξε φωτογραφία','Change photo'):T('Βάλε φωτογραφία','Add photo'),onclick:function(){ sh.close(); pickAvatar(); }}),F.prof[u]?h('button',{class:'btn',type:'button',text:T('Αφαίρεση','Remove'),onclick:function(){ sh.close(); removeAvatar(); }}):null));
+  if(u===uid()&&sess()) body.append(h('div',{class:'row2'},h('button',{class:'btn pri',type:'button',text:F.prof[u]?T('Αλλαγή φωτογραφίας','Change photo'):T('Επιλογή φωτογραφίας','Choose photo'),onclick:function(){ sh.close(); pickAvatar(); }}),F.prof[u]?h('button',{class:'btn',type:'button',text:T('Αφαίρεση','Remove'),onclick:function(){ sh.close(); removeAvatar(); }}):null));
   if(u!==uid()&&sess()) body.append(h('button',{class:'btn full'+(isF(u)?'':' pri'),type:'button',text:isF(u)?T('✓ Ακολουθείς','✓ Following'):T('Ακολούθησε','Follow'),onclick:function(){ toggleFollow(u,name); sh.close(); }}));
   body.append(h('button',{class:'btn full',type:'button',text:u===uid()?T('Οι αναρτήσεις μου','My posts'):T('Οι αναρτήσεις του','Their posts'),onclick:function(){ sh.close(); F.user={u:u,n:name}; F.mode='all'; load(true); }}));
   if(u!==uid()&&sess()) body.append(h('button',{class:'btn full del',type:'button',text:T('Αποκλεισμός χρήστη','Block user'),onclick:function(){ blockUser(u,name); }}));

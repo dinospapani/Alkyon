@@ -59,9 +59,24 @@ function tx(mode,fn){ return db().then(function(d){ return new Promise(function(
 function mkThumb(bl){ return (window.createImageBitmap?createImageBitmap(bl):Promise.reject()).catch(function(){ return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){ res(im); }; im.onerror=rej; im.src=URL.createObjectURL(bl); }); }).then(function(bmp){
   var w=bmp.width||bmp.naturalWidth, hh=bmp.height||bmp.naturalHeight, k=Math.min(1,240/Math.max(w,hh)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*k)); c.height=Math.max(1,Math.round(hh*k)); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
   return new Promise(function(res){ c.toBlob(function(b){ res(b); },'image/jpeg',0.72); }); }); }
-var Photos={thumb:function(id){ return tx('readonly',function(s){ return s.get('th~'+id); }).then(function(t){ if(t) return t; return Photos.get(id).then(function(bl){ if(!bl) return bl; return mkThumb(bl).then(function(tb){ if(!tb) return bl; return tx('readwrite',function(s){ return s.put(tb,'th~'+id); }).then(function(){ return tb; },function(){ return tb; }); }).catch(function(){ return bl; }); }); }); },
-  put:function(id,b){ return tx('readwrite',function(s){ try{ s.delete('th~'+id); }catch(e){} return s.put(b,id); }); },get:function(id){ return tx('readonly',function(s){ return s.get(id); }).then(function(v){ return v!==undefined||!window.alkyonOldPhoto?v:window.alkyonOldPhoto(id); }); },del:function(id){ return tx('readwrite',function(s){ try{ s.delete('th~'+id); }catch(e){} return s.delete(id); }); }};
+var Photos={vk:{},thumb:function(id){ return tx('readonly',function(s){ return s.get('th~'+id); }).then(function(t){ if(t) return t; return Photos.get(id).then(function(bl){ if(!bl) return bl; return mkThumb(bl).then(function(tb){ if(!tb) return bl; return tx('readwrite',function(s){ return s.put(tb,'th~'+id); }).then(function(){ return tb; },function(){ return tb; }); }).catch(function(){ return bl; }); }); }); },
+  /* m-ph-cover: μικρογραφία του κομματιού που διάλεξε ο χρήστης· μία ανά φωτογραφία, σβήνεται μαζί με το αρχείο */
+  cut:function(id,sig,make){ return tx('readonly',function(s){ return s.get('tc~'+id); }).then(function(t){ if(t&&t.s===sig&&t.b) return t.b; return Photos.get(id).then(function(bl){ if(!bl) return null; return make(bl).then(function(nb){ if(!nb) return bl; return tx('readwrite',function(s){ return s.put({s:sig,b:nb},'tc~'+id); }).then(function(){ return nb; },function(){ return nb; }); }); }); }); },
+  put:function(id,b){ Photos.vk[id]=(Photos.vk[id]||0)+1; return tx('readwrite',function(s){ try{ s.delete('th~'+id); s.delete('tc~'+id); }catch(e){} return s.put(b,id); }); },get:function(id){ return tx('readonly',function(s){ return s.get(id); }).then(function(v){ return v!==undefined||!window.alkyonOldPhoto?v:window.alkyonOldPhoto(id); }); },del:function(id){ Photos.vk[id]=(Photos.vk[id]||0)+1; return tx('readwrite',function(s){ try{ s.delete('th~'+id); s.delete('tc~'+id); }catch(e){} return s.delete(id); }); }};
 function phKeys(b){ var a=[]; if(b&&b.photo){ a.push(b.id); for(var i=1;i<=(+b.xph||0);i++) a.push(b.id+'~'+i); } return a; }
+/* m-ph-cover (Μ13.08): το κλειδί id~n είναι ΘΕΣΗ και αλλάζει φωτογραφία όταν σβηστεί μία. Σταθερό id ανά φωτογραφία = b.phi (παράλληλο με τα phKeys)·
+   χωρίς phi (παλιό ψάρι) είναι 'o0','o1'… από τη θέση, ίδιο σε κάθε κινητό. Αν το πλήθος δεν ταιριάζει, παλιά έκδοση άλλαξε τις φωτογραφίες: κανένα id δεν ισχύει ('m0'…).
+   alkyon-ph-have = ποιο id έχει το αρχείο που είναι ΤΩΡΑ σε κάθε κλειδί αυτού του κινητού (μόνο όπου δεν είναι το αρχικό της θέσης). */
+var HAVE='alkyon-ph-have';
+function phIds(b){ var n=phKeys(b).length, a=[], p=b&&b.phi, ok=Array.isArray(p)&&p.length===n; for(var i=0;i<n;i++) a.push(ok?String(p[i]):(Array.isArray(p)?'m':'o')+i); return a; }
+function phHaveOf(m,k){ var i=k.lastIndexOf('~'); return m[k]||'o'+(i<0?0:+k.slice(i+1)); }
+function phHave(ks,ids){ var m=ls.get(HAVE,{})||{}; ks.forEach(function(k,i){ delete m[k]; if(phHaveOf(m,k)!==ids[i]) m[k]=ids[i]; }); ls.set(HAVE,m); }
+/* κλειδιά όπου το αρχείο εδώ δεν είναι η φωτογραφία που λέει η εγγραφή (άλλαξε σε άλλο κινητό) */
+function phStale(){ var m=ls.get(HAVE,{})||{}, o={}; raw('bites').forEach(function(b){ if(!b||!Array.isArray(b.phi)) return; var ks=phKeys(b); if(b.phi.length!==ks.length) return; ks.forEach(function(k,i){ if(phHaveOf(m,k)!==String(b.phi[i])) o[k]={id:String(b.phi[i]),u:+b.phu||0}; }); }); return o; }
+function phSame(a,b){ if(!a||!b||a.size!==b.size) return Promise.resolve(false); return Promise.all([a.arrayBuffer(),b.arrayBuffer()]).then(function(x){ var p=new Uint8Array(x[0]), q=new Uint8Array(x[1]); for(var i=0;i<p.length;i++) if(p[i]!==q[i]) return false; return true; }); }
+/* το αρχείο του server γράφτηκε μετά την αλλαγή της φωτογραφίας (10′ περιθώριο για ρολόι); χωρίς κεφαλίδα → ναι */
+function phFresh(rs,u){ var t=NaN; try{ t=Date.parse(rs.headers.get('last-modified')||''); }catch(e){} return !isFinite(t)||!u||t>=u-600000; }
+var phTry={};
 /* μικραίνει τη φωτογραφία στα 1280 px (όπως η κλασική) */
 function resize(file,opt){
   return (window.createImageBitmap?createImageBitmap(file,{imageOrientation:'from-image'}):Promise.reject()).catch(function(){
@@ -171,7 +186,7 @@ function syncAll(){ var n0=0, ran=function(){ return syncOk>n0&&!state.err; }, g
   return Promise.resolve(busy).then(go).then(function(){ return ran()&&unsent()?go():null; }).then(function(){ return ran()&&!unsent(); }); }
 function signOut(opt){ opt=opt||{}; var s=S(), ok=false, ph=0;
   var done=function(){ outing=true; clearTimeout(timer);
-    var wiped=false; if(opt.wipe&&ok&&!ph&&!busy&&!unsent()){ try{ KINDS.forEach(function(k){ localStorage.removeItem(lk(k)); }); ['alkyon-tomb','alkyon-sync-cur','alkyon-vessels-mir','alkyon-gearrec-mh'].concat(WIPES).forEach(function(k){ localStorage.removeItem(k); }); /* το alkyon-pup μένει: οι φωτογραφίες μένουν στο κινητό, και μόνο αυτό ξέρει ποιες έχουν ανέβει */ ls.set(FRESH,1); setsFresh(); wiped=true; }catch(e){} }
+    var wiped=false; if(opt.wipe&&ok&&!ph&&!busy&&!unsent()){ try{ KINDS.forEach(function(k){ localStorage.removeItem(lk(k)); }); ['alkyon-tomb','alkyon-sync-cur','alkyon-vessels-mir','alkyon-gearrec-mh'].concat(WIPES).forEach(function(k){ localStorage.removeItem(k); }); /* το alkyon-pup μένει: οι φωτογραφίες μένουν στο κινητό, και μόνο αυτό ξέρει ποιες έχουν ανέβει */ ls.set(FRESH,1); setsFresh(); wiped=true; meForget(s&&s.uid); }catch(e){} }
     commOwn(''); ls.set('alkyon-sess',null); try{ localStorage.removeItem('alkyon-sess'); localStorage.removeItem('alkyon-last'); }catch(e){}
     state={t:0,msg:'',err:false}; B.emit('store','alkyon-sess'); B.emit('sync',state); setTimeout(function(){ outing=false; },15000); return {wiped:wiped,synced:ok,photos:ph}; };
   return within(syncAll().then(function(y){ return y&&opt.wipe?photosUnsent().then(function(n){ ph=n; return n?y:setsProof(); }):y; }),12000).then(function(y){ ok=!!y; },function(){ ok=false; })
@@ -206,7 +221,8 @@ function commOwn(u){ try{ u=u||''; var o=ls.get(COWN,null), ow=owner(), from=o&&
   if(u&&commLost(u)){ commLost(u,0); setsFresh(); localStorage.removeItem(CUR); localStorage.removeItem('alkyon-sync-full'); return; }   /* το κουτί του δεν είχε χωρέσει: οι λίστες ξανάρχονται από τον λογαριασμό, ποτέ δεν ανεβαίνουν κενές */
   if(was){ st.h=setHash(setBlob()); ls.set(SETST,st); }   /* η αλλαγή δεν είναι δική του: δεν ανεβαίνει μόνη της ούτε πατά ό,τι έχει ο λογαριασμός */ }catch(e){} }
 function commForget(u){ COMMK.concat([COWN,CBOX+u]).forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); }
-function wipeLocal(){ try{ KINDS.forEach(function(k){ localStorage.removeItem(lk(k)); }); ['alkyon-tomb','alkyon-pup','alkyon-last',CUR,'alkyon-sync-full','alkyon-vessels-mir','alkyon-gearrec-mh'].concat(WIPES).forEach(function(k){ localStorage.removeItem(k); }); ls.set(FRESH,1); setsFresh(); }catch(e){} }
+function meForget(u){ if(!u) return; try{ localStorage.removeItem('alkyon-me-crop~'+u); }catch(e){} ['me-orig~','me-prev~'].forEach(function(k){ Photos.del(k+u).catch(function(){}); }); }   /* m-ph-cover: η αρχική φωτογραφία προφίλ ζει μόνο εδώ */
+function wipeLocal(){ try{ meForget((owner()||{}).uid); KINDS.forEach(function(k){ localStorage.removeItem(lk(k)); }); ['alkyon-tomb','alkyon-pup','alkyon-last',CUR,'alkyon-sync-full','alkyon-vessels-mir','alkyon-gearrec-mh'].concat(WIPES).forEach(function(k){ localStorage.removeItem(k); }); ls.set(FRESH,1); setsFresh(); }catch(e){} }
 /* 1.14.83: τα δεδομένα του κινητού πάνε σε άλλον λογαριασμό: ξεχνά τι ήταν συγχρονισμένο (θα ανέβουν όλα) και ξεκινά πλήρη λήψη */
 function resetSyncMarks(){ try{ KINDS.forEach(function(k){ put(k,raw(k).map(function(o){ var c=SM.strip(o); return c; })); });
   ls.set('alkyon-tomb',tombs().map(function(t){ return {k:t.k,id:t.id,u:t.u}; })); localStorage.removeItem(CUR); localStorage.removeItem('alkyon-sync-full'); }catch(e){} }
@@ -345,9 +361,16 @@ function sync(manual){
       /* 3) φωτογραφίες: ανέβασμα όσων λείπουν, κατέβασμα όσων ήρθαν */
       var pl=[]; raw('bites').forEach(function(b){ phKeys(b).forEach(function(k){ pl.push(k); }); });
       var q=Promise.resolve();
-      pl.forEach(function(pk){ if(pup[pk]) return; q=q.then(function(){ return Photos.get(pk).then(function(bl){ if(!bl) return; same(); return storage('POST','photos/'+s0.uid+'/'+pk+'.jpg',bl,'image/jpeg').then(function(rr){ if(rr.ok) pup[pk]=1; }); }).catch(function(){}); }); });
-      needPh.forEach(function(id){ q=q.then(function(){ return Photos.get(id).then(function(have){ if(have) return; /* m-signout-safe: δεν σημειώνεται «ανέβηκε» επειδή υπάρχει εδώ· την ανεβάζει ο κύκλος από πάνω (πριν, αποτυχημένη φωτογραφία περνούσε για ανεβασμένη) */ return storage('GET','authenticated/photos/'+s0.uid+'/'+id+'.jpg').then(function(rs){ if(rs.ok) return rs.blob().then(function(b){ pup[id]=1; return Photos.put(id,b); }); }); }).catch(function(){}); }); });
-      return q;
+      var stale=phStale(), phGot=0;   /* m-ph-cover: ό,τι άλλαξε σε άλλο κινητό δεν ξανανεβαίνει από εδώ, κατεβαίνει */
+      pl.forEach(function(pk){ if(pup[pk]||stale[pk]) return; q=q.then(function(){ return Photos.get(pk).then(function(bl){ if(!bl) return; same(); return storage('POST','photos/'+s0.uid+'/'+pk+'.jpg',bl,'image/jpeg').then(function(rr){ if(rr.ok) pup[pk]=1; }); }).catch(function(){}); }); });
+      needPh.forEach(function(id){ if(stale[id]) return; q=q.then(function(){ return Photos.get(id).then(function(have){ if(have) return; /* m-signout-safe: δεν σημειώνεται «ανέβηκε» επειδή υπάρχει εδώ· την ανεβάζει ο κύκλος από πάνω (πριν, αποτυχημένη φωτογραφία περνούσε για ανεβασμένη) */ return storage('GET','authenticated/photos/'+s0.uid+'/'+id+'.jpg').then(function(rs){ if(rs.ok) return rs.blob().then(function(b){ pup[id]=1; return Photos.put(id,b); }); }); }).catch(function(){}); }); });
+      /* m-ph-cover: το ίδιο κλειδί έχει πια άλλη φωτογραφία. Σημειώνεται «την έχω» μόνο αν το αρχείο του server είναι νεότερο από την αλλαγή· αλλιώς ξαναδοκιμάζει (2′, 4′… ως 6 ώρες).
+         404 για πάνω από μία μέρα: κανείς άλλος δεν την ανέβασε, μένει και ανεβαίνει το αρχείο που υπάρχει εδώ. */
+      Object.keys(stale).forEach(function(k){ var w=stale[k], t=phTry[k], now=Date.now(); if(t&&t.id===w.id&&now<t.at) return; var n=t&&t.id===w.id?t.n+1:1; phTry[k]={id:w.id,n:n,at:now+Math.min(21600000,Math.pow(2,n)*60000)};
+        q=q.then(function(){ return storage('GET','authenticated/photos/'+s0.uid+'/'+k+'.jpg?v='+encodeURIComponent(w.id)+'-'+n).then(function(rs){
+          if(!rs.ok){ if((rs.status===404||rs.status===400)&&w.u&&Date.now()-w.u>86400000) return Photos.get(k).then(function(bl){ if(bl){ phHave([k],[w.id]); delete pup[k]; } }); return; }
+          var ok=phFresh(rs,w.u); return rs.blob().then(function(b){ if(!b||!b.size) return; return Photos.get(k).then(function(my){ return phSame(my,b); }).then(function(eq){ same(); if(eq){ if(ok) phHave([k],[w.id]); return; } return Photos.put(k,b).then(function(){ pup[k]=1; phGot++; if(ok) phHave([k],[w.id]); }); }); }); }).catch(function(){}); }); });
+      return q.then(function(){ if(phGot) setTimeout(function(){ B.emit('store',lk('bites')); },0); });
     });
   }).then(function(){ same();
     retryN=0; syncOk++; clearTimeout(retryT);
@@ -418,7 +441,7 @@ function lsUsed(){ var n=0; try{ for(var i=0;i<localStorage.length;i++){ var k=l
 B.lsUsed=lsUsed;
 /* m-store-guard: ζητά από το κινητό να μη σβήσει τα δεδομένα της εφαρμογής όταν γεμίσει (μία φορά ανά εκκίνηση, μόνο αν δεν είναι ήδη προστατευμένα) */
 setTimeout(function(){ try{ var S0=navigator.storage; if(S0&&S0.persisted&&S0.persist) S0.persisted().then(function(p){ if(!p) return S0.persist(); }).catch(function(){}); }catch(e){} },4000);
-B.store={newId:newId,lk:lk,KINDS:KINDS.slice(),shrinkOld:function(){ return shrinkOld(); },recountTrip:recountTrip,setsSync:setsSync,raw:raw,get:get,save:save,remove:remove,restoreRec:restoreRec,tombs:tombs,Photos:Photos,phKeys:phKeys,resize:resize,
+B.store={newId:newId,lk:lk,KINDS:KINDS.slice(),shrinkOld:function(){ return shrinkOld(); },recountTrip:recountTrip,setsSync:setsSync,raw:raw,get:get,save:save,remove:remove,restoreRec:restoreRec,tombs:tombs,Photos:Photos,phKeys:phKeys,phIds:phIds,phHave:phHave,resize:resize,
 
   /* v31z542: τα ψάρια χωρίς τους λαγοκέφαλους· αυτοί χωριστά στο pests() */
   bites:function(){ return raw('bites').filter(function(b){ return !b.miss&&!B.pest(b); }); }, misses:function(){ return raw('bites').filter(function(b){ return b.miss&&!B.pest(b); }); },

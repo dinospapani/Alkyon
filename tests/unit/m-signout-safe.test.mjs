@@ -51,7 +51,7 @@ test('αργός συγχρονισμός (πάνω από 12″) → αποσύ
 });
 test('φωτογραφία που δεν ανέβηκε → τίποτα δεν σβήνεται· αν ανέβηκε ή δεν υπάρχει εδώ, σβήνεται', async () => {
   for (const [have, up, wiped] of [[true, false, false], [true, true, true], [false, false, true]]) {
-    const srv = new FakeServer(), d = device(srv); d.ctx.window.alkyonPhotoDB = async () => ({ transaction: () => { const t = { objectStore: () => ({ get: () => ({ result: have ? { size: 9 } : undefined }), put: () => ({}) }) }; setImmediate(() => t.oncomplete()); return t; } });
+    const srv = new FakeServer(), d = device(srv); d.ctx.window.alkyonPhotoDB = async () => ({ transaction: () => { const t = { objectStore: () => ({ get: () => ({ result: have ? { size: 9 } : undefined }), put: () => ({}), delete: () => ({}) }) }; setImmediate(() => t.oncomplete()); return t; } });
     if (up) hook(d, /storage\/v1/, () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({}), text: async () => '{}' }));
     d.store.save('bites', { species: 'x', date: '2026-12-25', photo: true }); const r = await out(d);
     assert.equal(r.wiped, wiped, `υπάρχει ${have}, ανέβηκε ${up}`); assert.equal(r.photos, wiped ? 0 : 1); assert.equal(d.store.raw('bites').length, wiped ? 0 : 1);
@@ -133,7 +133,7 @@ test('μία αλλαγή όσο συγχρονίζει → ανεβαίνει �
 test('ξεκίνησε άλλος συγχρονισμός όσο τρέχει η αποσύνδεση → δεν σβήνει (θα ξανάφερνε εγγραφές μετά)', async () => {
   const { d } = await one(); hook(d, /auth\/v1\/logout/, () => { hook(d, /rest\/v1\//, () => new Promise(() => {})); d.sync(); }); kept(d, await out(d), ['Α']);
 });
-const photoDb = d => { const m = new Map(); d.ctx.window.alkyonPhotoDB = async () => ({ transaction: () => { const t = { objectStore: () => ({ get: k => ({ result: m.get(k) }), put: (v, k) => { m.set(k, v); return {}; } }) }; setImmediate(() => t.oncomplete()); return t; } }); return m; };
+const photoDb = d => { const m = new Map(); d.ctx.window.alkyonPhotoDB = async () => ({ transaction: () => { const t = { objectStore: () => ({ get: k => ({ result: m.get(k) }), put: (v, k) => { m.set(k, v); return {}; }, delete: k => { m.delete(k); return {}; } }) }; setImmediate(() => t.oncomplete()); return t; } }); return m; };
 test('δύο κινητά: η φωτογραφία δεν ανέβηκε και το άλλο κινητό άλλαξε το ψάρι → δεν περνά για ανεβασμένη, δεν σβήνεται τίποτα', async () => {
   const srv = new FakeServer(), a = device(srv), b = device(srv); let up = false, posts = 0; photoDb(b);
   hook(a, /storage\/v1/, (u, o) => { if (o.method === 'POST') posts++; return { ok: up, status: up ? 200 : 500, headers: { get: () => null }, json: async () => ({}), text: async () => '{}' }; });
