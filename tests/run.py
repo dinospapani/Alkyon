@@ -14245,6 +14245,108 @@ with sync_playwright() as p:
     w1=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), g=()=>{ const e=document.querySelector('.wxcard .wcgap'), c=document.querySelector('.wxcard'); return [document.body.classList.contains('wxcardon'), !!e&&!e.hidden, e?e.innerText:'', c?c.scrollWidth-c.clientWidth:0]; }; const a=g(); AK.wxCard.setOpen(true); await W(600); return [a,g()]; }")
     check('m-map-storm-edge: νέα κάτω κάρτα (360), μαζεμένη και ανοιχτή → «άγνωστο εδώ · δεν φορτώθηκε» και «Ξανά»', all(x[0] and x[1] and 'Βροχή, καταιγίδες: άγνωστο εδώ' in x[2] and 'Ξανά' in x[2] and x[3]<=0 for x in w1) and not pg._errs, [w1,pg._errs]); c.close()
 
+    print('# m-wxcard-rain (Μ5.39, Dinos 26/12 14:13): με μόνο Βροχή ή Σύννεφα η κάτω κάρτα καιρού ανοίγει, με 7 μέρες και ετικέτα · ο άνεμος φορτώνει κρυφά')
+    import datetime as _wrd, urllib.parse as _wru
+    from fakeom import val as _wrval
+    _wrG={'mode':'ok','held':[],'n':0,'sea':[],'f':None,'wave':.2}
+    def _wrf(v,i,o): return (95 if 6<=o<=8 else 1) if 'code' in v else (0 if o<3 else 1.0) if 'precip' in v else None
+    def _wrresp(route,*,force=False):
+        ur=_wru.urlparse(route.request.url); q=dict(_wru.parse_qsl(ur.query)); lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(','); hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]
+        if not force and 'marine' in ur.netloc: 
+            _wrG['sea'].append([float(lats[0]),float(lons[0])])
+            if _wrG.get('seaoff') and float(lats[0])>36.5: return route.abort()
+        if not force and len(lats)>=49 and hv==['wind_speed_10m','wind_direction_10m']:   # το πλέγμα ανέμου του χάρτη
+            _wrG['n']+=1
+            if _wrG['mode']=='500': return route.fulfill(status=500,body='x')
+            if _wrG['mode']=='abort': return route.abort()
+            if _wrG['mode']=='hold': _wrG['held'].append(route); return
+        grid=len(lats)==289 and 'weather_code' in hv
+        now=_wrd.datetime.now(_wrd.timezone.utc).replace(minute=0,second=0,microsecond=0); ph=int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0); st=now-_wrd.timedelta(hours=ph)
+        n=(int(q.get('forecast_hours',0) or 0) or 24*int(q.get('forecast_days',3) or 3))+ph; ts=[(st+_wrd.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(n)]; out=[]
+        def ev(v,i,o):
+            vl=v.lower(); r=_wrG['f'](vl,i,o) if _wrG['f'] else None
+            if r is not None: return r
+            if 'cloud' in vl: return 30
+            if 'gust' in vl: return 7
+            if 'wind_speed' in vl: return 4
+            if 'wave_height' in vl: return _wrG['wave'] if float(lats[i])>36.5 else .2
+            return _wrval(v,i,o)
+        for i,(la,lo) in enumerate(zip(lats,lons)):
+            o={'latitude':float(la),'longitude':float(lo),'utc_offset_seconds':0,'timezone':'GMT'}
+            if hv: o['hourly']=dict([('time',ts)]+[(v,[ev(v,i,k-ph) for k in range(n)]) for v in hv])
+            if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,ev(v,i,0)) for v in cv])
+            out.append(o)
+        route.fulfill(json=out if len(out)>1 else out[0])
+    def _wrrel():
+        h=_wrG['held']; _wrG['held']=[]
+        for r in h:
+            try: _wrresp(r,force=True)
+            except Exception: pass
+    _wrI="localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-limtip','true');localStorage.setItem('alkyon-limits',JSON.stringify({wind:14,wave:0.9,gust:24}));localStorage.setItem('alkyon-v4-wxcard','true');"
+    _wrTL="""async(a)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const m=document.querySelector('.mclay'); if(getComputedStyle(m).visibility!=='hidden') m.click(); else AK.mapTool.lay(); await W(800); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(250); const t=[...document.querySelectorAll('.mcpan .ltile b')].find(x=>new RegExp(a[0]).test(x.textContent)); t.closest('.ltile').click(); await W(250); const d=document.querySelector('.mcdim'); d&&d.click(); await W(a[1]); }"""
+    _wrS="""()=>{ const q=s=>document.querySelector(s), v=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none', tx=e=>e?e.innerText.replace(/\\s+/g,' ').trim():'', c=q('.wxcard'), w=q('.wxcard .wcwin'), r0=w&&w.querySelector('.r0'), WM=window.AlkyonWindMap;
+      return {card:v(c), top:v(q('div.wxtop')), days:[...document.querySelectorAll('.wxcard .wcday')].filter(b=>!b.hidden).map(b=>b.querySelector('.wcs').textContent||'⚡'), win:v(w)?tx(w):'', cls:w?w.className:'', clip:v(w)&&r0?r0.scrollWidth-r0.clientWidth:0, over:c?c.scrollWidth-c.clientWidth:0, pill:v(q('.wxpill'))?tx(q('.wxpill')):'', gap:v(q('.wxcard .wcgap'))?tx(q('.wxcard .wcgap')):'',
+        wind:!!(WM&&WM.on()), shown:!!(WM&&WM.shown()), cur:AK.wxTop.cur(), hd:tx(q('.wxcard .wchl')), ver:tx(q('.wxcard .wcver')), nums:[...document.querySelectorAll('.wxcard .wcn')].map(tx), nover:Math.max(0,...[...document.querySelectorAll('.wxcard .wcn')].map(e=>e.scrollWidth-e.clientWidth)), h:c?Math.round(c.getBoundingClientRect().height):0, q:AK.wxTop.quiet()}; }"""
+    _wrGO="""async(h)=>{ const HR=36e5, n0=Math.floor(Date.now()/HR)*HR; AK.wxTop.to(n0+h*HR); await new Promise(z=>setTimeout(z,600)); }"""
+    def _wropen(lg='el',vw=390,vh=780,extra='',mode='ok',layer=None,wait=3000,f=_wrf):
+        _wrG.update(mode=mode,held=[],n=0,sea=[],f=f,wave=.2,seaoff=False); c=ctx(b,lang=lg); c.add_init_script(_wrI+extra); c.route('**/*open-meteo.com/**',_wrresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000); pg.evaluate("AlkyonCore.map().setView([34.40,33.04],9,{animate:false})"); pg.wait_for_timeout(300); pg.evaluate(_wrTL,[layer or ('^Βροχή, κατ' if lg=='el' else '^Rain'),wait]); return c,pg
+    _wrDL=lambda n: ['…']*n
+    # 1. μόνο Βροχή: κάρτα, 7 μέρες, ετικέτα, βροχή και καταιγίδα στη μαζεμένη, άγγιγμα σε μέρα
+    for _wl,_wv in (('el',390),('el',360),('en',320)):
+        _wT=(lambda a,bb: a) if _wl=='el' else (lambda a,bb: bb); _wn='%s %d'%(_wl,_wv)
+        c,pg=_wropen(_wl,_wv); s0=pg.evaluate(_wrS); pg.evaluate(_wrGO,7); s1=pg.evaluate(_wrS); pg.evaluate("document.querySelectorAll('.wxcard .wcday')[2].click()"); pg.wait_for_timeout(700); s2=pg.evaluate(_wrS); pg.evaluate(_wrGO,7); s3=pg.evaluate(_wrS)
+        check('m-wxcard-rain (%s): μόνο Βροχή → κάτω κάρτα με 7 μέρες και ετικέτα στον σταυρό, όχι η πάνω· ο άνεμος τρέχει κρυφά'%_wn, s0['card'] and not s0['top'] and len(s0['days'])==7 and '…' not in s0['days'] and 'Bft' in s0['pill'] and s0['wind'] and not s0['shown'], s0)
+        check('m-wxcard-rain (%s): μαζεμένη → «Χωρίς βροχή», μετά «⚡ καταιγίδα · Βροχή 3,0 mm/3ώρο», και τι σημαίνουν οι μέρες· τίποτα κομμένο'%_wn, _wT('Χωρίς βροχή','No rain') in s0['win'] and s1['win'].startswith('⚡') and _wT('Καταιγίδα','Thunderstorm') in s1['win'] and _wT('3,0 mm/3ώρο','3.0 mm/3 h') in s1['win'] and _wT('Μέρες 07–17: άνεμος, κύμα, καταιγίδα','Days 07–17: wind, waves, storm') in s1['win'] and s0['clip']<=1 and s1['clip']<=1 and s1['over']<=0, [s0,s1])
+        check('m-wxcard-rain (%s): άγγιγμα σε μέρα ανοίγει την κάρτα εκεί· «Βροχή 3ώρου» σε mm χωρίς κόψιμο'%_wn, s2['ver'] and s2['cur']['ms']-s0['cur']['ms']>24*36e5 and any(_wT('Βροχή 3ώρου','Rain 3 h') in x and 'mm' in x for x in s3['nums']) and s3['nover']<=1 and s3['over']<=0 and not pg._errs, [s2,s3,pg._errs]); c.close()
+    # 2. αργός άνεμος: «…», ποτέ «✓»· μετά εναλλαγές στρωμάτων χωρίς να χάνεται ώρα ή κάρτα
+    c,pg=_wropen(mode='hold',wait=1200); h0=pg.evaluate(_wrS); pg.evaluate("AK.wxCard.setOpen(true)"); pg.wait_for_timeout(500); h1=pg.evaluate(_wrS); pg.evaluate("AK.wxCard.setOpen(false)"); pg.evaluate(_wrGO,8); _wrG['mode']='ok'; _wrrel(); pg.wait_for_timeout(1500); h2=pg.evaluate(_wrS)
+    check('m-wxcard-rain: ο άνεμος αργεί → η νέα κάρτα αμέσως, 7 μέρες «…», καμία κρίση, ίδιο ύψος· όταν έρθει, μένει η ώρα που κοιτούσες', h0['card'] and not h0['top'] and h0['days']==_wrDL(7) and h1['nums'] and all('…' in x for x in h1['nums']) and not re.search('[✓✕!]',h1['ver']+h0['pill']) and '…' not in h2['days'] and h2['h']==h0['h'] and h2['cur']['ms']-h0['cur']['ms']==8*36e5, [h0,h1,h2])
+    pg.evaluate("()=>{ window.__st=0; const s=AlkyonWindMap.start, p=AlkyonWindMap.stop; AlkyonWindMap.start=o=>{ __st++; s(o); }; AlkyonWindMap.stop=()=>{ __st++; p(); }; return 1; }"); pg.wait_for_timeout(9000); st0=pg.evaluate("__st")
+    lay=[]
+    for nm,w in (('^Άνεμος',900),('^Άνεμος',900),('^Κύμα',2200),('^Κύμα',900)): pg.evaluate(_wrTL,[nm,w]); lay.append(pg.evaluate(_wrS))
+    check('m-wxcard-rain: 9″ αδράνεια → κανένα start / stop· Άνεμος και Κύμα ανοίγουν και κλείνουν → μένουν κάρτα και ώρα', st0==0 and all(x['card'] and not x['top'] and x['cur']['ms']==h2['cur']['ms'] and '…' not in x['days'] for x in lay) and [x['shown'] for x in lay]==[True,False,False,False] and lay[3]['q']['only'], [st0,lay])
+    # 3. χάρακας, έξοδος, κλείσιμο στρώματος
+    r1=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), w=()=>AlkyonWindMap.on(), B=document.body.classList, o=[]; B.add('ruling'); await W(500); o.push(w()); const n=Date.now; Date.now=()=>n()+31000; AK.wxTop.check(); await W(100); o.push(w()); Date.now=n; B.remove('ruling'); await W(700); o.push(w()); B.add('ontrip'); await W(300); o.push(w()); B.remove('ontrip'); await W(700); o.push(w()); return o; }"); r2=pg.evaluate(_wrS); pg.evaluate(_wrTL,['^Βροχή, κατ',900]); r3=pg.evaluate(_wrS); wx=pg.evaluate("Object.keys(localStorage).some(k=>/map/.test(k)&&/\"wind\":true/.test(localStorage[k]))")
+    check('m-wxcard-rain: ο κρυφός άνεμος: χάρακας → σταματά μετά από 30″ · έξοδος → αμέσως · κλείσιμο Βροχής → αμέσως, η κάρτα φεύγει, δεν αποθηκεύεται ως ανοιχτός Άνεμος', r1==[True,False,True,False,True] and r2['card'] and not r3['wind'] and not r3['card'] and not wx and not pg._errs, [r1,r2,r3,pg._errs]); c.close()
+    # 3β. παλιό πλέγμα ανέμου στη μνήμη (χάρακας, 7 ώρες μετά, ο άνεμος δεν έρχεται) → κανένα «✓»
+    c,pg=_wropen(f=lambda v,i,o: 1 if 'code' in v else 0 if 'precip' in v else None); o0=pg.evaluate(_wrS); _wrG['mode']='500'; pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.body.classList.add('ruling'); await W(300); const n=Date.now; Date.now=()=>n()+7*36e5; AK.wxTop.check(); Date.now=()=>n()+7*36e5+31000; AK.wxTop.check(); await W(200); document.body.classList.remove('ruling'); }"); pg.wait_for_timeout(9000); o1=pg.evaluate(_wrS); so=pg.evaluate("[AK.wxTop.stale(),AlkyonWindMap.on()]"); c.close()
+    check('m-wxcard-rain: πλέγμα ανέμου 7 ωρών στη μνήμη και ο νέος δεν έρχεται → «παλιά δεδομένα», κανένα «✓»', '✓' in ''.join(o0['days']) and o1['card'] and so==[True,True] and '✓' not in ''.join(o1['days'])+o1['pill'], [o0,o1,so])
+    # 4. αποτυχίες
+    c,pg=_wropen(mode='500',wait=3000); f0=pg.evaluate(_wrS); f1=pg.evaluate("async()=>{ const o=[]; for(let i=0;i<30;i++){ o.push(document.body.classList.contains('wxcardon')); await new Promise(z=>setTimeout(z,200)); } return o.filter((v,i)=>i&&v!==o[i-1]).length; }"); c.close()
+    check('m-wxcard-rain: ο άνεμος απέτυχε χωρίς παλιές ώρες → η παλιά πάνω κάρτα, χωρίς πήγαινε-έλα', f0['top'] and not f0['card'] and f0['q']['fell'] and f1==0, [f0,f1])
+    c,pg=_wropen(mode='hold',wait=9000); g0=pg.evaluate(_wrS); pg.wait_for_timeout(5000); pg.evaluate(_wrGO,9); g1=pg.evaluate(_wrS); _wrG['mode']='ok'; _wrrel(); pg.wait_for_timeout(1500); g2=pg.evaluate(_wrS); c.close()
+    check('m-wxcard-rain: άνεμος που δεν ήρθε σε 12″ → πάνω κάρτα· όταν έρθει, η νέα με την ώρα που διάλεξες στην παλιά', g0['card'] and g1['top'] and not g1['card'] and g2['card'] and not g2['top'] and g2['cur']['ms']==g1['cur']['ms'] and '…' not in g2['days'], [g0,g1,g2])
+    c,pg=_wropen(extra="Object.defineProperty(navigator,'connection',{value:{saveData:true,addEventListener(){}}});"); e0=pg.evaluate(_wrS); c.close()
+    check('m-wxcard-rain: εξοικονόμηση δεδομένων → κανένας κρυφός άνεμος, αμέσως η παλιά κάρτα', e0['top'] and not e0['card'] and not e0['wind'] and _wrG['n']==0, [e0,_wrG['n']])
+    # 5. νέα περιοχή χωρίς ανοιχτό Κύμα: ζητιέται κύμα και το «✕» φαίνεται· μετά αποτυχία ανέμου μέσα στη νέα κάρτα
+    c,pg=_wropen(f=lambda v,i,o: 1 if 'code' in v else 0 if 'precip' in v else None); _wrG['wave']=2.4; _wrG['mode']='hold'; n0=len(_wrG['sea']); pg.evaluate("AlkyonCore.map().setView([39.3,24.9],9,{animate:false})"); pg.wait_for_timeout(700); m0=pg.evaluate(_wrS); _wrG['mode']='ok'; _wrrel(); pg.wait_for_timeout(7000); m1=pg.evaluate(_wrS)
+    check('m-wxcard-rain: μετακίνηση στο Αιγαίο → η παλιά κρίση φεύγει αμέσως («…», κανένα «✓»), μετά «✕» από κύμα χωρίς ανοιχτό Κύμα', '✓' not in ''.join(m0['days'])+m0['pill'] and '…' in m0['days'] and len(_wrG['sea'])>n0 and all('✕' in x for x in m1['days'][1:]) and '✕' in m1['pill'], [m0,m1])
+    _wrG['mode']='abort'; pg.evaluate("AlkyonCore.map().setView([39.5,18.0],9,{animate:false})"); pg.wait_for_timeout(4000); m2=pg.evaluate(_wrS)
+    check('m-wxcard-rain: ο άνεμος αποτυγχάνει μετά από μετακίνηση → μέσα στη νέα κάρτα «Άνεμος: χωρίς σύνδεση», κανένα «✓»', m2['card'] and not m2['top'] and 'Άνεμος: χωρίς σύνδεση' in m2['gap'] and '✓' not in ''.join(m2['days'])+m2['pill'] and not pg._errs, [m2,pg._errs]); c.close()
+    # 5β. το κύμα έμεινε μισό, το σήμα γυρίζει, ο χάρτης ακίνητος → ξαναζητιέται, με κλειστό και με ανοιχτό Κύμα
+    for _wk in (False,True):
+        c,pg=_wropen(f=lambda v,i,o: 1 if 'code' in v else 0 if 'precip' in v else None)
+        if _wk: pg.evaluate(_wrTL,['^Κύμα',1500])
+        _wrG['seaoff']=True; pg.evaluate("AlkyonCore.map().setView([39.3,24.9],9,{animate:false})"); pg.wait_for_timeout(9000); u0=pg.evaluate("AlkyonSeaState.seriesAt(39.3,24.9)"); _wrG['seaoff']=False; n0=len(_wrG['sea']); pg.evaluate("()=>{ const n=Date.now; Date.now=()=>n()+31000; window.dispatchEvent(new Event('online')); return 1; }"); pg.wait_for_timeout(6000); u1=pg.evaluate("!!AlkyonSeaState.seriesAt(39.3,24.9)"); c.close()
+        check('m-wxcard-rain: το κύμα απέτυχε και το σήμα γύρισε → ζητιέται ξανά με τον χάρτη ακίνητο (Κύμα %s)'%('ανοιχτό' if _wk else 'κλειστό'), u0 is None and u1 and len(_wrG['sea'])>n0, [u0,u1,n0,len(_wrG['sea'])])
+    # 6. Σύννεφα
+    c,pg=_wropen(layer='^Σύννεφα'); k0=pg.evaluate(_wrS); c.close()
+    check('m-wxcard-rain: μόνο Σύννεφα → κάτω κάρτα, «Σύννεφα εδώ 30%»', k0['card'] and not k0['top'] and len(k0['days'])==7 and re.search(r'Σύννεφα εδώ .*30%',k0['win']), k0)
+    # 7. ραντάρ με 12 εικόνες: ▶ από την πρώτη, βελάκια και σύρσιμο εικόνα εικόνα, ηλικία, καθυστέρηση, καμία εικόνα
+    c,pg=_wropen(); pg.evaluate("()=>{ const t=AK.tlExt; window.__late=0; window.__none=0; const e0=Math.floor(Date.now()/6e5)*6e5-6e5; AK.tlExt=()=>{ const x=t(); if(x){ const e=e0-__late*6e4; x.cy=true; if(!__none){ x.obs=[...Array(12)].map((_,i)=>e-(11-i)*6e5); x.src='radar'; } } return x; }; AK.wxTop.now(); return 1; }"); pg.wait_for_timeout(700)
+    d0=pg.evaluate(_wrS); pg.evaluate("AK.wxCard.setOpen(true)"); pg.wait_for_timeout(500); d1=pg.evaluate(_wrS)
+    kb=pg.evaluate("async()=>{ const z=document.querySelector('.wxcard .wczone'), o=[]; z.focus(); for(const k of ['ArrowLeft','ArrowLeft','ArrowRight','ArrowRight','ArrowRight']){ z.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true})); await new Promise(r=>setTimeout(r,120)); const c=AK.wxTop.cur(); o.push([c.ms,c.obs]); } AK.wxTop.now(); await new Promise(r=>setTimeout(r,200)); return o; }")
+    bx=pg.evaluate("()=>{ const r=document.querySelector('.wxcard .wczone').getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }"); pg.mouse.move(bx[0],bx[1]); pg.mouse.down(); dr=[]
+    for q in range(1,5): pg.mouse.move(bx[0]+8*q,bx[1]); pg.wait_for_timeout(90); dr.append(pg.evaluate("AK.wxTop.cur()"))
+    pg.mouse.up(); pg.evaluate("AK.wxTop.now()"); pg.wait_for_timeout(200)
+    pl=pg.evaluate("async()=>{ const o=[]; document.querySelector('.wxcard .wcplay').click(); for(let i=0;i<4;i++){ await new Promise(r=>setTimeout(r,i?700:80)); const c=AK.wxTop.cur(); o.push([c.ms,c.obs]); } AK.wxTop.stop(); return o; }")
+    lat=d0['cur']['ms']
+    check('m-wxcard-rain: ραντάρ → «Ραντάρ 13:50 · πριν 10′» στη μαζεμένη, «ΡΑΝΤΑΡ · 13:50 · πριν 10′» στην ανοιχτή, όχι τιμή πρόγνωσης', d0['cur']['obs'] and re.search(r'^Ραντάρ \d\d:\d\d · πριν \d+′ ?(0,530 mm)? ?Μέρες',d0['win']) and 'εδώ' not in d0['win'] and re.search(r'^ΡΑΝΤΑΡ · \d\d:\d\d · πριν \d+′$',d1['hd']), [d0,d1])
+    check('m-wxcard-rain: βελάκια και σύρσιμο πάνε εικόνα εικόνα (10′), μετά την τελευταία η επόμενη ώρα πρόγνωσης', [x[0]-lat for x in kb[:4]]==[-6e5,-12e5,-6e5,0] and kb[4][1] is False and 0<kb[4][0]-lat<=36e5+6e5 and [x['ms']-lat for x in dr]==[-6e5,-12e5,-18e5,-24e5], [lat,kb,dr])
+    check('m-wxcard-rain: ▶ από το «τώρα» αρχίζει από την πρώτη εικόνα', pl[0]==[lat-11*6e5,True] and all(x[1] for x in pl) and pl[-1][0]>pl[0][0], [lat,pl])
+    pg.evaluate("()=>{ __late=60; AK.wxCard.setOpen(false); AK.wxTop.now(); return 1; }"); pg.wait_for_timeout(500); d2=pg.evaluate(_wrS); pg.evaluate("()=>{ __none=1; AK.wxTop.now(); return 1; }"); pg.wait_for_timeout(500); d3=pg.evaluate(_wrS); pg.wait_for_timeout(12500); d4=pg.evaluate(_wrS)
+    check('m-wxcard-rain: παλιά εικόνα → «καθυστέρηση»· καμία εικόνα → «Ραντάρ: καμία πρόσφατη εικόνα» μετά από 8″', 'καθυστέρηση' in d2['win'] and not d3['gap'] and 'Ραντάρ: καμία πρόσφατη εικόνα' in d4['gap'] and not pg._errs, [d2,d3,d4,pg._errs]); c.close()
+
     # m-wind-note (Dinos 26/12 14:50): «κράτα περιθώριο στον άνεμο ›» στην ίδια πρόταση με το «μέσα στα όριά σου», όχι δίπλα σε άλλη προειδοποίηση ανέμου.
     print('# m-wind-note: περιθώριο στον άνεμο δίπλα στο «μέσα στα όριά σου»')
     for _wnk,_wnl,_wnth,_wnw,_wnp in (('ok','el','dark',320,''),('ok','en','light',390,''),('ok','el','sun',390,''),('gsty','el','light',390,''),('wave','el','light',390,''),('ok','el','light',390,'off')):
