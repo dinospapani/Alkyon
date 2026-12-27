@@ -8,3 +8,8 @@ test('μειωμένο κύμα ακτής υπάρχει ΜΟΝΟ μαζί με
   assert.ok(red>100); });
 test('τέλος εξόδου: «Στρώματα» και καμπανάκι ξαναφαίνονται',()=>{ assert.match(S('v4/map-view.js'),/if\(trip\) return colTrip\(\); \['colt1','colt2','colt3','colt4','colover','colopp'\]\.forEach/); });
 test('ο σταυρός ξαναζωγραφίζεται όταν αλλάζει το σημείο του',()=>{ assert.match(S('v4/wxfx.js'),/&&B\.crossDraw\) setTimeout/); assert.match(S('v4/map-view.js'),/B\.crossDraw=function\(\)\{ crossSync\(\); \}/); });
+test('παλιός άνεμος κρίνεται από την ώρα των δεδομένων (8 ώρες), και νέο πλέγμα με ίδιες ώρες δεν παίρνει παλιές τιμές',()=>{ const s=S('v4/wxtop.js');
+  const m=s.match(/stale:function\(\)\{ try\{([\s\S]*?)\}catch\(e\)\{ return false; \} \}/)[1]; const f=(meta,q=false,o=false)=>new Function('W','quietOn','qOldH','QOLD',m)(()=>({meta:()=>meta}),()=>q,()=>o,1);
+  const ago=h=>new Date(Date.now()-h*36e5).toISOString(); assert.equal(f({src:'cache',at:ago(9)}),true); assert.equal(f({src:'cache',at:ago(4)}),false); assert.equal(f({src:'direct',at:null}),false); assert.equal(f({src:'stale',at:ago(1)}),true); assert.equal(f({src:'direct',at:null},true,true),true);
+  assert.match(s,/serKey===key&&ser\.t===hs\) return ser/); });
+test('μόνο Βροχή και καταιγίδα κοντά: η μαζεμένη κάρτα το γράφει, δεν λέει σκέτο «Χωρίς βροχή»',()=>{ assert.match(S('v4/wxcard.js'),/x\.th==='n'\?T\('Καταιγίδα κοντά'/); });
