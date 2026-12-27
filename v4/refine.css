@@ -1443,3 +1443,5 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 /* m-near-lim: το «!» να διαβάζεται και στο φωτεινό / «Ήλιος» */
 .fcasea.near i,body .fcan .fcanbox.warn.near i,.fcanhl.st-warn:has(+.fcasea.near) .fcanhs i,body.light .fcanhl.st-warn:has(+.fcasea.near) .fcanhs i{color:var(--ink)}
 .dtile .dgate.nearg{color:var(--gate-warn)}
+/* m-exit-near: δεύτερη γραμμή της κάρτας «Φύγε / Γύρνα», πιο ήσυχη από την επιστροφή */
+.fcanxf.nr{font-weight:500}
