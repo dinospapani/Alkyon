@@ -2387,3 +2387,6 @@ body:has(.sx:not(.stl):not([hidden])) .mobundo{top:calc(var(--safe-t,0px) + 84px
 .wxcard .wcn.rn .wcbolt{color:var(--wc-bad);vertical-align:-3px}
 .wxcard .wcn.rn{flex:1.16}
 .wxcard .wcwin .rv{white-space:nowrap}.wxcard .wcnums.na .r3h{display:none}
+
+/* m-wave-tell: «Πώς είναι;» δίπλα στο «Κύμα Alkyon» */
+.wcask{flex:none;min-height:44px;min-width:44px;padding:0 12px;margin:4px 0 0;border:1.5px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:800;cursor:pointer}

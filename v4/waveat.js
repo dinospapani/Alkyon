@@ -99,6 +99,12 @@ function waveNow(lat,lon,ms){ lat=num(lat); lon=num(lon); if(lat==null||lon==nul
 /* m-wave-1a #5 (review ChatGPT 0e63501): κατάσταση τοπικής εκτίμησης για ένα σημείο, ώστε η Πρόγνωση να μη μπερδεύει «άγνωστη κάλυψη» με «χωρίς κάλυψη».
    'none' = χωρίς πλακίδιο ή σημείο χωρίς κελί θάλασσας (κρίνει το μοντέλο) · 'loading' = φορτώνει · 'ok' = υπάρχει φρέσκια, πλήρης εκτίμηση ·
    'error' = απέτυχε κάτι (πλακίδιο, άνεμος ή θάλασσα) · 'stale' = έληξε. need = πρέπει να ξαναζητηθεί τώρα (δεν είμαστε μέσα σε αναμονή). */
+/* m-wave-tell: η πρόγνωση που ήταν ήδη στο κινητό ως την ώρα maxT, για το ΣΗΜΕΙΟ και την ώρα ms: εισόδους μοντέλου από λήψη ως 3 km μακριά, υπολογισμός στο ίδιο το κελί. Κανένα αίτημα. */
+function waveHeld(lat,lon,ms,maxT){ var SC=window.AlkyonSeaCore, cl=cellSync(SC,lat,lon), best=null; if(cl===undefined) return null;
+  Object.keys(raw).forEach(function(k){ var R=raw[k], p=k.split(','), y=(p[0]-lat)*111.2, x=(p[1]-lon)*111.2*Math.cos(lat*Math.PI/180); if(!R.m||!R.w||R.t>maxT||Math.sqrt(x*x+y*y)>3) return; if(!best||R.t>best.t) best=R; });
+  if(!best) return null; var o=compute(best,cl,SC)[hk(ms)]; if(!o) return null; var i=(best.m.time||[]).findIndex(function(t){ return Date.parse(t+'Z')===hk(ms); }), j=(best.w.time||[]).findIndex(function(t){ return Date.parse(t+'Z')===hk(ms); }), M=best.m, W=best.w;
+  o.rt=best.t; o.mll=best.mll; o.inp={windKn:at(W.wind_speed_10m,j),windDir:at(W.wind_direction_10m,j),dur:o.dur||0,open:at(M.wave_height,i),per:at(M.wave_period,i),wvDir:at(M.wave_direction,i),swH:at(M.swell_wave_height,i),swDir:at(M.swell_wave_direction,i),swPer:at(M.swell_wave_period,i)||0,wwH:at(M.wind_wave_height,i),wwDir:at(M.wind_wave_direction,i),wwPer:at(M.wind_wave_period,i)};
+  return o; }
 function waveCov(lat,lon){ lat=num(lat); lon=num(lon); var SC=window.AlkyonSeaCore; if(lat==null||lon==null||!SC||!SC.tileState) return {st:'none',need:false};
   var k=rkey(lat,lon), f=fail[k], due=!f||Date.now()>=f.next, ts=SC.tileState(SC.tkey(Math.floor(lat),Math.floor(lon)));
   if(ts==='none') return {st:'none',need:false}; if(ts==='error') return {st:'error',need:due,what:'tile'}; if(ts==='loading') return {st:'loading',need:!rfly[k]};
@@ -154,5 +160,5 @@ B.windNoteSheet=function(){ var T=B.T,h=B.h, P=function(t){ return h('p',{class:
   P(T('Για τη θάλασσα και για άλλες χώρες δεν το έχουμε μετρήσει.','We have not measured this at sea or in other countries.')))}); };
 if(typeof document!=='undefined'&&document.addEventListener){ var wnHit=function(e){ var t=e.target&&e.target.closest?e.target.closest('[data-wn]'):null; if(!t||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')) return; e.preventDefault(); e.stopPropagation(); if(e.repeat||document.querySelector('.sheet.on.wnsheet, .sheet.on .wnsheet')) return; B.windNoteSheet(); };
   document.addEventListener('click',wnHit,true); document.addEventListener('keydown',wnHit,true); }
-B.waveDay=waveDay; B.waveAt=waveAt; B.waveNow=waveNow; B.waveCov=waveCov; B._waveFail=function(){ return fail; }; B.waveTxt=waveTxt; B._waveMem=function(){ return mem; }; B._waveRaw=function(){ return raw; }; /* για τα tests */
+B.waveDay=waveDay; B.waveHeld=waveHeld; B.waveAt=waveAt; B.waveNow=waveNow; B.waveCov=waveCov; B._waveFail=function(){ return fail; }; B.waveTxt=waveTxt; B._waveMem=function(){ return mem; }; B._waveRaw=function(){ return raw; }; /* για τα tests */
 })();
