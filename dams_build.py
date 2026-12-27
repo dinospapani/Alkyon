@@ -275,8 +275,14 @@ def main():
                 print('skip', u, e)
         if src is None:
             raise SystemExit('no usable xlsx found (%s)' % last)
+    if not date:
+        raise SystemExit('no date in data, keep existing file')
+    old = {}
     try:
         old = json.load(open('dams_levels.json', encoding='utf-8'))
+        if old.get('date') == date and old.get('days') and not any('dv' in d for d in dams.values()):
+            print('same date from API already there, keep')  # Excel ίδιας μέρας: δεν σβήνει ημέρες και ιστορικό
+            return
         if old.get('date') and date and old['date'] > date:
             print('existing data newer, keep', old['date'])
             return
@@ -285,12 +291,24 @@ def main():
     if not total:
         c = sum(d['cap'] for d in dams.values()); st = sum(d['stor'] for d in dams.values())
         total = {'cap': round(c, 3), 'stor': round(st, 3), 'pct': round(st / c * 100, 1)}
+    # αποτυχία του ιστορικού: μένουν τα «πέρσι» και οι 12 μήνες της ίδιας μέρας (οι μήνες και άλλης μέρας του ίδιου μήνα)
+    if old.get('date', '')[:7] == date[:7]:
+        for n, d in dams.items():
+            o = (old.get('dams') or {}).get(n) or {}
+            if 'yr' in d and o.get('yr') and not any(v is not None for v in d['yr']):
+                d['yr'] = o['yr']
+                if d.get('lyPct') is None and old['date'] == date:
+                    d['ly'], d['lyPct'] = o.get('ly'), o.get('lyPct')
+    if old.get('days') and not any('dv' in d for d in dams.values()):  # Excel νεότερης μέρας: κρατά τις ημέρες για την επόμενη εκτέλεση
+        for n, d in dams.items():
+            if ((old.get('dams') or {}).get(n) or {}).get('dv'):
+                d['dv'] = old['dams'][n]['dv']
     out = {'date': date, 'source': src,
            'total': total,
            'dams': dams}
     if any('dv' in d for d in dams.values()):  # ημερομηνίες των dv, κοινές για όλα
         z = datetime.date.fromisoformat(date)
-        out['days'] = [(z - datetime.timedelta(days=10 - i)).isoformat() for i in range(11)]
+        out['days'] = old['days'] if not any('d7' in d for d in dams.values()) else [(z - datetime.timedelta(days=10 - i)).isoformat() for i in range(11)]
     with open('dams_levels.json', 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print('ok', date, len(dams), 'dams', out['total'])

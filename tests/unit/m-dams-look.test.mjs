@@ -37,3 +37,21 @@ test('dams_levels.json: ίδιες ημερομηνίες για όλα, κάθ�
   const j = JSON.parse(R('dams_levels.json')), nrm = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-zα-ω]/g, ''), D = new Function(MV.slice(MV.indexOf('var DAMS=['), MV.indexOf('];', MV.indexOf('var DAMS=[')) + 2) + 'return DAMS;')();
   assert.equal(D.length, 28); for (const [n, d] of Object.entries(j.dams)) { assert.ok(D.some(q => nrm(q[0]) === nrm(n)), n); if (d.dv) assert.equal(d.dv.length, j.days.length); if (d.yr) assert.equal(d.yr.length, 12); }
 });
+test('builder: αποτυχία ιστορικού ή Excel ίδιας μέρας δεν σβήνει «πέρσι», 12 μήνες και ημέρες· χωρίς ημερομηνία δεν γράφει', () => {
+  const r = py(`import os,tempfile
+os.chdir(tempfile.mkdtemp()); out=[]; sys.argv=['x']
+import io,contextlib
+def run(f,ex=None):
+    D.from_api=f; D.find_xlsx=lambda:['u']; D.get=lambda u:(b'',u); D.parse=lambda b:ex
+    with contextlib.redirect_stdout(io.StringIO()):
+        try: D.main()
+        except SystemExit: pass
+    return json.load(open('dams_levels.json',encoding='utf-8'))
+mk=lambda ly,yr:{'A':{'cap':10,'stor':5,'pct':50,'ly':ly,'lyPct':ly,'d7':1,'d7f':'x','yr':yr,'dv':[1]*11}}
+a=run(lambda:('2026-12-23',mk(8,[1]*12),None)); b=run(lambda:('2026-12-23',mk(None,[None]*12),None))
+def bad(): raise ValueError('x')
+ex={'A':{'cap':10,'stor':6,'pct':60,'ly':None,'lyPct':None}}
+c=run(bad,('2026-12-23',ex,None)); d=run(bad,(None,ex,None)); e=run(bad,('2026-12-24',ex,None))
+print(json.dumps([b['dams']['A']['lyPct'],b['dams']['A']['yr'][0],c['dams']['A']['pct'],c['days'][-1],d['date'],e['date'],e['dams']['A']['dv'][0],e['days'][-1]]))`);
+  assert.deepEqual(r, [8, 1, 50, '2026-12-23', '2026-12-23', '2026-12-24', 1, '2026-12-23']);
+});
