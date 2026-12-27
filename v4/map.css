@@ -2464,7 +2464,7 @@ body:not(.maptrip) .tgwrap,body:not(.mapon) .tgwrap,body.mobsearch .tgwrap,body.
 .sheet.tgsh{min-height:0;height:auto}
 .tgb0{display:flex;flex-direction:column;gap:12px}
 .tgb0 .btn{min-height:52px;white-space:normal}
-.tgb0 .tgbig{min-height:56px;font-size:17px;font-weight:800}
+.sheet.tgsh .tgb0 .tgbig{min-height:64px!important;height:auto;flex:none;padding:8px 14px;font-size:17px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.tgbig small{font:700 14px/1.2 var(--font);color:inherit;overflow-wrap:anywhere}
 .tgst{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}.tgst span{min-width:0;overflow-wrap:anywhere}
 .tg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tgpk{display:flex;flex-direction:column;gap:8px}
@@ -2477,5 +2477,6 @@ body:not(.maptrip) .tgwrap,body:not(.mapon) .tgwrap,body.mobsearch .tgwrap,body.
 .tgi .tx{min-width:0;flex:1}.tgi b,.tgi small{display:block}.tgi b{font-weight:800;overflow-wrap:anywhere}.tgi .tx small{color:var(--ink-2);font-weight:600}
 .tgnp{min-height:44px;padding:4px 0;border:0;background:none;color:var(--poor);font:700 14px/1.3 var(--font);text-align:left;text-decoration:underline}
 .tgw{margin:0}
-.tgmob{position:fixed;z-index:101;border-radius:50%;border:3px solid #fff;background:#d92d20;color:#fff;font:800 15px/1 var(--font);padding:0;touch-action:manipulation}
+.tgmob{position:fixed;z-index:101;border-radius:50%;border:3px solid #fff;background:#ff3b30;color:#fff;font:900 15px/1 var(--font);padding:0;touch-action:manipulation}
+html.nightred .tgmob{background:#1a0000;box-shadow:0 0 0 3px #fff}
 /* <<< m-trip-gear */
