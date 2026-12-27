@@ -995,7 +995,9 @@ with sync_playwright() as p:
         out['g']=pg.evaluate("()=>[(window.SPKB||[]).length,(window.SPECIES_DB||[]).length,Object.keys(window.MIN_SIZES||{}).length,(window.ZONES||[]).length,(window.ZONES_GR||[]).length,(window.CY100||[]).length,Object.keys(window.ALKYON_LAWS||{}).length]")
         out['errs']=pg._errs; c.close(); return out
     for lang in ('el','en'):
-        A=packrun(lang,False); Bp=packrun(lang,True)
+        for _pt in range(3):   # train-387: αν άλλαξε η ώρα ανάμεσα στα δύο φορτώματα, η Πρόγνωση διαφέρει χωρίς λάθος
+            _ph=int(time.time()//3600); A=packrun(lang,False); Bp=packrun(lang,True)
+            if int(time.time()//3600)==_ph: break
         same=[k for k in ('#forecast','#guide','zones','g') if A[k]==Bp[k]]
         check('%s packs-a: με τα δεδομένα από τα packs, Πρόγνωση, Οδηγός (είδη, μεγέθη, νόμοι), ζώνες απαγόρευσης και μετρητές ίδια με σήμερα'%lang,
               len(same)==4 and A['g'][0]>0 and A['g'][3]>0 and len(A['#guide'])>500 and not A['errs'] and not Bp['errs'], [same, A['g'], Bp['g'], A['zones'], Bp['zones'], A['errs'], Bp['errs']])
