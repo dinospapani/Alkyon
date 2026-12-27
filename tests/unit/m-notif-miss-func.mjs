@@ -50,6 +50,9 @@ for (const [k, lang] of [['wave', 'el'], ['wave', 'en'], ['gust', 'el'], ['gust'
 // (3) timeout μόνο στην πρώτη λήψη: κανένα ⚠️, το κανονικό «Αύριο» φεύγει στον ίδιο έλεγχο με τα φρέσκα στοιχεία
 { const n = await run(at(12), cfg({}), meteo(C)), e19 = await run(at(19), cfg({ notified: n.notified }), flaky(C)), m = show('(3) timeout στην πρώτη λήψη', e19);
   assert(m.length === 1 && FISH.test(m[0].title) && lim(m[0]) && /κύμα 0,3 m/.test(m[0].body), 'κανένα ⚠️· 🎣 με το κύμα γραμμένο'); assert(!e19.notified['a:du:' + tm], 'δεν σημειώθηκε ⚠️'); }
+// (3γ) timeout στην πρώτη λήψη και τα φρέσκα στοιχεία βγαίνουν πάνω από τα όρια: «Άλλαξε η πρόγνωση» στον ίδιο έλεγχο
+{ const n = await run(at(12), cfg({}), meteo(C)), e19 = await run(at(19), cfg({ notified: n.notified }), flaky({ calm: [tm], blow: [[tm, 0]] })), m = show('(3γ) φρέσκα πάνω από τα όρια', e19);
+  assert(m.length === 1 && /Άλλαξε η πρόγνωση/.test(m[0].title) && /πάνω από τα όριά σου/.test(m[0].body), 'φεύγει «πάνω από τα όριά σου», όχι σιωπή'); }
 // (3β) νέα μέρα με timeout στην πρώτη λήψη: απλώς δεν ανακοινώνεται τώρα (καμία δεύτερη λήψη για μέρες που δεν έχουν ειπωθεί)
 { const n = await run(at(12), cfg({}), flaky(C)); assert(!n.notified['a:' + tm] && (n.unk || []).some(x => x.date === tm), 'δεν ανακοινώνεται, γράφεται στο res.unk'); }
 // (4) το 🎣 έφυγε στις 19:30 και μετά χάθηκαν τα στοιχεία: ⚠️ στον επόμενο έλεγχο

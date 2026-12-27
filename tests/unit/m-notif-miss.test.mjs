@@ -29,12 +29,12 @@ test('miss: φίλτρο στην πηγή των καλών ημερών, πρ�
 });
 
 test('miss: ήδη ανακοινωμένη μέρα: πρώτα η γνωστή υπέρβαση, μετά το άγνωστο· δεύτερη λήψη στον ίδιο έλεγχο, δικό του κλειδί, η νύχτα το αφήνει να περάσει', () => {
-  const a = body.indexOf("if(bad){ changes.push({type:'goodx'"), b = body.indexOf("if(!cfg.legacy&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5&&unkOf(d,d.win,FW)){ const uk=p.id+':du:'+d.date, r=await again(p.lat,p.lon,FO,d.date,FW,null);");
+  const a = body.indexOf("if(bad){ changes.push({type:'goodx'"), b = body.indexOf("if(!cfg.legacy&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5&&unkOf(d,d.win,FW)){ const uk=p.id+':du:'+d.date; if(notified[uk]) continue;");
   assert.ok(a > 0 && b > a, '«πάνω από τα όριά σου» κρίνεται πριν από το «δεν ξέρουμε»');
-  assert.match(body, /const again=async\(lat,lon,o,date,fw,win\)=>\{ let d2=null; try\{ const f2=await getForecast\(lat,lon,fetchFn,o\);/, 'η πρόγνωση ζητιέται ξανά πριν από το ⚠️ (ο server ξανακοιτά ανά ~3 ώρες, δύο έλεγχοι δεν χωρούν σε ένα βράδυ)');
+  assert.match(body, /const again=async\(lat,lon,o,date,fw,win,nm\)=>\{ let d2=null; try\{ const f2=await getForecast\(lat,lon,fetchFn,o\);/, 'η πρόγνωση ζητιέται ξανά πριν από το ⚠️ (ο server ξανακοιτά ανά ~3 ώρες, δύο έλεγχοι δεν χωρούν σε ένα βράδυ)');
   assert.doesNotMatch(body, /twice\(|uMark|:u1:/);
-  assert.match(body, /if\(r&&r\.d&&r\.d\.safe&&r\.d\.win\) Object\.assign\(d,r\.d\);/, 'αν τα στοιχεία ήρθαν, η μέρα κρίνεται με τα φρέσκα');
-  assert.match(body, /if\(aw&&!notified\[uk\]&&nowH>=aw\.s-2&&nowH<=aw\.e&&unkOf\(d,aw,FW\)\)\{ const r=await again\(p\.lat,p\.lon,FO,d\.date,FW,aw\); if\(r&&r\.u\)\{ unks\.push\(\{type:'goodunk',place:p,key:uk,date:d\.date,today:true,miss:r\.u\}\)/, 'ίδια μέρα: με το διάστημα που ανακοινώθηκε, ως το τέλος του');
+  assert.match(body, /if\(r&&r\.d\)\{ Object\.assign\(d,r\.d\);/, 'αν τα στοιχεία ήρθαν, η μέρα κρίνεται με τα φρέσκα'); assert.match(body, /if\(!d\.safe&&d\.why==='unsafe'\) changes\.push\(\{type:'goodx',place:p,key:xk,/, 'και αν βγαίνουν πάνω από τα όρια, η προειδοποίηση φεύγει στον ίδιο έλεγχο');
+  assert.match(body, /if\(aw&&!notified\[uk\]&&nowH>=aw\.s-2&&nowH<=aw\.e&&unkOf\(d,aw,FW\)\)\{ const r=await again\(p\.lat,p\.lon,FO,d\.date,FW,aw,p\.name\); if\(r&&r\.u\)\{ unks\.push\(\{type:'goodunk',place:p,key:uk,date:d\.date,today:true,miss:r\.u\}\)/, 'ίδια μέρα: με το διάστημα που ανακοινώθηκε, ως το τέλος του');
   assert.match(body, /goods\.concat\(dgOld\)\.forEach\(i=>\{ if\(i\.win&&i\.place&&!cfg\.legacy\) notified\[i\.place\.id\+':w:'\+i\.date\]=i\.win\.s\+'-'\+i\.win\.e; \}\);/);
   assert.match(body, /ku=unks\.filter\(ok\)/); assert.match(body, /dgNew,dgOld,unks\]\.forEach\(a=>\{ a\.length=0; \}\)/);
   assert.match(body, /seaX,seaEve,seaAm,unks\);/, 'τα κλειδιά du: σημειώνονται μαζί με τα άλλα');
