@@ -96,16 +96,18 @@ function missOf(fc,fw){ var ok=function(v){ return typeof v==='number'&&isFinite
   (fc.days||[]).filter(function(d){ return d.date>=nD; }).slice(0,2).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.hr>=6&&q.hr<=19) hs.push(q); }); }); if(!hs.length) return null;
   var all=function(k){ return hs.every(function(q){ return !ok(q[k]); }); }, m=[]; if(!fw&&all('wave')) m.push('wave'); if(all('gust')) m.push('gust'); if(all('code')) m.push('code'); if(!m.length) return null;
   return {m:m,spot:m.length===1&&m[0]==='wave'&&(fc.days||[]).every(function(d){ return (d.hours||[]).every(function(q){ return !ok(q.wave); }); })}; }
-function missTxt(m){ var L=[]; if(m.indexOf('wave')>=0) L.push(T('το κύμα','wave')); if(m.indexOf('gust')>=0) L.push(T('οι ριπές','gust')); var st=m.indexOf('code')>=0, a='';
-  if(L.length) a=EN?(L.join(' and ')+' data '+(L.length>1?'are':'is')+' missing here'):((L.length>1||m.indexOf('gust')>=0?'λείπουν ':'λείπει ')+L.join(' και ')+' εδώ');
+function missTxt(m){ var L=[]; if(m.indexOf('wave')>=0) L.push(T('κύματος','wave')); if(m.indexOf('gust')>=0) L.push(T('ριπών','gust')); var st=m.indexOf('code')>=0, a='';
+  if(L.length) a=EN?(L.join(' and ')+' data '+(L.length>1?'are':'is')+' missing here'):('λείπει η πρόγνωση '+L.join(' και ')+' εδώ'); /* έλεγχος ψαρά: «η πρόγνωση κύματος», όχι «το κύμα» (διαβάζεται ως μπουνάτσα) */
   if(st) a+=(a?T(', και ',', and '):'')+T('δεν ξέρουμε εδώ αν θα έχει καταιγίδα','we can’t tell here if a storm is coming'); return a+'.'; }
 function setFw(id,on){ var a=ls.get('alkyon-places',[])||[]; a.forEach(function(x){ if(x&&x.id===id){ if(on) x.fw=1; else delete x.fw; } }); ls.set('alkyon-places',a); PV={}; }
 function missNote(){ try{ if(!window.PF||!PF.getForecast) return null; var ps=cfgPlaces().filter(function(p){ return p&&p.watch!==false&&p.lat!=null; }); if(!ps.length) return null;
     var box=h('div',{class:'alblk almiss',role:'note',hidden:true}), fwRows=ps.filter(function(p){ return p.fw; });
-    var paint=function(rows){ var kids=[]; rows.forEach(function(r){ var line=h('p',{class:'almissl','data-id':r.p.id},h('b',{text:plName(r.p)+': '}),missTxt(r.x.m)); kids.push(line);
+    var paint=function(rows){ var kids=[]; rows.forEach(function(r){ kids.push(h('p',{class:'almissl','data-id':r.p.id},h('b',{text:plName(r.p)+': '}),missTxt(r.x.m)));
+          /* έλεγχος ψαρά / ασφάλειας: πρώτα η συνέπεια, μετά τι να κάνεις· το κουμπί γράφει τι κλείνει */
+          kids.push(h('p',{class:'almissn',text:T('Όσο λείπει, δεν στέλνουμε «καλή μέρα για ψάρεμα» ούτε «καλή θάλασσα» γι\' αυτή την τοποθεσία. Θα ξαναρχίσουν μόνες τους όταν έρθει.','While it is missing, we don’t send “good day for fishing” or “good sea” alerts for this place. They resume by themselves when it is back.')}));
           if(r.x.spot){ kids.push(h('p',{class:'almissn',text:T('Αν το σημείο είναι σε στεριά ή μέσα σε λιμάνι, μετακίνησέ το προς τη θάλασσα.','If the spot is on land or inside a harbour, move it out to sea.')}));
-            if(r.p.id!=='gps'){ var bt=h('button',{class:'btn',type:'button',text:T('Είναι λίμνη ή φράγμα','It is a lake or reservoir')}); bt.addEventListener('click',function(){ setFw(r.p.id,true); draw(); try{ if(nt().on&&nt().sig!==sig()) sync(); else writeCfg(); }catch(e){} }); kids.push(h('div',{class:'acts'},bt)); } } });
-      if(rows.length) kids.push(h('p',{class:'almissn',text:T('Όσο λείπει, δεν στέλνουμε «καλή μέρα για ψάρεμα» ούτε «καλή θάλασσα» γι\' αυτή την τοποθεσία.','While it is missing, we don’t send “good day for fishing” or “good sea” alerts for this place.')}));
+            if(r.p.id!=='gps'){ var bt=h('button',{class:'btn',type:'button',text:T('Είναι λίμνη ή φράγμα','It is a lake or reservoir')}); bt.addEventListener('click',function(){ setFw(r.p.id,true); draw(); try{ if(nt().on&&nt().sig!==sig()) sync(); else writeCfg(); }catch(e){} });
+              kids.push(h('div',{class:'acts'},bt),h('p',{class:'almissn almissw',text:T('Με αυτό δεν θα ελέγχουμε πια κύμα σε αυτή την τοποθεσία. Μην το πατήσεις για σημείο στη θάλασσα.','With this we will no longer check waves for this place. Don’t use it for a spot at sea.')})); } } });
       fwRows.forEach(function(p){ var bt=h('button',{class:'btn',type:'button',text:T('Είναι θάλασσα','It is the sea')}); bt.addEventListener('click',function(){ setFw(p.id,false); draw(); try{ if(nt().on&&nt().sig!==sig()) sync(); else writeCfg(); }catch(e){} });
         kids.push(h('p',{class:'almissl','data-fw':p.id},h('b',{text:plName(p)+': '}),T('σημειωμένο ως λίμνη ή φράγμα· δεν ζητάμε κύμα.','marked as a lake or reservoir; waves are not required.')),h('div',{class:'acts'},bt)); });
       box.replaceChildren.apply(box,kids); box.hidden=!kids.length; };
