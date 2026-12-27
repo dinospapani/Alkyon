@@ -9,7 +9,7 @@ const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const F = SRC('v4/forecast-view.js'), SP = SRC('v4/start-pick.js');
 const ver = s => s.split('.').map(Number), atLeast = (v, w) => { const a = ver(v), b = ver(w); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };
 test('fc-conf: the level comes from the same core as Home (PF.scoreHour → confidence.level), at the best hour of the window', () => {
-  assert.match(F, /e=PF\.scoreHour\(sm,pk,\{dayOffset:off,unc:day\.unc,prof:B\.prof\(\),sp:spCfg\(\)\}\), lv=e&&e\.confidence&&e\.confidence\.level;/);
+  assert.match(F, /e=PF\.scoreHour\(sm,pk,\{dayOffset:off,unc:day\.unc,prof:FP\(\),sp:spPF\(\)\}\), lv=e&&e\.confidence&&e\.confidence\.level;/);
   assert.match(SP, /PF\.scoreHour\(sm,pk,\{dayOffset:tom\?1:0,unc:d\.unc,prof:cur\(\)\}\), lv=e&&e\.confidence&&e\.confidence\.level;/, 'Home uses the same rule');
   assert.match(F, /if\(inW&&q\.score!=null&&\(!pk\|\|q\.score>pk\.score\)\) pk=q;/);
   assert.match(F, /LV=\{high:T\('Υψηλή','High'\),medium:T\('Μέτρια','Medium'\),low:T\('Χαμηλή','Low'\)\}/);

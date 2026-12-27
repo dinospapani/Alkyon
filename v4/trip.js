@@ -939,8 +939,8 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
      Πρόγνωση μόνο από ό,τι υπάρχει ήδη (πάνω κάρτα / σκάφος), χωρίς νέα κλήση· χωρίς πρόγνωση: είδη της εποχής, χωρίς λέξη. */
   /* m-tripstart-one (P0 1.14.321 «Here (land)» με Σκάφος): για Σκάφος, ο Δείκτης/τα όρια/η νύχτα από το ΣΗΜΕΙΟ της Πρόγνωσης (alkyon-fcsel ≠ gps, ίδια πρόγνωση alkyon-fc7)·
      αλλιώς η θέση σου (όπως πριν). Χωρίς νέα κλήση· αν η πρόγνωση του σημείου λείπει, ζητείται στο παρασκήνιο (B.fcBg) και ξαναζωγραφίζεται. */
-  function fcPt(){ try{ var id=ls.get('alkyon-fcsel','gps'); if(!id||id==='gps') return null; var a=ls.get('alkyon-places',[]); a=Array.isArray(a)?a:[]; var p=a.filter(function(x){ return x&&x.id===id; })[0]; return p&&isFinite(+p.lat)?p:null; }catch(e){ return null; } }
-  function fcPtFc(){ var p=tProf==='boat'?fcPt():null; if(!p) return null; var c7=ls.get('alkyon-fc7',null); return c7&&c7.id===p.id&&c7.fc?{fc:c7.fc,at:c7.t,pt:p}:{pt:p}; }
+  function fcPt(){ try{ var id=ls.get('alkyon-fcsel','gps'); if(!id||id==='gps') return null; var a=ls.get('alkyon-places',[]); a=Array.isArray(a)?a:[]; var p=a.filter(function(x){ return x&&x.id===id; })[0]; return p&&isFinite(+p.lat)&&!(B.damPl&&B.damPl(p)) /* m-dam-fc: Πρόγνωση σε φράγμα δεν κρίνει έξοδο με σκάφος */?p:null; }catch(e){ return null; } }
+  function fcPtFc(){ var p=tProf==='boat'?fcPt():null; if(!p) return null; var c7=ls.get('alkyon-fc7',null); return c7&&c7.id===p.id&&c7.fc&&!c7.fc.dam?{fc:c7.fc,at:c7.t,pt:p}:{pt:p}; }
   function fcHave(){ var pf=fcPtFc(); if(pf&&pf.fc) return pf; var me=B.lastPos?B.lastPos():null, a=B.meWxPeek?B.meWxPeek():null; if(a) return a; var c=B.crossLL||null, p=me||(c?{lat:c.lat,lon:c.lng}:null); return B.crossFc&&B.crossFc.peek?B.crossFc.peek(p?p.lat:null,p?p.lon:null):null; }
   var TMAP={'Τρόλινγκ':'troll','Jigging':'jig','Spinning':'cast','Βυθού':'bottom','Ζωντανό δόλωμα':'bottom'};
   function techOf(e,pr){ var O=(B.lureTripTech&&B.lureTripTech.OPT[pr])||[], nm=String((e&&(e.n+' '+(e.en||'')+' '+(e.l||'')))||'').toLowerCase(), out=null;

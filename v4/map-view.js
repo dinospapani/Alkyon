@@ -1394,7 +1394,7 @@ var gFcp=null, fcpMk=null;
 function fcpPlace(){ var id=ls.get('alkyon-fcsel','gps'); if(!id||id==='gps') return null; var a=ls.get('alkyon-places',[]); a=Array.isArray(a)?a:[];
   var p=a.filter(function(x){ return x&&x.id===id; })[0]; return p&&isFinite(+p.lat)&&isFinite(+p.lon)?p:null; }
 B.fcpPlace=fcpPlace;
-function fcpIdxNow(p){ var c=ls.get('alkyon-fc7',null), fc=c&&c.fc; if(!fc||c.id!==p.id||(c.sp||'')!==(ls.get('alkyon-advsp','')||'')||!fc.days||Date.now()-(c.t||0)>3*3600000) return null; /* m-fcpin: και ίδιο είδος (έδειχνε αριθμό άλλου είδους) */ /* ίδια πρόγνωση με την Πρόγνωση, όχι παλιότερη από 3 ώρες */
+function fcpIdxNow(p){ var c=ls.get('alkyon-fc7',null), fc=c&&c.fc; if(!fc||c.id!==p.id||(B.damFcOk&&!B.damFcOk(c))||(c.sp||'')!==(ls.get('alkyon-advsp','')||'')||!fc.days||Date.now()-(c.t||0)>3*3600000) return null; /* m-fcpin: και ίδιο είδος (έδειχνε αριθμό άλλου είδους) */ /* ίδια πρόγνωση με την Πρόγνωση, όχι παλιότερη από 3 ώρες */
   var lt=new Date(Date.now()+(fc.tz||0)*60000).toISOString(), d=lt.slice(0,10), hr=+lt.slice(11,13), q=null;
   fc.days.forEach(function(dy){ if(dy.date===d) (dy.hours||[]).forEach(function(x){ if(x.hr===hr) q=x; }); }); return q&&q.score!=null?Math.round(q.score):null; }
 /* m-fcpoint (Dinos 17/12 20:07 «Ναι»): «Σημείο πρόγνωσης». Ο αριθμός του Δείκτη μέσα στην πινέζα (κύκλος 32 px, αφή 44 px), ώστε να μη μοιάζει με το ◎ / GPS·

@@ -63,7 +63,8 @@ body.mapon .app{padding:0;max-width:none}
 :root[data-theme=sun] .damcard{border:1.5px solid #000}
 .damcard.rows2{padding:3px 14px;gap:0}
 .damcard.rows2>div{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 12px;min-height:44px}.damcard.rows2>div+div{border-top:1px solid var(--line)}
-.damcard.rows2 b{flex:none}.damcard.rows2 span{margin-left:auto;text-align:right}
+.damcard.rows2 b{flex:none}.damcard.rows2 span{margin-left:auto;text-align:right;min-width:0}
+.damcard.rows2>div{flex-wrap:nowrap;padding:8px 0}
 .damcard.nolv{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
 .damcard .dmt.none{border-color:var(--ink-3);background:none;box-shadow:none}.damcard .dmt.none b{color:var(--ink);text-shadow:none}
 .lvtop{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.lvtop .dmt,.damrow .dmt{border-color:var(--line-strong);box-shadow:none}

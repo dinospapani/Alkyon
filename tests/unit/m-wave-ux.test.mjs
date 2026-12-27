@@ -39,7 +39,7 @@ const SHEL = { src: 'coast', open: 1.6, spot: 0.5, lo: 0.4, hi: 0.6, cons: 0.7, 
 function box(ws) {
   const B = { prof: () => 'boat', nightStrict: () => false, waveNow: (la, lo, ms) => { const k = Math.round((ms - Math.floor(NOW / HOUR) * HOUR) / HOUR); return ws[k] || null; },
     waveCov: () => ({ st: 'ok', need: false }), fcpIs: p => !!(p && p.kind === 'fcpoint') };
-  const b = { wvLoad: () => {}, B, PF: { lims: () => ({ wind: 20, gust: 30, wave: 1.0 }) }, st: { place: { id: 'p', kind: 'fcpoint', lat: 34.735, lon: 32.44 }, fc: null }, waveFactor: () => 1,
+  const b = { wvLoad: () => {}, FP: () => 'boat', /* δηλωμένη αλλαγή m-dam-fc */ B, PF: { lims: () => ({ wind: 20, gust: 30, wave: 1.0 }) }, st: { place: { id: 'p', kind: 'fcpoint', lat: 34.735, lon: 32.44 }, fc: null }, waveFactor: () => 1,
     today: () => 'x', nowHr: () => 0, bestRun: () => null, window: {}, Math, Date, JSON, isFinite, String };
   vm.createContext(b);
   vm.runInContext(['LIM', 'wvQ', 'wvF', 'waveOf', 'wvV', 'wvGate', 'gateOf', 'gateWhy', 'shelOk', 'seaPlace', 'safeV', 'vv', 'locPend', 'aggGate', 'dayGateK'].map(n => fnSrc(FV, n)).join('\n'), b);
