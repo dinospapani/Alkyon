@@ -472,7 +472,7 @@ function endPaint(){ try{ var n=endPending();
     :old?T('Η προηγούμενη έξοδος δεν έκλεισε στον server. Η επαφή σου μπορεί να ειδοποιηθεί γι’ αυτήν.','Your previous trip is still open on the server. Your contact may be alerted about it.')
     :T('Ο server δεν έμαθε ακόμη το τέλος της εξόδου.','The server has not got the end of the trip yet.');
   document.body.classList.add('has-endpend'); try{ var eh=endEl.getBoundingClientRect().height; if(eh>0) document.body.style.setProperty('--endpend-h',Math.ceil(eh+8)+'px'); /* κρυμμένη σε αναζήτηση MOB: μένει το παλιό ύψος */ }catch(e2){} if(!endTm) endTm=setInterval(function(){ if(document.hidden) return; retryEnd(); },60000); }catch(e){} }
-B.tripEndPending=endPending; B.tripEndPaint=endPaint;
+B.tripEndPending=endPending; B.tripEndPaint=endPaint; window.addEventListener('hashchange',function(){ if(endEl) setTimeout(endPaint,350); }); /* m-mob-endpend: άλλο πλάτος και θέση στον Χάρτη με MOB → νέο ύψος για τις άλλες σελίδες */
 B.tripRetryEnd=retryEnd;
 function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; retryEnd(); return; } dueCheck(); s=load(); if(s.synced===false||(s.extN&&s.extN.st==='fail')) pushTrip(); if(Date.now()-lastTrack>=180000) trackPos(); if(s.cpend&&navigator.onLine!==false) cFlush(); if(s.o2!==2) o2After(); if(Date.now()-coAt>=170000) coCheck(); B.emit('trip'); }
 function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }

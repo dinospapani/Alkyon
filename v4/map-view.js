@@ -742,7 +742,7 @@ setInterval(function(){ var t=dtTarget(); if(!t||!t.mob||!map) return; var f=dtF
 var dtFar=false;
 function dtTarget(){ return ls.get('alkyon-direct',null); }
 /* m-mob-endpend (⚠ ασφάλεια, Μ1.56): όσο η πλοήγηση πάει σε MOB, με ή χωρίς συρτή, η ένδειξη «Η επιστροφή δεν επιβεβαιώθηκε» δεν σκεπάζει απόσταση και πορεία (map.css). Στην αλλαγή ξαναμετριέται το ύψος της και η στήλη με το MOB */
-function mobNavOn(t){ var on=!!(t&&t.mob), c=document.body.classList; if(c.contains('mobnav')===on) return; c.toggle('mobnav',on); setTimeout(function(){ try{ if(B.tripEndPaint) B.tripEndPaint(); if(B.colPos) B.colPos(); }catch(e){} },30); }
+function mobNavOn(t){ var on=!!(t&&t.mob), c=document.body.classList; if(c.contains('mobnav')===on) return; c.toggle('mobnav',on); setTimeout(function(){ try{ if(on&&B.wxCard&&B.wxCard.open&&B.wxCard.open()) B.wxCard.setOpen(false); /* ανοιχτή κρύβει στόχευση και στρώματα */ if(B.tripEndPaint) B.tripEndPaint(); if(B.colPos) B.colPos(); }catch(e){} },30); }
 function drawDirect(){
   var t=dtTarget(); mobNavOn(t); if(!map) return;
   if(gDt){ map.removeLayer(gDt); gDt=null; }

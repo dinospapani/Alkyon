@@ -2393,9 +2393,12 @@ body:has(.sx:not(.stl):not([hidden])) .mobundo{top:calc(var(--safe-t,0px) + 84px
 body.mapon.mobnav.maptrip .endpend{display:none}
 /* χωρίς έξοδο: μπορεί να αφορά ΑΥΤΟΝ που μόλις γύρισε, άρα ΔΕΝ κρύβεται ποτέ· κατεβαίνει κάτω και αφήνει ελεύθερη την απόσταση */
 body.mapon.mobnav:not(.maptrip) .endpend{top:auto;bottom:calc(var(--nav-h,64px) + max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)) + 10px);z-index:20;flex-wrap:wrap;max-height:38dvh;overflow-y:auto} /* z κάτω από την πλοήγηση (21): σε μικρή οθόνη με μεγάλα γράμματα η απόσταση νικά */
+/* χωρίς έξοδο οι κάρτες καιρού υποχωρούν, όπως στην αναζήτηση: η πάνω σκέπαζε όνομα και απόσταση, η κάτω την ένδειξη. Γυρίζουν με το ✕ της πλοήγησης */
+body.mapon.mobnav:not(.maptrip) .wxtop,body.mapon.mobnav:not(.maptrip) .wxcard,body.mapon.mobnav:not(.maptrip) .wxpill,body.mapon.mobnav:not(.maptrip) .wxdep{display:none!important}
+body.mapon.mobnav.has-endpend:not(.maptrip) .legdock,body.mapon.mobnav.has-endpend:not(.maptrip) .heatpill{display:none!important}
 body.mapon.mobnav:not(.maptrip) .endpend .endpt{flex:1 1 180px}
 @media (orientation:landscape) and (max-height:500px){body.mapon.mobnav:not(.maptrip) .endpend{right:84px}body.lefty.mapon.mobnav:not(.maptrip) .endpend{right:8px;left:84px}}
 /* «Χάθηκε το GPS · απόσταση και πορεία άγνωστες…» ολόκληρο στο πάνελ της εξόδου, όχι κομμένο στην άκρη της οθόνης */
 body.mobnav:not(.mobsearch) .mcpanel .mpto.mpnav .mpnm{flex-shrink:100}body.mobnav:not(.mobsearch) .mcpanel .mpto.mpnav .mpin{flex:0 1 auto;min-width:0;white-space:normal} /* η απόσταση κρατά το πλάτος της, το όνομα μικραίνει πρώτο */
-/* κινητό πλάγια: τα μηνύματα (καιρός, όρια) έπεφταν πάνω στην απόσταση για λίγα δευτερόλεπτα· κάτω, πάνω από το μενού, μακριά από το MOB */
-@media (orientation:landscape) and (max-height:500px){body.mapon.mobnav:not(.mobsearch) .toast{top:auto!important;bottom:calc(max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)) + 8px)!important;max-width:min(440px,calc(100vw - 200px))!important}}
+/* κινητό πλάγια: τα μηνύματα (καιρός, όρια) έπεφταν πάνω στην απόσταση για λίγα δευτερόλεπτα· για λίγο κάτω, πάνω στο μενού, μακριά από το MOB· με ανοιχτό φύλλο μένουν όπου ήταν */
+@media (orientation:landscape) and (max-height:500px){body.mapon.mobnav:not(.mobsearch):not(:has(.sheet.on)) .toast{top:auto!important;bottom:calc(max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)) + 8px)!important;max-width:min(440px,calc(100vw - 200px))!important}}
