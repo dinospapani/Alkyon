@@ -14279,6 +14279,52 @@ with sync_playwright() as p:
         check('m-sect-habcy (%s %d): πηγή, άδεια και «επεξεργασία» με συνδέσμους στα Εργαλεία· κανένα σφάλμα'%(_clg,_cw), 'CC BY 4.0' in (o['srcl'] or '') and _t('επεξεργασία','modified') in o['srcl'] and len(o['links'])==2 and not pg._errs, [o['srcl'],o['links'],pg._errs])
         pg.evaluate("AK.sectUI.close()"); c.close()
 
+    # ---- m-sysmap (27/12/2026): «Χάρτης συστήματος», ζωντανή σελίδα διαχειριστή (#sysmap) ----
+    print('# m-sysmap: χάρτης συστήματος')
+    for _slg,_sw,_sh in (('el',390,844),('en',320,640),('el',320,640)):
+        _sT=lambda e,n: e if _slg=='el' else n
+        c=ctx(b,lang=_slg); _sm={'mode':'ok','n':0,'adm':True}
+        c.add_init_script("if(!sessionStorage.sm1){sessionStorage.sm1=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'a.b.c',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));}")
+        def _smr(r):
+            m=_sm; u=r.request.url; J=lambda o,st=200: r.fulfill(status=st,content_type='application/json',headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},body=json.dumps(o)); now=time.time(); iso=lambda mn: time.strftime('%Y-%m-%dT%H:%M:%S.000Z',time.gmtime(now-mn*60))
+            if r.request.method=='OPTIONS': return J({})
+            if 'app_admins' in u: return J([{'user_id':'u1'}] if m['adm'] else [])
+            if '/guard/log' in u: return J({'ok':True,'log':[{'k':'safe','down':True,'at':int(now*1000)-9000000},{'k':'safe','down':False,'at':int(now*1000)-8040000}]})
+            if '/guard/status' in u: m['n']+=1; return J({'ok':True,'checked':iso(3 if m['mode']!='oldguard' else 25),'down':[],'mail':True})
+            if 'watch?health' in u: return J({'ok':1,'watch':1,'hb':2 if m['mode']!='bad' else 38,'safeFails':0},200 if m['mode']!='bad' else 503)
+            if '/live/health' in u: return J({'radarMin':9,'windMin':50 if m['mode']!='bad' else 500,'ok':True})
+            if '/wx/health' in u or '/depth/health' in u: return J({'ok':True})
+            if 'dams_levels' in u: return J({'date':'2026-12-23'})
+            return r.abort()
+        c.route(_re_nl.compile(r'app_admins|alkyonfishing[.]com/(guard|live|wx/health|depth/health|dams_levels)|watch[?]health'),_smr)
+        pg=page(c); pg.set_viewport_size({'width':_sw,'height':_sh}); pg.goto(BASE+'/v4/#sysmap')
+        _smh=lambda: pg.evaluate("()=>{ const e=document.querySelector('.smsay'); return e?[e.className,e.innerText]:null; }")
+        def _smw(cls): 
+            try: pg.wait_for_function("c=>{ const e=document.querySelector('.smsay'); return e&&e.classList.contains(c); }",arg=cls,timeout=12000); return True
+            except Exception: return False
+        _smo=lambda: pg.evaluate("()=>[document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll('.sm button,.smsheet button')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<37.5).map(e=>e.textContent)]")
+        ok1=_smw('ok'); q=pg.evaluate("()=>({t:document.querySelector('.smlist').innerText,n:document.querySelectorAll('.smrow').length,ax:document.querySelector('[data-id=safe] .smsg').className})"); ov=_smo()
+        if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/sm_ok_%s_%d.png'%(_slg,_sw),full_page=True)
+        check('m-sysmap (%s %d): με φρέσκες απαντήσεις «καμία βλάβη», ασφάλεια ✓, 25 κομμάτια, ιστορικό φύλακα με διάρκεια· χωρά, κουμπιά ≥ 38 px'%(_slg,_sw), ok1 and q['n']==25 and 'ok' in q['ax'].split() and _sT('Από τον φύλακα','From the guard') in q['t'] and _sT('(16′)','(16 min)') in q['t'] and ov==[True,[]], [_smh(),q,ov])
+        _sm['mode']='bad'; pg.locator('.smtop .btn').click(); ok2=_smw('bad'); h2=_smh(); pg.locator('[data-id=safe]').click(); pg.wait_for_timeout(700); sh=pg.evaluate("()=>document.querySelector('.smsheet').innerText"); ov=_smo()
+        if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/sm_bad_%s_%d.png'%(_slg,_sw))
+        check('m-sysmap (%s %d): 38′ χωρίς έλεγχο ασφαλείας → βλάβη, με 112 / VHF 16 πάνω πάνω και βήματα στο φύλλο· ο άνεμος στο «Κοίτα πρώτα»'%(_slg,_sw), ok2 and '112' in h2[1] and 'VHF' in h2[1] and _sT('38′','38 min') in sh and _sT('Τι κάνεις','What you do') in sh and '112' in sh and ov==[True,[]] and pg.evaluate("()=>/Άνεμος|Map wind/.test(document.querySelector('.smlist .card').innerText)"), [h2,sh[:300],ov])
+        pg.evaluate("()=>AK.closeSheet()"); pg.wait_for_timeout(500); _sm['mode']='oldguard'; pg.locator('.smtop .btn').click(); ok3=_smw('unk'); h3=_smh(); s3=pg.evaluate("()=>document.querySelector('[data-id=safe] .smsg').className")
+        check('m-sysmap (%s %d): παλιό σημάδι του φύλακα → «δεν ξέρουμε», η ασφάλεια χάνει το ✓'%(_slg,_sw), ok3 and _sT('φύλακα','guard') in h3[1] and 'ans' in s3.split(), [h3,s3])
+        c.set_offline(True); pg.wait_for_timeout(500); h4=_smh(); g4=pg.evaluate("()=>document.querySelectorAll('.smsg.ok,.smsg.ans').length"); c.set_offline(False); _sm['mode']='ok'; pg.evaluate("()=>window.dispatchEvent(new Event('online'))"); ok4=_smw('ok')
+        check('m-sysmap (%s %d): χωρίς σύνδεση κανένα ✓ ή ○, και με το σήμα ξαναελέγχει μόνη της'%(_slg,_sw), _sT('Χωρίς σύνδεση','No connection') in h4[1] and g4==0 and ok4, [h4,g4,_smh()])
+        pg.locator('.smseg button').nth(1).click()
+        try: pg.wait_for_function("()=>document.querySelector('.sm3d .smlab')||document.querySelector('.sm3d').hidden",timeout=25000)
+        except Exception: pass
+        pg.wait_for_timeout(1500); d3=pg.evaluate("()=>({gl:!document.querySelector('.sm3d').hidden,lab:[...document.querySelectorAll('.smlab')].filter(e=>e.style.visibility==='visible').length,list:!document.querySelector('.smlist').hidden,all:document.querySelectorAll('.smlab').length})")
+        if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/sm_3d_%s_%d.png'%(_slg,_sw))
+        check('m-sysmap (%s %d): 3D με ετικέτες, ή λίστα όπου δεν υπάρχει WebGL'%(_slg,_sw), (d3['gl'] and d3['all']==25 and d3['lab']>=15) or d3['list'], d3)
+        n0=_sm['n']; pg.evaluate("()=>{ location.hash='#profile'; }"); pg.wait_for_timeout(1500); q5=pg.evaluate("()=>[!document.querySelector('.sm3d'),!!AK.sysmap._state().gl]"); check('m-sysmap (%s %d): φεύγοντας σταματά (3D και έλεγχοι)· κανένα σφάλμα'%(_slg,_sw), q5==[True,False] and _sm['n']==n0 and not pg._errs, [q5,_sm['n'],n0,pg._errs])
+        c.close()
+    c=ctx(b); c.route(_re_nl.compile('app_admins'),lambda r: r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body='[]')); _seen=[]; c.route(_re_nl.compile(r'guard/(status|log)'),lambda r: (_seen.append(1),r.abort())[1])
+    c.add_init_script("localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'a.b.c',refresh_token:'RT',exp:Date.now()+9e6,uid:'u2',email:'d+test@x.com'}));")
+    pg=page(c); pg.goto(BASE+'/v4/#sysmap'); pg.wait_for_timeout(2500); check('m-sysmap: όποιος δεν είναι διαχειριστής δεν βλέπει τίποτα και δεν γίνεται κανένας έλεγχος', 'Μόνο για διαχειριστές' in pg.evaluate("()=>document.querySelector('main').innerText") and not _seen and not pg._errs, [pg.evaluate("()=>document.querySelector('main').innerText"),_seen,pg._errs]); c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

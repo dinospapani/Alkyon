@@ -13,6 +13,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
+  /* m-sysmap: οι σελίδες υγείας των server μας ζητούνται πάντα από το δίκτυο: ούτε αποθηκεύονται ούτε δίνονται από αποθήκη (παλιό «όλα καλά» = λάθος) */
+  if (/(^|\.)alkyonfishing\.com$/.test(u.hostname) && /^\/(guard|wx|depth|live)\/(status|health|log)$/.test(u.pathname)) return;
   if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith(caches.open(V).then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => { if (n.ok || n.type === 'opaque') c.put(e.request, n.clone()); return n; }))));
     return;
