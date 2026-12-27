@@ -515,7 +515,7 @@ function dayStrip(fc){
   /* 1.1.2: πρώτα οι προηγούμενες μέρες (έως 7), από το ιστορικό ή από την πρόγνωση */
   var hs=hist(st.place||current()), past=[];
   for(var k=7;k>=1;k--){ var ds=addDays(td,-k), fd=allDays(fc).filter(function(x){ return x.date===ds; })[0], hr=hs[ds];
-    var pb0=fcA()?pastBest(pastHrs(ds,hs)):null; if(pb0) past.push({date:ds,b:pb0.sc,w:[pb0.s,pb0.e],ov:pb0.ov}); else   /* m-fc-hours */
+    var ph0=fcA()?pastHrs(ds,hs):null, pb0=pastBest(ph0); if(pb0) past.push({date:ds,b:pb0.sc,w:[pb0.s,pb0.e],ov:pb0.ov}); else if(ph0&&ph0.hours.some(function(x){ return x.ov; })) past.push({date:ds,b:null,w:null,ov:true}); else   /* m-fc-hours: λωρίδα και κάρτα από τα ίδια στοιχεία (το παλιό b μένει και όταν όλες οι ώρες βγήκαν εκτός ορίων) */
     if(fd) past.push({date:ds,b:fd.safe?fd.best:null,w:fd.safe&&fd.win?[fd.win.s,fd.win.e]:null,y:fd.why}); else if(hr) past.push({date:ds,b:hr.b,w:hr.w,y:hr.y}); }
   past.forEach(function(x){ var on=x.date===sel, dt=new Date(x.date+'T12:00:00'), lv=x.b!=null?lvl(x.b):'poor';
     var b=h('button',{type:'button',role:'tab','aria-selected':String(on),class:'dtile past lv-'+lv+(on?' on':''),onclick:function(){ if(st.day===x.date) return; st.nav=null; st.day=x.date; st.hour=null; swapDay(bar,x.date); }},
