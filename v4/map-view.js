@@ -713,7 +713,7 @@ function locate(fly){
 var toolBack=null;
 /* το κέντρο που φέρνει το ll ΑΚΡΙΒΩΣ κάτω από τον σταυρό (και με γυρισμένο χάρτη) */
 function underCross(ll,z){ try{ var o=B.crossXY; if(!document.body.classList.contains('wxcardon')||!o) return ll; var s=map.getSize(), q=map.latLngToContainerPoint(B.crossToLL(o.x,o.y,o.rot)), p=map.project(ll,z); return map.unproject([p.x+s.x/2-q.x,p.y+s.y/2-q.y],z); }catch(e){ return ll; } }
-function flyMe(ll){ var z=Math.max(map.getZoom(),14); map.setView(underCross(ll,z),z);
+function flyMe(ll){ ckStop(); var z=Math.max(map.getZoom(),14); map.setView(underCross(ll,z),z);
   if(toolBack&&Date.now()-toolBack.t<25000){ var b=toolBack; toolBack=null; B.toast(T('Ο χάρτης δείχνει τη θέση σου.','The map shows your position.'),8000,{label:T('Πίσω στο σημείο','Back to the point'),fn:function(){ try{ map.setView(b.c,b.z); }catch(e){} }}); } }
 /* τα τρία κουμπιά της ανοιχτής κάρτας καιρού (wxcard.js) πατάνε τα ΙΔΙΑ κουμπιά του χάρτη */
 B.mapTool={loc:function(){ if(!map||!gpsBtn) return; toolBack={c:map.getCenter(),z:map.getZoom(),t:Date.now()}; gpsBtn.click(); },lay:function(){ mcOpen(); },bell:function(){ if(mapBell) mapBell.click(); }};
@@ -838,13 +838,15 @@ function crossLLNow(){ var o=B.crossXY; if(!map) return null; if(!o) return map.
 window.addEventListener('alkyon-rot',function(){ crossSync(); curClearSoon(); try{ if(B.wxPill) B.wxPill.sync(); if(B.wxCard) B.wxCard.sync(); }catch(e){} }); /* m-map-wxcard-d */
 /* m-cross-keep (P0, βίντεο Dinos 27/12): άλλαζαν στρώματα → άλλαζε κάρτα → ο σταυρός ανέβαινε ή κατέβαινε στην οθόνη με τον χάρτη ακίνητο, άρα έδειχνε ΑΛΛΟ μέρος (260 m → «Στεριά»).
    Τώρα ο χάρτης πάει όσο και ο σταυρός: μένει το ίδιο σημείο. Μία διόρθωση όταν ηρεμήσει η διάταξη. Όχι σε έξοδο (ακολουθεί το σκάφος), γυρισμένο χάρτη, επιλογή σημείου, αλλαγή μεγέθους οθόνης, ούτε πριν από το πρώτο άγγιγμα (στο άνοιγμα θα έφευγε λίγο κάθε φορά). */
-var ckY=null, ckSz='', ckT=0, ckUser=false, ckDown=0, ckN=0;
-document.addEventListener('pointerdown',function(){ ckUser=true; ckDown=Date.now(); },true); ['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n,function(){ ckDown=0; },true); });
+var ckR=0, ckRun=0, ckY=null, ckSz='', ckT=0, ckUser=false, ckDown=0, ckN=0;
+document.addEventListener('pointerdown',function(){ ckUser=true; ckDown=Date.now(); ckRun=0; },true); ['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n,function(){ ckDown=0; },true); });
 function ckOff(){ var c=document.body.classList; return !map||!root||pk||!ckUser||!c.contains('mapon')||!c.contains('mapclean')||c.contains('ontrip')||c.contains('maptrip')||c.contains('nocross')||c.contains('mappick')||c.contains('replaying')||c.contains('secton')||!!(B.crossXY&&B.crossXY.rot); }
-B.crossKeep=function(y0,y,sz){ if(y0==null||sz!==ckSz||ckOff()){ ckSz=sz; ckY=null; clearTimeout(ckT); ckT=0; return; } if(Math.abs(y-y0)<=1) return; if(ckY==null){ ckY=y0; ckN=0; } clearTimeout(ckT); ckT=setTimeout(ckGo,160); };
+B.crossKeep=function(y0,y,sz){ if(y0==null||sz!==ckSz||ckOff()){ ckSz=sz; ckY=null; clearTimeout(ckT); ckT=0; return; } if(Math.abs(y-y0)<=1) return; if(ckY==null){ if(ckRun>=6) return; /* κάρτα που ανοιγοκλείνει μόνη της: όχι πέρα δώθε */ ckY=y0; ckN=0; } clearTimeout(ckT); ckT=setTimeout(ckGo,160); };
+function ckStop(){ clearTimeout(ckT); ckT=0; ckY=null; } /* ο χρήστης πάει αλλού: η εκκρεμής διόρθωση δεν ισχύει */
+function crossCen(ll,z){ try{ B.crossAt&&B.crossAt(); var o=B.crossXY, s=map.getSize(), q=o&&map.latLngToContainerPoint(B.crossToLL(o.x,o.y,o.rot)), p=map.project(ll,z); return q?map.unproject([p.x+s.x/2-q.x,p.y+s.y/2-q.y],z):ll; }catch(e){ return ll; } }
 function ckGo(){ ckT=0; if(ckY==null) return; if(ckOff()){ ckY=null; return; } /* δάχτυλο κάτω, ζουμ ή κίνηση σε εξέλιξη: η μετακίνηση θα χανόταν → λίγο μετά */
   if(((ckDown&&Date.now()-ckDown<15000)||map._animatingZoom||(map._panAnim&&map._panAnim._inProgress))&&ckN++<150){ ckT=setTimeout(ckGo,120); return; }
-  try{ B.crossAt&&B.crossAt(); }catch(e){} clearTimeout(ckT); ckT=0; if(ckY==null||!B.crossXY) return; var d=Math.round(ckY-B.crossXY.y); ckY=null; if(!d) return; try{ map.panBy([0,d],{animate:false}); }catch(e){} crossSync(); }
+  try{ B.crossAt&&B.crossAt(); }catch(e){} clearTimeout(ckT); ckT=0; if(ckY==null||!B.crossXY) return; var e=ckY-B.crossXY.y+ckR, d=Math.round(e); ckR=e-d; ckY=null; if(!d) return; ckRun++; try{ map.panBy([0,d],{animate:false}); }catch(e){} crossSync(); }
 B.crossDraw=function(){ crossSync(); }; /* train-387: ο σταυρός που φαίνεται ακολουθεί πάντα το σημείο που μετριέται */
 function crossSync(){ if(!map||!root||pk) return; try{ if(B.crossAt) B.crossAt(); }catch(e){} var o=B.crossXY, cr=document.querySelector('.cross'); if(!o||!cr) return;
   var mc=map.getContainer(); mc=mc.parentNode&&mc.parentNode.classList.contains('mapbox')?mc.parentNode:mc; var R=mc.getBoundingClientRect(), x=Math.round(R.left+o.x), y=Math.round(R.top+o.y);
@@ -1047,8 +1049,8 @@ function wcSheet(P,into){ /* P = ptRead() της κάρτας σημείου (m-
   if(into){ into.replaceChildren.apply(into,[].slice.call(bd.childNodes)); return into; } return bd;
 }
 /* m-map-wxcard-d (Dinos 25/12 17:52 «όταν πατάς σε σημείο η κάρτα κρύβει τον καιρό»· Ε5.7): με τη νέα κάτω κάρτα το πάτημα φέρνει το σημείο κάτω από τον σταυρό, ίδια ώρα και ζουμ, και η ΙΔΙΑ κάρτα δείχνει τον καιρό του. «Πίσω» για 8″ */
-var tcT=0; function tapCross(ll){ if(!map||Date.now()-tcT<500) return; tcT=Date.now(); mcFrozen=null; /* το ίδιο πάτημα έρχεται και από τον άνεμο και από το κύμα */ var z=map.getZoom(), was=map.getCenter(); wcClose(); setFollow(false); map.panTo(underCross(ll,z),{animate:true,duration:.25});
-  B.toast(T('Ο καιρός στο σημείο που πάτησες.','Weather at the point you tapped.'),8000,{label:T('Πίσω','Back'),fn:function(){ try{ map.panTo(was,{animate:true,duration:.25}); }catch(e){} }}); }
+var tcT=0; function tapCross(ll){ if(!map||Date.now()-tcT<500) return; tcT=Date.now(); mcFrozen=null; /* το ίδιο πάτημα έρχεται και από τον άνεμο και από το κύμα */ ckStop(); var z=map.getZoom(), was=crossLLNow()||map.getCenter(); wcClose(); setFollow(false); map.panTo(underCross(ll,z),{animate:true,duration:.25});
+  B.toast(T('Ο καιρός στο σημείο που πάτησες.','Weather at the point you tapped.'),8000,{label:T('Πίσω','Back'),fn:function(){ try{ ckStop(); map.panTo(crossCen(was,map.getZoom()),{animate:true,duration:.25}); }catch(e){} }}); }
 /* ---------- m-map-tapcard (Dinos 26/12 03:32, mockup και κώδικας «Ναι» 04:12) ----------
    Πάτημα στον χάρτη (καθαρός χάρτης με την κάτω κάρτα, ΟΧΙ σε έξοδο) → μικρή κάρτα δίπλα στο σημείο. Ο χάρτης μένει ακίνητος, η κάτω κάρτα μένει στον σταυρό.
    Η κρίση βγαίνει μόνο από το B.wxTop.seriesFor (ίδιοι κανόνες με τον σταυρό)· «✓» ποτέ όσο κάτι φορτώνει, λείπει, είναι παλιό, στεριά, ζώνη ή ρηχά κάτω από 5 m. */
@@ -1163,10 +1165,10 @@ var ptU=0; function ptSoon(){ if(!pt||ptU) return; ptU=setTimeout(function(){ pt
 window.addEventListener('alkyon-landpt',function(){ wcDep={}; if(pt&&pt.ask){ pt.ask(); ptSoon(); } }); /* m-depth-land: ήρθε η ακριβής ακτή → το βάθος ξαναζητείται */
 ['alkyon-windhour','alkyon-seareg','alkyon-limits','alkyon-units','online','offline'].forEach(function(e){ window.addEventListener(e,ptSoon); }); window.addEventListener('alkyon-rot',ptMove); window.addEventListener('resize',function(){ if(pt){ pt.vw=0; ptMove(); setTimeout(ptMove,350); } });
 setInterval(function(){ if(pt) ptPaint(); },1500);
-function ptHook(m){ m.on('move',ptMove); m.on('moveend',ptMove); m.on('zoomstart',function(){ if(pt&&ptEl){ pt.zooming=1; ptEl.style.visibility='hidden'; } }); m.on('zoomend',function(){ if(pt){ pt.zooming=0; ptMove(); setTimeout(ptMove,60); } }); }
+function ptHook(m){ m.on('dragstart zoomstart',ckStop); m.on('move',ptMove); m.on('moveend',ptMove); m.on('zoomstart',function(){ if(pt&&ptEl){ pt.zooming=1; ptEl.style.visibility='hidden'; } }); m.on('zoomend',function(){ if(pt){ pt.zooming=0; ptMove(); setTimeout(ptMove,60); } }); }
 var pinBack=null; /* το «Σημείο» ανεβάζει τον χάρτη για να φανεί το σημάδι πάνω από το φύλλο· στο κλείσιμο ο χάρτης γυρίζει, αλλιώς η κάρτα θα έδειχνε σιωπηλά άλλο σημείο */
-B.pointHere=function(){ if(!map) return; var c=crossNow(); mcFrozen=null; pinBack=map.getCenter(); map.once('dragstart zoomstart',function(){ pinBack=null; }); pointMenu(c); };
-function pinReturn(){ var c=pinBack; pinBack=null; if(c&&map) try{ map.stop&&map.stop(); map.setView(c,map.getZoom(),{animate:false}); crossSync(); }catch(e){} } /* κουμπί «Σημείο» της κάρτας */
+B.pointHere=function(){ if(!map) return; var c=crossNow(); mcFrozen=null; pinBack=c; map.once('dragstart zoomstart',function(){ pinBack=null; }); pointMenu(c); };
+function pinReturn(){ var c=pinBack; pinBack=null; if(c&&map) try{ map.stop&&map.stop(); ckStop(); map.setView(crossCen(c,map.getZoom()),map.getZoom(),{animate:false}); crossSync(); }catch(e){} } /* κουμπί «Σημείο» της κάρτας */
 window.addEventListener('alkyon-wxtap',function(e){ var d=e.detail||{}; if(d.clear){ setTimeout(wcDraw,60); return; } if(d.lat==null) return; if(document.body.classList.contains('wxcardon')){ setTimeout(function(){ if(B.tapCardOn()) tapCard({lat:d.lat,lng:d.lng}); else tapCross({lat:d.lat,lng:d.lng}); },0); return; } var same=wcLL&&Math.abs(wcLL.lat-d.lat)<1e-9&&Math.abs(wcLL.lng-d.lng)<1e-9; wcLL={lat:d.lat,lng:d.lng}; if(wcMk&&map){ map.removeLayer(wcMk); wcMk=null; } if(!windOn()&&!seaOn()&&map) wcMk=L.marker([d.lat,d.lng],{icon:icon('tapdot','<i></i>'),interactive:false,keyboard:false,zIndexOffset:1500}).addTo(map); clearTimeout(wcDraw._t); wcDraw._t=setTimeout(wcDraw,same?120:30); });
 window.addEventListener('alkyon-windhour',function(e){ wcHr=e.detail&&e.detail.t||null; if(wcLL){ clearTimeout(wcDraw._t); wcDraw._t=setTimeout(wcDraw,150); } });
 window.addEventListener('alkyon-windstop',function(){ setTimeout(wcDraw,80); });

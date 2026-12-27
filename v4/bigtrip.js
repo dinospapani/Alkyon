@@ -18,7 +18,7 @@ B.bigTripWx=boatHour; /* για τα tests */
 function info(){ var out=[], now=Date.now(), s=null; try{ s=B.trip.state(); }catch(e){}
   out.push([hm(now),T('ώρα','time')]);
   if(s&&s.due&&!(s.fromWatch&&s.noAlert)){ var m=Math.round((s.due-now)/60000); out.push([hm(s.due),m>=0?(B.stormTrip&&B.stormTrip.back()?T('αρχικό πλάνο · σε ','original plan · in '):T('επιστροφή · σε ','back · in '))+(m>=60?Math.floor(m/60)+T('ω ','h ')+(m%60)+'′':m+'′'):T('πέρασε η ώρα επιστροφής','past return time')]); }
-  try{ var sm=B.smart&&B.smart.state(), p=B.lastPos(); if(sm&&sm.home&&p&&B.prof()==='boat'){   /* trip-type: απόσταση λιμανιού μόνο στη βάρκα */ var d=km(p.lat,p.lon,sm.home.lat,sm.home.lon)*1.1, nm=d/1.852, eta=nm/(sm.cruise||15)*60; out.push([nm<10?B.num(nm,1)+' nm':Math.round(nm)+' nm',T('λιμάνι · ~','port · ~')+Math.max(1,Math.round(eta))+'′']); } }catch(e){}
+  try{ var sm=B.smart&&B.smart.state(), p=B.lastPos(); if(sm&&sm.home&&p&&B.prof()==='boat'&&!(B.homeFar&&B.homeFar(p,sm.home))){   /* trip-type: απόσταση λιμανιού μόνο στη βάρκα */ var d=km(p.lat,p.lon,sm.home.lat,sm.home.lon)*1.1, nm=d/1.852, eta=nm/(sm.cruise||15)*60; out.push([nm<10?B.num(nm,1)+' nm':Math.round(nm)+' nm',T('λιμάνι · ~','port · ~')+Math.max(1,Math.round(eta))+'′']); } }catch(e){}
   /* trip-fix Ζ3 (Dinos 14/12 17:41: 17 nm από το λιμάνι, καιρός του τόπου της Πρόγνωσης): καιρός στη ΘΕΣΗ του σκάφους, όπως η πάνω μπάρα του Χάρτη σε έξοδο
      (PF.getForecast στο σημείο, ξανά κάθε 25′ ή ~5 km)· χωρίς θέση GPS, κανένας καιρός (όχι του τόπου). Άνεμος και κύμα σε χωριστά κουτάκια. */
   try{ var q=boatHour(); if(q&&q.wind!=null){ var U=window.AlkyonUnits; out.push([U&&U.windP?U.windP(q.wind)[0]+' '+U.windP(q.wind)[1]:Math.round(q.wind)+' kn',T('άνεμος εδώ','wind here')]);
