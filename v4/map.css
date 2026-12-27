@@ -2401,7 +2401,7 @@ body.mapon.mobnav:not(.maptrip) .endpend .endpt{flex:1 1 180px}
 /* «Χάθηκε το GPS · απόσταση και πορεία άγνωστες…» ολόκληρο στο πάνελ της εξόδου, όχι κομμένο στην άκρη της οθόνης */
 body.mobnav:not(.mobsearch) .mcpanel .mpto.mpnav .mpnm{flex-shrink:100}body.mobnav:not(.mobsearch) .mcpanel .mpto.mpnav .mpin{flex:0 1 auto;min-width:0;white-space:normal} /* η απόσταση κρατά το πλάτος της, το όνομα μικραίνει πρώτο */
 /* γραμμή καταιγίδας με συναγερμό άγκυρας (χωρίς έξοδο): μένει πάνω πάνω, η πλοήγηση από κάτω της */
-body.mapon.mobnav.stormline:not(.maptrip) .dtbar{top:calc(var(--safe-t,0px) + 16px + var(--stormh,0px))}
+body.mapon.mobnav.stormline:not(.maptrip) .dtbar{top:calc(var(--safe-t,0px) + max(76px,16px + var(--stormh,0px)));bottom:auto}
 /* μόλις τελειώσει η έξοδος, το παλιό πάνελ μένει ως 5″ και έκρυβε την μπάρα: κανένας αριθμός προς τον άνθρωπο */
 body.mapon.mobnav:not(.maptrip):not(.mobsearch):not(.mappick) .dtbar:not([hidden]){display:flex!important}
 /* κινητό πλάγια: τα μηνύματα (καιρός, όρια) έπεφταν πάνω στην απόσταση για λίγα δευτερόλεπτα· για λίγο κάτω, πάνω στο μενού, μακριά από το MOB· με ανοιχτό φύλλο μένουν όπου ήταν */
