@@ -36,7 +36,7 @@
      'Βυθού με δόλωμα':'bottom','Feeder / κυπρίνος':'bottom','Method feeder':'bottom','Hair rig':'bottom',
      'Fly fishing':null,'Με πλωτήρα':null,'Waggler':null,'Ψωμί στην επιφάνεια (κυπρίνος)':null}};
   /* όλες οι τιμές ενός τύπου, μία φορά η καθεμία */
-  function all(pr){ var o=[], add=function(L){ (L||[]).forEach(function(m){ m[6].forEach(function(v){ if(o.indexOf(v)<0) o.push(v); }); }); }; add(METH[pr]); Object.keys(SQM).forEach(function(g){ if(SQM[g][pr]) add([SQM[g][pr]]); }); return o; }
+  function all(pr){ var o=[], add=function(L){ (L||[]).forEach(function(m){ m[6].forEach(function(v){ if(o.indexOf(v)<0) o.push(v); }); }); }; if(!Object.prototype.hasOwnProperty.call(METH,pr)) return o; add(METH[pr]); Object.keys(SQM).forEach(function(g){ if(SQM[g][pr]) add([SQM[g][pr]]); }); return o; }
   /* ομάδα ή null (καμία)· άγνωστος τύπος, άγνωστη τιμή, ψαροντούφεκο = null, ποτέ μαντεψιά */
   function group(pr,v){ var g=Object.prototype.hasOwnProperty.call(GROUP,pr)?GROUP[pr]:null; return g&&Object.prototype.hasOwnProperty.call(g,v)?g[v]:null; }
   return {METH:METH,SQM:SQM,GROUP:GROUP,all:all,group:group};
