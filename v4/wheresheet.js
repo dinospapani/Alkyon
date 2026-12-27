@@ -5,7 +5,7 @@
    env = {boats:[{id,name,main}], hauls:[{id,name,type}], cy:true (γλυκό νερό στην Κύπρο), lockHow:true (ψάρι δεμένο με ριξιά)} */
 (function(root,factory){ var M=root.AKMethods; if(typeof module==='object'&&module.exports) M=require('./methods.js'); var F=factory(M); if(typeof module==='object'&&module.exports) module.exports=F; else { root.AKWhere=F; if(root.AK) F.ui(root.AK); } })(typeof window!=='undefined'?window:globalThis,function(M){
 'use strict';
-var GEAR={net:1,ll:1,trap:1}, FLOW={river:1,stream:1,canal:1}, AFL={boat:1,kayak:1,float:1};
+var GEAR={net:1,ll:1,trap:1}, FLOW={river:1,stream:1,canal:1}, AFL={boat:1,mboat:1,oboat:1,kayak:1,float:1};
 function isFlow(w){ return FLOW[w]===1; }
 function gear(h){ return GEAR[h]===1; }
 function clone(o){ return Object.assign({},o); }
@@ -22,12 +22,13 @@ function known(v){ return ['boat','shore','lake'].some(function(p){ return M.all
 /* η μέθοδος ταιριάζει ακόμη; γραμμένη με το χέρι (εκτός λίστας) μένει όσο ψαρεύεις με καλάμι */
 function methOk(d,v){ if(!v) return true; if(!methTop(d).length) return false; return methAll(d).indexOf(v)>=0||!known(v); }
 function froms(d,env){ env=env||{}; if(d.w==='sea') return (env.boats||[]).map(function(b){ return 'v:'+b.id; }).concat(gear(d.h)?[]:['shore'],['other']);
+  if(env.start){ if(d.w==='lake') return env.cy?['bank']:['bank','wade','mboat','oboat','kayak','float']; if(d.w==='river') return env.cy?['bank','wade']:['bank','wade','mboat','oboat','kayak']; return []; } /* Έναρξη: με μηχανή ή κουπιά, γιατί αλλάζουν τα όρια· float tube όχι σε ποτάμι */
   if(d.w==='lake') return env.cy?['bank']:['bank','boat','kayak','float','wade'];
   if(d.w==='river') return env.cy?['bank','wade']:['bank','wade','boat','kayak']; return []; }
 function haulsOf(h,env){ return ((env&&env.hauls)||[]).filter(function(g){ return g.type===h; }); }
 /* στα φράγματα της Κύπρου μόνο από όχθη: κανόνας, όχι επιλογή */
 function bankOnly(d,env){ return d.w==='lake'&&!!(env&&env.cy); }
-function defFrom(w,env){ if(w==='sea'){ var b=((env&&env.boats)||[]); var m=b.filter(function(x){ return x.main; })[0]||b[0]; return m?'v:'+m.id:''; } return w==='lake'&&env&&env.cy?'bank':''; }
+function defFrom(w,env){ if(w==='sea'){ if(env&&env.first) return ''; /* πρώτη φορά: ποτέ μόνο του */ var b=((env&&env.boats)||[]); var m=b.filter(function(x){ return x.main; })[0]||b[0]; return m?'v:'+m.id:''; } return w==='lake'&&env&&env.cy?'bank':''; }
 function open(d){ return {d:clone(d),last:{},mem:{},gone:[],why:'',prev:null,more:false}; }
 /* πάτημα σε επιλογή. Ίδια επιλογή = αφαιρείται και φαίνονται ξανά όλες. gone = τι αφαιρέθηκε, why='boat' = τα εργαλεία ρίχνονται από σκάφος */
 function pick(s,key,val,env){ var o=s.d, r={d:clone(o),last:clone(s.last),mem:clone(s.mem),gone:[],why:'',prev:null,more:false};
@@ -44,7 +45,7 @@ function pick(s,key,val,env){ var o=s.d, r={d:clone(o),last:clone(s.last),mem:cl
   /* ό,τι δεν έχει διαλεχτεί ακόμη μένει ανοιχτό */ if(!o.w&&key!=='w') n.w=''; if(!o.h&&key!=='h'&&n.w==='sea'&&n.h===b.h) n.h='';
   r.d=n; return r; }
 /* τι λείπει για το «Έτοιμο» ('' = τίποτα) */
-function need(d){ if(!d.w) return 'w'; if(d.w==='sea'){ if(!d.h) return 'h'; if(!d.f) return gear(d.h)?'boat':'f'; } if(d.w==='river'&&!d.k) return 'k'; return ''; }
+function need(d,env){ if(!d.w) return 'w'; if(env&&env.start&&d.w!=='sea'&&!d.f&&!(d.w==='river'&&!d.k)) return 'f'; if(d.w==='sea'){ if(!d.h) return 'h'; if(!d.f) return gear(d.h)?'boat':'f'; } if(d.w==='river'&&!d.k) return 'k'; return ''; }
 /* στην αποθήκευση: φράγμα Κύπρου χωρίς «από πού» = όχθη από τον κανόνα· ό,τι είχε διαλέξει ο χρήστης πριν αλλάξει η θέση μένει δική του επιλογή */
 function norm(d,env,src){ var r=clone(d), s=src; if(bankOnly(r,env)){ if(!r.f) r.f='bank'; if(r.f==='bank') s='rule'; } return {d:r,src:s}; }
 function same(a,b){ return ['w','k','h','f','g','m'].every(function(k){ return String((a&&a[k])||'')===String((b&&b[k])||''); }); }
@@ -57,7 +58,7 @@ function fromRec(rec,ctx,env){ rec=rec||{}; var c=ctx||{}, w=c.env==='fresh'?(is
 var TECH={net:'Δίχτυ',ll:'Παραγάδι',trap:'Κλουβί'};
 function apply(rec,d,o){ o=o||{}; var fr=d.w!=='sea', v=String(d.f||'').indexOf('v:')===0?d.f.slice(2):''; ['env','water','platform','how','vesselId','ctxSource'].forEach(function(k){ delete rec[k]; });
   rec.prof=profOf(d); rec.env=fr?'fresh':'sea'; rec.water=d.w==='river'?(d.k||'river'):d.w; rec.how=fr?'rod':(d.h||'rod');
-  rec.platform=v?((o.kinds||{})[v]||'boat'):d.f==='other'?'boat':(d.f||'unknown'); if(v) rec.vesselId=v;
+  rec.platform=v?((o.kinds||{})[v]||'boat'):d.f==='other'||d.f==='mboat'||d.f==='oboat'?'boat':(d.f||'unknown'); if(v) rec.vesselId=v;
   rec.ctxSource=o.src||'user';
   var was=String(rec.gear||'').indexOf('none:')===0;
   if(!fr&&gear(d.h)&&(!d.g||d.g==='none')&&(!rec.gear||was)){ /* εργαλείο χωρίς ριξιά: το ίδιο πεδίο gear, ώστε να μη μετρά πουθενά ως ψάρι με καλάμι */ rec.gear='none:'+d.h; rec.gearName=(o.names||{})[d.h]||TECH[d.h]; rec.gt=d.h; rec.tech=TECH[d.h]; }
@@ -72,7 +73,7 @@ function damNear(lat,lon){ var b=1.5, o=null; DAMP.forEach(function(d){ var y=(l
 function ui(B){ var h=B.h, T=B.T, EN=B.EN;
   var FL=function(k){ return B.fishCtx?B.fishCtx.label(k,EN):k; };
   var KN={river:T('Ποτάμι','River'),stream:T('Ρέμα','Stream'),canal:T('Κανάλι','Canal')};
-  var FN={shore:T('Ακτή','Shore'),bank:T('Όχθη','Bank'),wade:T('Μέσα στο νερό','Wading'),boat:T('Βάρκα','Boat'),kayak:T('Καγιάκ','Kayak'),float:'Float tube'};
+  var FN={shore:T('Ακτή','Shore'),bank:T('Όχθη','Bank'),wade:T('Μέσα στο νερό','Wading'),boat:T('Βάρκα','Boat'),mboat:T('Βάρκα με μηχανή','Motor boat'),oboat:T('Βάρκα με κουπιά','Rowing boat'),kayak:T('Καγιάκ','Kayak'),float:'Float tube'};
   function names(env){ env=env||{}; var L=env.boats||[];
     return {w:function(v){ return {sea:T('Θάλασσα','Sea'),lake:T('Λίμνη / φράγμα','Lake / reservoir'),river:T('Ποτάμι / κανάλι','River / canal')}[v]||''; },k:function(v){ return KN[v]||''; },h:function(v){ return v?FL(v):''; },
       f:function(v){ if(!v) return ''; if(v==='other') return L.length?T('Άλλο σκάφος','Other boat'):T('Σκάφος','Boat'); if(v.indexOf('v:')===0){ var b=L.filter(function(x){ return 'v:'+x.id===v; })[0]; return b?(b.main?'★ ':'')+(b.name||T('Το σκάφος μου','My boat')):T('Άλλο σκάφος','Other boat'); } return FN[v]||v; },
@@ -83,32 +84,45 @@ function ui(B){ var h=B.h, T=B.T, EN=B.EN;
     var a=tool?J([N.h(d.h),d.g&&d.g!=='none'?N.g(d.g):T('χωρίς ριξιά','no set')]):d.w==='sea'?J([N.h(d.h||'rod'),bt]):(bt||wn);
     var b=J([tool?(bt||T('Σκάφος: –','Boat: –')):'',d.w==='sea'?N.w('sea'):bt?wn:'',d.m&&!tool&&d.h!=='spear'?N.m(d.m,d):'',src==='trip'?T('από την έξοδο','from the trip'):src==='own'?T('μόνο αυτό το ψάρι','this catch only'):'']);
     return {a:a,b:b}; }
-  function sheet(o){ var env=o.env||{}, N=names(env), s=open(o.d), sh=null, tap={}, body=h('div',{class:'wsh'}), done=h('button',{type:'button',class:'btn pri full wsdone'}), foc=null;
+  function sheet(o){ var env=o.env||{}, N=names(env), s=open(o.d), sh=null, ok=false, tap={}, body=h('div',{class:'wsh'}), done=h('button',{type:'button',class:'btn pri full wsdone'}), foc=null;
+    /* όρια με − / +. L = [[όνομα, τιμή ως κείμενο, μείον, συν], …] */
+    function steps(ttl,L,foot){ return h('div',{class:'wslim',role:'group','aria-label':ttl},h('p',{class:'wsl'},h('b',{text:ttl})),L.map(function(z,i){ var b=function(n,sg,fn){ return h('button',{type:'button',class:'wsst',data:{i:i+n},'aria-label':z[0]+': '+(n==='-'?T('λιγότερο','less'):T('περισσότερο','more')),text:sg,onclick:function(){ fn(); draw(); var q=body.querySelector('.wsst[data-i="'+i+n+'"]'); if(q) q.focus({preventScroll:true}); }}); }; return h('div',{class:'wsstr'},h('span',{text:z[0]}),b('-','−',z[2]),h('b',{'aria-live':'polite',text:z[1]}),b('+','+',z[3])); }),foot||null); }
+    var frOpen='';
+    function under(d){ if(!env.start||!d.f) return null; if(d.w==='sea') return d.f==='other'&&env.other?steps(T('Προσωρινά όρια για αυτή την έξοδο','Temporary limits for this trip'),env.other.rows(),null):null;
+      var F=env.fresh, k=d.w+'|'+d.f, out=h('div',{class:'wsfr'});
+      if(frOpen===k) out.append(steps(T('Όρια προειδοποίησης: ','Warning limits: ')+(d.w==='lake'?T('λίμνη','lake'):T('ποτάμι','river'))+', '+(FN[d.f]||'').toLowerCase(),F.rows(d.w,d.f),h('div',{class:'wsstr'},h('span',{class:'wsn',text:T('Ενδεικτικά, όχι επίσημα όρια ασφαλείας. Ισχύουν και στις επόμενες εξόδους.','Indicative, not official safety limits. They also apply to your next trips.')}),h('button',{type:'button',class:'wslk',text:T('Επαναφορά','Reset'),onclick:function(){ F.reset(d.w,d.f); draw(); }}))));
+      else out.append(h('button',{type:'button',class:'wslk',text:T('Αλλαγή ορίων ›','Change limits ›'),onclick:function(){ frOpen=k; draw(); }}));
+      var W=[], oars=d.f==='oboat'||d.f==='kayak'||d.f==='float'; if(d.f!=='bank') W.push(T('Φόρα σωσίβιο. Το κρύο νερό κόβει την ανάσα αμέσως.','Wear a life jacket. Cold water takes your breath away at once.'));
+      if(d.w==='river') W.push(T('Δεν ελέγχουμε στάθμη και ροή. Νερό που ανεβαίνει ή θολώνει, ή σειρήνα φράγματος: βγες και απομακρύνσου αμέσως.','We do not check level and flow. Rising or murky water, or a dam siren: get out and move away at once.')); else if(oars) W.push(T('Αν φυσά από την όχθη προς τα μέσα, μείνε κοντά ή μην μπεις.','If the wind blows from the bank outwards, stay close or do not go in.')); if(d.w==='lake'&&d.f!=='bank') W.push(T('Κύμα: δεν υπάρχει πρόγνωση. Σε μεγάλη λίμνη σηκώνεται γρήγορα.','Waves: no forecast. On a large lake they build up fast.'));
+      W.forEach(function(x){ out.append(h('p',{class:'wswarn',text:x})); }); return out; }
     function group(key,lab,opt,items,span){ var cur=s.d[key], on=items.filter(function(x){ return x[0]===cur&&cur; })[0], L=on?[on]:items;
       var g=h('div',{class:'wsg'+(on?' on':''),role:'group','aria-label':lab,data:{k:key}}); L.forEach(function(x,i){
-        g.append(h('button',{type:'button',class:'wsb'+(on?' on':'')+(x[2]?' lk':''),data:{v:x[0]},style:on?null:{gridColumn:'span '+(typeof span==='function'?span(i):span)},'aria-pressed':x[2]?null:String(!!on),'aria-label':on?x[1].replace('★ ','')+T(', επιλεγμένο. Πάτα για αλλαγή',', selected. Tap to change'):null,
+        g.append(h('button',{type:'button',class:'wsb'+(on?' on':'')+(x[2]?' lk':''),data:{v:x[0]},style:on?null:{gridColumn:'span '+(typeof span==='function'?span(i):span)},'aria-pressed':x[2]?null:String(!!on),'aria-label':on?x[1].replace('★ ','')+(x[3]?', '+x[3]:'')+T(', επιλεγμένο. Πάτα για αλλαγή',', selected. Tap to change'):null,
           onclick:function(){ var n=Date.now(); if(tap[key]&&n-tap[key]<300) return; tap[key]=n; if(x[2]){ s=Object.assign({},s,{more:true}); foc=key; draw(); return; } s=pick(s,key,x[0],env); foc=key; draw(); }},
-          on?h('i',{'aria-hidden':'true',text:'✓'}):null,h('span',{text:x[1]}),on?h('small',{'aria-hidden':'true',text:T('Αλλαγή','Change')}):null)); });
+          on?h('i',{'aria-hidden':'true',text:'✓'}):null,h('span',null,x[1],x[3]?h('small',{class:'wss',text:x[3]}):null),on?h('small',{'aria-hidden':'true',text:T('Αλλαγή','Change')}):null)); });
       return h('div',{class:'wsq'},h('p',{class:'wsl'},h('b',{text:lab}),opt?h('span',{text:' '+opt}):null),g); }
-    function draw(){ var d=s.d, sea=d.w==='sea', K=[], opt=T('(προαιρετικό)','(optional)');
+    function draw(){ var d=s.d; env._w=d.w; var sea=d.w==='sea', K=[], opt=T('(προαιρετικό)','(optional)');
+      if(env.only) env.run=true;
+      if(env.run) K.push(h('p',{class:'wsn',text:T('Ισχύει για τα επόμενα ψάρια. Σκάφος, όρια και επιστροφή δεν αλλάζουν.','Applies to your next catches. Boat, limits and return time do not change.')}));
       if(o.trip) K.push(h('p',{class:'wsn',text:T('Από την έξοδο. Ό,τι αλλάξεις εδώ αφορά μόνο αυτό το ψάρι.','From the trip. What you change here applies to this catch only.')}));
       if(o.near&&d.w!=='lake') K.push(h('button',{type:'button',class:'wsnear',onclick:function(){ s=pick(s,'w','lake',env); foc='w'; draw(); }},h('span',{text:o.near}),h('b',{text:T('Βάλε λίμνη','Set lake')})));
-      if(!env.lockHow) K.push(group('w',T('Πού','Where'),'',['sea','lake','river'].map(function(v){ return [v,N.w(v)]; }),2));
+      if(!env.lockHow&&!env.run) K.push(group('w',T('Πού','Where'),'',['sea','lake','river'].map(function(v){ return [v,N.w(v)]; }),2));
       if(s.gone.length||s.why){ var tx=s.gone.map(function(x){ return N[x.charAt(0)](x.slice(2)); }).filter(Boolean).join(', ');
         K.push(h('div',{class:'wsund',role:'status'},h('span',{text:(tx?T('Αφαιρέθηκε: ','Removed: ')+tx+'. ':'')+(s.why==='boat'?T('Τα εργαλεία ρίχνονται από σκάφος. Διάλεξε με ποιο.','This gear is set from a boat. Choose which one.'):'')}),s.prev?h('button',{type:'button',class:'wslk',text:T('Αναίρεση','Undo'),onclick:function(){ var p=s.prev; s=Object.assign(open(p),{mem:s.mem}); foc='w'; draw(); }}):null)); }
-      if(d.w==='river') K.push(group('k',T('Τι νερό','Which water'),'',['river','stream','canal'].map(function(v){ return [v,KN[v]]; }),2));
-      if(sea&&!env.lockHow) K.push(group('h',T('Πώς','How'),'',['rod','spear','net','ll','trap'].map(function(v){ return [v,FL(v)]; }),function(i){ return i<2?3:2; }));
+      if(d.w==='river'&&!env.run) K.push(group('k',T('Τι νερό','Which water'),'',['river','stream','canal'].map(function(v){ return [v,KN[v]]; }),2));
+      if(sea&&!env.lockHow) K.push(group('h',T('Πώς','How'),'',(env.run?['rod','net','ll','trap']:['rod','spear','net','ll','trap']).map(function(v){ return [v,FL(v)]; }),function(i){ return env.run?3:i<2?3:2; }));
       if(sea&&!env.lockHow&&gear(d.h)&&haulsOf(d.h,env).length) K.push(group('g',{net:T('Ποιο δίχτυ','Which net'),ll:T('Ποιο παραγάδι','Which longline'),trap:T('Ποιο κλουβί','Which pot')}[d.h],'',haulsOf(d.h,env).map(function(g){ return [g.id,g.name]; }).concat([['none',T('Χωρίς ριξιά','No set')]]),6));
-      if(bankOnly(d,env)) K.push(h('div',{class:'wsbank'},h('b',{text:T('Από όχθη','From the bank')}),h('p',{text:T('Στα φράγματα της Κύπρου επιτρέπεται μόνο έτσι. Έλεγξε τους όρους της άδειας της χρονιάς.','In Cyprus reservoirs only this is allowed. Check the licence terms of the year.')})));
-      else if(d.w&&(!sea||d.h)){ var fr=froms(d,env); K.push(group('f',sea&&d.h==='spear'?T('Μπήκες από','You entered from'):sea&&gear(d.h)?T('Με ποιο σκάφος','Which boat'):T('Από πού','From where'),sea?'':opt,fr.map(function(v){ return [v,N.f(v)]; }),function(i){ return fr.length%2&&i===fr.length-1?6:3; })); }
+      if(env.run) ; else if(bankOnly(d,env)) K.push(h('div',{class:'wsbank'},h('b',{text:T('Από όχθη','From the bank')}),h('p',{text:T('Στα φράγματα της Κύπρου επιτρέπεται μόνο έτσι. Έλεγξε τους όρους της άδειας της χρονιάς.','In Cyprus reservoirs only this is allowed. Check the licence terms of the year.')})));
+      else if(d.w&&(!sea||d.h)){ var fr=froms(d,env); K.push(group('f',sea&&d.h==='spear'?(env.start?T('Μπαίνεις από','You enter from'):T('Μπήκες από','You entered from')):sea&&gear(d.h)?T('Με ποιο σκάφος','Which boat'):T('Από πού','From where'),env.start?(sea?T('· όρια: άνεμος / ριπές · κύμα','· limits: wind / gusts · waves'):T('· προειδοποίηση: άνεμος / ριπές','· warning: wind / gusts')):sea?'':opt,fr.map(function(v){ return [v,N.f(v),0,env.sub?env.sub(v,d):'']; }),function(i){ return fr.length%2&&i===fr.length-1?6:3; })); if(sea&&env.start&&!d.f&&env.boatsGo) K.push(h('button',{type:'button',class:'wslk',text:T('Τα σκάφη μου ›','My boats ›'),onclick:function(){ env.boatsGo(function(){ env=o.env=env.again(); N=names(env); draw(); }); }})); }
+      if(!env.run){ var ud=bankOnly(d,env)&&!d.f?null:under(d); if(ud) K.push(ud); }
       if(d.w==='river'&&env.cy) K.push(h('p',{class:'wsn',text:T('Έλεγξε αν επιτρέπεται το ψάρεμα εδώ.','Check whether fishing is allowed here.')}));
       else if(env.note&&!sea&&d.w) K.push(h('p',{class:'wsn',text:env.note}));
       var top=methTop(d), all=s.more||(d.m&&top.indexOf(d.m)<0)?methAll(d):top; if(d.m&&all.indexOf(d.m)<0) all=all.concat([d.m]);
       if(top.length){ var it=all.map(function(v){ return [v,N.m(v,d)]; }); if(all===top) it.push(['+',T('Άλλη ›','Other ›'),1]); var n=it.length; K.push(group('m',T('Μέθοδος','Method'),opt,it,function(i){ var r=n%3; return r&&i>=n-r?6/r:2; })); }
-      var nd=need(d); done.textContent={w:T('Διάλεξε πού','Choose where'),h:T('Διάλεξε πώς','Choose how'),f:T('Διάλεξε από πού','Choose from where'),boat:T('Διάλεξε σκάφος','Choose a boat'),k:T('Διάλεξε τι νερό','Choose which water')}[nd]||T('Έτοιμο','Done'); done.setAttribute('aria-disabled',String(!!nd)); done.classList.toggle('off',!!nd);
+      var nd=need(d,env); done.textContent={w:T('Διάλεξε πού','Choose where'),h:T('Διάλεξε πώς','Choose how'),f:T('Διάλεξε από πού','Choose from where'),boat:T('Διάλεξε σκάφος','Choose a boat'),k:T('Διάλεξε τι νερό','Choose which water')}[nd]||(env.start&&d.w==='sea'&&d.f==='other'?T('Επιβεβαιώνω τα όρια','I confirm the limits'):T('Έτοιμο','Done')); done.setAttribute('aria-disabled',String(!!nd)); done.classList.toggle('off',!!nd);
       body.replaceChildren.apply(body,K); if(foc){ var q=body.querySelector('.wsg[data-k="'+foc+'"] button'); foc=null; if(q) try{ q.focus({preventScroll:true}); }catch(e){} } }
-    done.onclick=function(){ if(need(s.d)) return; var d=clone(s.d), ch=!same(d,o.d); sh.close(false,'user'); if(ch) o.onDone(d); };
-    draw(); sh=B.sheet({title:o.title||T('Πού ψάρεψες;','Where did you fish?'),body:h('div',{class:'wsw'},body,h('div',{class:'wsft'},done)),stack:true,cls:'ncgsheet wssheet',onclose:function(){ if(o.onclose) o.onclose(); }}); return sh; }
-  B.whereSheet=sheet; B.whereRow=row; B.damNear=function(lat,lon){ var d=damNear(lat,lon); return d?d[EN?1:0]:''; }; }
+    done.onclick=function(){ if(need(s.d,env)) return; var d=clone(s.d), ch=!same(d,o.d); ok=true; sh.close(false,'user'); if(ch||o.always) o.onDone(d); };
+    draw(); sh=B.sheet({title:o.title||T('Πού ψάρεψες;','Where did you fish?'),body:h('div',{class:'wsw'},body,h('div',{class:'wsft'},done)),stack:true,cls:'ncgsheet wssheet',onclose:function(){ if(!ok&&o.onCancel) o.onCancel(); if(o.onclose) o.onclose(); }}); return sh; }
+  B.whereSheet=sheet; B.whereRow=row; B.whereNames=names; B.damNear=function(lat,lon){ var d=damNear(lat,lon); return d?d[EN?1:0]:''; }; }
 return {pfOf:pfOf,profOf:profOf,isFlow:isFlow,gear:gear,froms:froms,methTop:methTop,methAll:methAll,methOk:methOk,haulsOf:haulsOf,bankOnly:bankOnly,defFrom:defFrom,open:open,pick:pick,need:need,norm:norm,same:same,fromRec:fromRec,apply:apply,DAMP:DAMP,damNear:damNear,ui:ui};
 });
