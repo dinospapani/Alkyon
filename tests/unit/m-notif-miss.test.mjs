@@ -1,0 +1,54 @@
+// m-notif-miss (Μ4.27 · Dinos 27/12/2026 09:26 «Ναι», Ε4.15–Ε4.19): ειδοποιήσεις ψαρέματος όταν λείπει το κύμα, οι ριπές ή η πρόγνωση καταιγίδας.
+// Ο κανόνας ζει ΜΟΝΟ μέσα στο checkPlaces· το safeWith, το getForecast, ο Δείκτης και το PF δεν αλλάζουν. Τα πραγματικά μηνύματα: m-notif-miss-func.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const rd = f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
+const fj = rd('forecast.js'), av = rd('v4/alerts-view.js'), css = rd('v4/app.css');
+const cut = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a)));
+const body = cut(fj, 'async function checkPlaces(cfg,fetchFn){', 'g.AlkClosed=');
+
+test('miss: το safeWith και το PF δεν άλλαξαν· ο κανόνας είναι μόνο μέσα στο checkPlaces και κλειστός στη legacy διαδρομή', () => {
+  assert.match(fj, /const safeWith=L=>h=>h\.wind<=L\.wind&&\(h\.wave==null\|\|h\.wave<=L\.wave\)&&\(h\.gust==null\|\|h\.gust<=L\.gust\)&&\(h\.code==null\|\|h\.code<CFG\.storm\.code\);/, 'το safeWith το διαβάζουν σελίδα, ρολόι, golden: ίδιο');
+  assert.doesNotMatch(cut(fj, 'g.PF={', '};'), /unkOf|unkTx|numOk/);
+  assert.match(body, /const unkOf=\(d,win,fw\)=>\{ if\(cfg\.legacy\|\|!d\|\|!d\.hours\|\|!win\) return null;/);
+  assert.match(body, /const numOk=v=>typeof v==='number'&&isFinite\(v\)/, 'αριθμός, όχι «!= null» (null <= όριο βγαίνει αληθές)');
+  assert.match(body, /e=Math\.min\(23,win\.e\+2\)/, 'ως 2 ώρες μετά το διάστημα, χωρίς να περνά τη μέρα');
+  assert.match(body, /if\(!h\)\{ m\.hrs=1; continue; \}/, 'ώρα που λείπει ολόκληρη');
+  assert.match(body, /if\(!fw&&!numOk\(h\.wave\)\) m\.wave=1;/, 'κύμα μόνο εκτός γλυκού νερού');
+});
+
+test('miss: φίλτρο στην πηγή των καλών ημερών, πριν γεμίσουν τα todayGood / wkGood / tmrGood / nextGood του server', () => {
+  const i = body.indexOf('gd=gd.filter(g=>{ const u=unkOf(g.d,g.win,FW);'), j = body.indexOf('for(const g of gd){ if(g.date===fc.nowLocal.slice(0,10)');
+  assert.ok(i > 0 && j > i, 'το φίλτρο είναι πριν από τον βρόχο που γεμίζει τα πεδία');
+  assert.match(body, /const FW=LAKE\|\|!!p\.fw;/); assert.match(body, /const X=\{lake:FW,/, 'και η «Καλή θάλασσα» βλέπει το σημείο γλυκού νερού');
+  assert.match(fj, /return \{unk:unk\.length\?unk:undefined/);
+});
+
+test('miss: ήδη ανακοινωμένη μέρα: πρώτα η γνωστή υπέρβαση, μετά το άγνωστο· δύο έλεγχοι, δικό του κλειδί, η νύχτα κρατά τα σημάδια', () => {
+  const a = body.indexOf("if(bad){ changes.push({type:'goodx'"), b = body.indexOf("if(!cfg.legacy&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5){ const uk=p.id+':du:'+d.date");
+  assert.ok(a > 0 && b > a, '«πάνω από τα όριά σου» κρίνεται πριν από το «δεν ξέρουμε»');
+  assert.match(body, /if\(two&&nowH>=20&&!notified\[uk\]\)\{ unks\.push/); assert.match(body, /const twice=\(mk,u\)=>\{ if\(!u\)\{ delete notified\[mk\]; uMark\[mk\]=0; return false; \}/);
+  assert.match(body, /if\(u&&\(two\|\|nowH>=d\.win\.s-1\)\)\{ unks\.push\(\{type:'goodunk',place:p,key:uk,date:d\.date,today:true,miss:u\}\)/, 'ίδια μέρα: ένας έλεγχος αρκεί από 1 ώρα πριν');
+  assert.match(body, /ku=unks\.filter\(ok\)/); assert.match(body, /dgNew,dgOld,unks\]\.forEach\(a=>\{ a\.length=0; \}\)/); assert.match(body, /Object\.keys\(uMark\)\.forEach\(k=>\{ if\(uMark\[k\]\) notified\[k\]=1; else delete notified\[k\]; \}\);/);
+  assert.match(body, /seaX,seaEve,seaAm,unks\);/, 'τα κλειδιά du: σημειώνονται μαζί με τα άλλα');
+  assert.doesNotMatch(cut(body, 'const unkTx=', 'const unkFull='), /ασφαλ|\bsafe\b/i);
+});
+
+test('miss σελίδα: σημείωση ανά τοποθεσία, σημάδι γλυκού νερού μόνο από τον χρήστη, νέα διατύπωση της νυχτερινής επιλογής', () => {
+  assert.match(av, /if\(p\.fw&&p\.id!=='gps'\) o\.fw=1;/); assert.match(av, /p\.watch!==false,p\.pl\|\|0,p\.fw\|\|0\]/, 'αλλαγή του σημαδιού φτάνει στον server');
+  assert.match(av, /\[closedNote\(\),missNote\(\),moL,lbl\(thr\)\]/); assert.match(av, /lake:lake\|\|!!x\.p\.fw/);
+  assert.equal((av.match(/setFw\(/g) || []).length, 3, 'ορισμός + δύο κουμπιά· πουθενά αυτόματα');
+  assert.match(av, /spot:m\.length===1&&m\[0\]==='wave'&&/, 'το κουμπί «Είναι λίμνη ή φράγμα» μόνο όταν λείπει μόνο το κύμα, σε όλες τις μέρες');
+  assert.match(av, /βγει πάνω από τα όριά μου ή λείψουν τα στοιχεία της/); assert.match(av, /goes above my limits or its forecast data go missing/);
+  assert.doesNotMatch(cut(av, 'function missOf(', 'function nightOn('), /ασφαλ[έή]ς|\bsafe\b/i);
+  assert.match(css, /\.almiss \.btn\{min-height:44px\}/);
+});
+
+test('miss μηνύματα: πραγματικά μηνύματα από το checkPlaces για κάθε περίπτωση (m-notif-miss-func.mjs)', () => {
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL('./m-notif-miss-func.mjs', import.meta.url))], { encoding: 'utf8', timeout: 180000 });
+  const pass = (out.match(/^PASS /gm) || []).length, fail = out.split('\n').filter(l => /^FAIL /.test(l));
+  assert.deepEqual(fail, []); assert.ok(pass >= 85, 'PASS ' + pass); assert.match(out, /\nDONE/);
+});

@@ -14279,6 +14279,30 @@ with sync_playwright() as p:
         check('m-sect-habcy (%s %d): πηγή, άδεια και «επεξεργασία» με συνδέσμους στα Εργαλεία· κανένα σφάλμα'%(_clg,_cw), 'CC BY 4.0' in (o['srcl'] or '') and _t('επεξεργασία','modified') in o['srcl'] and len(o['links'])==2 and not pg._errs, [o['srcl'],o['links'],pg._errs])
         pg.evaluate("AK.sectUI.close()"); c.close()
 
+    print('# m-notif-miss: σημείωση «λείπει το κύμα / οι ριπές» ανά τοποθεσία, «Είναι λίμνη ή φράγμα», νυχτερινή επιλογή (Μ4.27 · Dinos 27/12/2026 09:26 «Ναι»)')
+    _nm_init="""try{ if(!sessionStorage.__nmi){ sessionStorage.__nmi=1; localStorage.setItem('alkyon-places',JSON.stringify([{id:'t1',name:'Λεμεσός',lat:34.66,lon:33.04}])); localStorage.setItem('__miss','%s'); } }catch(e){}
+      (function(){ var _pf; try{ Object.defineProperty(window,'PF',{configurable:true,get:function(){ return _pf; },set:function(v){ _pf=v; if(v&&v.getForecast&&!v.__m){ v.__m=1; var g=v.getForecast; v.getForecast=function(){ return g.apply(this,arguments).then(function(fc){ var m=(localStorage.getItem('__miss')||'').split(',').filter(Boolean); (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(q){ m.forEach(function(k){ q[k]=null; }); }); }); return fc; }); }; } }}); }catch(e){} })();"""
+    for _lg,_vw,_ms in (('el',360,'wave'),('en',390,'wave'),('el',390,'gust'),('en',360,'')):
+        c=ctx(b,lang=_lg); c.add_init_script(_nm_init%_ms)
+        pg=page(c); pg.set_viewport_size({'width':_vw,'height':780 if _vw==360 else 844}); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2400)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, G0=()=>document.querySelector('#main .page details.algrp[data-k="gd"]'); let G=G0(); o.grp=!!G; if(!G) return o; G.open=true;
+          const N0=()=>{ const g=G0(); return g?g.querySelector('.almiss'):null; }, vis=e=>!!e&&!e.hidden&&e.getBoundingClientRect().height>0; for(let i=0;i<40&&!vis(N0());i++) await W(250);
+          const rd=()=>{ const N=N0(), r={vis:vis(N)}; if(!N) return r; r.txt=N.textContent; r.btns=[...N.querySelectorAll('button.btn')].map(x=>x.textContent); r.bh=[...N.querySelectorAll('button.btn')].map(x=>Math.round(x.getBoundingClientRect().height)); r.fits=N.getBoundingClientRect().right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth+1; return r; };
+          o.a=rd(); o.bad=/ασφαλ[έή]ς|\\bsafe\\b/i.test(o.a.txt||''); const fw=()=>((JSON.parse(localStorage.getItem('alkyon-places')||'[]')||[])[0]||{}).fw||0;
+          const qu=document.querySelector('#main .page details.algrp[data-k="qu"]'); o.night=qu?qu.textContent:document.querySelector('#main .page').textContent;
+          const b1=o.a.vis?[...N0().querySelectorAll('button.btn')][0]:null; if(b1&&/λίμνη|lake/.test(b1.textContent)){ b1.click(); await W(1200); const g=G0(); if(g) g.open=true; for(let i=0;i<24&&!vis(N0());i++) await W(250); o.fw1=fw(); o.b=rd();
+            const b2=o.b.vis?[...N0().querySelectorAll('button.btn')][0]:null; if(b2){ b2.click(); await W(1200); const g2=G0(); if(g2) g2.open=true; for(let i=0;i<24&&!vis(N0());i++) await W(250); o.fw2=fw(); o.c=rd(); } }
+          return o; }""")
+        _t=(o.get('a') or {}).get('txt','') or ''
+        if _ms=='wave':
+            check('m-notif-miss (%s %d κύμα): σημείωση με το όνομα, «όσο λείπει δεν στέλνουμε», «μετακίνησέ το», κουμπί «Είναι λίμνη ή φράγμα» ≥44· χωρά, ποτέ «ασφαλές»'%(_lg,_vw), (o.get('a') or {}).get('vis') and ('Λεμεσός' in _t or 'Limassol' in _t) and (('λείπει το κύμα εδώ' in _t and 'Όσο λείπει, δεν στέλνουμε' in _t and 'μετακίνησέ το προς τη θάλασσα' in _t) if _lg=='el' else ('waves are missing here' in _t and 'While it is missing' in _t and 'move it out to sea' in _t)) and o['a'].get('btns')==[('Είναι λίμνη ή φράγμα' if _lg=='el' else 'It is a lake or reservoir')] and min(o['a'].get('bh') or [0])>=44 and o['a'].get('fits') and not o.get('bad'), str(o)[:900])
+            check('m-notif-miss (%s %d κύμα): «Είναι λίμνη ή φράγμα» γράφει το σημάδι στο σημείο και η σημείωση γίνεται «σημειωμένο ως λίμνη ή φράγμα» με «Είναι θάλασσα»· αυτό το σβήνει και γυρίζει η πρώτη'%(_lg,_vw), o.get('fw1')==1 and (o.get('b') or {}).get('btns')==[('Είναι θάλασσα' if _lg=='el' else 'It is the sea')] and (('σημειωμένο ως λίμνη ή φράγμα' in o['b'].get('txt','')) if _lg=='el' else ('marked as a lake or reservoir' in o['b'].get('txt',''))) and o.get('fw2')==0 and (o.get('c') or {}).get('btns')==o['a'].get('btns'), str(o)[:900])
+        elif _ms=='gust':
+            check('m-notif-miss (%s %d ριπές): «λείπουν οι ριπές εδώ», χωρίς «μετακίνησέ το» και χωρίς κουμπί λίμνης'%(_lg,_vw), (o.get('a') or {}).get('vis') and 'λείπουν οι ριπές εδώ' in _t and 'μετακίνησέ το' not in _t and o['a'].get('btns')==[] and o['a'].get('fits'), str(o)[:900])
+        else:
+            check('m-notif-miss (%s %d πλήρη στοιχεία): καμία σημείωση'%(_lg,_vw), o.get('grp') and not (o.get('a') or {}).get('vis'), str(o)[:600])
+        check('m-notif-miss (%s %d): η νυχτερινή επιλογή γράφει και την απώλεια στοιχείων· κανένα σφάλμα σελίδας'%(_lg,_vw), (('ή λείψουν τα στοιχεία της' in o.get('night','')) if _lg=='el' else ('or its forecast data go missing' in o.get('night',''))) and not pg._errs, [o.get('night','')[:200],pg._errs[:3]])
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
