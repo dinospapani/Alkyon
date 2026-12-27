@@ -21,7 +21,7 @@ test('pills ώρας: σύντομο ορατό κείμενο (⚠ Προφυλ
 });
 test('στενή οθόνη (≤ 370 px): το «· τώρα» κρύβεται μόνο δίπλα σε pill «⚠ Προφυλαγμένα», ώστε να χωρά', () => {
   const css = fs.readFileSync(path.join(ROOT, 'v4/refine.css'), 'utf8');
-  assert.match(FV, /h\('span',\{class:'fcah1t',text:' · '\+tag\}\)/);
+  assert.match(FV, /h\('span',\{class:'fcah1t'\+\(psd\?' fcapst':''\),text:tag\}\)/); // ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-hours: η λέξη («τώρα», «πέρασε») στη 2η γραμμή, δίπλα στον Δείκτη
   assert.match(css, /@media \(max-width:370px\)\{[^\n]*\.fca \.fcah1:has\(\.fcapill:is\(\.shel,\.ov,\.unk\)\) \.fcah1t\{display:none\}/);
   assert.doesNotMatch(css.slice(css.indexOf('m-wave-ux: στα στενά')), /font-size:12px/, 'κρατά τα 13 px');
 });
