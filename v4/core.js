@@ -132,11 +132,22 @@ B.sunRS=function(lat,lon,ms){ var d=new Date(ms==null?Date.now():ms), noon=Date.
   function find(dir){ var p=noon; for(var k=1;k<=72;k++){ var q=noon+dir*k*600000; if((sunAltC(p,lat,lon)-H)*(sunAltC(q,lat,lon)-H)<=0) return dir<0?cross(q,p):cross(p,q); p=q; } return null; }
   return {rise:find(-1),set:find(1)}; };
 B.damHours=function(lat,lon,ms){ ms=ms==null?Date.now():ms; var s=B.sunRS(lat,lon,ms); if(!s.rise||!s.set) return null; var a=s.rise-3600000, b=s.set+3600000; return {a:a,b:b,ok:ms>=a&&ms<=b}; };
-B.damHM=function(x){ var d=new Date(x); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+B.damHM=function(x){ var d=new Date(x); try{ return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Nicosia'}); }catch(e){} /* μόνο φράγματα Κύπρου: ώρα Κύπρου */ return pad(d.getHours())+':'+pad(d.getMinutes()); };
+/* r-cy-2027 (Dinos 27/12/2026): όροι υδατοφρακτών Κύπρου ανά έτος, ΕΝΑ σημείο για φόρμα και χάρτη. Πηγή: ΤΑΘΕ, «Όροι άδειας ερασιτεχνικής αλιείας σε
+   υδατοφράκτες 2027» (PDF gov.cy, διαβάστηκε 27/12/2026). day = 'YYYY-MM-DD…' (του ψαριού ή, χωρίς τιμή, σήμερα στην Κύπρο). ask = έτος που δεν έχουμε ακόμη. */
+var cyDay=function(ms){ try{ return new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Asia/Nicosia'}); }catch(e){ return ''; } };
+B.damRules=function(day){ var d=/^\d{4}-\d\d-\d\d/.test(String(day||''))?String(day).slice(0,10):'', n=new Date(); if(!d) d=cyDay(n); if(!/^\d{4}-\d\d-\d\d$/.test(d)) d=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
+  var y=+d.slice(0,4), a=y>=2027; return {day:d,y:a?2027:2026,ask:y>2027?y:0,rods:a?2:1,zander:a?30:0,achnaShut:y<=2027&&d.slice(5)<'07-01'}; };
+/* Άχνα και Πολεμίδια (ως 1,5 km από το σημείο του χάρτη): όλα τα ψάρια πίσω ζωντανά */
+B.damBack=function(lat,lon){ if(lat==null||lon==null) return ''; var r='', P={achna:[35.055321,33.814307],pol:[34.7187,32.9888]};
+  Object.keys(P).forEach(function(k){ var dy=(lat-P[k][0])*111.2, dx=(lon-P[k][1])*111.2*Math.cos(35*Math.PI/180); if(dx*dx+dy*dy<=2.25) r=k; }); return r; };
 /* φράγμα Κύπρου εδώ; (τύπος «λίμνη» και θέση στην Κύπρο, ή χωρίς θέση με χώρα Κύπρο) */
 B.damCy=function(lat,lon){ var r=lat!=null&&lon!=null&&window.AK&&AK.region?AK.region(lat,lon):null; if(r) return r==='cy'; try{ return (B.country?B.country():'')==='cy'; }catch(e){ return false; } };
 /* κείμενο ωρών για σήμερα (ή για τη μέρα του ms) */
 B.damText=function(lat,lon,ms){ var w=B.damHours(lat==null?35:lat,lon==null?33:lon,ms); if(!w) return null;
+  /* r-cy-2027: Άχνα 1/1–30/6 κλειστή → αυτό αντί για ώρες (Έναρξη, έξοδος)· b=Infinity: καμία «εκτός ωρών» */
+  var R=B.damRules(ms==null?'':cyDay(ms)); if(R.ask) return {w:{a:-Infinity,b:Infinity,ok:true},shut:true,t:T('Δεν έχουμε ακόμη τους όρους φραγμάτων του '+R.ask+'. Έλεγξέ τους στο Τμήμα Αλιείας.','We do not have the '+R.ask+' reservoir terms yet. Check with the Department of Fisheries.')};
+  if(B.damBack(lat,lon)==='achna'&&R.achnaShut) return {w:{a:-Infinity,b:Infinity,ok:true},shut:true,t:T('⚠ Η Άχνα είναι κλειστή για ψάρεμα από 1/1 έως και 30/6.','⚠ Achna is closed to fishing from 1 Jan to 30 Jun inclusive.')};
   return {w:w,t:T('Φράγματα Κύπρου: ψάρεμα μόνο από 1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση','Cyprus reservoirs: fishing only from 1 hour before sunrise to 1 hour after sunset')+' ('+B.damHM(w.a)+'–'+B.damHM(w.b)+').'}; };
 })(window.AK);
 /* 1.11.0: χώρα από τη θέση: 'cy' Κύπρος, 'gr' Ελλάδα, αλλιώς null. Χοντρικά όρια· τα τουρκικά παράλια του Αιγαίου εξαιρούνται. */

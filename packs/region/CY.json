@@ -554,13 +554,13 @@
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
-    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
    },
    "verified": true,
-   "checked": "2026-12-15",
-   "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
-   "reviewBy": "2027-01-31"
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   },
   {
    "id": "cy-dam-onehook",
@@ -573,8 +573,32 @@
     "lure": null
    },
    "msg": {
-    "el": "Υδατοφράκτες: ένα καλάμι, ένα αγκίστρι (το τριπλό μετρά για ένα)",
-    "en": "Reservoirs: one rod, one hook (a treble counts as one)"
+    "el": "Υδατοφράκτες: ένα αγκίστρι ανά καλάμι (το τριπλό μετρά για ένα)",
+    "en": "Reservoirs: one hook per rod (a treble counts as one)"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "cy-dam-rods-2026",
+   "action": "info",
+   "when": {
+    "type": "lake",
+    "date": {
+     "from": "2026-01-01",
+     "to": "2026-12-31"
+    }
+   },
+   "msg": {
+    "el": "Υδατοφράκτες, έως 31/12/2026: ένα καλάμι ανά άτομο",
+    "en": "Reservoirs, until 31 Dec 2026: one rod per person"
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
@@ -583,8 +607,32 @@
    "verified": true,
    "checked": "2026-12-15",
    "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
+   "expires": "2027-01-01",
    "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-rods-2027",
+   "action": "info",
+   "when": {
+    "type": "lake",
+    "date": {
+     "from": "2027-01-01",
+     "to": "2027-12-31"
+    }
+   },
+   "msg": {
+    "el": "Υδατοφράκτες, από 1/1/2027: έως δύο καλάμια ανά άτομο",
+    "en": "Reservoirs, from 1 Jan 2027: up to two rods per person"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   },
   {
    "id": "cy-dam-hours",
@@ -600,13 +648,13 @@
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
-    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
    },
    "verified": true,
-   "checked": "2026-12-15",
-   "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
-   "reviewBy": "2027-01-31"
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   },
   {
    "id": "cy-dam-release",
@@ -616,23 +664,25 @@
     "species": [
      "Cyprinus carpio",
      "Micropterus salmoides",
+     "Micropterus nigricans",
      "Anguilla anguilla",
+     "Rutilus rutilus",
      "Scardinius erythrophthalmus"
     ]
    },
    "msg": {
     "el": "Υδατοφράκτες: κυπρίνος, λαυράκι (black bass), χέλι, κοκκινοφτέρα επιστρέφονται",
-    "en": "Reservoirs: carp, black bass, eel and rudd must be released"
+    "en": "Reservoirs: carp, black bass, eel and roach must be released"
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
-    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026) — the official list gives κοκκινοφτέρα = roach (Rutilus rutilus); Scardinius kept as our own precaution"
    },
    "verified": true,
-   "checked": "2026-12-15",
-   "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
-   "reviewBy": "2027-01-31"
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   },
   {
    "id": "cy-dam-pike-kill",
@@ -649,13 +699,13 @@
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
-    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
    },
    "verified": true,
-   "checked": "2026-12-15",
-   "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
-   "reviewBy": "2027-01-31"
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   },
   {
    "id": "cy-recfishing",
@@ -683,22 +733,23 @@
     "species": [
      "Sander lucioperca",
      "Oncorhynchus mykiss",
+     "Salmo trutta",
      "Acipenser"
     ]
    },
    "msg": {
-    "el": "Υδατοφράκτες: έως 2 λουτσιόπερκες, 5 πέστροφες, 1 οξύρυγχος· σύνολο έως 5 ψάρια τη μέρα",
-    "en": "Reservoirs: up to 2 pikeperch, 5 trout, 1 sturgeon; 5 fish a day in total"
+    "el": "Υδατοφράκτες, ανά άτομο και ημέρα (αλίευση και κατοχή): έως 2 λουτσιοπέρκες, 5 πέστροφες, 1 οξύρρυγχος· σύνολο έως 5",
+    "en": "Reservoirs, per person per day (catch and possession): up to 2 pikeperch, 5 trout, 1 sturgeon; 5 in total"
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
-    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026) — wording in the PDF is ambiguous (missing comma); confirm with DFMR"
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
    },
    "verified": true,
-   "checked": "2026-12-15",
-   "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
-   "reviewBy": "2027-01-31"
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   },
   {
    "id": "cy-dam-size",
@@ -707,28 +758,62 @@
     "type": "lake",
     "species": [
      "Oncorhynchus mykiss",
+     "Salmo trutta",
      "Acipenser"
     ],
     "size": {
      "min": {
       "Oncorhynchus mykiss": 20,
+      "Salmo trutta": 20,
       "Acipenser": 70
      }
     }
    },
    "msg": {
-    "el": "Υδατοφράκτες: πέστροφα ≥ 20 cm, οξύρυγχος ≥ 70 cm",
+    "el": "Υδατοφράκτες: πέστροφα ≥ 20 cm, οξύρρυγχος ≥ 70 cm",
     "en": "Reservoirs: trout at least 20 cm, sturgeon at least 70 cm"
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
-    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
    },
    "verified": true,
-   "checked": "2026-12-15",
-   "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
-   "reviewBy": "2027-01-31"
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "cy-dam-size-zander-2027",
+   "action": "limit",
+   "when": {
+    "type": "lake",
+    "species": [
+     "Sander lucioperca"
+    ],
+    "date": {
+     "from": "2027-01-01",
+     "to": "2027-12-31"
+    },
+    "size": {
+     "min": {
+      "Sander lucioperca": 30
+     }
+    }
+   },
+   "msg": {
+    "el": "Υδατοφράκτες, από 1/1/2027: λουτσιοπέρκα ≥ 30 cm",
+    "en": "Reservoirs, from 1 Jan 2027: pikeperch at least 30 cm"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   },
   {
    "id": "cy-dam-nofloat",
@@ -748,13 +833,13 @@
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
-    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
    },
    "verified": true,
-   "checked": "2026-12-15",
-   "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
-   "reviewBy": "2027-01-31"
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   },
   {
    "id": "cy-dam-achna",
@@ -774,13 +859,13 @@
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
-    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026)"
    },
    "verified": true,
-   "checked": "2026-12-15",
-   "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
-   "reviewBy": "2027-01-31"
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   },
   {
    "id": "cy-dam-closed",
@@ -790,18 +875,18 @@
     "geo": "cy-dams-closed"
    },
    "msg": {
-    "el": "Κλειστοί: Αργάκα, Μαυροκόλυμπος, Λύμπια, Ξυλιάτος, Καλοπαναγιώτης, Παλαιχώρι",
-    "en": "Closed reservoirs: Argaka, Mavrokolympos, Lympia, Xyliatos, Kalopanagiotis, Palaichori"
+    "el": "Κλειστοί: Αργάκα, Μαυροκόλυμπος, Λύμπια, Ξυλιάτος, Καλοπαναγιώτης, Παλαιχώρι, Σολέα, Βυζακιά",
+    "en": "Closed reservoirs: Argaka, Mavrokolympos, Lympia, Xyliatos, Kalopanagiotis, Palaichori, Solea, Vyzakia"
    },
    "source": {
     "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
-    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2027 (PDF, read in browser 27/12/2026) and «Ψάρεμα στους υδατοφράκτες 2027» (Solea and Vyzakia are only in this list)"
    },
    "verified": true,
-   "checked": "2026-12-15",
-   "checkedBy": "claude-chrome",
-   "expires": "2026-12-31",
-   "reviewBy": "2027-01-31"
+   "checked": "2026-12-27",
+   "checkedBy": "claude-browser",
+   "expires": "2028-01-01",
+   "reviewBy": "2027-12-15"
   }
  ],
  "noRulesBanner": false

@@ -802,7 +802,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var damEl=h('p',{class:'trhint damhint',hidden:true});
   function damDraw(){ try{ var pp=B.lastPos?B.lastPos():null, on=typeof tProf!=='undefined'&&tProf==='lake'&&B.damCy&&B.damCy(pp&&pp.lat,pp&&pp.lon), dh=on&&B.damText?B.damText(pp&&pp.lat,pp&&pp.lon):null;
     damEl.hidden=!dh; if(!dh) return; var bk=tm.value?toMs(tm.value):0, x=!dh.w.ok?T('⚠ Τώρα είναι εκτός ωρών. ','⚠ It is outside the hours now. '):bk>dh.w.b?T('⚠ Η επιστροφή σου είναι μετά τις ','⚠ Your return is after ')+B.damHM(dh.w.b)+'. ':'';
-    damEl.textContent=x+dh.t; damEl.classList.toggle('warn',!!x); }catch(e){ damEl.hidden=true; } }
+    damEl.textContent=x+dh.t; damEl.classList.toggle('warn',!!x||!!dh.shut); /* r-cy-2027: και όταν η Άχνα είναι κλειστή */ }catch(e){ damEl.hidden=true; } }
   var tm=h('input',{type:'time'}), chips=h('div',{class:'chips',style:{margin:'0'}});
   /* trip-type (1.14.172, Dinos 21:51 «ναι, επιλογή στην έναρξη»): από πού ψαρεύεις σε αυτή την έξοδο· προεπιλογή ο τύπος της προηγούμενης εξόδου, αλλιώς του Προφίλ.
      Ο τύπος μένει στην έξοδο και στα ψάρια της· αλλάζει το εικονίδιο και την οθόνη εξόδου. Το Προφίλ δεν αλλάζει. */
@@ -1299,7 +1299,7 @@ B.tripSheet=function(){
     extLine(s)?h('p',{class:'sub extline'+(s.extN.st==='fail'?' warn':''),style:{margin:'6px 0 0'},text:extLine(s)}):null));
   try{ var stb=B.stormTrip&&B.stormTrip.tripBox(); if(stb) body.append(stb); }catch(e){} /* m-storm-trip: καταιγίδα / «δεν ελέγχθηκε» / «με κλειστή οθόνη…» */
   /* nc265: έξοδος σε φράγμα της Κύπρου → οι ώρες και προειδοποίηση εκτός ωρών */
-  try{ var dp=B.lastPos?B.lastPos():null; if(s.prof==='lake'&&B.damCy&&B.damCy(dp&&dp.lat,dp&&dp.lon)){ var dh=B.damText(dp&&dp.lat,dp&&dp.lon); if(dh) body.append(h('p',{class:'trhint damhint'+(dh.w.ok?'':' warn'),text:(dh.w.ok?'':T('⚠ Τώρα είναι εκτός ωρών. ','⚠ It is outside the hours now. '))+dh.t})); } }catch(e){}
+  try{ var dp=B.lastPos?B.lastPos():null; if(s.prof==='lake'&&B.damCy&&B.damCy(dp&&dp.lat,dp&&dp.lon)){ var dh=B.damText(dp&&dp.lat,dp&&dp.lon); if(dh) body.append(h('p',{class:'trhint damhint'+(dh.w.ok&&!dh.shut?'':' warn'),text:(dh.w.ok?'':T('⚠ Τώρα είναι εκτός ωρών. ','⚠ It is outside the hours now. '))+dh.t})); } }catch(e){}
   var sx=B.tripSheetExtras&&B.tripSheetExtras(); if(sx) body.append(sx);
   /* r-overdue Α1/Α3: παράταση με τη νέα ώρα στο κουμπί· «Γύρισα» με σύρσιμο (πριν: κουμπί «Τέλος εξόδου», ένα πάτημα) */
   body.append(wnd?'':extBtns(s,function(){ sh.close(); }),h('button',{class:'btn full',type:'button',text:T('Στείλε το πλάνο σε κάποιον','Share the plan with someone'),onclick:function(){ sh.close(); chooseSend(load(),'plan'); }}));

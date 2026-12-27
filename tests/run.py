@@ -14411,6 +14411,33 @@ with sync_playwright() as p:
         check(_nn+': πλακίδια «!» και κάρτα «! κοντά στο όριό σου (άνεμος 12, όριο 14 kn). Ίσως φυσήξει δυνατότερα ›», κανένα «✓», το παράθυρο μένει, χωράει', _nt in r['t'].replace('\u00a0',' ') and ('Ίσως φυσήξει δυνατότερα' if _nl=='el' else 'It may blow stronger') in r['t'] and '✓' not in r['t'] and '✓' not in r['g'] and '!' in r['g'] and ' near' in r['cls'] and r['win'] and r['w']<=_nw and not pg._errs, [r,pg._errs])
         check(_nn+': Ανάλυση, ίδιο συμπέρασμα', a and not any('✓' in x or 'st-ok' in x or 'g-ok' in x for x in a) and any('st-warn' in x and ('Κοντά στο όριο' if _nl=='el' else 'Close to limit') in x for x in a), a); c.close()
 
+    print('# r-cy-2027 (Dinos 27/12/2026): όροι υδατοφρακτών 2027 στον χάρτη και στη φόρμα· αλλάζουν μόνοι τους την 1/1')
+    import datetime as _dt27
+    for _yl,_yw in [('el',320),('en',390)]:
+        for _yd in [(2026,12,31),(2027,1,1),(2027,7,1)]:
+            c=b.new_context(viewport={'width':_yw,'height':760},service_workers='block',has_touch=True,is_mobile=True,device_scale_factor=2); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.98,'longitude':33.25})
+            c.add_init_script(init(lang=_yl)); c.add_init_script("if(!sessionStorage.__cy27){sessionStorage.__cy27=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-bites','[]'); localStorage.setItem('alkyon-v4-map',JSON.stringify({sea:false,zones:false,spots:false,dams:true})); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.98,lon:33.25,t:Date.now()})); }")
+            c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
+            c.clock.set_fixed_time(_dt27.datetime(*_yd,12,0)); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+            o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), EN=document.documentElement.lang==='en', o={};
+              const mk=async(re)=>{ for(let i=0;i<20;i++){ const m=[...document.querySelectorAll('.leaflet-marker-icon')].find(x=>re.test(x.title||'')&&/dam/.test(x.innerHTML+x.className)); if(m) return m; await W(250); } };
+              const dam=async re=>{ const m=await mk(re); if(!m) return null; m.click(); await W(500); const s=top(); const r={tag:s.querySelector('.tag').textContent,cls:s.querySelector('.tag').className,law:[...s.querySelectorAll('.damlaw')].map(x=>x.textContent),hrs:!!s.querySelector('.damhint'),wide:s.scrollWidth>s.clientWidth+1,txt:s.textContent}; window.__keep||AK.closeSheet(); await W(350); return r; };
+              o.kouris=await dam(EN?/^Kouris/:/^Κούρης/); o.achna=await dam(EN?/^Achna/:/^Άχνα/); o.pol=await dam(EN?/^Polemid/:/^Πολεμίδια/); o.solea=await dam(EN?/^Solea/:/^Σολέα/);
+              { const q=AK.damText(35.0553,33.8143), k=AK.damText(34.7278,32.9178); o.start=[!!q.shut,q.t,!!k.shut]; } AK.biteForm(); await W(1200); const s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200); const sel=s.querySelector('select.bfpfs'); sel.value='lake'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
+              const sp=s.querySelector('.spwrap input'), f=async n=>{ sp.value=n; sp.dispatchEvent(new Event('input',{bubbles:true})); sp.dispatchEvent(new Event('change',{bubbles:true})); await W(450); return [(s.querySelector('.lawnote')||{}).textContent||'',s.querySelector('.ncst [data-v=rel]').getAttribute('aria-checked')]; };
+              o.bass=await f(EN?'Sea bass':'Λαυράκι'); o.roach=await f(EN?'Roach':'Κοκκινοφτέρα'); o.zander=await f(EN?'Pikeperch':'Λουτσιοπέρκα'); o.cat=await f(EN?'Catfish':'Γατόψαρο'); return o; }""")
+            _yt=lambda e,n: e if _yl=='el' else n; _ty='%s %d.%d.%d'%(_yl,_yd[2],_yd[1],_yd[0]); _y27=_yd[0]==2027; _shut=_yd==(2027,1,1); print('   ',_ty,json.dumps(o,ensure_ascii=False)[:700])
+            _nb=lambda x: x.replace('\u00a0',' '); _kl=_nb(' '.join((o['kouris'] or {}).get('law',[])))
+            check('r-cy-2027 (%s): Κούρης: καλάμια, 30 cm και έτος καταλόγου ακολουθούν την ημερομηνία'%_ty, o['kouris'] and str(_yd[0]) in o['kouris']['tag'] and (_yt('έως 2 καλάμια','up to 2 rods') in _kl)==_y27 and ('30 cm' in _kl)==_y27 and (_yt('1 καλάμι ανά','1 rod per') in _kl)!=_y27 and o['kouris']['hrs'], o['kouris'])
+            check('r-cy-2027 (%s): Άχνα: κλειστή 1/1–30/6 χωρίς ώρες και όρους, αλλιώς όλα τα ψάρια πίσω· Πολεμίδια όλα πίσω· Σολέα κλειστή χωρίς ώρες'%_ty, o['achna'] and ('poor' in o['achna']['cls'])==_shut and o['achna']['hrs']==(not _shut) and (len(o['achna']['law'])==0)==_shut and _yt('όλα τα ψάρια','every fish') in o['pol']['tag'] and '20 cm' not in _nb(' '.join(o['pol']['law'])) and not o['solea']['hrs'] and not o['solea']['law'] and o['start'][0]==_shut and (_yt('Άχνα είναι κλειστή','Achna is closed') in o['start'][1])==_shut and not o['start'][2], [o['achna'],o['pol'],o['solea']])
+            check('r-cy-2027 (%s): φόρμα στη Λίμνη: λαυράκι και κοκκινοφτέρα → «επιστρέφονται» και «Αφέθηκε»· λουτσιοπέρκα χωρίς μήκος → «Μέτρησέ την» μόνο από 2027'%_ty, all(_yt('επιστρέφονται','must be released') in o[k][0] and o[k][1]=='true' for k in ('bass','roach')) and ('30 cm' in o['zander'][0])==_y27 and o['zander'][1]=='false' and (_yt('2 καλάμια','2 rods') in o['cat'][0])==_y27, [o['bass'],o['roach'],o['zander'],o['cat']])
+            check('r-cy-2027 (%s): χωρά στην οθόνη, κανένα σφάλμα'%_ty, not any(o[k]['wide'] for k in ('kouris','achna','pol','solea')) and not pg._errs, pg._errs)
+            if os.environ.get('SHOTS27'):
+                pg.evaluate("async()=>{ for(let i=0;i<4;i++){ AK.closeSheet(); await new Promise(z=>setTimeout(z,300)); } }")
+                for _nm in [_yt('Κούρης','Kouris'),_yt('Άχνα','Achna')]:
+                    pg.evaluate("async n=>{ location.hash='#map'; await new Promise(z=>setTimeout(z,700)); const m=[...document.querySelectorAll('.leaflet-marker-icon')].find(x=>x.title===n); m&&m.click(); await new Promise(z=>setTimeout(z,900)); }",_nm); pg.screenshot(path=os.environ['SHOTS27']+'/%s-%s-%s.png'%(_yl,'-'.join(map(str,_yd)),_nm)); pg.evaluate("AK.closeSheet()"); pg.wait_for_timeout(400)
+            c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
