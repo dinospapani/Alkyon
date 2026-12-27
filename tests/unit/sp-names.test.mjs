@@ -29,6 +29,6 @@ test('spKey: «Ζαργάνα» μένει Belone· «Σορκός» = «Σαρ�
   assert.equal(w.spLatin('Σορκός'), 'diplodus sargus'); assert.equal(w.spLatin('Σαργός'), 'diplodus sargus'); assert.equal(w.spLatin('Πέρκα'), 'serranus scriba');
 });
 test('Ημερολόγιο: η αναζήτηση ταιριάζει και με το ίδιο είδος (spKey)· «Τι να βάλω;» μία επιλογή ανά όνομα', () => {
-  assert.match(R('v4/log-view.js'), /qk&&b\.species&&window\.spLatin\(b\.species\)===qk/);
+  assert.match(R('v4/log-view.js'), /qk&&b\.species&&\(window\.spKeyB\?window\.spKeyB\(b\):window\.spLatin\(b\.species\)\)===qk/);
   assert.match(R('v4/tackle-view.js'), /String\(n\)\.split\('\/'\)/); assert.match(R('v4/tackle-view.js'), /nm\(d\[0\]\)\.indexOf\(q\)>=0/);
 });

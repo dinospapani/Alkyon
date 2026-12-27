@@ -79,7 +79,7 @@ function fish(page){
   /* log-ux (★★ 19/12, μέτρηση πατημάτων 13/12): μεγάλο «+ Γράψε ψάρι» κάτω, πάντα ορατό πάνω από τη μπάρα (όπως το «+ Log a catch»)· το μικρό + μένει */
   if(B.biteForm) page.append(h('div',{class:'bigaddw'},h('button',{class:'btn pri bigadd',type:'button',onclick:function(){ B.biteForm(); }},'+ '+T('Γράψε ψάρι','Log a catch'))));
   function fill(){
-    var qq=nrm(st.q), qk=qq&&window.spLatin?window.spLatin(st.q.trim()):null, a=S().raw('bites').filter(function(b){ return !b.gear&&bIn(b)&&(!qq||nrm([b.species,b.bait,b.tech,b.place,b.notes].join(' ')).indexOf(qq)>=0||(qk&&b.species&&window.spLatin(b.species)===qk)); }) /* m-sp-names: «Σορκός» βρίσκει και τα ψάρια γραμμένα «Σαργός» (ίδιο είδος, spKey)· το κείμενο μένει όπως είναι */.sort(function(a,b){ return ms(b)-ms(a); });
+    var qq=nrm(st.q), qk=qq&&window.spLatin?window.spLatin(st.q.trim()):null, a=S().raw('bites').filter(function(b){ return !b.gear&&bIn(b)&&(!qq||nrm([b.species,b.bait,b.tech,b.place,b.notes].join(' ')).indexOf(qq)>=0||(qk&&b.species&&(window.spKeyB?window.spKeyB(b):window.spLatin(b.species))===qk)); }) /* m-sp-names: «Σορκός» βρίσκει και τα ψάρια γραμμένα «Σαργός» (ίδιο είδος, spKey)· το κείμενο μένει όπως είναι */.sort(function(a,b){ return ms(b)-ms(a); });
     if(st.nosp){ st.nosp=false; var nsA=a.filter(function(b){ return !b.species&&!b.miss&&!B.pest(b); }); a=nsA.concat(a.filter(function(b){ return nsA.indexOf(b)<0; })); }
     if(!a.length){ list.replaceChildren(h('div',{class:'card empty'},h('h3',{text:st.q?T('Δεν βρέθηκε ψάρι','No catch found'):T('Κανένα ψάρι σε αυτό το διάστημα','No catches in this period')}),h('p',{text:T('Πάτα το + για να καταγράψεις ψάρι.','Tap + to log a catch.')}),seeAll(),h('button',{class:'btn pri',type:'button',text:T('Νέο ψάρι','New catch'),onclick:function(){ B.biteForm(); }}))); return; }
     var pst=a.filter(function(b){ return B.pest(b); }).length, lost=a.filter(function(b){ return b.miss&&!B.pest(b); }).length, a2=a.filter(function(b){ return !b.miss&&!B.pest(b); }), n=a2.reduce(function(s,b){ return s+bc(b); },0), kg=a2.reduce(function(s,b){ return s+(+b.kg||0); },0);
@@ -493,7 +493,7 @@ function stats(page){
   var recC=rtmp.querySelector('.recs'), goalC=rtmp.querySelector('.goals'); if(recC) page.append(recC);
   whenCard(page,bs,ts);
   if(B.biteStatsCard) page.append(B.biteStatsCard()); /* 1.14.21: «Πότε τσιμπάνε · από όλους» */
-  var NOSP=T('Χωρίς είδος','No species'); var sp={}, spk={}, KN={}; bs.forEach(function(b){ var kk=b.species?(window.spKey?window.spKey(b.species,b.prof):b.species):'', k=b.species?(KN[kk]||(KN[kk]=DN(b.species,b.prof))):NOSP; /* 1.14.44: δύο γραφές του ίδιου είδους μετρούν μαζί */ sp[k]=(sp[k]||0)+bc(b); if(!b.rel&&+b.kg) spk[k]=(spk[k]||0)+(+b.kg); });
+  var NOSP=T('Χωρίς είδος','No species'); var sp={}, spk={}, KN={}; bs.forEach(function(b){ var kk=b.species?(window.spKeyB?window.spKeyB(b):b.species):'', k=b.species?(KN[kk]||(KN[kk]=window.dataNameB?window.dataNameB(b):DN(b.species,b.prof))):NOSP; /* m-stat-names: με το νερό όπου πιάστηκε */ /* 1.14.44: δύο γραφές του ίδιου είδους μετρούν μαζί */ sp[k]=(sp[k]||0)+bc(b); if(!b.rel&&+b.kg) spk[k]=(spk[k]||0)+(+b.kg); });
   var top=Object.keys(sp).map(function(k){ return [k,sp[k]]; }).sort(function(a,b){ return b[1]-a[1]; });
   if(top.length){ var c=h('section',{class:'card'},h('h2',{text:T('Είδη','Species')})); bars(c,top,top[0][1],function(v,x){ return spk[x[0]]?v+' · '+B.num(spk[x[0]],1)+' kg':String(v); }); c.classList.add('spkg'); [].forEach.call(c.querySelectorAll('.bl'),function(l){ l.textContent=DN(l.textContent); }); page.append(c); /* 1.9.16: και τα κιλά ανά είδος */
     if(top.length>6){ var spR=[].slice.call(c.querySelectorAll('.bar'),6); spR.forEach(function(x){ x.hidden=true; }); var spB=h('button',{type:'button',class:'btn sm rmore',text:T('Όλα τα είδη','All species')+' ('+top.length+') ›',onclick:function(){ spR.forEach(function(x){ x.hidden=false; }); spB.remove(); }}); c.append(spB); }
@@ -508,7 +508,7 @@ function stats(page){
   pestCard(page); /* v31z542 */
   /* 1.9.15: η σελήνη φαίνεται μόνο όταν υπάρχουν αρκετά ψάρια για εικόνα */
   if(B.moonCard){ var mc=B.moonCard(ts); if(mc) page.append(mc); }
-  if(B.rateCard){ var rc=B.rateCard(ts,S().raw('bites'),window.spKey||null,DN); if(rc) page.append(rc); }   /* stats-rate */
+  if(B.rateCard){ var rc=B.rateCard(ts,S().raw('bites'),window.spKeyB||null,window.dataNameB||null); if(rc) page.append(rc); }   /* stats-rate */
   var pc=pressCard(bs); if(pc) page.append(pc);   /* catch-baro3 */
   var lc=lostAnalysis(null,bs); if(lc) page.append(sfold('lost',T('Χαμένα σε σχέση με όσα πιάστηκαν','Lost vs caught'),function(){ return lc; }));
   if(B.yearsCard) page.append(sfold('years',T('Σύγκριση χρονιών','Year comparison'),function(){ return B.yearsCard(); }));

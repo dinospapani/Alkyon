@@ -815,7 +815,7 @@ B.biteForm=function(edit,opt){
   /* forms-1202 (Dinos 2/12/2026): καλαμάρι, σουπιά, χταπόδι κ.λπ.: η φόρμα κρατά ό,τι χρειάζεται (τεχνητό, φως, βάθος, πόσα) και κρύβει το δόλωμα
      (μένει αν το ψάρι έχει ήδη δόλωμα). Μέγεθος με ένα πάτημα: Μικρό / Μεσαίο / Μεγάλο· αν γράψεις εκατοστά/κιλά διαλέγεται μόνο του.
      Όρια: καλαμάρι μήκος σώματος < 15 / 15–25 / > 25 cm· σουπιά < 0,3 / 0,3–1 / > 1 kg· χταπόδι < 0,5 / 0,5–1,5 / > 1,5 kg. */
-  var CEPH_LA=/^(loligo|sepioteuthis|illex|todarodes|ommastrephidae|alloteuthis|sepia|sepiola|rossia|octopus|eledone)\b/i, CEPH_NM=/καλαμ|σουπι|χταπ|θράψαλ|θραψαλ|μοσχι|squid|cuttle|octop/i;
+  var CEPH_LA=window.AlkyonSpGroup.CEPH_LA, CEPH_NM=window.AlkyonSpGroup.CEPH_NM; /* κοινός κανόνας, spgroup.js */
   function cephKind(){ var la=String(pickLa||latinOf(sp.value)||''), nm=String(sp.value||''); if(!CEPH_LA.test(la)&&!CEPH_NM.test(nm)) return '';
     if(/^(sepioteuthis|loligo|alloteuthis|todarodes|illex|ommastrephes)/i.test(la)) return 'squid'; /* nc263: το σουπιοκαλάμαρο είναι καλαμάρι (μήκος μανδύα) */
     if(/^(sepia|sepiola|rossia)/i.test(la)||/σουπι|cuttle/i.test(nm)) return 'cuttle'; if(/^(octopus|eledone)/i.test(la)||/χταπ|μοσχι|octop/i.test(nm)) return 'octo'; return 'squid'; }

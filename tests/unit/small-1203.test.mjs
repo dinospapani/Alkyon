@@ -14,7 +14,7 @@ function loadAdv(bites, tackle, en = false) {
   const store = { raw: k => k === 'bites' ? bites : k === 'tackle' ? tackle : [], get: (k, id) => tackle.find(t => t.id === id) || null };
   const AK = { h: () => ({}), T, EN: en, ls: { get: (k, d) => d, set() {} }, store, num: (x) => String(Math.round(x * 10) / 10) };
   const ctx = { window: { AK }, setTimeout: () => 0, console };
-  vm.runInNewContext(SRC('v4/lure-adv.js'), ctx);
+  vm.createContext(ctx); vm.runInContext(SRC('v4/spgroup.js'), ctx); vm.runInContext(SRC('v4/lure-adv.js'), ctx);
   return AK;
 }
 const egi = (id, n) => ({ id, type: 'lure', kind: 'egi', sizeEgi: n });

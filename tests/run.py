@@ -14306,6 +14306,25 @@ with sync_playwright() as p:
                     pg.evaluate("async n=>{ location.hash='#map'; await new Promise(z=>setTimeout(z,700)); const m=[...document.querySelectorAll('.leaflet-marker-icon')].find(x=>x.title===n); m&&m.click(); await new Promise(z=>setTimeout(z,900)); }",_nm); pg.screenshot(path=os.environ['SHOTS27']+'/%s-%s-%s.png'%(_yl,'-'.join(map(str,_yd)),_nm)); pg.evaluate("AK.closeSheet()"); pg.wait_for_timeout(400)
             c.close()
 
+    print('# m-stat-names (Dinos 27/12/2026 08:52): ένα είδος = ένα όνομα στα Στατιστικά και στα ρεκόρ, με το νερό όπου πιάστηκε')
+    for _nl,_nw,_np in [('el',320,'boat'),('el',360,'lake'),('en',390,'boat')]:
+        c=b.new_context(viewport={'width':_nw,'height':760},service_workers='block',has_touch=True,is_mobile=True,device_scale_factor=2); c.add_init_script(init(lang=_nl,prof=_np))
+        c.add_init_script("""if(!sessionStorage.__msn){ sessionStorage.__msn=1; var D=864e5, z=n=>('0'+n).slice(-2), T=[], F=[], n=0; var add=(i,sp,pf,x)=>{ var t=new Date(Date.now()-(i+2)*D), d=t.getFullYear()+'-'+z(t.getMonth()+1)+'-'+z(t.getDate()), a=new Date(d+'T07:00:00').getTime(); if(!T[i]) T[i]={id:'t'+i,sid:'s'+i,date:d,startMs:a,endMs:a+4*36e5,prof:pf,_u:a}; F.push(Object.assign({id:'b'+(n++),date:d,time:'08:30',species:sp,prof:pf,trip:'s'+i,_u:a},x||{})); };
+          for(var i=0;i<4;i++){ add(i,['Λαμπούκα','ΛΑΜΠΟΥΚΑ','Mahi mahi','Κυνηγός'][i],'boat',{cnt:4,kg:4+i}); add(i,'Πέρκα','boat',{cnt:2,kg:.2}); add(i,'Λαυράκι','boat',{kg:1+i/10}); add(i,'Καλαμάρι','boat',{cnt:5,kg:1}); }
+          for(var j=4;j<7;j++){ add(j,'Πέρκα','lake',{cnt:3,kg:.6,lat:39.66,lon:20.88}); add(j,'Λαυράκι','lake',{cnt:4,kg:4,lat:34.9,lon:33.0}); }
+          localStorage.setItem('alkyon-trips',JSON.stringify(T)); localStorage.setItem('alkyon-bites',JSON.stringify(F)); window.__b0=localStorage.getItem('alkyon-bites'); }""")
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort()); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const x=[...document.querySelectorAll('#v-log button, .view button, button')].find(e=>/^(Στατιστικά|Stats|Statistics)$/.test(e.textContent.trim())); x&&x.click(); await W(1500);
+          const Q=q=>[...document.querySelectorAll(q)], o={}; o.sp=Q('.card.spkg .bar').map(e=>[e.querySelector('.bl').textContent,parseInt((e.querySelector('.bv')||e.lastElementChild).textContent)]); o.rec=Q('.card.recs .rec').map(e=>e.textContent); o.moon=Q('.mooncard .chip').map(e=>e.textContent);
+          o.grp=AK.store.bites().reduce((m,b)=>{ const g=AlkyonSpGroup.of(b); m[g]=(m[g]||0)+(+b.cnt||1); return m; },{}); o.wide=document.documentElement.scrollWidth>innerWidth+1; o.raw=AK.store.bites().map(b=>b.species).sort().join('|'); const s=document.querySelector('.card.spkg'); s&&s.scrollIntoView(); await W(300); return o; }""")
+        print('   ',_nl,_nw,_np,json.dumps(o,ensure_ascii=False)[:900])
+        if os.environ.get('SHOTSN'): pg.screenshot(path=os.environ['SHOTSN']+'/names-%s-%d.png'%(_nl,_nw))
+        _t=lambda e,n: e if _nl=='el' else n; _sp=dict(map(tuple,o['sp'])); _c=sum(1 for x in o['rec'] if _re_nl.search('Λαμπούκα|Κυνηγός|dolphinfish|Mahi',x,_re_nl.I))
+        check('m-stat-names (%s %d, ψάρεμα %s): Είδη: λαμπούκα / mahi / κυνηγός μία γραμμή 16, Πέρκα θάλασσας 8 και γλυκού νερού 9, λαυράκι 4 και black bass 12'%(_nl,_nw,_np), sorted(_sp.values())==[4,8,9,12,16,20] and _sp.get(_t('Λαυράκι (black bass)','Largemouth bass'))==12 and _sp.get(_t('Πέρκα γλυκού νερού','European perch'))==9, o['sp'])
+        check('m-stat-names (%s %d): ρεκόρ: ένα για κυνηγό, χωριστά για κάθε νερό· σελήνη με τα ίδια ονόματα· καλαμάρι όχι στη σελήνη'%(_nl,_nw), _c==1 and any(_t('Λαυράκι (black bass)','Largemouth bass') in x for x in o['rec']) and _t('Λαυράκι (black bass)','Largemouth bass') in o['moon'] and not any(_re_nl.search('Καλαμάρι|squid',x) for x in o['moon']), [o['rec'],o['moon']])
+        check('m-stat-names (%s %d): ομάδες αθροίζουν στο σύνολο, οι εγγραφές ίδιες, χωρά στην οθόνη, κανένα σφάλμα'%(_nl,_nw), o['grp']=={'big':16,'small':8,'mid':4,'ceph':20,'fresh':21} and 'ΛΑΜΠΟΥΚΑ' in o['raw'] and not o['wide'] and not pg._errs, [o['grp'],o['wide'],pg._errs])
+        c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
