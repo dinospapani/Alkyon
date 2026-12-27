@@ -12690,6 +12690,19 @@ with sync_playwright() as p:
         check('m-depth-land (%s): η ακτή δεν έχει φορτώσει → «ανεπιβεβαίωτο» και ποτέ «✓» δίπλα σε στεριά· μόλις φτάσει, ξαναελέγχεται'%_dlg, ('ανεπιβεβαίωτο' if g else 'unconfirmed') in q['dep'] and q['unk'] and '✓' not in q['pill'] and ('ανεπιβεβαίωτο' if g else 'unconfirmed') not in q['after'] and not pg._errs, [q,pg._errs])
         if os.environ.get('ALK_SHOTS'): pg.evaluate("async(p)=>{ AlkyonCore.map().setView([p[0],p[1]],16,{animate:false}); await new Promise(z=>setTimeout(z,2500)); }",r['pts']); pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'isle-'+_dlg+'.png'))
         c.close()
+    print('# m-coast-rocks (Dinos 26/12 00:15): βραχάκι κάτω από ~200 m² → «Ακτή ή βράχια», κανένα βάθος χάρτη πάνω του')
+    for _crg in ('el','en'):
+        c=ctx(b,lang=_crg,touch=True); c.add_init_script(_wbI); c.add_init_script(_wbK); c.add_init_script("localStorage.setItem('alkyon-acct-seen',String(Date.now()))"); c.route('**/*open-meteo.com/**',_wbresp); pg=page(c); pg.set_viewport_size({'width':390,'height':800})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, m=AlkyonCore.map(), S=AlkyonSeaCore, $=q=>document.querySelector(q); await AK.landPt(34.9,32.31); const t=S.tileAt(34.9,32.31)||AK._landTL.N34E032.t;
+          let P=null; for(const q of t.rocks){ const la=(q.b[1]+q.b[3])/2, lo=(q.b[0]+q.b[2])/2; if(la>34.02&&la<34.98&&lo>32.02&&lo<32.98&&AK._landScan(q&&[q],la,lo,1).ins){ const d=AK.landNear(la,lo,400); if(!P||d>P[2]) P=[la,lo,d]; } } o.n=t.rocks.length; o.P=P; if(!P) return o;
+          AK.depthBest={at:async()=>({v:0.9,src:'cop'})}; const cross=()=>AK.crossLL||AK.crossAt();
+          const go=async(a,b)=>{ m.setView([a,b],17,{animate:false}); await W(700); for(let i=0;i<4;i++){ const c=cross(), n=m.getCenter(); if(Math.abs(c.lat-a)<4e-6&&Math.abs(c.lng-b)<4e-6) break; m.setView([n.lat+a-c.lat,n.lng+b-c.lng],17,{animate:false}); await W(500); } AK.wxPill.sync(); await W(1500); AK.wxCard&&AK.wxCard.sync(); await W(400); const p=$('.wxpill'); return {dep:AK.wxPill.depth(),pill:p&&!p.hidden?p.textContent:'',win:($('.wcwin')||{}).textContent||'',d:await AK.depthAt(a,b),src:AK.lastDepthSrc}; };
+          o.rock=await go(P[0],P[1]); return o; }""")
+        g=_crg=='el'; E='Ακτή ή βράχια · βάθος άγνωστο' if g else 'Shore or rocks · depth unknown'; k=r.get('rock') or {}
+        check('m-coast-rocks (%s): σταυρός πάνω σε βραχάκι που δεν ήταν στην ακτή μας → «Ακτή ή βράχια», κανένα βάθος, χωρίς ✓'%_crg, r['n']>0 and k.get('dep')==E and k.get('d') is None and k.get('src')=='edge' and '✓' not in k.get('pill','') and '✓' not in k.get('win','') and not pg._errs, [r,pg._errs])
+        if os.environ.get('ALK_SHOTS'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'rock-'+_crg+'.png'))
+        c.close()
     print('# m-map-obs-verdict (Μ5.40, ασφάλεια): «Σταθμοί» ανοιχτοί ή κλειστοί → ίδιος άνεμος, ίδιο κύμα ακτής, ίδια κρίση· η μέτρηση μόνο σε δική της γραμμή')
     for _ovg in ('el','en'):
         _ovS={'spd':4}
