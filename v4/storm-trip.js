@@ -108,7 +108,7 @@ function mk(where){ if(st.k==='gap') return h('div',{class:'stl s0',role:'note',
 var els={}, sig='';
 function put(name,parent,before){ var e=els[name]; if(!parent){ if(e){ e.remove(); delete els[name]; } return; } var s=JSON.stringify([st.k,st.stage,st.lab,st.late,st.why,M,src(),EN,name==='page'&&farPlace()]); if(!e||e._s!==s){ var n=mk(name); n._s=s; if(e) e.replaceWith(n); els[name]=e=n; } if(e.parentNode!==parent||(before&&e.nextSibling!==before)) parent.insertBefore(e,before||null); }
 function onMap(){ return document.body.classList.contains('mapon'); }
-function paint(){ var b=document.body, c=b.classList, on=st.k!=='ok', storm=st.k==='storm', top=onMap()&&c.contains('wxtopon')&&!c.contains('trck')&&!c.contains('wxcardon')?document.querySelector('.wxtop:not([hidden])'):null, lr=top&&top.querySelector('.wtlrow'), big=document.querySelector('.bigtrip');
+function paint(){ var b=document.body, c=b.classList, on=st.k!=='ok', storm=st.k==='storm', top=onMap()&&c.contains('wxtopon')&&!c.contains('trck')&&!c.contains('wxcardon')&&!(c.contains('mobnav')&&!c.contains('maptrip')) /* m-mob-endpend: χωρίς έξοδο (άγκυρα) η πάνω κάρτα κρύβεται στην πλοήγηση προς MOB· η γραμμή βγαίνει μόνη της */?document.querySelector('.wxtop:not([hidden])'):null, lr=top&&top.querySelector('.wtlrow'), big=document.querySelector('.bigtrip');
   c.toggle('stormon',storm); c.toggle('stormline',on); c.toggle('stormback',storm&&st.stage>=2);
   put('top',on&&lr?top:null,lr); if(top) top.classList.toggle('hasst',storm);
   var ii=big&&big.querySelector('.btinfo'); put('big',on&&ii?big:null,ii&&(els.big&&els.big.parentNode===big&&ii.nextSibling===els.big?els.big.nextSibling:ii.nextSibling));
