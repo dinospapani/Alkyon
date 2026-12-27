@@ -14218,8 +14218,9 @@ with sync_playwright() as p:
                     for k in list(x):
                         if k=='time': continue
                         n=len(x['time']) if many else 0
-                        v=0.3 if k.endswith('height') and sea else (20 if kind=='over' else 12 if kind=='near' else 8) if 'wind_speed' in k else (22 if kind in ('over','gsty') else 15 if kind=='near' else 11) if 'gust' in k else 1 if k=='weather_code' else 0 if k in ('precipitation','rain','showers') else 20000 if k=='visibility' else 100 if k=='cape' else None
+                        v=None if kind=='near2' and ('wind_speed' in k or 'gust' in k) else 0.3 if k.endswith('height') and sea else (20 if kind=='over' else 12 if kind=='near' else 8) if 'wind_speed' in k else (22 if kind in ('over','gsty') else 15 if kind=='near' else 11) if 'gust' in k else 1 if k=='weather_code' else 0 if k in ('precipitation','rain','showers') else 20000 if k=='visibility' else 100 if k=='cape' else None
                         if ('gust' in k and kind in ('gust','both')) or (sea and kind in ('wave','both','over')): x[k]=[None]*n if many else None
+                        elif kind=='near2' and ('wind_speed' in k or 'gust' in k): g=3 if 'gust' in k else 0; x[k]=[(20 if t[11:13]>='19' and t[:10]=='2026-12-18' else 12)+g for t in x['time']] if many else 12+g
                         elif v is not None: x[k]=[v]*n if many else v
             return route.fulfill(json=j)
         return h
@@ -14235,7 +14236,7 @@ with sync_playwright() as p:
         else: check('m-miss-verdict (%s %s %d): κάρτα «?» και τι λείπει, κανένα «✓», το παράθυρο και ο Δείκτης μένουν'%(_mvk,_mvl,_mvw), _mvW in r['t'] and '✓' not in r['t'] and '✓' not in r['g'] and '?' in r['g'] and ' miss' in r['cls'] and _mvre.search('επίσημο δελτίο|official forecast',r['t']) and r['win'] and r['w']<=_mvw and not pg._errs, [r,pg._errs])
         a=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const d=AK.fcAnTestOpen&&document.querySelector('.dstrip .dtile.on'); const f=[...document.querySelectorAll('.fca button')].find(x=>/Ανάλυση|Analysis/.test(x.textContent)); if(f) f.click(); await W(1200); const Q=()=>[...document.querySelectorAll('.fbsea')].map(x=>x.className+': '+x.innerText), s0=Q(), wt=document.getElementById('fcant-wx'); if(wt){ wt.click(); await W(1200); } return s0.concat(...[[...document.querySelectorAll('.fcanhl,.fcanbox,.fbsea,.fcanxf')].map(x=>x.className+': '+x.innerText)]); }""")
         if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/mv_%s_an.png'%_mvk)
-        check('m-miss-verdict (%s): Ανάλυση, ίδιο συμπέρασμα με την κάρτα'%_mvk, a and (any('✓' in x for x in a) if _mvk=='ok' else not any('✓' in x for x in a) if _mvk=='over' else not any('✓' in x or 'g-ok' in x or 'st-ok' in x or 'Εντός ορίων σου' in x or 'Within your limits for' in x for x in a) and any('fcanxf' in x and ('δεν ξέρουμε' in x or 'can’t tell' in x) for x in a) and any('st-na' in x or 'st-warn' in x or 'st-ret' in x for x in a)), a)
+        check('m-miss-verdict (%s): Ανάλυση, ίδιο συμπέρασμα με την κάρτα'%_mvk, a and (any('✓' in x for x in a) if _mvk=='ok' else not any('✓' in x for x in a) if _mvk=='over' else not any('✓' in x or 'g-ok' in x or 'st-ok' in x or 'εντός ορίων σου' in x or 'window: within your limits' in x for x in a) and any('fcanxf' in x and ('δεν ξέρουμε' in x or 'can’t tell' in x) for x in a) and any('st-na' in x or 'st-warn' in x or 'st-ret' in x for x in a)), a)
         c.close()
     print('# m-map-storm-edge (26/12/2026, ασφάλεια, Dinos 13:45): έξω από το πλέγμα της βροχής ο χάρτης γράφει «άγνωστο», ποτέ καθαρό · αργή / αποτυχημένη φόρτωση · τιμές που λείπουν')
     import datetime as _sed, urllib.parse as _seu, threading as _seth, time as _set
@@ -14500,14 +14501,18 @@ with sync_playwright() as p:
         pg.evaluate("AK.sectUI.close()"); c.close()
     # m-near-lim (Dinos 26/12 14:50): «! Κοντά στο όριό σου» πάνω από το 80 %, ίδιο σε πλακίδιο, κάρτα, Ανάλυση.
     print('# m-near-lim: πάνω από το 80 % του ορίου → «!», όχι «✓»')
-    for _nk,_nl,_nth,_nw,_np in (('near','el','dark',320,''),('near','en','light',390,''),('near','el','sun',390,''),('near','el','light',390,'off')):
+    for _nk,_nl,_nth,_nw,_np in (('near','el','dark',320,''),('near2','el','light',320,''),('near2','en','dark',320,''),('near','en','light',390,''),('near','el','sun',390,''),('near','el','light',390,'off')):
         c=ctx(b,lang=_nl); c.clock.install(time=_mvNow.replace(tzinfo=_mvd.timezone.utc))
         c.add_init_script("localStorage.setItem('alkyon-fc-a','true');localStorage.setItem('alkyon-units',JSON.stringify({wind:'kn'}));localStorage.setItem('alkyon-limits',JSON.stringify({wind:14,wave:0.9,gust:24}));localStorage.setItem('alkyon-theme',JSON.stringify('%s'));"%_nth+("localStorage.setItem('alkyon-flags',JSON.stringify({t:Date.now(),off:{nearlim:{}}}));" if _np=='off' else ''))
         c.route('**/*open-meteo.com/**',_mvRoute(_nk)); pg=page(c); pg.set_viewport_size({'width':_nw,'height':844}); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(6500)
-        r=pg.evaluate(_mvQ); _nn='m-near-lim (%s %s %d%s)'%(_nl,_nth,_nw,' '+_np if _np else '')
+        r=pg.evaluate(_mvQ); _nn='m-near-lim (%s %s %d%s%s)'%(_nl,_nth,_nw,' '+_nk if _nk!='near' else '',' '+_np if _np else '')
         if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/nr_%s_%d%s.png'%(_nl,_nw,_np))
         a=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); [...document.querySelectorAll('.fca button')].find(x=>/Ανάλυση|Analysis/.test(x.textContent)).click(); await W(1300); return [...document.querySelectorAll('.fcanhl,.fcanbox,.fbsea')].map(x=>x.className+': '+x.innerText); }""")
         if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/nr_%s_%d%s_an.png'%(_nl,_nw,_np))
+        if _nk=='near2':   # m-exit-near: κοντά στο όριο και αργότερα εκτός → πρώτα η επιστροφή, μετά σε δική του γραμμή το «κοντά»
+            e=pg.evaluate("async()=>{ document.getElementById('fcant-wx').click(); await new Promise(z=>setTimeout(z,1300)); const x=[...document.querySelectorAll('.fcanexit .fcanxf')]; if(x[0]) x[0].scrollIntoView({block:'center'}); return {t:x.map(y=>y.innerText),w:document.documentElement.scrollWidth}; }")
+            if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/nr2_%s.png'%_nl)
+            check('m-exit-near (%s %s %d): αργότερα εκτός ορίων → πρώτη γραμμή η επιστροφή, δεύτερη το «κοντά στο όριο»'%(_nl,_nth,_nw), len(e['t'])==2 and ('εκτός ορίων σου' if _nl=='el' else 'over your limits') in e['t'][0] and 'μέσα στα όριά σου' not in e['t'][0] and 'within your limits' not in e['t'][0] and e['t'][1].startswith('! Πριν από αυτό: κοντά' if _nl=='el' else '! Before that: close') and e['w']<=_nw and not pg._errs, [e,pg._errs]); c.close(); continue
         if _np=='off': check(_nn+': κλειστός διακόπτης → «✓» όπως πριν', '✓' in r['g'] and '✓' in r['t'] and 'οντά στο όρι' not in r['t'] and not pg._errs, [r,pg._errs]); c.close(); continue
         _nt=('κοντά στο όριό σου (άνεμος 12, όριο 14 kn)' if _nl=='el' else 'close to your limit (wind 12, limit 14 kn)')
         check(_nn+': πλακίδια «!» και κάρτα «! κοντά στο όριό σου (άνεμος 12, όριο 14 kn). Ίσως φυσήξει δυνατότερα ›», κανένα «✓», το παράθυρο μένει, χωράει', _nt in r['t'].replace('\u00a0',' ') and ('Ίσως φυσήξει δυνατότερα' if _nl=='el' else 'It may blow stronger') in r['t'] and '✓' not in r['t'] and '✓' not in r['g'] and '!' in r['g'] and ' near' in r['cls'] and r['win'] and r['w']<=_nw and not pg._errs, [r,pg._errs])
@@ -14515,7 +14520,7 @@ with sync_playwright() as p:
         # m-exit-near: και η κάρτα «Φύγε / Γύρνα» (καρτέλα Καιρός)
         e=pg.evaluate("async()=>{ document.getElementById('fcant-wx').click(); await new Promise(z=>setTimeout(z,1300)); const x=document.querySelector('.fcanexit .fcanxf'); if(x) x.scrollIntoView({block:'center'}); return x?{t:x.innerText,o:x.scrollWidth-x.clientWidth,w:document.documentElement.scrollWidth}:null; }")
         if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/nr_%s_%d%s_ex.png'%(_nl,_nw,_np))
-        check('m-exit-near (%s %s %d): «Φύγε / Γύρνα» γράφει κοντά στο όριο, με ώρα, όχι σκέτο «εντός ορίων»'%(_nl,_nth,_nw), e and _nt[1:] in e['t'].replace('\u00a0',' ') and ('γύρω στις' if _nl=='el' else 'around') in e['t'] and ('Κράτα περιθώριο' if _nl=='el' else 'Leave a margin') in e['t'] and 'Εντός ορίων σου' not in e['t'] and 'Within your limits' not in e['t'] and e['o']<=1 and e['w']<=_nw and not pg._errs, [e,pg._errs]); c.close()
+        check('m-exit-near (%s %s %d): «Φύγε / Γύρνα» γράφει κοντά στο όριο, με ώρα, όχι σκέτο «εντός ορίων»'%(_nl,_nth,_nw), e and _nt[1:] in e['t'].replace('\u00a0',' ') and ('Αν μείνεις μετά τις' if _nl=='el' else 'If you stay past') in e['t'] and ('ίσως φυσήξει δυνατότερα' if _nl=='el' else 'it may blow stronger') in e['t'] and 'εντός ορίων σου' not in e['t'] and 'within your limits' not in e['t'] and e['o']<=1 and e['w']<=_nw and not pg._errs, [e,pg._errs]); c.close()
 
     print('# r-cy-2027 (Dinos 27/12/2026): όροι υδατοφρακτών 2027 στον χάρτη και στη φόρμα· αλλάζουν μόνοι τους την 1/1')
     import datetime as _dt27
