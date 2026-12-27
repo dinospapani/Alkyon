@@ -23,7 +23,7 @@ test('εγγραφή παλιάς έκδοσης (72 ώρες): δείχνετα
 test('παλιά εγγραφή που δεν ανανεώθηκε δεν αποθηκεύεται ως πλήρης', async () => {
   const store = {}, a = env(store); a.B.crossFc(34.86, 33.66); await sleep(680);
   const P = JSON.parse(store['alkyon-crossfc']); P.forEach(e => { delete e.v; }); store['alkyon-crossfc'] = JSON.stringify(P);
-  const b = env(store); b.B.crossFc(35.5, 33.0); await sleep(680); const Q = JSON.parse(store['alkyon-crossfc']); assert.equal(Q.length, 2); assert.equal(Q.find(e => e.k === '34.85,33.65').v, undefined); assert.equal(Q.find(e => e.k === '35.50,33.00').v, 7); });
+  const b = env(store); b.B.crossFc(35.5, 33.0); await sleep(680); const Q = JSON.parse(store['alkyon-crossfc']); assert.equal(Q.length, 2); assert.equal(Q.find(e => e.k === '34.85,33.65').v, undefined); assert.equal(Q.find(e => e.k === '35.50,33.00').v, 8); });
 test('«…» μόνο όσο τρέχει αίτημα (ως 20″)· αποτυχία, χωρίς σήμα, παλιά δεδομένα → «?»', () => {
   const C = R('v4/wxcard.js'), F = C.slice(C.indexOf('var pfW='), C.indexOf('/* ο σταυρός μέσα σε ριγέ')); let now = 1e6, f = { k: 'a', loading: true, offline: false };
   const ctx = { B: { crossLL: { lat: 1, lng: 2 }, crossFc: () => f }, Date: { now: () => now }, setTimeout: () => 0, sync() {} }; vm.createContext(ctx); vm.runInContext(F, ctx); const w = s => vm.runInContext('waiting(' + JSON.stringify(s) + ')', ctx);
