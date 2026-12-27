@@ -18,7 +18,7 @@ B.on('store',function(k){ if(k===KEY) S=load(); });
 window.addEventListener('storage',function(e){ if(e.key===KEY) S=load(); });
 function distKm(a,b,c,d){ var dl=(c-a)*R, dn=(d-b)*R, x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*R)*Math.cos(c*R)*Math.sin(dn/2)*Math.sin(dn/2); return 12742*Math.asin(Math.min(1,Math.sqrt(x))); }
 /* m-cross-keep (βίντεο Dinos 27/12 «3653 km · ~7890λ»): λιμάνι πάνω από 200 km μακριά, σε έξοδο που ΔΕΝ ξεκίνησε κοντά του (100 km), είναι παλιό ή λάθος → καμία απόσταση, καύσιμο, «δεν προλαβαίνεις». Μακρινό ταξίδι από το λιμάνι σου το κρατά */
-function homeFar(p,hm){ if(!p||!hm||hm.lat==null||!(distKm(p.lat,p.lon,hm.lat,hm.lon)>200)) return false; try{ var t=JSON.parse(localStorage.getItem('alkyon-track')||'null'), s=B.trip&&B.trip.state(), q=t&&s&&t.id===s.id&&t.pts&&t.pts[0]; if(q&&distKm(q[0],q[1],hm.lat,hm.lon)<=100) return false; }catch(e){} return true; }
+function homeFar(p,hm){ if(!p||!hm||hm.lat==null||!(distKm(p.lat,p.lon,hm.lat,hm.lon)>200)) return false; try{ var t=B.trip&&B.trip.track&&B.trip.track(), q=t&&t.pts&&t.pts[0]; if(q&&distKm(q[0],q[1],hm.lat,hm.lon)<=100) return false; }catch(e){} return true; }
 B.homeFar=homeFar; var hFar=false;
 function tripOn(){ return !!(B.trip&&B.trip.active&&B.trip.active()); }
 function dist(km){ return U?U.dist(km,km<10?(km<1?2:1):0):B.num(km,1)+' km'; }

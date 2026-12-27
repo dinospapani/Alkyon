@@ -18,7 +18,7 @@ function pickFc(fix){ var c=[], pf=ls.get('alkyon-v4-planfc',null), f7=ls.get('a
   if(f7&&f7.fc){ var p=placeOf(f7.id); if(!p||!fix||km(fix,{lat:p.lat,lon:p.lon})<=NEAR_KM) c.push({fc:f7.fc,t:f7.t,src:'fc'}); }
   c.sort(function(a,b){ return (b.t||0)-(a.t||0); }); return c[0]||null; }
 function hourOf(fc,now){ try{ var d=new Date(now), day=(fc.days||[]).filter(function(x){ return x.date===ymd(d); })[0]; return day?(day.hours||[]).filter(function(x){ return x.hr===d.getHours(); })[0]||null:null; }catch(e){ return null; } }
-function home(){ try{ var s=B.smart&&B.smart.state?B.smart.state():null; if(s&&s.home&&s.home.lat!=null) return {lat:s.home.lat,lon:s.home.lon,name:s.home.name||'',src:'port'}; }catch(e){}
+function home(){ try{ var s=B.smart&&B.smart.state?B.smart.state():null; if(s&&s.home&&s.home.lat!=null&&!(B.homeFar&&B.homeFar(B.lastPos?B.lastPos():null,s.home))) return {lat:s.home.lat,lon:s.home.lon,name:s.home.name||'',src:'port'}; }catch(e){}
   try{ var tr=B.trip&&B.trip.track?B.trip.track():null, p=tr&&tr.pts&&tr.pts[0]; if(p) return {lat:+p[0],lon:+p[1],src:'start'}; }catch(e){} return null; }
 function safety(){ var s={}; try{ s=B.trip&&B.trip.state?B.trip.state():{}; }catch(e){} if(!s||!s.active) return null;
   var con=!!(s.phone||s.email||s.tgLinked);
