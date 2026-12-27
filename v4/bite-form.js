@@ -449,7 +449,7 @@ B.biteForm=function(edit,opt){
   var notes=h('textarea',{rows:'2'}), rel=h('input',{type:'checkbox'}), priv=h('input',{type:'checkbox'});
   /* m-fishctx-data: νέο ψάρι από εργαλείο (ή ενώ ανεβαίνει εργαλείο) → «Ιδιωτικό» τσεκαρισμένο από προεπιλογή· ό,τι αλλάξεις εσύ μένει */
   var privTouched=false, privAuto=false; priv.addEventListener('change',function(){ privTouched=true; });
-  function privDef(){ if(edit) return; privTouched=false; privAuto=!!((opt&&opt.gear)||(B.gearHauling&&B.gearHauling())); priv.checked=privAuto; }
+  function privDef(){ if(edit) return; privTouched=false; privAuto=!!((opt&&opt.gear)||(B.gearHauling&&B.gearHauling())||(B.tripGear&&B.tripGear.priv&&!(opt&&opt.at)&&B.tripGear.priv())); priv.checked=privAuto; }
   privDef();
   var where=h('select',{class:'select'}), whereNote=h('small',{class:'wn'});
   var pos=null;
@@ -702,12 +702,12 @@ B.biteForm=function(edit,opt){
   function fsCur(){ if(ctxU) return Object.assign({_s:trip0&&!e?'own':''},ctxU); var env=fsEnv(), m=tcan(tech.value); if(e){ var c0=AKWhere.fromRec(e,B.fishCtx?B.fishCtx.resolve(e):{},env); if(AKWhere.pfOf(c0)===pfSel.value){ c0.m=c0.h==='rod'?m:''; return c0; } }
     var pf=pfSel.value, g=null; try{ g=howEff(); }catch(x){} var d={w:pf==='lake'||pf==='river'?pf:'sea',k:pf==='river'?'river':'',h:pf==='spear'?'spear':g?g.type:'rod',f:pf==='shore'?'shore':'',g:g?g.id:'',m:pf==='spear'||g?'':m,_s:trip0&&!e?'trip':''};
     if(pf==='boat'){ try{ var v=B.vessels?B.vessels.forTime(Date.parse(when&&when.value)||Date.now()):null; if(v&&v.kind!=='shore') d.f='v:'+v.id; }catch(x){} } if(AKWhere.bankOnly(d,env)) d.f='bank';
-    if(sfT){ var cx=sfT.ctx, sn=sfT.vesselSnap, tf=cx.p==='shore'?'shore':cx.p==='other'?'other':sn&&sn.kind!=='shore'?'v:'+sn.id:''; if(d.w==='sea'&&cx.w==='sea'){ if(pf==='spear'||(pf==='boat'&&tf!=='shore')) d.f=tf||d.f; if(pf==='boat'&&AKWhere.gear(cx.h)&&!g&&howSel!=='rod'&&!gUser.pick&&!gUser.set){ d.h=cx.h; d.g='none'; d.m=''; } } else if(d.w===cx.w&&d.w!=='sea'){ if(cx.pf) d.f=tPF(cx.pf); if(d.w==='river'&&cx.k) d.k=cx.k; } }
+    if(sfT){ var cx=sfT.ctx; try{ var ph0=B.tripPhase&&B.tripPhase(sfT,Date.parse(when.value)||Date.now()); if(ph0) cx=Object.assign({},cx,{h:ph0.h,m:ph0.m||''}); }catch(x){} /* m-trip-gear: η φάση στην ώρα του ψαριού */ var sn=sfT.vesselSnap, tf=cx.p==='shore'?'shore':cx.p==='other'?'other':sn&&sn.kind!=='shore'?'v:'+sn.id:''; if(d.w==='sea'&&cx.w==='sea'){ if(pf==='spear'||(pf==='boat'&&tf!=='shore')) d.f=tf||d.f; if(pf==='boat'&&AKWhere.gear(cx.h)&&!g&&howSel!=='rod'&&!gUser.pick&&!gUser.set){ d.h=cx.h; d.g='none'; d.m=''; } } else if(d.w===cx.w&&d.w!=='sea'){ if(cx.pf) d.f=tPF(cx.pf); if(d.w==='river'&&cx.k) d.k=cx.k; } }
     return d; }
   function fsPaint(){ var d=fsCur(), t=B.whereRow(d,fsEnv(),d._s); [fsTx,gfsTx].forEach(function(x){ x.replaceChildren(h('b',{text:t.a}),t.b?h('small',{text:t.b}):''); }); fsPriv.hidden=!(d.w==='sea'&&AKWhere.gear(d.h))||!!(e&&!e.priv)||(privTouched&&!priv.checked); }
   /* m-fishctx-catch γ (Step 0 §3): «Πώς» μέσα στο «Ψάρεμα» όταν ανεβαίνει εργαλείο (δίχτυ/παραγάδι/κλουβί): Καλάμι ή η ριξιά.
      Χωρίς επιλογή (null) ισχύει ό,τι πριν: το ψάρι πάει αυτόματα στην τελευταία ριξιά μόνο αν δεν διάλεξες εξοπλισμό καλαμιού (B.gearTag). */
-  var howSel=null, hauls=(!e&&!(opt&&opt.gear)&&B.gearHaulingAll)?(function(){ try{ return B.gearHaulingAll()||[]; }catch(x){ return []; } })():[];
+  var howSel=null, hauls=(!e&&!(opt&&opt.gear)&&B.gearHaulingAll)?(function(){ try{ var hl=B.gearHaulingAll()||[], rc=B.tripGear&&B.tripGear.recent?B.tripGear.recent():null; return rc&&!hl.length?[rc]:hl; }catch(x){ return []; } })():[]; /* m-trip-gear: και αυτή που μόλις ανέβηκε (ως 30′) */
   function howEff(){ if(!hauls.length||pfSel.value==='spear') return null; if(howSel==='rod') return null; if(howSel) return hauls.filter(function(g){ return g.id===howSel; })[0]||null; return (tkSel&&tkSel.length)?null:hauls[0]; }
   var fsSh=null;
   function fsOpen(on,near){ if(!on){ if(fsSh) fsSh.close(false,'user'); return; } if(fsSh) return; var d=fsCur(); delete d._s; fsLine.setAttribute('aria-expanded','true');
@@ -1646,6 +1646,7 @@ B.biteForm=function(edit,opt){
     var sk=num(snk); if(prof!=='spear'&&sk>0) rec.snk=sk; else delete rec.snk; /* nc250 */
     if(miss.checked){ rec.miss=true; if(!e) rec.src='miss'; } else delete rec.miss;
     /* m-fishctx-data (§18Β 8): ψάρι από εργαλείο (διαδρομή opt.gear) → πάντα gt, ΜΙΑ τιμή tech (Δίχτυ / Παραγάδι / Κλουβί, ίδια σε όλες τις γλώσσες), χωρίς εξοπλισμό καλαμιού (πιο κάτω) */
+    if(!e&&!(opt&&opt.gear)&&!howSel&&hauls.length&&hauls[0].recent&&!miss.checked){ var hr=howEff(); if(hr) howSel=hr.id; } /* m-trip-gear */
     var hg=(!e&&!(opt&&opt.gear)&&howSel&&howSel!=='rod'&&!miss.checked)?howEff():null; /* m-fishctx-catch γ: η ριξιά που διάλεξες στο «Πώς» */
     if(hg){ rec.gear=hg.id; rec.gearName=hg.name||''; rec.gt=hg.type; rec.tech={ll:'Παραγάδι',net:'Δίχτυ',trap:'Κλουβί'}[hg.type]||rec.tech||''; rec.how=hg.type; rec.ctxSource='user'; }
     /* m-fishctx-catch2: ό,τι διάλεξες στο «Πού ψάρεψες;» γράφεται όλο μαζί· χωρίς επιλογή, σε έξοδο, ό,τι έφερε η έξοδος. Χαμένο ψάρι: χωρίς εργαλείο, όπως πριν */
@@ -1772,6 +1773,7 @@ B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, lat
   /* m-maprail 3: χαμένο ψάρι που το είδες. Το είδος γράφεται σε ΧΩΡΙΣΤΑ πεδία (lostSp / lostLa), όχι στο species, ώστε κανένας μετρητής ειδών, ορίου kg ή σημείων να μην το δει ποτέ ως ψάρι. */
   if(extra&&miss) ['lostSp','lostLa'].forEach(function(k){ if(extra[k]!=null&&extra[k]!=='') rec[k]=extra[k]; });
   if(!miss&&B.gearTag) B.gearTag(rec,{force:true});   /* m-fishctx-data: γρήγορη καταγραφή όσο ανεβαίνει εργαλείο → στο εργαλείο, ΧΩΡΙΣ εξοπλισμό καλαμιού (ούτε lastTk ούτε τεχνητό στο νερό) */
+  try{ var pq=!miss&&!rec.gear&&B.tripGear&&B.tripGear.phase?B.tripGear.phase(tms||Date.now()):null; if(pq){ rec.gear='none:'+pq; rec.gt=pq; rec.how=pq; rec.gearName=rec.tech={net:'Δίχτυ',ll:'Παραγάδι',trap:'Κλουβί'}[pq]; rec.priv=true; } }catch(x){} /* m-trip-gear: δίχτυ χωρίς ριξιά = ούτε εξοπλισμός καλαμιού ούτε κοινότητα */
   var tk=rec.gear?[]:lastTk(B.prof()); if(tk.length&&!miss&&!rec.tk) rec.tk=tk;
   var c=condFor(rec.lat,rec.lon,date,time,tms||Date.now()); Object.keys(c).forEach(function(k){ rec[k]=c[k]; });
   var sf=ls.get('alkyon-safe',{})||{}; if(sf.active&&sf.id){ rec.trip=sf.id; rec.n=S.raw('bites').filter(function(b){ return b.trip===sf.id&&!!b.miss===!!miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; }

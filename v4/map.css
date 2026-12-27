@@ -2465,3 +2465,37 @@ body.mapon.mobnav.stormline:not(.maptrip) .dtbar{top:calc(var(--safe-t,0px) + ma
 body.mapon.mobnav:not(.maptrip):not(.mobsearch):not(.mappick) .dtbar:not([hidden]){display:flex!important}
 /* κινητό πλάγια: τα μηνύματα (καιρός, όρια) έπεφταν πάνω στην απόσταση για λίγα δευτερόλεπτα· για λίγο κάτω, πάνω στο μενού, μακριά από το MOB· με ανοιχτό φύλλο μένουν όπου ήταν */
 @media (orientation:landscape) and (max-height:500px){body.mapon.mobnav:not(.mobsearch):not(:has(.sheet.on)) .toast{top:auto!important;bottom:calc(max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)) + 8px)!important;max-width:min(440px,calc(100vw - 200px))!important}}
+/* >>> m-trip-gear: εργαλεία μέσα στην έξοδο. Το MOB πάντα ορατό και πάνω από το φύλλο */
+body.mapclean.mapon .mapbar>.gearbtn.tgb:not([hidden]){display:grid!important;position:fixed;right:22px;top:var(--colG,calc(var(--safe-t,0px) + 320px));width:50px;height:50px;place-items:center;z-index:30;overflow:visible;color:var(--ink);border:2px solid #fff}
+body.mapclean.mapon.lefty .mapbar>.gearbtn.tgb:not([hidden]){right:auto;left:22px}
+body.mapclean.mapon:not(.maptrip):not(.ontrip) .mapbar>.gearbtn.tgb:not([hidden]),body.mapclean.mapon.colt5 .mapbar>.gearbtn.tgb.tgb:not([hidden]),body.mapclean.mapon.mobsearch .mapbar>.gearbtn.tgb.tgb:not([hidden]),body.mapclean.mapon.trck .mapbar>.gearbtn.tgb.tgb:not([hidden]),body.mapclean.mapon.replaying .mapbar>.gearbtn.tgb.tgb:not([hidden]),body.mapclean.mapon.ruling .mapbar>.gearbtn.tgb.tgb:not([hidden]){display:none!important}
+.gearbtn.tgb svg{width:28px;height:28px}
+.gearbtn.tgb .tgn{position:absolute;left:-8px;top:-7px;min-width:24px;height:24px;border-radius:12px;background:var(--ink);color:var(--bg);font:800 14px/24px var(--font);text-align:center}
+.gtlab{white-space:nowrap}.gtlab b{position:absolute;left:0;top:-32px;transform:translateX(-50%);padding:2px 8px;border-radius:9px;background:#06171f;color:#f5c542;font:800 13px/1.35 var(--font);border:1px solid #f5c542}
+.tgwrap{position:fixed;z-index:22;display:flex;flex-direction:column;gap:8px}
+body:not(.maptrip) .tgwrap,body:not(.mapon) .tgwrap,body.mobsearch .tgwrap,body.trck .tgwrap,body.replaying .tgwrap,body.ruling .tgwrap,body.mappick .tgwrap{display:none}
+.tgwrap.none,body.toastbes .tgwrap{visibility:hidden}
+.tgbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-radius:14px;background:var(--bg);color:var(--ink);border:2px solid #f5c542}
+.tgbar .tx{min-width:0;flex:1 1 90px}.tgbar b,.tgbar small{display:block;overflow-wrap:anywhere}.tgbar b{font:800 15px/1.2 var(--font)}.tgbar small{font:600 13px/1.25 var(--font);color:var(--ink-2)}
+.tgbar .btn,.tgi .btn{flex:0 1 auto;max-width:56%;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 12px;line-height:1.15;white-space:normal}
+.tgbar .btn small,.tgi .btn small{font:600 13px/1.2 var(--font);color:inherit;overflow-wrap:anywhere}
+.tgmore{min-height:48px;background:var(--bg)}
+.sheet.tgsh{min-height:0;height:auto}
+.tgb0{display:flex;flex-direction:column;gap:12px}
+.tgb0 .btn{min-height:52px;white-space:normal}
+.sheet.tgsh .tgb0 .tgbig{min-height:64px!important;height:auto;flex:none;padding:8px 14px;font-size:17px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.tgbig small{font:700 14px/1.2 var(--font);color:inherit;overflow-wrap:anywhere}
+.tgst{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}.tgst span{min-width:0;overflow-wrap:anywhere}
+.tg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tgpk{display:flex;flex-direction:column;gap:8px}
+.tgpk .tgp{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}.tgpk .tgp small{color:var(--ink-2);font-weight:600}.tgpk .dash{border-style:dashed}
+.tgh{margin:0!important;font:800 16px/1.3 var(--font)}
+.tghd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line)}.tghd small{color:var(--ink-2);font-weight:600}
+.tghow.on{border:2px solid var(--ink);font-weight:800}
+.tgall{margin:0;font-weight:700}
+.tgi{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.tgi .tx{min-width:0;flex:1}.tgi b,.tgi small{display:block}.tgi b{font-weight:800;overflow-wrap:anywhere}.tgi .tx small{color:var(--ink-2);font-weight:600}
+.tgnp{min-height:44px;padding:4px 0;border:0;background:none;color:var(--poor);font:700 14px/1.3 var(--font);text-align:left;text-decoration:underline}
+.tgw{margin:0}
+.tgmob{position:fixed;z-index:101;border-radius:50%;border:3px solid #fff;background:#ff3b30;color:#fff;font:900 15px/1 var(--font);padding:0;touch-action:manipulation}
+html.nightred .tgmob{background:#1a0000;box-shadow:0 0 0 3px #fff}
+/* <<< m-trip-gear */
