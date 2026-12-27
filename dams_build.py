@@ -42,6 +42,53 @@ def interp(series, day):
     return None
 
 
+def month_ends(lst):
+    """m-dams-look: η ΤΑΥ γράφει από τον 2/2026 ΜΙΑ τιμή τον μήνα με ημερομηνία «-15», που είναι η τελευταία του μήνα
+    (Δεκ 2026 «15» = τιμή 23/12, όχι 15/12). Αν δεν υπάρχει η «-01» του επόμενου μήνα, η «-15» παίρνει την ημερομηνία του τέλους."""
+    have = {x['date'] for x in lst or []}
+    out = []
+    for x in lst or []:
+        d = x['date']
+        if d >= '2026-02' and d[8:] == '15':
+            y, m = int(d[:4]), int(d[5:7])
+            nx = datetime.date(y + m // 12, m % 12 + 1, 1)
+            if nx.isoformat() not in have:
+                d = (nx - datetime.timedelta(days=1)).isoformat()
+        out.append({'date': d, 'value': x['value']})
+    return sorted(out, key=lambda x: x['date'])
+
+
+def year_hist(lst, date, cap):
+    """Πληρότητα % στο τέλος των 12 προηγούμενων μηνών (None = δεν υπάρχει μέτρηση ως 3 μέρες από το τέλος)."""
+    pts = [(datetime.date.fromisoformat(x['date']), num(x['value'])) for x in lst or []]
+    pts = [q for q in pts if q[1] is not None]
+    out = []
+    for k in range(12, 0, -1):
+        i = date.year * 12 + date.month - 1 - k + 1
+        end = datetime.date(i // 12, i % 12 + 1, 1) - datetime.timedelta(days=1)
+        near = sorted((abs((a - end).days), v) for a, v in pts if abs((a - end).days) <= 3)
+        out.append(round(near[0][1] / cap * 100, 1) if near else None)
+    return out
+
+
+def week(dl, date, cap):
+    """Μεταβολή 7 ημερών σε μονάδες %, από μέτρηση 7–10 μέρες πριν. Χωρίς τέτοια μέτρηση: None (ποτέ από πιο κοντινή)."""
+    for back in range(7, 11):
+        d0 = (date - datetime.timedelta(days=back)).isoformat()
+        if d0 in dl and date.isoformat() in dl:
+            return round((dl[date.isoformat()] - dl[d0]) / cap * 100, 1), d0
+    return None, None
+
+
+def old_days():
+    """Οι ημερήσιες τιμές που κρατήσαμε: το API δίνει μόνο τον τρέχοντα μήνα, άρα στις 1–7 του μήνα η βάση είναι στον προηγούμενο."""
+    try:
+        j = json.load(open('dams_levels.json', encoding='utf-8'))
+        return {n: dict(zip(j.get('days') or [], d.get('dv') or [])) for n, d in j['dams'].items()}
+    except Exception:
+        return {}
+
+
 def from_api():
     lt = getjson('latest')
     caps = {d['name']: num(d.get('capacity')) for d in lt['dams']}
@@ -61,6 +108,9 @@ def from_api():
         ly_day = date.replace(year=date.year - 1)
     except ValueError:  # 29/2
         ly_day = date - datetime.timedelta(days=365)
+    kept, keep = old_days(), []
+    for i in range(11):
+        keep.append((date - datetime.timedelta(days=10 - i)).isoformat())
     dams = {}
     for en, cap in caps.items():
         dl = {int(k): num(v) for k, v in (lt['daily'].get(en) or {}).items() if num(v) is not None}
@@ -70,12 +120,17 @@ def from_api():
         if stor < 0 or stor > cap * 1.15:
             raise ValueError('api: bad value %s %s / %s' % (en, stor, cap))
         prev = dl.get(days[-1] - 1)
-        ly = interp(hist.get(en), ly_day)
+        hs = month_ends(hist.get(en))
+        ly = interp(hs, ly_day)
+        dd = {k: v for k, v in (kept.get(GR.get(en, en)) or {}).items() if v is not None}
+        dd.update({'%s-%02d' % (mk, k): v for k, v in dl.items()})
+        d7, d7f = week(dd, date, cap)
         dams[GR.get(en, en)] = {
             'cap': round(cap, 3), 'stor': round(stor, 3), 'pct': round(stor / cap * 100, 1),
             'in24': None if prev is None else round(stor - prev, 3), 'inSince': None,
             'ly': None if ly is None else round(ly, 3), 'lyPct': None if ly is None else round(ly / cap * 100, 1),
-            'max': None, 'maxDate': None}
+            'max': None, 'maxDate': None, 'd7': d7, 'd7f': d7f, 'yr': year_hist(hs, date, cap),
+            'dv': [None if dd.get(k) is None else round(dd[k], 3) for k in keep]}
     if len(dams) < 15:
         raise ValueError('api: few dams %d' % len(dams))
     return date.isoformat(), dams, None
@@ -233,6 +288,9 @@ def main():
     out = {'date': date, 'source': src,
            'total': total,
            'dams': dams}
+    if any('dv' in d for d in dams.values()):  # ημερομηνίες των dv, κοινές για όλα
+        z = datetime.date.fromisoformat(date)
+        out['days'] = [(z - datetime.timedelta(days=10 - i)).isoformat() for i in range(11)]
     with open('dams_levels.json', 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
     print('ok', date, len(dams), 'dams', out['total'])

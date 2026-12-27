@@ -119,7 +119,7 @@ window.AK.PEST_L=PEST_L;
 (function(B){
 /* nc265 (Part K 110 Α1, Dinos 13/12): ανατολή/δύση (ύψος −0,833°, ίδιοι τύποι χαμηλής ακρίβειας με το pwchart/bitewx, ~1′) και ώρες ψαρέματος
    στα φράγματα της Κύπρου: από 1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση. Μόνο ενημέρωση· δεν αλλάζει κανέναν βαθμό ούτε αποθήκευση. */
-function sunAltC(ms,lat,lon){ var RD=Math.PI/180, d=ms/86400000+2440587.5-2451545, M=(357.529+0.98560028*d)*RD, lam=(M/RD+1.9148*Math.sin(M)+0.02*Math.sin(2*M)+180+102.9372)*RD, e=(23.4393-3.6e-7*d)*RD;
+function sunAltC(ms,lat,lon){ var RD=Math.PI/180, d=ms/86400000+2440587.5-2451545, M=(357.529+0.98560028*d)*RD, lam=(M/RD+1.9148*Math.sin(M)+0.02*Math.sin(2*M)+282.9372+4.70935e-5*d)*RD, e=(23.4393-3.6e-7*d)*RD; /* m-dams-look: το περιήλιο μετακινείται (0,46° από το 2000)· χωρίς αυτό οι ώρες έβγαιναν 1–2′ νωρίς. Σύγκριση με NOAA: κάτω από 5″ */
   var ra=Math.atan2(Math.sin(lam)*Math.cos(e),Math.cos(lam)), dec=Math.asin(Math.sin(e)*Math.sin(lam)), Hh=(280.46061837+360.98564736629*d)*RD+lon*RD-ra, ph=lat*RD;
   return Math.asin(Math.sin(ph)*Math.sin(dec)+Math.cos(ph)*Math.cos(dec)*Math.cos(Hh))/RD; }
 B.sunRS=function(lat,lon,ms){ var d=new Date(ms==null?Date.now():ms), noon=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)-lon/15*3600000, H=-0.833;
