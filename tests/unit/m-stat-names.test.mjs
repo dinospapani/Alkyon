@@ -79,7 +79,7 @@ test('ρεκόρ: Πέρκα λίμνης και θάλασσας χωριστά
 });
 test('στόχος «ένα είδος»: μένει ό,τι μετρούσε με το όνομα· πιάνει και το νέο όνομα· «διαφορετικά είδη» με το νερό', () => {
   const d = new Date().getFullYear() + '-01-01', R = recs([{ id: 'a', species: 'Λαυράκι', prof: 'lake', ...DAM, date: d, cnt: 2 }, { id: 'b', species: 'λαβρακι', prof: 'shore', date: d }, { id: 'c', species: 'ΛΑΜΠΟΥΚΑ', prof: 'boat', date: d }, { id: 'e', species: 'Πέρκα', prof: 'lake', date: d }, { id: 'f', species: 'Πέρκα', prof: 'boat', date: d }]);
-  assert.equal(R.goal('Λαυράκι', 9), '3 / 9'); assert.equal(R.goal('Λαυράκι (black bass)', 9), '2 / 9'); assert.equal(R.goal('Κυνηγός', 9), '1 / 9'); assert.equal(R.goal('', 9), '5 / 9');
+  assert.equal(R.goal('Λαυράκι', 9), '3 / 9'); assert.equal(R.goal('Λαυράκι (black bass)', 9), '2 / 9'); assert.equal(R.goal('black bass', 9), '2 / 9'); assert.equal(R.goal('Κυνηγός', 9), '1 / 9'); assert.equal(R.goal('', 9), '5 / 9');
 });
 test('ό,τι όνομα δείχνει το dataNameB ξαναδίνει το ίδιο κλειδί και την ίδια ομάδα (ΕΛ, EN)', () => {
   for (const en of [false, true]) { const w = load({ en });
@@ -89,6 +89,8 @@ test('ό,τι όνομα δείχνει το dataNameB ξαναδίνει το �
 test('εγγραφές χωρίς λατινικό: ποτάμι Κύπρου δεν είναι φράγμα, calamari, καραβίδα και χωρίς είδος στη λίμνη· οι ομάδες αθροίζουν στο σύνολο', () => {
   const w = load(), G = w.AlkyonSpGroup; assert.equal(w.spKeyB({ species: 'Λαυράκι', prof: 'lake', water: 'river', ...DAM }), 'dicentrarchus labrax');
   assert.ok(G.isCeph({ species: 'Calamari' })); assert.equal(G.of({ prof: 'lake' }), 'other'); assert.equal(G.of({ species: 'Κάτι', latin: 'Astacus astacus', prof: 'lake' }), 'other'); assert.equal(G.of({ species: 'Κουνουπιέρης', prof: 'lake' }), 'fresh');
+  w.AK.effort = { ownerOf: () => ({ prof: 'lake', water: 'river' }) }; assert.equal(w.spKeyB({ species: 'Λαυράκι', ...DAM }), 'dicentrarchus labrax', 'ποτάμι από την έξοδο'); assert.equal(w.spKeyB({ species: 'Πέρκα' }), 'perca fluviatilis'); delete w.AK.effort;
+  for (const n of ['Καραβίδα', 'Crayfish', 'ΚΑΒΟΥΡΙ']) assert.equal(G.of({ species: n, prof: 'lake' }), 'other', n); assert.equal(w.dataName('ΛΟΥΤΣΙΟΠΕΡΚΑ'), 'Λουτσιοπέρκα');
   assert.equal(w.spKey('Ποντικός'), w.spKey('Pearly razorfish'));
   const L = [['Γόπα', 40, 'boat'], ['Ροφός', 1, 'spear'], ['', 3, 'boat'], ['Λαγοκέφαλος', 2, 'boat'], ['Πέρκα', 5, 'lake'], ['Calamari', 7, 'shore'], ['Σαργός', 4, 'shore'], ['Αστακός', 1, 'boat']].map(x => ({ species: x[0], cnt: x[1], prof: x[2] })), s = {};
   L.forEach(b => { const g = G.of(b); assert.ok(G.ORDER.includes(g)); s[g] = (s[g] || 0) + b.cnt; }); assert.deepEqual(s, { small: 40, big: 1, other: 4, pest: 2, fresh: 5, ceph: 7, mid: 4 });

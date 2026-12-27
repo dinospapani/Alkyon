@@ -21,7 +21,7 @@ var SP={big:'caranx ignobilis|caranx hippos|caranx caninus|caranx lugubris|gnath
   small:'diplodus annularis|lutjanus kasmira|haemulon flavolineatum|haemulon aurolineatum|trisopterus minutus',
   fresh:'acipenser ruthenus|acipenser baerii|morone chrysops|lates niloticus|salvelinus fontinalis|salvelinus namaycush'};
 /* κοινές λέξεις που δεν λένε ποιο είδος είναι, αλλά λένε την ομάδα (άτονα, πεζά: όπως τα δίνει το spKey) */
-var WORD=[[/^βλαχο|^σαλαχι|^καρχαρι|\b(shark|stingray|skate|grouper|marlin|sailfish)$/,'big']];
+var WORD=[[/^βλαχο|^σαλαχι|^καρχαρι|\b(shark|stingray|skate|grouper|marlin|sailfish)$/,'big'],[/^καραβιδ|^καβουρ|^γαριδ|^αστακο|\b(crayfish|crawfish|crab|lobster|shrimp|prawn)s?$/,'other']];
 var GEN={}, ONE={};
 function put(o,s,sep,g){ s.split(sep).forEach(function(x){ if(x) o[x]=g; }); }
 put(GEN,BIG,' ','big'); put(GEN,MID,' ','mid'); put(GEN,SMALL,' ','small'); put(GEN,FRESH,' ','fresh'); put(GEN,OTHER,' ','other');
@@ -34,8 +34,9 @@ function isPest(b){ try{ if(G.AK&&G.AK.pest) return !!G.AK.pest(b); }catch(e){} 
 /* νερό του ψαριού: το δικό του ψάρεμα, όχι το τωρινό του χρήστη */
 function fresh(b){ var p=b.prof||b.water; try{ if(G.spPfOf) p=G.spPfOf(b); }catch(e){} return /^(lake|river|ice)$/.test(p||''); }
 function of(b){ if(!b) return 'other'; if(isPest(b)) return 'pest'; if(isCeph(b)) return 'ceph'; if(!String(b.species||b.latin||'').trim()) return 'other';
-  var k=keyOf(b), g=ofLatin(k)||ofLatin(b.latin); if(g!=='other'&&fresh(b)) return 'fresh'; /* και άγνωστο όνομα στη λίμνη είναι ψάρι γλυκού νερού· καραβίδα και χωρίς είδος στα Άλλα */
-  if(!g) WORD.forEach(function(w){ if(!g&&w[0].test(k)) g=w[1]; }); return g||'other'; }
+  var k=keyOf(b), g=ofLatin(k)||ofLatin(b.latin); if(!g) WORD.forEach(function(w){ if(!g&&w[0].test(k)) g=w[1]; });
+  if(g!=='other'&&fresh(b)) return 'fresh'; /* και άγνωστο όνομα στη λίμνη είναι ψάρι γλυκού νερού· καραβίδα και χωρίς είδος στα Άλλα */
+  return g||'other'; }
 function add(latin,g){ if(ORDER.indexOf(g)<0) return false; (/\s/.test(latin)?ONE:GEN)[String(latin).trim().toLowerCase()]=g; return true; }
 var ORDER=['big','mid','small','ceph','fresh','other','pest'];
 G.AlkyonSpGroup={of:of,ofLatin:ofLatin,add:add,isCeph:isCeph,isPest:isPest,fresh:fresh,ORDER:ORDER,CEPH_LA:CEPH_LA,CEPH_NM:CEPH_NM};
