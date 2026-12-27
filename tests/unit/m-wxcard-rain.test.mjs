@@ -30,5 +30,6 @@ test('θέσεις «…»: 7 συνεχόμενες μέρες (και στην
 });
 test('ο κρυφός άνεμος: όχι με εξοικονόμηση δεδομένων, όχι σε έξοδο ή nocross· κύμα σε νέα περιοχή μία φορά', () => {
   const Q = cut(X, 'function quiet(){', 'function quietSt('); assert.match(Q, /!trip\(\)&&!bc\('nocross'\)&&pillOn\(\)&&!saveD\(\)/); assert.match(Q, /start\(\{hidden:true\}\)/);
-  const M = cut(S, 'function seaMoved(', '/* 1.14.62: προφόρτωση'); assert.match(M, /saveData/); assert.match(M, /<=24/); assert.match(M, /<=32/); assert.match(M, /covers\(REG,b\)\) return/);
+  const O = cut(S, "window.addEventListener('online',function(){ if(REG", '});'); assert.match(O, /REG\.at=0/); assert.ok(!/REG=null/.test(O)); assert.match(O, /if\(on\) later\(\); else seaMoved\(\)/);
+  const M = cut(S, 'function seaMoved(', '/* 1.14.62: προφόρτωση'); assert.match(M, /saveData/); assert.match(M, /<=24/); assert.match(M, /<=32/); assert.match(M, /covers\(REG,b\)&&REG\.at>0\)\) return/);
 });

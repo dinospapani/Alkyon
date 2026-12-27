@@ -14236,7 +14236,9 @@ with sync_playwright() as p:
     def _wrf(v,i,o): return (95 if 6<=o<=8 else 1) if 'code' in v else (0 if o<3 else 1.0) if 'precip' in v else None
     def _wrresp(route,*,force=False):
         ur=_wru.urlparse(route.request.url); q=dict(_wru.parse_qsl(ur.query)); lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(','); hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]
-        if not force and 'marine' in ur.netloc: _wrG['sea'].append([float(lats[0]),float(lons[0])])
+        if not force and 'marine' in ur.netloc: 
+            _wrG['sea'].append([float(lats[0]),float(lons[0])])
+            if _wrG.get('seaoff') and float(lats[0])>36.5: return route.abort()
         if not force and len(lats)>=49 and hv==['wind_speed_10m','wind_direction_10m']:   # το πλέγμα ανέμου του χάρτη
             _wrG['n']+=1
             if _wrG['mode']=='500': return route.fulfill(status=500,body='x')
@@ -14271,7 +14273,7 @@ with sync_playwright() as p:
         wind:!!(WM&&WM.on()), shown:!!(WM&&WM.shown()), cur:AK.wxTop.cur(), hd:tx(q('.wxcard .wchl')), ver:tx(q('.wxcard .wcver')), nums:[...document.querySelectorAll('.wxcard .wcn')].map(tx), nover:Math.max(0,...[...document.querySelectorAll('.wxcard .wcn')].map(e=>e.scrollWidth-e.clientWidth)), h:c?Math.round(c.getBoundingClientRect().height):0, q:AK.wxTop.quiet()}; }"""
     _wrGO="""async(h)=>{ const HR=36e5, n0=Math.floor(Date.now()/HR)*HR; AK.wxTop.to(n0+h*HR); await new Promise(z=>setTimeout(z,600)); }"""
     def _wropen(lg='el',vw=390,vh=780,extra='',mode='ok',layer=None,wait=3000,f=_wrf):
-        _wrG.update(mode=mode,held=[],n=0,sea=[],f=f,wave=.2); c=ctx(b,lang=lg); c.add_init_script(_wrI+extra); c.route('**/*open-meteo.com/**',_wrresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000); pg.evaluate("AlkyonCore.map().setView([34.40,33.04],9,{animate:false})"); pg.wait_for_timeout(300); pg.evaluate(_wrTL,[layer or ('^Βροχή, κατ' if lg=='el' else '^Rain'),wait]); return c,pg
+        _wrG.update(mode=mode,held=[],n=0,sea=[],f=f,wave=.2,seaoff=False); c=ctx(b,lang=lg); c.add_init_script(_wrI+extra); c.route('**/*open-meteo.com/**',_wrresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000); pg.evaluate("AlkyonCore.map().setView([34.40,33.04],9,{animate:false})"); pg.wait_for_timeout(300); pg.evaluate(_wrTL,[layer or ('^Βροχή, κατ' if lg=='el' else '^Rain'),wait]); return c,pg
     _wrDL=lambda n: ['…']*n
     # 1. μόνο Βροχή: κάρτα, 7 μέρες, ετικέτα, βροχή και καταιγίδα στη μαζεμένη, άγγιγμα σε μέρα
     for _wl,_wv in (('el',390),('el',360),('en',320)):
@@ -14305,6 +14307,12 @@ with sync_playwright() as p:
     check('m-wxcard-rain: μετακίνηση στο Αιγαίο → η παλιά κρίση φεύγει αμέσως («…», κανένα «✓»), μετά «✕» από κύμα χωρίς ανοιχτό Κύμα', '✓' not in ''.join(m0['days'])+m0['pill'] and '…' in m0['days'] and len(_wrG['sea'])>n0 and all('✕' in x for x in m1['days'][1:]) and '✕' in m1['pill'], [m0,m1])
     _wrG['mode']='abort'; pg.evaluate("AlkyonCore.map().setView([39.5,18.0],9,{animate:false})"); pg.wait_for_timeout(4000); m2=pg.evaluate(_wrS)
     check('m-wxcard-rain: ο άνεμος αποτυγχάνει μετά από μετακίνηση → μέσα στη νέα κάρτα «Άνεμος: χωρίς σύνδεση», κανένα «✓»', m2['card'] and not m2['top'] and 'Άνεμος: χωρίς σύνδεση' in m2['gap'] and '✓' not in ''.join(m2['days'])+m2['pill'] and not pg._errs, [m2,pg._errs]); c.close()
+    # 5β. το κύμα έμεινε μισό, το σήμα γυρίζει, ο χάρτης ακίνητος → ξαναζητιέται, με κλειστό και με ανοιχτό Κύμα
+    for _wk in (False,True):
+        c,pg=_wropen(f=lambda v,i,o: 1 if 'code' in v else 0 if 'precip' in v else None)
+        if _wk: pg.evaluate(_wrTL,['^Κύμα',1500])
+        _wrG['seaoff']=True; pg.evaluate("AlkyonCore.map().setView([39.3,24.9],9,{animate:false})"); pg.wait_for_timeout(9000); u0=pg.evaluate("AlkyonSeaState.seriesAt(39.3,24.9)"); _wrG['seaoff']=False; n0=len(_wrG['sea']); pg.evaluate("()=>{ const n=Date.now; Date.now=()=>n()+31000; window.dispatchEvent(new Event('online')); return 1; }"); pg.wait_for_timeout(6000); u1=pg.evaluate("!!AlkyonSeaState.seriesAt(39.3,24.9)"); c.close()
+        check('m-wxcard-rain: το κύμα απέτυχε και το σήμα γύρισε → ζητιέται ξανά με τον χάρτη ακίνητο (Κύμα %s)'%('ανοιχτό' if _wk else 'κλειστό'), u0 is None and u1 and len(_wrG['sea'])>n0, [u0,u1,n0,len(_wrG['sea'])])
     # 6. Σύννεφα
     c,pg=_wropen(layer='^Σύννεφα'); k0=pg.evaluate(_wrS); c.close()
     check('m-wxcard-rain: μόνο Σύννεφα → κάτω κάρτα, «Σύννεφα εδώ 30%»', k0['card'] and not k0['top'] and len(k0['days'])==7 and re.search(r'Σύννεφα εδώ .*30%',k0['win']), k0)
