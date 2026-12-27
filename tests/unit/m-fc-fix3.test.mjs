@@ -11,7 +11,7 @@ test('A1: το «Πότε και πού» έχει δικό του κλειδί 
   assert.match(M, /B\.ls\.set\('alkyon-ww-sp',ss\.value\); rerender\(\);/);
   /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-spchip (22/12, ChatGPT P1): η ΕΠΙΛΟΓΗ είδους εξακολουθεί να μη γράφει στο alkyon-advsp· το γράφει μόνο το πάτημα σε μέρα (η μέρα ανοίγει με το ίδιο είδος) */
   assert.equal(M.split("B.ls.set('alkyon-advsp'").length, 2); assert.match(M, /var go=function\(r\)\{ return function\(\)\{ var ch=want!==curSp; if\(ch\) B\.ls\.set\('alkyon-advsp',want\);/);
-  assert.match(fn(F, 'load'), /if\(cache&&cache\.id===p\.id&&cache\.fc&&\(cache\.sp\|\|''\)===spk\)\{ st\.fc=cache\.fc;/);
+  assert.match(fn(F, 'load'), /if\(cache&&cache\.id===p\.id&&cache\.fc&&\(cache\.sp\|\|''\)===spk&&damOk\(cache,p\)\)\{ st\.fc=cache\.fc;/);
 });
 test('A2: στη Σύνοψη δεν μπαίνει η εξήγηση του παλιού μοντέλου όταν υπάρχει το νέο (κλειδί καρτέλας sum)', () => {
   assert.match(F, /if\(new2&&k==='sum'&&\/hwhy2\/\.test\(s\)\) return;/);

@@ -11,6 +11,7 @@ function mk() {
   const e = { store: {}, ev: [], calls: [], hist: 0, sel: 'A', sp: '', lims: 1, wf: 1, online: true, now: 1e12, draws: 0 };
   const P = { A: { id: 'A', lat: 35, lon: 32 }, B: { id: 'B', lat: 34, lon: 33 } };
   const env = { B: { emit: (n, k) => e.ev.push(n + ':' + k), locate: () => Promise.resolve(null) }, ls: { get: (k, d) => k in e.store ? JSON.parse(e.store[k]) : d, set: (k, v) => { e.store[k] = JSON.stringify(v); } },
+    DM: () => null, spk0: () => e.sp, damOk: () => true, damFetch: null, /* δηλωμένη αλλαγή m-dam-fc (27/12): τρόπος της σελίδας = FP()· στη θάλασσα ίδιος με το B.prof */ 
     current: () => P[e.sel], spCfg: () => e.sp ? { n: e.sp } : null, waveFactor: () => e.wf, wfFetch: () => null, chlNow: () => null, thdNow: () => null, saveHist: () => e.hist++, T: a => a, draw: () => e.draws++,
     PF: { lims: () => ({ wind: e.lims }), getForecast: (la, lo, ff, o) => new Promise((ok, no) => e.calls.push({ la, sp: o.sp ? o.sp.n : '', ok: n => ok({ n }), no: () => no(new Error('x')) })) },
     navigator: { get onLine() { return e.online; } }, window: { addEventListener: (n, f) => { win[n] = f; } }, Date: { now: () => e.now }, st: { fc: null, loading: false, err: '', note: '' } };

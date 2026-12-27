@@ -113,6 +113,8 @@ const F = R('v4/forecast-view.js'), M = R('v4/forecast-more.js');
 function chips(o) { const now = o.now, FD = class extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } };
   const c = { Date: FD, Math, Object, String, window: { SPKB: KB }, ls: { get: (k, d) => k === 'alkyon-advsp' ? (o.cur || '') : d },
     st: { fc: o.nofc ? null : { tz: 120, days: [{ rise: 6 * 60 + 50, set: 16 * 60 + 40 }] } },
+    /* δηλωμένη αλλαγή m-dam-fc (27/12): τρόπος της σελίδας = FP()· στη θάλασσα ίδιος με το B.prof */ 
+    FP: () => o.prof || 'boat', DM: () => null, current: () => null,
     B: { prof: () => o.prof || 'boat', advSpId: id, store: { raw: () => o.bites || [] } } };
   vm.runInNewContext("var cephSun=null;var CEPH=['loligo vulgaris','sepia officinalis','octopus vulgaris'];" + fn(F, 'cephNow') + fn(F, 'spChipList') + ';this.out=spChipList().map(function(k){return k.n;});', c); return Array.from(c.out); }
 const DEC = h => Date.UTC(2026, 11, 22, h - 2, 0), FAGRI = [{ species: 'Φαγκρί', latin: 'Pagrus pagrus' }];
@@ -150,7 +152,7 @@ test('#2 «Πότε και πού»: ώρες από τον Δείκτη του 
   { const i1 = M.indexOf('if(X.loading)'), i2 = M.indexOf('else if(X.err)'), i3 = M.indexOf('else if(R.days.length)'); assert.ok(i1 > 0 && i2 > i1 && i3 > i2 && i3 - i1 < 900); assert.equal(M.split('dl.forEach').length, 2); assert.match(M, /dl=R\.days\.slice\(\)\.sort\(/); assert.match(M, /class:'mrow mrowc'/); }
   /* ίδιος υπολογισμός και ίδιες παράμετροι με το load() της Πρόγνωσης (χωρίς ens: δεν αλλάζει ώρες ούτε βαθμό) */
   assert.match(F, /PF\.getForecast\(p\.lat,p\.lon,wfFetch\(waveFactor\(p\.lat,p\.lon\)\),\{days:7,sp:sp,chl:chlNow\(p\),thd:thdNow\(p\)\}\)/);
-  assert.match(F, /PF\.getForecast\(p\.lat,p\.lon,ff,\{days:7,sp:sp,ens:true,chl:chlNow\(p\),thd:thdNow\(p\)\}\)/);
+  assert.match(F, /PF\.getForecast\(p\.lat,p\.lon,ff,dm\?\{[^}]*\{n:''\}[^}]*\}:\{days:7,sp:sp,ens:true,chl:chlNow\(p\),thd:thdNow\(p\)\}\)/);
   /* ίδια πύλη θάλασσας με την Πρόγνωση πριν δοθεί η πρόγνωση του είδους (ώρα εκτός ορίων δεν προτείνεται) */
   assert.match(F, /var c=wwC\[k\]; if\(c&&Date\.now\(\)-c\.t<3600e3\)\{ try\{ wvGate\(c\.fc\); \}catch\(e\)\{\} return \{fc:c\.fc\}; \}/);
   /* είδος εκτός SPKB → γενικός Δείκτης, και το γράφει */
@@ -171,7 +173,7 @@ test('#2 «Πότε και πού»: ώρες από τον Δείκτη του 
 test('#2 μνήμη 1 ώρας (ChatGPT P1): αλλαγή τόπου, τρόπου, ορίων ή νέα φόρτωση της Πρόγνωσης → νέος υπολογισμός· η πύλη θάλασσας ξαναμπαίνει σε κάθε ανάγνωση', async () => {
   const i = F.indexOf('var wwC={}, wwBusy={}, wwErr={};'), j = F.indexOf('B.fcForSpRetry='); assert.ok(i > 0 && j > i);
   const calls = [], gates = [], env = { lim: { wind: 14, gust: 24, wave: 0.9 }, prof: 'boat', night: false, place: { id: 'p1', lat: 34.6, lon: 33 }, t: 1 };
-  const c = { Date, Promise, window: { SPKB: KB }, B: { prof: () => env.prof, nightStrict: () => env.night }, Object, st: { view: 'adv', get place() { return env.place; }, get t() { return env.t; } }, current: () => env.place,
+  const c = { Date, Promise, window: { SPKB: KB }, B: { prof: () => env.prof, nightStrict: () => env.night }, FP: () => env.prof, DM: () => null, Object, st: { view: 'adv', get place() { return env.place; }, get t() { return env.t; } }, current: () => env.place,
     LIM: () => env.lim, waveFactor: () => 1, wfFetch: () => null, chlNow: () => null, thdNow: () => null, wvGate: fc => gates.push(fc.n),
     PF: { getForecast: (la, lo, f, o) => { calls.push([la, o.sp && o.sp.n]); return Promise.resolve({ n: calls.length, days: [] }); } } };
   vm.runInNewContext(F.slice(i, j) + ';this.f=B.fcForSp;', c);
@@ -200,7 +202,7 @@ test('κείμενα: «1 ψάρι» (όχι «1 ψάρια»), «1 καταγρ
 
 test('όρια του branch: Δείκτης, forecast.js, score-*, SPKB και το κλειδί alkyon-advsp δεν αλλάζουν', () => {
   assert.doesNotMatch(R('v4/advise.js'), /PF\.|scoreHour|explainHour/);
-  assert.match(F, /function spCfg\(\)\{ var n=ls\.get\('alkyon-advsp',''\)/); assert.match(M, /B\.ls\.get\('alkyon-ww-sp',null\)/);
+  assert.match(F, /function spCfg\(p\)\{ var n=ls\.get\('alkyon-advsp',''\)/); assert.match(M, /B\.ls\.get\('alkyon-ww-sp',null\)/);
   assert.equal(KB.length, 29);
 });
 

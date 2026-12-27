@@ -118,8 +118,9 @@ test('conservative: χωρίς ακρωτήριο, το ελάχιστο 50% τ�
 const FV = SRC('v4/forecast-view.js');
 function gateBox(o) {
   o = Object.assign({ prof: 'boat', f: 1, place: { id: 'p1', kind: 'fcpoint', lat: 35.07, lon: 32.35 }, w: null, night: true }, o);
+  /* δηλωμένη αλλαγή m-dam-fc (27/12): τρόπος της σελίδας = FP()· στη θάλασσα ίδιος με το B.prof */ 
   const B = { prof: () => o.prof, nightStrict: () => o.night, nightLims: L => ({ wind: 10, gust: 15, wave: 0.75 }), waveNow: () => o.w, waveCov: () => o.cov || { st: 'none', need: false }, fcpIs: p => !!(p && p.kind === 'fcpoint') };
-  const box = { wvLoad: () => {}, B, PF: { lims: () => ({ wind: 20, gust: 30, wave: 1.0 }) }, st: { place: o.place, fc: null }, waveFactor: () => o.f,
+  const box = { wvLoad: () => {}, FP: () => o.prof, B, PF: { lims: () => ({ wind: 20, gust: 30, wave: 1.0 }) }, st: { place: o.place, fc: null }, waveFactor: () => o.f,
     today: () => '2026-12-19', nowHr: () => 0, bestRun: () => null, window: o.window || {}, Math, Date, JSON, isFinite, String };
   vm.createContext(box);
   const names = ['LIM', 'wvQ', 'wvF', 'waveOf', 'wvV', 'wvGate', 'gateOf'];

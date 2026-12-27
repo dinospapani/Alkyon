@@ -73,6 +73,7 @@ B.fcAdv=function(page,fc,ctx){
   if(B.infoAdd) B.infoAdd(c.querySelector('h2'),T('Τα είδη ταξινομημένα από το πιο πιθανό για αυτή την ώρα, από τα δικά σου ψάρια και τη γενική γνώση για κάθε είδος. Σχετική σύγκριση ανάμεσα στα είδη, όχι σίγουρο αποτέλεσμα.','Species ordered from most likely at this hour, from your own catches and general knowledge of each species. A relative comparison between species, not a certain result.'));
   page.append(c);
 
+  if(B.damPl&&ctx&&B.damPl(ctx.place)) return; /* m-dam-fc: τα είδη του «Πότε και πού» είναι της θάλασσας */
   /* πότε και πού για ένα είδος */
   /* m-fc-fix3 A1 (Dinos 17/12 05:15, επιλογή Α): το «Πότε και πού» έχει δικό του κλειδί — δεν αλλάζει το είδος όλης της Πρόγνωσης (αυτό το κάνουν μόνο τα chips πάνω) */
   var key=B.ls.get('alkyon-ww-sp',null); if(key==null) key=B.ls.get('alkyon-advsp','')||'';
