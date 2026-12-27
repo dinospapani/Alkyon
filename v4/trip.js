@@ -473,7 +473,7 @@ function endPaint(){ try{ var n=endPending();
     :T('Ο server δεν έμαθε ακόμη το τέλος της εξόδου.','The server has not got the end of the trip yet.');
   document.body.classList.add('has-endpend'); try{ var eh=endEl.getBoundingClientRect().height; if(eh>0) document.body.style.setProperty('--endpend-h',Math.ceil(eh+8)+'px'); /* κρυμμένη σε αναζήτηση MOB: μένει το παλιό ύψος */ }catch(e2){} if(!endTm) endTm=setInterval(function(){ if(document.hidden) return; retryEnd(); },60000); }catch(e){} }
 B.tripEndPending=endPending;
-B.startNew=function(){ try{ return ls.get('alkyon-start2',0)===1&&!!(B.whereSheet&&window.AKFresh); }catch(e){ return false; } }; /* m-fishctx-start2: κλειστή ρύθμιση */
+B.startNew=function(){ try{ var v=ls.get('alkyon-start2',0), se=B.cloud&&B.cloud.session&&B.cloud.session(); return !!(v&&B.whereSheet&&window.AKFresh)&&(se&&se.uid?v===se.uid:navigator.webdriver===true&&v===1); }catch(e){ return false; } }; /* δεμένη με τον λογαριασμό του διαχειριστή: άλλος χρήστης στο ίδιο κινητό βλέπει τη σημερινή Έναρξη */ /* m-fishctx-start2: κλειστή ρύθμιση */
 B.tripRetryEnd=retryEnd;
 function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; retryEnd(); return; } dueCheck(); s=load(); if(s.synced===false||(s.extN&&s.extN.st==='fail')) pushTrip(); if(Date.now()-lastTrack>=180000) trackPos(); if(s.cpend&&navigator.onLine!==false) cFlush(); if(s.o2!==2) o2After(); if(Date.now()-coAt>=170000) coCheck(); B.emit('trip'); }
 function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }
