@@ -1506,6 +1506,7 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .phrow{display:flex;gap:10px;margin-top:10px;overflow-x:auto;padding:3px}
 .phth{position:relative;flex:none;width:93px;height:62px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2)}
 .phth.on{outline:3px solid var(--accent-2,var(--ink));outline-offset:-3px}
+.phst{position:absolute;left:4px;bottom:4px;width:22px;height:22px;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center}.phst svg{width:14px;height:14px}
 .phth.on::after{content:'✓';position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:50%;background:var(--bg);color:var(--ink);font:800 14px/22px var(--font)}
 .phopt{display:flex;flex-direction:column;gap:10px}
 .phopt .btn{min-height:56px;display:flex;align-items:center;gap:12px;justify-content:flex-start;text-align:left}
