@@ -25,16 +25,18 @@ function anyOn(){ return wxAny()||!!ext(); }
 /* m-wxcard-rain (Μ5.39, 27/12/2026 · Dinos 26/12 14:13): με ΜΟΝΟ Βροχή ή Σύννεφα η νέα κάτω κάρτα θέλει κι αυτή ώρες ανέμου για την κρίση → το πλέγμα φορτώνει κρυφά (start({hidden:true}), δεν ζωγραφίζεται).
    qOwn = τον άνοιξε η κάρτα, όχι ο χρήστης (δεν αποθηκεύεται, δεν μετρά ως ανοιχτό στρώμα) · qFail = δεν ήρθε σε 12″ ή απέτυχε χωρίς παλιές ώρες → μένει η παλιά πάνω κάρτα ώσπου να έρθει, χωρίς πήγαινε-έλα.
    Με εξοικονόμηση δεδομένων δεν ξεκινά ποτέ. Σε έξοδο, ή όταν κλείσει το στρώμα, σταματά αμέσως· σε χάρακα ή άλλη σελίδα μετά από 30″ */
-var qOwn=false, qWant=false, qFail=false, qFell=false, qT=0, qOffT=0, qTm=0, QMAX=12000, QOFF=30000;
+var qOwn=false, qWant=false, qFail=false, qFell=false, qT=0, qOffT=0, qTm=0, QMAX=12000, QOFF=30000, qHs=null, qHsT=0, qReT=0, QOLD=3*3600000;
 function saveD(){ try{ return !!(navigator.connection&&navigator.connection.saveData); }catch(e){ return false; } }
 function pillOn(){ try{ return !!(B.wxPill&&B.wxPill.on&&B.wxPill.on()); }catch(e){ return false; } }
 function qHours(){ var w=W(); return !!(w&&w.hours&&(w.hours()||[]).length); }
 function quietOn(){ var w=W(); return !!(qOwn&&qWant&&w&&w.on&&w.on()); }
-function quiet(){ var w=W(), x=ext(); qWant=eligible()&&!trip()&&!bc('nocross')&&pillOn()&&!saveD()&&!!x;
+function qOldH(ms){ return qHours()&&Date.now()-qHsT>ms; }
+function quiet(){ var w=W(), x=ext(), hs0=w&&w.hours?w.hours():null; if(hs0!==qHs){ qHs=hs0; qHsT=Date.now(); } /* πότε ήρθε το πλέγμα: ο άνεμος κρατά το παλιό στη μνήμη και μετά από stop */ qWant=eligible()&&!trip()&&!bc('nocross')&&pillOn()&&!saveD()&&!!x;
   if(windOn()||seaOn()){ qOwn=qFail=qFell=false; qT=qOffT=0; return; } /* ο χρήστης άνοιξε Άνεμο ή Κύμα: ο άνεμος είναι πια δικός του */
   if(!qWant){ qT=0; qFail=qFell=false; if(!qOwn) return; if(!qOffT) qOffT=Date.now(); if(trip()||(bc('mapclean')&&!x)||!pillOn()||saveD()||Date.now()-qOffT>QOFF){ qOwn=false; qOffT=0; if(w&&w.on&&w.on()) w.stop(); } return; }
   qOffT=0; if(!qT){ qT=Date.now(); clearTimeout(qTm); qTm=setTimeout(function(){ check(); try{ if(B.wxCard) B.wxCard.sync(); }catch(e){} },QMAX+50); }
   if(w&&w.start&&!w.on()){ qOwn=true; window.AlkyonWindErr=null; w.start({hidden:true}); }
+  else if(quietOn()&&qOldH(2*3600000)&&Date.now()-qReT>1800000&&navigator.onLine!==false){ qReT=Date.now(); w.stop(); w.start({hidden:true}); } /* πάνω από 2 ώρες: ξαναφορτώνει, το πολύ ανά 30′ */
   if(qHours()) qFail=false; else if(window.AlkyonWindErr||navigator.onLine===false||Date.now()-qT>QMAX) qFail=qFell=true; }
 /* only = μόνο Βροχή / Σύννεφα · wait = η νέα κάρτα ανοίγει ήδη, με «…», ώσπου να έρθουν οι ώρες · fell = μεσολάβησε η παλιά κάρτα */
 function quietSt(){ return {only:!!ext()&&!windOn()&&!seaOn(),wait:qWant&&!qFail&&!wxAny()&&!(quietOn()&&qHours()),fell:qFell}; }
@@ -215,11 +217,11 @@ B.wxTop={check:check,maxH:maxH,stripOff:function(){ if(!stripOpen) return false;
   stormDay:function(s2,ms){ return !!sdMap(s2)[dayKey(ms)]; },
   limOf:function(s2,i){ var L=lims(); if(s2&&s2.night&&s2.night[i]&&B.nightStrict&&B.nightStrict()&&B.nightLims) L=B.nightLims(L); return L; },
   limSheet:function(){ stopPlay(); paint(); limSheet(); },info:function(){ stopPlay(); paint(); sheet(); },src:function(){ return src?src.textContent:''; }, /* m-map-wxcard-c Β4: το ▶ σταματά πριν ανοίξει φύλλο */
-  stop:function(){ stopPlay(); stopFling(); paint(); },stale:function(){ try{ var w0=W(), m0=w0&&w0.meta?w0.meta():null; return !!(m0&&m0.src==='stale'); }catch(e){ return false; } }, /* από τα δεδομένα, όχι από το κείμενο της πηγής (με Βροχή / Σύννεφα το κείμενο δεν το γράφει) */
+  stop:function(){ stopPlay(); stopFling(); paint(); },stale:function(){ try{ var w0=W(), m0=w0&&w0.meta?w0.meta():null; return !!(m0&&m0.src==='stale')||(quietOn()&&qOldH(QOLD)); }catch(e){ return false; } }, /* από τα δεδομένα, όχι από το κείμενο της πηγής (με Βροχή / Σύννεφα το κείμενο δεν το γράφει) */
   updAt:function(){ var w=W(), m=w&&w.meta?w.meta():null, d=m&&m.at?new Date(m.at).getTime():NaN; return isNaN(d)?null:d; },
   oneLeg:function(){ return scale?{ttl:(scale.querySelector('.wtst')||{}).textContent||'',bg:(scale.querySelector('.wtsb')||{style:{}}).style.background||'',t:[].map.call(scale.querySelectorAll('.wtstk span'),function(e){ return e.textContent; })}:null; },
   sdUnk:sdUnk,quiet:quietSt,gap:function(){ return gapOf(true); },
-  ext:function(){ if(!A||!A.x||!cur) return null; return {kind:A.x.kind,obs:!!cur.obs,ago:cur.obs?agoTxt(cur.ms):'',old:cur.obs?obsOld():false,v:cur.obs?null:xv(cur.ms),at:hm(cur.ms),min:cur.obs?Math.max(1,Math.round((Date.now()-cur.ms)/60000)):0,end:!!(A.fcEnd&&cur.ms>A.fcEnd),unc:unc(cur.ms).rain,th:A.x.kind==='rain'&&!cur.obs?thOf(xv(cur.ms),A.wh.length?series():null).k:'',norad:A.x.kind==='rain'&&!!A.x.cy&&!A.x.src}; }};
+  ext:function(){ if(!A||!A.x||!cur) return null; var t1=A.x.kind==='rain'&&!cur.obs?thOf(xv(cur.ms),A.wh.length?series():null):{k:'',ps:0}; return {kind:A.x.kind,obs:!!cur.obs,ago:cur.obs?agoTxt(cur.ms):'',old:cur.obs?obsOld():false,v:cur.obs?null:xv(cur.ms),at:hm(cur.ms),min:cur.obs?Math.max(1,Math.round((Date.now()-cur.ms)/60000)):0,end:!!(A.fcEnd&&cur.ms>A.fcEnd),unc:unc(cur.ms).rain,th:t1.k,ptU:t1.ps<0,norad:A.x.kind==='rain'&&!!A.x.cy&&!A.x.src}; }};
 /* ---------- ζωγραφική ---------- */
 function css(v,f){ try{ var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim(); return x||f; }catch(e){ return f; } }
 /* ---------- άξονας χρόνου (m-timeline) ----------
@@ -237,7 +239,7 @@ function axis(){ var w=W(), wh=(wxAny()||quietOn())&&w&&w.hours?(w.hours()||[]).
 function idxOf(ms){ if(!A||!A.st.length) return -1; var b=0, d=Infinity; for(var i=0;i<A.st.length;i++){ var e=Math.abs(A.st[i].ms-ms); if(e<d){ d=e; b=i; } } return b; }
 function nowRef(){ var w=W(); if(A&&A.wh.length&&w&&w.nowIdx) return A.wh[w.nowIdx()]; return Math.floor(Date.now()/HR)*HR; }
 function nowStop(){ if(!A||!A.st.length) return -1; if(A.obs.length) return idxOf(A.obs[A.obs.length-1]); return idxOf(nowRef()); } /* «Τώρα» = η πιο πρόσφατη πραγματική εικόνα, αλλιώς η τρέχουσα ώρα */
-function windI(){ return A&&A.wh.length&&cur?Math.max(0,lastLE(A.wh,cur.ms)):-1; }
+function windI(){ if(!A||!A.wh.length||!cur) return -1; var i=lastLE(A.wh,cur.ms); if(cur.obs&&cur.ms===A.o1) i=Math.max(i,lastLE(A.wh,Date.now())); return Math.max(0,i); } /* m-wxcard-rain: στην τελευταία εικόνα (05:50 στις 06:05) άνεμος, κύμα και κρίση είναι της τωρινής ώρας, όχι της ώρας που πέρασε */
 function apply(i,buzz){ if(!A||!A.st.length) return false; i=Math.max(0,Math.min(A.st.length-1,i)); var s=A.st[i], ch=!cur||cur.ms!==s.ms||cur.obs!==s.obs; cur={ms:s.ms,obs:s.obs};
   var w=W(); if(A.wh.length&&w&&w.goto){ var k=Math.max(0,lastLE(A.wh,s.ms)); if(k!==w.idx()) w.goto(k); }
   if(A.x&&B.tlShow){ try{ B.tlShow(s.ms,s.obs); }catch(e){} }

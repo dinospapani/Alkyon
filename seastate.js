@@ -504,11 +504,6 @@ function pickReg(lat,lon){ var A=regsAt(lat,lon), W=readyFirst(A.filter(function
 function waveSt(R){ if(!R) return ''; if(regFull(R)) return Date.now()-R.t0>10800000?'old':''; /* 'old' = πάνω από 3 ώρες παλιό και δεν ήρθε νεότερο */ return !R.done?(Date.now()-R.t0<LOADMAX?'load':'part'):(R.waves&&R.waves.length?'part':''); }
 /* ανανέωση και ΧΩΡΙΣ ανοιχτό Κύμα (η κρίση των ορίων το χρησιμοποιεί και μόνο με Άνεμο· πριν η προφόρτωση έτρεχε μία φορά) */
 setInterval(function(){ try{ if(!REG||!REG.done||Date.now()-REG.at<3600000||document.hidden||navigator.onLine===false||!(on||windOn())) return; var b=map.getBounds(); if(b.getNorth()-b.getSouth()<=24&&b.getEast()-b.getWest()<=32){ var p=loadRegion(b); if(p&&p.catch) p.catch(function(){}); } }catch(e){} },60000);
-/* m-wxcard-rain (Κύμα 26/12 09:56 α): ο χάρτης πήγε σε νέα περιοχή χωρίς ανοιχτό Κύμα, ενώ ο άνεμος τρέχει (ορατός ή κρυφός) → ζήτα και εκεί το κύμα. Πριν δεν ζητιόταν ποτέ και ένα «✕» από κύμα έμενε «!».
-   Μία φορά ανά περιοχή (και αποτυχημένη: την ξαναδοκιμάζει το χρονόμετρο από πάνω), όχι με εξοικονόμηση δεδομένων */
-var mvS=0; function seaMoved(){ clearTimeout(mvS); mvS=setTimeout(function(){ try{ if(on||!windOn()||document.hidden||navigator.onLine===false||(navigator.connection&&navigator.connection.saveData)) return; var b=map.getBounds(); if(!(b.getNorth()-b.getSouth()<=24&&b.getEast()-b.getWest()<=32)||covers(REG,b)) return;
-  var p=loadRegion(b); PREP=null; try{ window.dispatchEvent(new Event('alkyon-seareg')); }catch(e){} if(p&&p.catch) p.catch(function(){}); }catch(e){} },1000); }
-map.on('moveend',seaMoved); window.addEventListener('alkyon-windhour',seaMoved); window.addEventListener('online',seaMoved);
 window.AlkyonSeaState.stateAt=function(lat,lon){ var R=pickReg(lat,lon), st=waveSt(R); return {st:st,key:R?R.t0+':'+(R.waves||[]).length+':'+st:'0'}; };
 window.AlkyonSeaState._full=regFull; window.AlkyonSeaState._ready=readyFirst; /* για τα tests */
 /* m-topcard (16/12/2026): σειρά κύματος ανά ώρα σε ένα σημείο, από τα ίδια μοντέλα με το χρώμα του χάρτη (για την ταινία ώρας και την πάνω κάρτα).
@@ -522,6 +517,11 @@ window.AlkyonSeaState.seriesAt=function(lat,lon){ var RG=pickReg(lat,lon); if(!R
   var has=got.map(function(g){ return g.indexOf(true)>=0; }); for(var t2=0;t2<T0.length;t2++){ var pt=got.some(function(g,q){ return has[q]&&!g[t2]; }); out.part.push(pt); if(pt) out.h[t2]=out.hx[t2]; }
   return out; };
 window.AlkyonSeaState.ready=function(){ return !!(on&&REG&&regs().some(function(x){ return x.waves&&x.waves.length; })); };
+/* m-wxcard-rain (Κύμα 26/12 09:56 α): ο χάρτης πήγε σε νέα περιοχή χωρίς ανοιχτό Κύμα, ενώ ο άνεμος τρέχει (ορατός ή κρυφός) → ζήτα και εκεί το κύμα. Πριν δεν ζητιόταν ποτέ και ένα «✕» από κύμα έμενε «!».
+   Μία φορά ανά περιοχή (και αποτυχημένη: την ξαναδοκιμάζει το χρονόμετρο από πάνω), όχι με εξοικονόμηση δεδομένων */
+var mvS=0; function seaMoved(){ clearTimeout(mvS); mvS=setTimeout(function(){ try{ if(on||!windOn()||document.hidden||navigator.onLine===false||(navigator.connection&&navigator.connection.saveData)) return; if(REG&&!REG.done&&Date.now()-REG.t0<15000){ seaMoved(); return; } /* μία περιοχή τη φορά: γρήγορο σύρσιμο δεν στοιβάζει αιτήματα */ var b=map.getBounds(); if(!(b.getNorth()-b.getSouth()<=24&&b.getEast()-b.getWest()<=32)||covers(REG,b)) return;
+  var p=loadRegion(b); PREP=null; try{ window.dispatchEvent(new Event('alkyon-seareg')); }catch(e){} if(p&&p.catch) p.catch(function(){}); }catch(e){} },1000); }
+map.on('moveend',seaMoved); window.addEventListener('alkyon-windhour',seaMoved); window.addEventListener('online',function(){ if(REG&&REG.done&&!regFull(REG)&&Date.now()-REG.t0>30000){ REG.at=0; REG=null; } seaMoved(); }); /* γύρισε το σήμα και η περιοχή είχε μείνει μισή: ξαναζητιέται τώρα, όχι σε 5′ */
 /* 1.14.62: προφόρτωση. Μόλις ανοίξει ο Χάρτης (πριν πατηθεί το «Κύμα») ζητιούνται τα πλακίδια ακτής και τα μοντέλα κύματος της περιοχής,
    ώστε το στρώμα να ανοίγει χωρίς αναμονή. Μένουν στη μνήμη 1 ώρα (__ndSeaRegs). */
 setTimeout(function(){ if(on) return; try{ if(navigator.onLine===false||(navigator.connection&&navigator.connection.saveData)) return;

@@ -7,13 +7,14 @@ const el = mk(false), en = mk(true), tx = h => h.replace(/<[^>]+>/g, '').replace
 const rain = (p, o) => Object.assign({ kind: 'rain', obs: false, v: p === null ? null : { p }, th: '', unc: false }, o);
 test('βροχή, καταιγίδα πρώτη, μηδέν με δεδομένα', () => {
   assert.equal(tx(el.wxLine(rain(3), false, null)), 'Βροχή εδώ (πρόγνωση) 3,0 mm/3ώρο');
-  assert.match(tx(el.wxLine(rain(3, { th: 's' }), false, null)), /^⚡ καταιγίδα · Βροχή εδώ/);
-  assert.match(tx(en.wxLine(rain(3, { th: 'q', unc: true }), false, null)), /^⚡ storm possible · Rain here \(less certain\) 3\.0 mm\/3 h$/);
+  assert.match(tx(el.wxLine(rain(3, { th: 's' }), false, null)), /^⚡ Καταιγίδα · βροχή εδώ/);
+  assert.match(tx(en.wxLine(rain(3, { th: 'q', unc: true }), false, null)), /^⚡ Possible thunderstorm · rain here \(less certain\) 3\.0 mm\/3 h$/);
   assert.match(tx(el.wxLine(rain(0), false, null)), /^Χωρίς βροχή εδώ/);
 });
 test('άγνωστη τιμή → ποτέ 0 ούτε «Χωρίς βροχή»· η καταιγίδα μένει', () => {
   assert.equal(el.wxLine(rain(null), false, null), ''); assert.equal(el.wxLine({ kind: 'rain', v: { p: null }, th: '' }, false, null), '');
-  assert.equal(tx(el.wxLine(rain(null, { th: 's' }), false, null)), '⚡ καταιγίδα');
+  assert.equal(tx(el.wxLine(rain(null, { th: 's' }), false, null)), '⚡ Καταιγίδα');
+  assert.match(tx(el.wxLine(rain(0, { th: 'nq', unc: true }), false, null)), /^⚡ Πιθανή καταιγίδα κοντά · χωρίς βροχή εδώ/);
 });
 test('εικόνα → ώρα και ηλικία, όχι τιμή· παλιά = καθυστέρηση', () => {
   const o = { kind: 'rain', obs: true, at: '13:50', min: 10, old: false, v: null, th: '' };
@@ -29,5 +30,5 @@ test('θέσεις «…»: 7 συνεχόμενες μέρες (και στην
 });
 test('ο κρυφός άνεμος: όχι με εξοικονόμηση δεδομένων, όχι σε έξοδο ή nocross· κύμα σε νέα περιοχή μία φορά', () => {
   const Q = cut(X, 'function quiet(){', 'function quietSt('); assert.match(Q, /!trip\(\)&&!bc\('nocross'\)&&pillOn\(\)&&!saveD\(\)/); assert.match(Q, /start\(\{hidden:true\}\)/);
-  const M = cut(S, 'function seaMoved(', 'window.AlkyonSeaState.stateAt'); assert.match(M, /saveData/); assert.match(M, /<=24/); assert.match(M, /<=32/); assert.match(M, /covers\(REG,b\)\) return/);
+  const M = cut(S, 'function seaMoved(', '/* 1.14.62: προφόρτωση'); assert.match(M, /saveData/); assert.match(M, /<=24/); assert.match(M, /<=32/); assert.match(M, /covers\(REG,b\)\) return/);
 });

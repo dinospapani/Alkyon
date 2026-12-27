@@ -2386,3 +2386,4 @@ body:has(.sx:not(.stl):not([hidden])) .mobundo{top:calc(var(--safe-t,0px) + 84px
 .wxcard .wcwin.r1 .rp,.wxcard .wcwin.r2 .rs,.wxcard .wcwin.r3 .rh{display:none}.wxcard .wcwin.r4 .r0{white-space:normal}
 .wxcard .wcn.rn .wcbolt{color:var(--wc-bad);vertical-align:-3px}
 .wxcard .wcn.rn{flex:1.16}
+.wxcard .wcwin .rv{white-space:nowrap}.wxcard .wcnums.na .r3h{display:none}
