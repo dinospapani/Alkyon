@@ -836,6 +836,15 @@ var follow=true, gpsBtn=null;
 var crossBtn=null;
 function crossLLNow(){ var o=B.crossXY; if(!map) return null; if(!o) return map.getCenter(); return B.crossToLL?B.crossToLL(o.x,o.y,o.rot):map.getCenter(); }
 window.addEventListener('alkyon-rot',function(){ crossSync(); curClearSoon(); try{ if(B.wxPill) B.wxPill.sync(); if(B.wxCard) B.wxCard.sync(); }catch(e){} }); /* m-map-wxcard-d */
+/* m-cross-keep (P0, βίντεο Dinos 27/12): άλλαζαν στρώματα → άλλαζε κάρτα → ο σταυρός ανέβαινε ή κατέβαινε στην οθόνη με τον χάρτη ακίνητο, άρα έδειχνε ΑΛΛΟ μέρος (260 m → «Στεριά»).
+   Τώρα ο χάρτης πάει όσο και ο σταυρός: μένει το ίδιο σημείο. Μία διόρθωση όταν ηρεμήσει η διάταξη. Όχι σε έξοδο (ακολουθεί το σκάφος), γυρισμένο χάρτη, επιλογή σημείου, αλλαγή μεγέθους οθόνης, ούτε πριν από το πρώτο άγγιγμα (στο άνοιγμα θα έφευγε λίγο κάθε φορά). */
+var ckY=null, ckSz='', ckT=0, ckUser=false, ckDown=0, ckN=0;
+document.addEventListener('pointerdown',function(){ ckUser=true; ckDown=Date.now(); },true); ['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n,function(){ ckDown=0; },true); });
+function ckOff(){ var c=document.body.classList; return !map||!root||pk||!ckUser||!c.contains('mapon')||!c.contains('mapclean')||c.contains('ontrip')||c.contains('maptrip')||c.contains('nocross')||c.contains('mappick')||c.contains('replaying')||c.contains('secton')||!!(B.crossXY&&B.crossXY.rot); }
+B.crossKeep=function(y0,y,sz){ if(y0==null||sz!==ckSz||ckOff()){ ckSz=sz; ckY=null; clearTimeout(ckT); ckT=0; return; } if(Math.abs(y-y0)<=1) return; if(ckY==null){ ckY=y0; ckN=0; } clearTimeout(ckT); ckT=setTimeout(ckGo,160); };
+function ckGo(){ ckT=0; if(ckY==null) return; if(ckOff()){ ckY=null; return; } /* δάχτυλο κάτω, ζουμ ή κίνηση σε εξέλιξη: η μετακίνηση θα χανόταν → λίγο μετά */
+  if(((ckDown&&Date.now()-ckDown<15000)||map._animatingZoom||(map._panAnim&&map._panAnim._inProgress))&&ckN++<150){ ckT=setTimeout(ckGo,120); return; }
+  try{ B.crossAt&&B.crossAt(); }catch(e){} clearTimeout(ckT); ckT=0; if(ckY==null||!B.crossXY) return; var d=Math.round(ckY-B.crossXY.y); ckY=null; if(!d) return; try{ map.panBy([0,d],{animate:false}); }catch(e){} crossSync(); }
 B.crossDraw=function(){ crossSync(); }; /* train-387: ο σταυρός που φαίνεται ακολουθεί πάντα το σημείο που μετριέται */
 function crossSync(){ if(!map||!root||pk) return; try{ if(B.crossAt) B.crossAt(); }catch(e){} var o=B.crossXY, cr=document.querySelector('.cross'); if(!o||!cr) return;
   var mc=map.getContainer(); mc=mc.parentNode&&mc.parentNode.classList.contains('mapbox')?mc.parentNode:mc; var R=mc.getBoundingClientRect(), x=Math.round(R.left+o.x), y=Math.round(R.top+o.y);
