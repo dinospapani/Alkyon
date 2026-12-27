@@ -689,8 +689,7 @@ B.biteForm=function(edit,opt){
   function fsBoatsT(){ var L=fsBoats(), sn=sfT&&sfT.vesselSnap; if(sn&&sn.id&&sn.kind!=='shore'&&!L.some(function(b){ return b.id===sn.id; })) L.push({id:sn.id,name:sn.name||'',main:false,kind:sn.kind}); return L; } /* το σκάφος της εξόδου φαίνεται και αν σβήστηκε */
   /* χώρα για γλυκό νερό: πρώτα το πλέγμα χωρών (το B.region δίνει Ελλάδα σε Οχρίδα, Πρέσπα)· χωρίς απάντηση = '' (ουδέτερο κείμενο) */
   function fsCc(){ var g=null, v=''; try{ g=curLL(); }catch(x){} if(g&&g.lat!=null){ try{ v=window.AlkyonCountry&&AlkyonCountry.at(g.lat,g.lon)||''; }catch(x){} v=String(v).toLowerCase(); return v||(B.region&&B.region(g.lat,g.lon)==='cy'?'cy':''); } try{ v=B.country?B.country():''; }catch(x){} return v||''; }
-  function fsEnv(){ var c=fsCc(); return {boats:fsBoatsT(),hauls:hauls,cy:c==='cy',lockHow:!!(e&&e.gear&&String(e.gear).indexOf('none:')!==0),note:c==='cy'?'':T('Έλεγξε τους τοπικούς κανόνες.','Check the local rules.'),mLabel:function(v){ return techLbl(v,ctxPf||prof); }}; }
-  var ctxPf='';
+  function fsEnv(){ var c=fsCc(); return {boats:fsBoatsT(),hauls:hauls,cy:c==='cy',lockHow:!!(e&&e.gear&&String(e.gear).indexOf('none:')!==0),note:c==='cy'?'':T('Έλεγξε τους τοπικούς κανόνες.','Check the local rules.'),mLabel:function(v,p){ return techLbl(v,p); }}; }
   /* το πρόχειρο που δείχνει η γραμμή. _s: 'trip' = από την έξοδο, 'own' = άλλαξε μόνο εδώ */
   function fsCur(){ if(ctxU) return Object.assign({_s:trip0&&!e?'own':''},ctxU); var env=fsEnv(), m=tcan(tech.value); if(e){ var c0=AKWhere.fromRec(e,B.fishCtx?B.fishCtx.resolve(e):{},env); if(AKWhere.pfOf(c0)===pfSel.value){ c0.m=c0.h==='rod'?m:''; return c0; } }
     var pf=pfSel.value, g=null; try{ g=howEff(); }catch(x){} var d={w:pf==='lake'||pf==='river'?pf:'sea',k:pf==='river'?'river':'',h:pf==='spear'?'spear':g?g.type:'rod',f:pf==='shore'?'shore':'',g:g?g.id:'',m:pf==='spear'||g?'':m,_s:trip0&&!e?'trip':''};
@@ -703,9 +702,8 @@ B.biteForm=function(edit,opt){
   var howSel=null, hauls=(!e&&!(opt&&opt.gear)&&B.gearHaulingAll)?(function(){ try{ return B.gearHaulingAll()||[]; }catch(x){ return []; } })():[];
   function howEff(){ if(!hauls.length||pfSel.value==='spear') return null; if(howSel==='rod') return null; if(howSel) return hauls.filter(function(g){ return g.id===howSel; })[0]||null; return (tkSel&&tkSel.length)?null:hauls[0]; }
   var fsSh=null;
-  function fsOpen(on,near){ if(!on){ if(fsSh) fsSh.close(false,'user'); return; } if(fsSh) return; var d=fsCur(); delete d._s; ctxPf=''; fsLine.setAttribute('aria-expanded','true');
-    var env=fsEnv(); env.mLabel=function(v){ return techLbl(v,fsSh&&fsSh._pf||prof); };
-    fsSh=B.whereSheet({d:d,env:env,trip:!!(trip0&&!e),near:near||fsNearTx(),onDone:fsApply,onclose:function(){ fsSh=null; fsLine.setAttribute('aria-expanded','false'); try{ fsPaint(); fsNear(); fsLine.focus({preventScroll:true}); }catch(x){} }}); }
+  function fsOpen(on,near){ if(!on){ if(fsSh) fsSh.close(false,'user'); return; } if(fsSh) return; var d=fsCur(); delete d._s; fsLine.setAttribute('aria-expanded','true');
+    fsSh=B.whereSheet({d:d,env:fsEnv(),trip:!!(trip0&&!e),near:near||fsNearTx(),onDone:fsApply,onclose:function(){ fsSh=null; fsLine.setAttribute('aria-expanded','false'); try{ fsPaint(); fsNear(); fsLine.focus({preventScroll:true}); }catch(x){} }}); }
   /* «Έτοιμο»: ΕΝΑ change στο κρυφό select και μετά η μέθοδος */
   function fsApply(d){ var pf=AKWhere.pfOf(d), t=''; ctxU=d; howSel=AKWhere.gear(d.h)&&d.g&&d.g!=='none'?d.g:'rod'; if(pfSel.value!==pf){ ctxOn=true; pfSel.value=pf; pfSel.dispatchEvent(new Event('change')); ctxOn=false; }
     if(d.w!=='sea'||d.h==='rod'){ t=tcan(tech.value); if(d.m&&t!==d.m){ setTech(d.m); gUser.meth=true; } else if(!d.m&&t){ tech.value=''; wiAutoT=false; rigAuto=false; gUser.meth=true; try{ syncTech(); }catch(x){} } }

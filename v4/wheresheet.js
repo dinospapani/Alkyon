@@ -75,11 +75,11 @@ function ui(B){ var h=B.h, T=B.T, EN=B.EN;
     return {w:function(v){ return {sea:T('Θάλασσα','Sea'),lake:T('Λίμνη / φράγμα','Lake / reservoir'),river:T('Ποτάμι / κανάλι','River / canal')}[v]||''; },k:function(v){ return KN[v]||''; },h:function(v){ return v?FL(v):''; },
       f:function(v){ if(!v) return ''; if(v==='other') return L.length?T('Άλλο σκάφος','Other boat'):T('Σκάφος','Boat'); if(v.indexOf('v:')===0){ var b=L.filter(function(x){ return 'v:'+x.id===v; })[0]; return b?(b.main?'★ ':'')+(b.name||T('Το σκάφος μου','My boat')):T('Άλλο σκάφος','Other boat'); } return FN[v]||v; },
       g:function(v){ if(v==='none') return T('Χωρίς ριξιά','No set'); var g=(env.hauls||[]).filter(function(x){ return x.id===v; })[0]; return g?g.name:v; },
-      m:function(v){ return env.mLabel?env.mLabel(v):v; }}; }
+      m:function(v,d){ return env.mLabel?env.mLabel(v,d?profOf(d):''):v; }}; }
   /* γραμμή «Ψάρεμα»: δύο σειρές */
   function row(d,env,src){ var N=names(env), J=function(a){ return a.filter(Boolean).join(' · '); }, tool=d.w==='sea'&&gear(d.h), bt=N.f(d.f), wn=d.w==='river'?N.k(d.k||'river'):N.w(d.w);
     var a=tool?J([N.h(d.h),d.g&&d.g!=='none'?N.g(d.g):T('χωρίς ριξιά','no set')]):d.w==='sea'?J([N.h(d.h||'rod'),bt]):(bt||wn);
-    var b=J([tool?(bt||T('Σκάφος: –','Boat: –')):'',d.w==='sea'?N.w('sea'):bt?wn:'',d.m&&!tool&&d.h!=='spear'?N.m(d.m):'',src==='trip'?T('από την έξοδο','from the trip'):src==='own'?T('μόνο αυτό το ψάρι','this catch only'):'']);
+    var b=J([tool?(bt||T('Σκάφος: –','Boat: –')):'',d.w==='sea'?N.w('sea'):bt?wn:'',d.m&&!tool&&d.h!=='spear'?N.m(d.m,d):'',src==='trip'?T('από την έξοδο','from the trip'):src==='own'?T('μόνο αυτό το ψάρι','this catch only'):'']);
     return {a:a,b:b}; }
   function sheet(o){ var env=o.env||{}, N=names(env), s=open(o.d), sh=null, tap={}, body=h('div',{class:'wsh'}), done=h('button',{type:'button',class:'btn pri full wsdone'}), foc=null;
     function group(key,lab,opt,items,span){ var cur=s.d[key], on=items.filter(function(x){ return x[0]===cur&&cur; })[0], L=on?[on]:items;
@@ -102,7 +102,7 @@ function ui(B){ var h=B.h, T=B.T, EN=B.EN;
       if(d.w==='river'&&env.cy) K.push(h('p',{class:'wsn',text:T('Έλεγξε αν επιτρέπεται το ψάρεμα εδώ.','Check whether fishing is allowed here.')}));
       else if(env.note&&!sea&&d.w) K.push(h('p',{class:'wsn',text:env.note}));
       var top=methTop(d), all=s.more||(d.m&&top.indexOf(d.m)<0)?methAll(d):top; if(d.m&&all.indexOf(d.m)<0) all=all.concat([d.m]);
-      if(top.length){ var it=all.map(function(v){ return [v,N.m(v)]; }); if(all===top) it.push(['+',T('Άλλη ›','Other ›'),1]); var n=it.length; K.push(group('m',T('Μέθοδος','Method'),opt,it,function(i){ var r=n%3; return r&&i>=n-r?6/r:2; })); }
+      if(top.length){ var it=all.map(function(v){ return [v,N.m(v,d)]; }); if(all===top) it.push(['+',T('Άλλη ›','Other ›'),1]); var n=it.length; K.push(group('m',T('Μέθοδος','Method'),opt,it,function(i){ var r=n%3; return r&&i>=n-r?6/r:2; })); }
       var nd=need(d); done.textContent={w:T('Διάλεξε πού','Choose where'),h:T('Διάλεξε πώς','Choose how'),f:T('Διάλεξε από πού','Choose from where'),boat:T('Διάλεξε σκάφος','Choose a boat'),k:T('Διάλεξε τι νερό','Choose which water')}[nd]||T('Έτοιμο','Done'); done.setAttribute('aria-disabled',String(!!nd)); done.classList.toggle('off',!!nd);
       body.replaceChildren.apply(body,K); if(foc){ var q=body.querySelector('.wsg[data-k="'+foc+'"] button'); foc=null; if(q) try{ q.focus({preventScroll:true}); }catch(e){} } }
     done.onclick=function(){ if(need(s.d)) return; var d=clone(s.d), ch=!same(d,o.d); sh.close(false,'user'); if(ch) o.onDone(d); };
