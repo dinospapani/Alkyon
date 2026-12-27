@@ -44,9 +44,9 @@ test('T10: ετικέτα με μέγεθος που δεν υπάρχει στ�
     const d = s => (String(s).toLowerCase().replace(/,/g, '.').match(/\d+(?:\.\d+)?/g) || []).map(Number), have = d(r[1] + ' ' + m); if (d(o.row[2]).some(x => !have.includes(x))) bad.push(m + ' → ' + o.name); });
   assert.ok(n > 300, String(n)); assert.deepEqual(bad.slice(0, 5), []);
 });
-test('T10: σωστή ετικέτα → το ίδιο μοντέλο, τουλάχιστον 96% σε δείγμα όλης της Βιβλιοθήκης', () => {
+test('T10: σωστή ετικέτα → το ίδιο μοντέλο, τουλάχιστον 98% σε δείγμα όλης της Βιβλιοθήκης', () => {
   let n = 0, ok = 0; for (const k in K) K[k].forEach((r, i) => { if (i % 29) return; n++; const f = (r[1] + ' ' + r[2]).trim(), o = L.parse((r[1] + '\n' + r[2]).toUpperCase() + '\nMADE IN JAPAN', K[k]); if (o.name.toLowerCase() === f.toLowerCase()) ok++; });
-  assert.ok(ok / n >= 0.96, ok + ' / ' + n);
+  assert.ok(ok / n >= 0.98, ok + ' / ' + n);
 });
 test('T10: τα παραδείγματα του audit', () => {
   let o = L.parse('DTD FLASH GLAVOC TROLLING 80 mm', K.lure); assert.equal(o.row, null); assert.equal(o.part, true); assert.equal(o.name, 'DTD Flash Glavoc Trolling'); assert.equal(o.spec, '80 mm');
@@ -57,9 +57,17 @@ test('T12: χαρακτηριστικά ετικέτας', () => {
   for (const [a, b] of [['0.40 mm', '0,4 mm'], ['1500 g', '1500 g'], ['10-30 g', '10-30 g'], ['10g-30g', '10-30 g'], ['Max drag 22 lb', 'drag 22 lb'], ['Drag 11kg/24lb line 30lb', '30 lb · drag 11 kg'], ['80 mm 7,5 g', '7.5 g · 80 mm'], ['PE 1.5 30lb 0.205mm 200m', '0,205 mm · PE 1.5 · 30 lb']]) assert.equal(L.specs(a), b, a);
 });
 test('T11: το κόμμα είναι δεκαδικό όπου πρέπει και διαχωριστικό όπου πρέπει', () => {
-  const w = { '7,5': [7.5], '7,5 g': [7.5], '20,30,40': [20, 30, 40], '20, 30, 40, 60': [20, 30, 40, 60], '2, 3, 5': [2, 3, 5], '2,3,5': [2, 3, 5], '20,30': [20, 30], '7,5; 10': [7.5, 10], '0,8 1,25': [0.8, 1.25], '7.5, 10': [7.5, 10], '': [], 'χ': [] };
+  const w = { '7,5': [7.5], '7,5 g': [7.5], '20,30,40': [20, 30, 40], '20, 30, 40, 60': [20, 30, 40, 60], '2, 3, 5': [2, 3, 5], '2,3,5': [2, 3, 5], '20,30': [20, 30], '20,25': [20, 25], '60,75': [60, 75], '1,25': [1.25], '0,75': [0.75], '2,5': [2.5], '7,5g': [7.5], '7,5, 10, 15': [7.5, 10, 15], '12,5': [12.5], '7,5; 10': [7.5, 10], '0,8 1,25': [0.8, 1.25], '7.5, 10': [7.5, 10], '': [], 'χ': [] };
   for (const k in w) assert.deepEqual(J(fx.wList(k)), w[k], k);
   const p = { '1,5-200': [[1.5, 200]], '3-400, 4-300, 5-220': [[3, 400], [4, 300], [5, 220]], '3-400,4-300': [[3, 400], [4, 300]], '1,5-200,2,5-120': [[1.5, 200], [2.5, 120]], '0.8/300; 1/250': [[0.8, 300], [1, 250]], '3–400': [[3, 400]], '': [] };
   for (const k in p) assert.deepEqual(J(fx.pairs(k)), p[k], k);
 });
-test('T12: μετά από αποτυχία εγγραφής τα επιπλέον χρώματα μένουν για την επόμενη προσπάθεια', () => { assert.match(V, /then\(function\(\)\{ busy=false; mcExtra=mcX;/); });
+test('T10: αγκίστρι «n/0» δεν γίνεται ποτέ «n», σε όλα τα αγκίστρια της Βιβλιοθήκης', () => {
+  const bad = []; let n = 0; for (const r of K.hook) { const m = /(\d+)\/0/.exec(r[2]); if (!m) continue; n++; const o = L.parse(r[1] + '\n' + r[2], K.hook); if (o.row && !new RegExp('(^|\\D)' + m[1] + '/0').test(o.row[2])) bad.push(r[2] + ' → ' + o.row[2]); }
+  assert.ok(n > 20, String(n)); assert.deepEqual(bad.slice(0, 5), []);
+});
+test('T10: το OCR μπερδεύει 0 / O και 1 / l: δεύτερη προσπάθεια, μόνο όταν δεν βρέθηκε ακριβές', () => {
+  assert.equal(L.parse('SHIMANO STRADIC SW 5OOOXG'.replace('OOO', '0O0'), K.reel).name, 'Shimano Stradic SW 5000XG');
+  assert.equal(L.parse('SHIMANO STRADIC SW l4000XG', K.reel).name, 'Shimano Stradic SW 14000XG');
+});
+test('T12: μετά από αποτυχία εγγραφής τα επιπλέον χρώματα μένουν για την επόμενη προσπάθεια', () => { assert.match(V, /then\(function\(\)\{ busy=false; mcExtra=mcX; mcFor=nm\.value\.trim\(\);/); assert.match(V, /if\(mcFor!=null&&mcFor!==nm\.value\.trim\(\)\) mcX=\[\];/); });

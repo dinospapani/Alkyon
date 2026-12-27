@@ -12492,7 +12492,7 @@ with sync_playwright() as p:
           F.rec=id=>S.get('tackle',id); F.n=()=>S.raw('tackle').filter(x=>!x.deleted).length; F.forms=()=>document.querySelectorAll('section.sheet').length;
           F.pt=(s,t)=>{ if(!F.top()) return null; const e=[...F.top().querySelectorAll(s)].filter(F.vis).find(e=>t==null||new RegExp(t).test(e.textContent.trim())); if(!e) return null; e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }; }""")
         E_=_fsl=='en'; _t=lambda el,en: en if E_ else el; _g='m-tk-formsafe (%s %dx%d %s)'%(_fsl,_fsw,_fsh,_fsth); _fe=pg.evaluate; _st=lambda: _fe("()=>__F.st()")
-        _SV,_BK,_CL,_GO=_t('^Αποθήκευση$','^Save$'),_t('^Πίσω στη φόρμα$','^Back to the form$'),_t('^Κλείσε χωρίς αποθήκευση$','^Close without saving$'),_t('^Συνέχισε χωρίς τις αλλαγές$','^Continue without the changes$')
+        _SV,_BK,_CL,_GO=_t('^Αποθήκευση$','^Save$'),_t('^Πίσω στη φόρμα$','^Back to the form$'),_t('^Κλείσε χωρίς αποθήκευση$','^Close without saving$'),_t('^Χωρίς τις αλλαγές: ','^Without the changes: ')
         def _tap(s,t=None,w=450):
             if not _fe("([s,t])=>__F.pt(s,t)",[s,t]): return False
             pg.wait_for_timeout(80); q=_fe("([s,t])=>__F.pt(s,t)",[s,t]); pg.mouse.click(q[0],q[1]); pg.wait_for_timeout(w); return True
@@ -12547,6 +12547,25 @@ with sync_playwright() as p:
         _open({'id':'FS1'}); pg.wait_for_timeout(1500); r=[_leave('x')]; pg.wait_for_timeout(600)
         _open({'id':'FS2'}); _fe("""async()=>{ const c=document.createElement('canvas'); c.width=c.height=40; c.getContext('2d').fillRect(0,0,40,40); const b=await new Promise(z=>c.toBlob(z,'image/png')), i=__F.top().querySelector('input[type=file]'), d=new DataTransfer(); d.items.add(new File([b],'a.png',{type:'image/png'})); i.files=d.files; i.dispatchEvent(new Event('change')); }"""); pg.wait_for_timeout(900); r.append(_leave('x')); _tap('.btn',_CL); pg.wait_for_timeout(600)
         check(_g+': ό,τι φέρνει μόνη της η Βιβλιοθήκη δεν είναι αλλαγή· νέα φωτογραφία είναι', r==['none','ask'], r)
+        # 6β. κριτές P1/P2: μοντέλο της Βιβλιοθήκης που φέρνει και το είδος, διπλό πάτημα στο ✕, κλείσιμο όσο γράφει, «Δοκίμασε ξανά», «Άνοιξέ το» με σημειώσεις
+        r=[]
+        for ty,mk in (('lure',"k==='lure'&&x[3]&&x[3].kind"),('acc',"k==='acc'&&x[3]&&x[3].kind")):
+            _open({'type':ty}); _fe("""async k=>{ for(let i=0;i<60&&!((window.TACKLE_LIB_K||{})[k]);i++) await new Promise(z=>setTimeout(z,100)); const x=window.TACKLE_LIB_K[k].find(x=>x[3]&&x[3].kind), i=[...document.querySelectorAll("section.sheet.tkform .tksw input")].pop(); i.value=(x[1]+" "+x[2]).trim(); i.dispatchEvent(new Event("change",{bubbles:true})); }""",ty); pg.wait_for_timeout(500); r.append([ty,_leave('x')]); _tap('.btn',_CL); pg.wait_for_timeout(600)
+        check(_g+': μοντέλο από τη Βιβλιοθήκη που αλλάζει και το είδος (τεχνητό, αξεσουάρ): ρωτά', [x[1] for x in r]==['ask','ask'], r)
+        _open({'id':'FS2'}); _tap('.tksw input',None,150); pg.keyboard.press('End'); pg.keyboard.type(' Ζ'); q=_fe("()=>__F.pt('header .iconbtn:not(.shback)')"); pg.mouse.dblclick(q[0],q[1]); pg.wait_for_timeout(700); r=[_st(),_fe("()=>[document.activeElement.tagName,__F.top().getAttribute('aria-describedby')]")]; _tap('.btn',_CL); pg.wait_for_timeout(600)
+        check(_g+': διπλό πάτημα στο ✕: η ερώτηση μένει, η εστίαση στον τίτλο της', r==['ask',['H2','tklvp']], r)
+        _fe("()=>{ const S=AK.store, P=S.Photos, sv=S.save, pp=P.put; window.__R=()=>{ S.save=sv; P.put=pp; }; P.put=function(){ return new Promise(z=>setTimeout(()=>z(pp.apply(this,arguments)),1500)); }; S.save=function(k,x,o){ if(k==='tackle'&&!window.__okS){ window.__opt=o; return null; } return sv.apply(this,arguments); }; }")
+        _open({'type':'rod'}); _tap('.tksw input',None,150); pg.keyboard.type('Γεμάτο Φ'); _fe("""async()=>{ const c=document.createElement("canvas"); c.width=c.height=40; const b=await new Promise(z=>c.toBlob(z,"image/png")), i=__F.top().querySelector("input[type=file]"), d=new DataTransfer(); d.items.add(new File([b],"a.png",{type:"image/png"})); i.files=d.files; i.dispatchEvent(new Event("change")); }"""); pg.wait_for_timeout(700)
+        n0=_fe("()=>__F.n()"); _tap('.tksavebar button[type=submit]',None,300); r=[_leave('x')]; pg.wait_for_timeout(1900); r+=[_st(),_fe("()=>__F.nm()")]; _fe("()=>{ window.__okS=1; window.__opt.retry(); }"); pg.wait_for_timeout(2600); r+=[_fe("()=>__F.n()")-n0,_st()]; _fe("()=>{ __R(); delete window.__okS; }")
+        check(_g+': ✕ όσο γράφει δεν κλείνει· αποτυχία → η φόρμα μένει γεμάτη· «Δοκίμασε ξανά» → μία εγγραφή και κλείνει', r==['form','form','Γεμάτο Φ',1,'none'], r)
+        r=[]
+        for note in ('','σημείωση'):
+            _open({'type':'acc'}); _tap('.tkpickw .tkpk[data-v="sinker"]'); _fe("()=>{ const g=[...__F.top().querySelectorAll('.tkshp button,.tkpk')].filter(__F.vis).find(b=>b.dataset.v==='egg'); if(g) g.click(); }"); pg.wait_for_timeout(300); _tap('.tkhzc','^80 g$')
+            if note: _fe("n=>{ const i=[...__F.top().querySelectorAll('label.fld')].find(l=>/^(Σημειώσεις|Notes)/.test(l.textContent)).querySelector('input,textarea'); i.value=n; i.dispatchEvent(new Event('input',{bubbles:true})); }",note); pg.wait_for_timeout(120)
+            _tap('.tksavebar button[type=submit]',None,900); a=_tap('.tkhzask .btn',_t('^Άνοιξέ το','^Open'),700); r.append([a,_st()])
+            if _st()=='ask': _tap('.btn',_BK); r.append(_st()); _leave('x'); _tap('.btn',_CL); pg.wait_for_timeout(600)
+            else: _leave('x'); pg.wait_for_timeout(600)
+        check(_g+': «Έχεις ήδη… Άνοιξέ το»: ανοίγει αμέσως, ρωτά μόνο αν έγραψες σημειώσεις', r==[[True,'form'],[True,'ask'],'form'], r)
         # 7. αποθήκευση και διαγραφή δεν ρωτούν
         _open({'id':'FS2'}); _tap('.tksw input',None,150); pg.keyboard.press('End'); pg.keyboard.type(' Δ'); _tap('.tksavebar button[type=submit]',None,1100); r=[_st(),_fe("()=>__F.rec('FS2').name")]
         _open({'type':'rod'}); _tap('.tksw input',None,150); pg.keyboard.type('Επόμενο Φ'); _tap('.tknext',None,1500); r+=[_st(),_fe("()=>document.querySelectorAll('section.sheet.tkform').length")]; r.append(_leave('x')); pg.wait_for_timeout(500)

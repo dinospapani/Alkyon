@@ -32,12 +32,13 @@ function uniq(a){ return a.filter(function(x,i){ return a.indexOf(x)===i; }); }
 function dec(t){ return t.replace(/(\d),(\d{1,3})(?![\d,])/g,'$1.$2'); }
 /* κωδικός με γράμματα και αριθμούς ολόκληρος («S96MH» ≠ «S96M»)· το OCR συχνά βάζει κενό ανάμεσα («4000 XG») */
 function code(tx,t){ if(tx.indexOf(' '+t+' ')>=0) return true; var p=t.replace(/[.+#\/]/g,'\\$&').replace(/(\d)(?=[a-z])|([a-z])(?=\d)/g,'$1$2 ?'); return p.indexOf(' ?')>0&&new RegExp(' '+p+' ').test(tx); }
-function nums(t){ var o={}, re=/(^|[^\d.])(\d+(?:\.\d+)?)\s*(mm|cm|gr|g|m|lb|oz)?(?![a-z0-9])/g, m; t=dec(t); while((m=re.exec(t))){ var k=String(parseFloat(m[2])), u=(m[3]||'').replace('gr','g'); (o[k]=o[k]||{})[u]=1; re.lastIndex=m.index+m[0].length; } return o; }
+function nums(t){ var o={}, re=/(^|[^\d.])(\d+(?:\.\d+)?)\s*(mm|cm|gr|g|m|lb|oz)?(?![a-z0-9])/g, m; t=dec(t).replace(/\d+\/\d+/g,' '); /* «2/0» δεν είναι 2 */ while((m=re.exec(t))){ var k=String(parseFloat(m[2])), u=(m[3]||'').replace('gr','g'); (o[k]=o[k]||{})[u]=1; re.lastIndex=m.index+m[0].length; } return o; }
 function low(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
 /* μοντέλο της βιβλιοθήκης: η μάρκα πρέπει να υπάρχει στο κείμενο· μετά όσο περισσότερες λέξεις του μοντέλου (οι αριθμοί μετράνε διπλά).
    m-tk-formsafe T10 (audit 24/12): αριθμός του μοντέλου που ΔΕΝ γράφει η ετικέτα (90 αντί για 80, 80 g αντί για 80 mm) = άλλο μέγεθος, ποτέ ακριβές ταίριασμα.
    Και χρειάζεται τουλάχιστον μία λέξη του μοντέλου, όχι μόνο ένα νούμερο. Χωρίς ακριβές, κρατιέται το όνομα της σειράς χωρίς το μέγεθος (part). */
-function best2(text,rows){ var tx=' '+norm(dec(low(text)))+' ', tn=nums(low(text)), best=null, part=null;
+function best2(text,rows){ var a=best1(text,rows); /* το OCR μπερδεύει O / 0 και l / I / 1 δίπλα σε ψηφία */ var t2=String(text||'').replace(/(\d)[oOοΟ](?![a-zα-ω])|(\d)[oOοΟ](?=\d)/g,function(m,x,y){ return (x||y)+'0'; }).replace(/(^|[^A-Za-z])[oO](?=\d)/g,function(m,x){ return x+'0'; }).replace(/(\d)[lI|]/g,function(m,x){ return x+'1'; }).replace(/(^|[^A-Za-z])[lI|](?=\d)/g,function(m,x){ return x+'1'; }); if(t2===String(text||'')) return a; var b=best1(t2,rows); return b.r&&(!a.r||b.h>a.h)?b:a; }
+function best1(text,rows){ var tx=' '+norm(dec(low(text)))+' ', tn=nums(low(text)), best=null, part=null;
   (rows||[]).forEach(function(r){ var br=norm(r[1]); if(!br||tx.indexOf(' '+br+' ')<0&&tx.indexOf(' '+br.replace(/ /g,''))<0) return;
     var hit=0, tot=0, wd=0, wt=0, bad=0, n=0, mn=nums(low(r[2])), keep=[];
     toks(dec(r[2])).forEach(function(t){ n++; var num=/^[\d.]+(mm|cm|gr|g|m|lb|oz)?$/.test(t), dg=/\d/.test(t), w=dg?2:1, ok;
@@ -45,9 +46,9 @@ function best2(text,rows){ var tx=' '+norm(dec(low(text)))+' ', tn=nums(low(text
       else ok=dg?code(tx,t):tx.indexOf(' '+t+' ')>=0||(t.length>=4&&tx.indexOf(t)>=0);
       tot+=w; if(ok) hit+=w; else if(dg) bad++; if(!dg){ wt++; if(ok) wd++; } });
     if(!tot||(wt?!wd:!hit)) return;
-    if(!bad){ var sc=hit/tot+(hit>=2?0.1:0); if(sc>=0.6&&(!best||sc>best.sc||(sc===best.sc&&n>best.n))) best={r:r,sc:sc,n:n,wd:wd}; }
+    if(!bad){ var sc=hit/tot+(hit>=2?0.1:0); if(sc>=0.6&&(!best||sc>=best.sc)){ var vb=tx.indexOf(' '+norm(dec(low(r[2])))+' ')>=0?1:0; /* ισοπαλία: κερδίζει όποιο γράφεται αυτούσιο */ if(!best||sc>best.sc||vb>best.vb||(vb===best.vb&&n>best.n)) best={r:r,sc:sc,n:n,wd:wd,vb:vb,h:hit}; } }
     else if(wt&&wd/wt>=0.6&&(!part||wd>part.wd||(wd===part.wd&&wd/wt>part.q))) part={r:r,wd:wd,q:wd/wt}; });
-  if(best&&(!part||best.sc>=1||best.wd>=part.wd)) return {r:best.r,part:''};
+  if(best&&(!part||best.sc>=1||best.wd>=part.wd)) return {r:best.r,part:'',h:best.h};
   if(!part) return {r:null,part:''};
   /* όνομα σειράς: μόνο οι λέξεις που γράφει και η ετικέτα, χωρίς κανέναν αριθμό που δεν συμφωνεί */
   var ws=part.r[2].split(/\s+/), o=[]; ws.forEach(function(w){ var t=norm(w); if(t&&!/\d/.test(t)&&!/^(mm|cm|gr?|m|lb|oz)$/.test(t)&&tx.indexOf(' '+t+' ')>=0) o.push(w); });
@@ -55,7 +56,7 @@ function best2(text,rows){ var tx=' '+norm(dec(low(text)))+' ', tn=nums(low(text
 function bestRow(text,rows){ return best2(text,rows).r; }
 function specs(text){ var s=String(text||'').replace(/\s+/g,' '), o=[], m, re;
   /* m-tk-formsafe T12: «1500 g» δεν είναι 500 g · «10-30 g» είναι όρια · «0.40 mm» δεν είναι 40 mm · το drag σε lb δεν είναι αντοχή */
-  var g=[], gr=null; re=/(?:^|[^\d.,])(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:g|gr|grs|gram|grams)?\s*[-–~]\s*(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:g|gr|grs|gram|grams)\b/i; if((m=re.exec(s))&&nf(m[1])<nf(m[2])&&nf(m[2])<=2000) gr=[nf(m[1]),nf(m[2])];
+  var g=[], gr=null; re=/(?:^|[^\d.,a-zα-ω])(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:g|gr|grs|gram|grams)?\s*[-–~]\s*(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:g|gr|grs|gram|grams)\b/i; if((m=re.exec(s))&&nf(m[1])<nf(m[2])&&nf(m[2])<=2000) gr=[nf(m[1]),nf(m[2])];
   re=/(?:^|[^\d.,])(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:g|gr|grs|gram|grams)\b/gi; while((m=re.exec(s))) g.push(nf(m[1])); if(gr) g=gr; g=uniq(g.filter(function(v){ return v>0&&v<=2000; }));
   var oz=[]; re=/(\d{1,2}(?:[.,]\d{1,2})?|\d\/\d{1,2})\s*oz\b/gi; while((m=re.exec(s))) oz.push(m[1]);
   var len=[]; re=/(\d{1,2}(?:[.,]\d{1,2})?)\s*m\b(?!m)/gi; while((m=re.exec(s))){ var v=nf(m[1]); if(v>=0.5&&v<=7) len.push(v); }
@@ -95,10 +96,10 @@ function scan(rows){ return new Promise(function(done){
         body.replaceChildren();
         if(!o.name&&!o.spec){ body.append(h('p',{text:T('Δεν βρέθηκε μάρκα ή χαρακτηριστικά. Δοκίμασε πιο κοντά, με καλό φως, μόνο την ετικέτα.','No brand or specs found. Try closer, in good light, only the label.')}),h('button',{type:'button',class:'btn full',text:T('Κλείσιμο','Close'),onclick:function(){ sh.close(); }})); return; }
         var nmI=h('input',{type:'text',maxlength:'120',value:o.name}), spI=h('input',{type:'text',maxlength:'120',value:o.spec});
-        body.append(h('label',{class:'fld'},h('span',{text:o.part?T('Μοντέλο (η σειρά, χωρίς μέγεθος)','Model (the series, without size)'):T('Μοντέλο (από τη βιβλιοθήκη)','Model (from the library)')}),nmI,o.part?h('small',{class:'sub',text:T('Αυτό το μέγεθος δεν ταίριαξε με τη βιβλιοθήκη. Συμπλήρωσε το μοντέλο όπως το γράφει η ετικέτα.','This size did not match the library. Complete the model as the label shows it.')}):o.name?null:h('small',{class:'sub',text:T('Δεν βρέθηκε στη βιβλιοθήκη· γράψε το όνομα.','Not found in the library; type the name.')})),
+        body.append(h('label',{class:'fld'},h('span',{text:o.part?T('Μοντέλο (μόνο η σειρά)','Model (series only)'):T('Μοντέλο (από τη βιβλιοθήκη)','Model (from the library)')}),nmI,o.part?h('small',{class:'sub',text:T('Βρέθηκε η σειρά, όχι το ακριβές μοντέλο. Πρόσθεσε μέγεθος ή κωδικό όπως στην ετικέτα.','Found the series, not the exact model. Add the size or code shown on the label.')}):o.name?null:h('small',{class:'sub',text:T('Δεν βρέθηκε στη βιβλιοθήκη· γράψε το όνομα.','Not found in the library; type the name.')})),
           h('label',{class:'fld'},h('span',{text:T('Χαρακτηριστικά που διαβάστηκαν','Specs read')}),spI),
           h('details',{class:'sub'},h('summary',{text:T('Τι διάβασε','What it read')}),h('pre',{class:'nodec',style:'white-space:pre-wrap;font-size:12px',text:t.slice(0,800)})),
-          h('button',{type:'button',class:'btn pri full',text:T('Συμπλήρωσε τη φόρμα','Fill in the form'),onclick:function(){ done1=true; sh.close(); fin({part:o.part,name:nmI.value.trim(),spec:spI.value.trim(),row:o.row&&(o.row[1]+' '+o.row[2]).trim()===nmI.value.trim()?o.row:null}); }}),
+          h('button',{type:'button',class:'btn pri full',text:T('Συμπλήρωσε τη φόρμα','Fill in the form'),onclick:function(){ done1=true; sh.close(); fin({part:o.part&&nmI.value.trim()===o.name,name:nmI.value.trim(),spec:spI.value.trim(),row:o.row&&(o.row[1]+' '+o.row[2]).trim()===nmI.value.trim()?o.row:null}); }}),
           h('small',{class:'sub',text:T('Έλεγξέ τα πριν την αποθήκευση: η ανάγνωση κάνει λάθη.','Check them before saving: reading makes mistakes.')})); })
       .catch(function(){ body.replaceChildren(h('p',{text:T('Η ανάγνωση δεν έγινε (χρειάζεται σύνδεση την πρώτη φορά).','Reading failed (needs a connection the first time).')}),h('button',{type:'button',class:'btn full',text:T('Κλείσιμο','Close'),onclick:function(){ sh.close(); }})); }); });
   inp.click(); }); }

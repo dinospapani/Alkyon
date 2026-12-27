@@ -1487,5 +1487,6 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .tkleaveb .sub{margin:0 0 4px;font-size:16px;line-height:1.4;color:var(--ink-2)}
 .sheet.stk.tkleave{min-height:0;height:auto}
 .sheet .tkleaveb .btn.full{min-height:52px}
-.tkleaveb .btn.del{color:var(--poor)}
+.sheet .tkleaveb .btn.del{color:color-mix(in srgb,var(--poor) 80%,var(--ink));margin-top:10px;white-space:normal}
+.sheet.tkleave header h2:focus{outline:none}
 /* <<< m-tk-formsafe */
