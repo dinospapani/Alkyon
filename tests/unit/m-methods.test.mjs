@@ -1,0 +1,10 @@
+// m-methods (27/12/2026): κοινή λίστα μεθόδων (Νέο ψάρι + Έναρξη εξόδου) και μέθοδος → ομάδα τεχνικής. Οι αποθηκευμένες τιμές δεν αλλάζουν.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { createRequire } from 'node:module'; import { ROOT } from './harness.mjs';
+const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), M = createRequire(import.meta.url)(path.join(ROOT, 'v4/methods.js'));
+const TOPT = Function('return ' + rd('v4/lure.js').match(/var TOPT=(\{.*?\});/)[1])();
+test('κάθε μέθοδος έχει ομάδα ή ρητό «καμία», και καμία περίσσια', () => { for (const p of ['boat', 'shore', 'lake']) assert.deepEqual(Object.keys(M.GROUP[p]).sort(), M.all(p).sort(), p); });
+test('κάθε ομάδα υπάρχει στην Έναρξη του ίδιου τύπου', () => { for (const p of ['boat', 'shore', 'lake']) for (const [v, g] of Object.entries(M.GROUP[p])) assert.ok(g === null || TOPT[p].includes(g), p + ' ' + v + ' ' + g); });
+test('παραδείγματα', () => { assert.equal(M.group('boat', 'Συρτή αφρού'), 'troll'); assert.equal(M.group('boat', 'Καθετή βαθιά'), 'deep'); assert.equal(M.group('shore', 'Jigging'), 'cast'); assert.equal(M.group('boat', 'Jigging'), 'jig'); assert.equal(M.group('lake', 'Hair rig'), 'bottom'); });
+test('άγνωστα: null, ποτέ μαντεψιά', () => { for (const [p, v] of [['spear', 'Αναμονή'], ['boat', ''], ['boat', undefined], ['boat', 'toString'], ['constructor', 'name'], [null, null], ['lake', 'Συρτή αφρού']]) assert.equal(M.group(p, v), null); });
+test('οι τιμές είναι ίδιες με πριν τη μεταφορά (αλλάζει μόνο με πρόθεση)', () => { assert.equal(crypto.createHash('sha256').update(JSON.stringify([M.METH, M.SQM])).digest('hex'), '5e26d854e2402c32b34c2d9904e696d76d2e7d7b9627bff9c7e8c2429542dbe3'); });
+test('φορτώνεται πριν από τη φόρμα και είναι στο SHELL', () => { const h = rd('v4/index.html'); assert.ok(h.indexOf('src="methods.js"') > 0 && h.indexOf('src="methods.js"') < h.indexOf('src="bite-form.js"')); assert.match(rd('v4/sw.js'), /'methods\.js'/); assert.doesNotMatch(rd('v4/bite-form.js'), /var METH=\{|var SQM=\{/); });

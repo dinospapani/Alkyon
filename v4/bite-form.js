@@ -1123,19 +1123,7 @@ B.biteForm=function(edit,opt){
     L:[['b-corn','Καλαμπόκι','Sweetcorn'],['b-worm','Σκουλήκι','Worm'],['b-maggot','Σκουληκάκια','Maggots'],['b-bread','Ψωμί / ζύμη','Bread / dough'],['b-boilie','Boilies','Boilies'],['b-pellet','Pellets','Pellets'],['b-sardine','Νεκρό ψαράκι','Dead baitfish']]}; /* nc258 γ2: δολώματα λίμνης */
   var LIVE=T(' (ζωντανό)',' (live)');
   /* μέθοδοι: [κλειδί, εικόνα, ΕΛ, EN, υπότιτλος ΕΛ, EN, στυλ = τιμές της σημερινής «Τεχνικής»] */
-  var METH={boat:[['vert','m-vert','Καθετή','Vertical','jig, δόλωμα στον βυθό, τσαπαρί','jigs, bait drop, sabiki',['Βυθού','Καθετή με ζωντανό','Τσαπαρί','Jigging','Slow jigging','Light jigging (LJ)','Micro jigging','Tai Rubber','Inchiku','Tenya','Ika Metal','Drifting','Καθετή ρηχή','Καθετή βαθιά']], /* nc250: αρματωσιές (ζόκα, φύλακες, βελόνα) και «Ζωντανό δόλωμα» μόνο στο «Σε τι τσίμπησε»· παλιά ψάρια με αυτές τις τιμές δείχνουν το κείμενό τους όπως πριν */
-      ['troll','m-troll','Συρτή','Trolling','σκάφος σε κίνηση','boat moving',['Συρτή αφρού','Συρτή βυθού','Συρτή με ζωντανό','Συρτή με φύλακα','Συρτή με downrigger','Συρτή καλαμαριών']],
-      ['cast','m-cast','Ρίψεις','Casting','spinning, eging, popping','spinning, eging, popping',['Spinning','Καλαμαριέρα','Light / ultralight','Popping / stickbait']],
-      ['float','m-float','Πλωτήρας','Float','δόλωμα σε φελλό','bait under a float',['Με πλωτήρα']],
-      ['octo','m-octo','Χταπόδι','Octopus','σαλαγκιά, πρακαρόλα','drag lure, drag-line',['Σαλαγκιά','Πρακαρόλα']]],
-    /* nc257 (Dinos 12/12 10:27 + 4 εξωτερικοί): ίδια τιμή για την ίδια τεχνική σε σκάφος/στεριά/λίμνη (το «από στεριά» το λέει το «Ψάρεμα»)· εικόνες στεριάς/λίμνης· υπότιτλοι = στυλ */
-    shore:[['cast','s-cast','Ρίψεις','Casting','spinning, LRF, eging, jig','spinning, LRF, eging, jig',['Spinning','Light / ultralight','Καλαμαριέρα','Jigging','Popping / stickbait','Drop shot','Texas / Carolina']], /* nc263: το τσαπαρί από ακτή πάει κάτω από φελλό ή κάθετα, όχι ρίψη */
-      ['surf','s-surf','Βυθού / surf','Bottom / surf','surf casting, βυθού, πεταχτάρι','surf casting, bottom, hand line',['Surf casting','Βυθού','Feeder','Πεταχτάρι (πετονιά χειρός)']],
-      ['apiko','s-apiko','Απίκο / πλωτήρας','Pole & float','απίκο, φελλός, ζωντανό, ψωμί','pole, float, live bait, bread',['Με πλωτήρα','Απίκο','Εγγλέζικο (waggler)','Μπολονέζ','Ζωντανό δόλωμα','Φελλός με ψωμί / ζύμη','Πεταχτάρι με ψωμί','Τσαπαρί']],
-      ['octo','s-octo','Χταπόδι','Octopus','χταποδιέρα από ακτή','octopus jig from shore',['Χταποδιέρα από ακτή','Χταποδόσχοινο']]],
-    lake:[['float','l-float','Πλωτήρας','Float','φελλός, waggler, ψωμί','float, waggler, bread',['Με πλωτήρα','Waggler','Ψωμί στην επιφάνεια (κυπρίνος)']],['bottom','l-bottom','Βυθού','Bottom','δόλωμα, feeder (κυπρίνος)','bait, feeder (carp)',['Βυθού με δόλωμα','Feeder / κυπρίνος','Method feeder','Hair rig']],
-      ['cast','l-cast','Ρίψεις','Casting','spinning, soft plastic, spinner','spinning, soft plastic, spinner',['Spinning','Soft plastic (black bass)','Μικρό spinner (πέρκα)','Drop shot','Texas / Carolina / Ned','Επιφάνειας (topwater)','Fly fishing']]],
-    spear:[['spear','m-spear','Ψαροντούφεκο','Spearfishing','','',['Αναμονή','Περιπλάνηση','Τρύπες και φωλιές','Βαθιά κατάδυση','Στην επιφάνεια','Βουτιά από πάνω (πτώση)','Στον κυματισμό','Χταπόδι με το χέρι']]]};
+  var METH=window.AKMethods.METH, SQM=window.AKMethods.SQM; /* m-methods (27/12/2026): η λίστα είναι στο methods.js, κοινή με την Έναρξη εξόδου */
   var TCAN={'Spinning από στεριά':'Spinning','Βυθού από στεριά':'Βυθού','Με πλωτήρα από στεριά':'Με πλωτήρα','Σαγλαντζιά':'Σαλαγκιά'};
   function tcan(v){ v=techStore(v||''); return TCAN[v]||v; }   /* παλιές τιμές «… από στεριά» = ίδια τεχνική (μόνο στην ανάγνωση· τα παλιά ψάρια δεν αλλάζουν) */
   var SPL={'Αναμονή':['Καρτέρι','Ambush (aspetto)'],'Περιπλάνηση':['Αγκουάτο / ψάξιμο','Stalking (agguato)'],'Τρύπες και φωλιές':['Τρύπες / φωλιές','Hole hunting (tana)'],'Ρηχά':['Ρηχά','Shallow'],'Βαθιά κατάδυση':['Στο μπλε (πελαγικά)','Blue water (pelagics)']}; /* nc263: «στο μπλε» ≠ «βαθιά» (κυνήγι πελαγικών)· ίδιες λέξεις στη φόρμα και στο Ημερολόγιο */
@@ -1146,11 +1134,6 @@ B.biteForm=function(edit,opt){
   /* nc254 (Dinos 12/12 + εξωτερικοί): τρεις κάρτες ανά ομάδα· καμία μέθοδος με φως ή ψαροντούφεκο τη νύχτα (απαγορεύονται σε Κύπρο/Ελλάδα) */
   var THLA=/^(Todarodes|Illex|Ommastrephes|Ommastrephidae)\b/, CTLA=/^(Sepia|Sepiola)\b/;
   function cephGrp(){ var la=pickLa||latinOf(sp.value)||''; return THLA.test(la)?'thr':CTLA.test(la)?'cut':SQLA.test(la)?'sq':''; }
-  var SQM={sq:{boat:['squid','m-squid','Καλαμάρια','Squid','καθετή, συρτή, eging','vertical, trolling, eging',['Καθετή με καλαμαριέρες','Συρτή καλαμαριών','Καλαμαριέρα','Tip run','Ζωντανό ψαράκι με φελλό']],
-      shore:['squid','s-squid','Καλαμάρια','Squid','eging, φελλός','eging, float',['Καλαμαριέρα','Καλαμαριέρα με φελλό','Ζωντανό ψαράκι με φελλό']]},
-    thr:{boat:['flysq','m-flysq','Θράψαλα','Flying squid','βαθιά καθετή','deep vertical',['Θραψαλιέρες βαθιά','Καθετή με καλαμαριέρες']]},
-    cut:{boat:['cuttle','m-cuttle','Σουπιές','Cuttlefish','αργά στον βυθό','slow near the bottom',['Καλαμαριέρα αργά στον βυθό','Καθετή σε ποσειδωνία','Αργή συρτή σουπιάς','Ζωντανή γαρίδα ή ψαράκι']],
-      shore:['cuttle','s-cuttle','Σουπιές','Cuttlefish','αργά στον βυθό','slow near the bottom',['Καλαμαριέρα αργά στον βυθό','Ζωντανή γαρίδα ή ψαράκι']]}};
   /* r-a2 (Dinos 15/12/2026 22:20 «Ναι»): σειρά καρτών ανά χώρα, ίδια με τα πακέτα περιοχής (packs/region/CY.json, GR.json · test region-cards).
      Ακτή ΚΥ/ΕΛ: Βυθού/surf → Απίκο/πλωτήρας → Ρίψεις → Χταπόδι. Σκάφος ΚΥ: Καθετή → Συρτή → Χταπόδι → Ρίψεις → Πλωτήρας. Σκάφος ΕΛ και αλλού: όπως πριν.
      Αλλάζει μόνο η θέση της κάρτας· οι τιμές που αποθηκεύονται μένουν ίδιες. */
