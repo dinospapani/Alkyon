@@ -17,6 +17,9 @@ function save(){ ls.set(KEY,S); try{ if(B.vessels) B.vessels.fromLocal(); }catch
 B.on('store',function(k){ if(k===KEY) S=load(); });
 window.addEventListener('storage',function(e){ if(e.key===KEY) S=load(); });
 function distKm(a,b,c,d){ var dl=(c-a)*R, dn=(d-b)*R, x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*R)*Math.cos(c*R)*Math.sin(dn/2)*Math.sin(dn/2); return 12742*Math.asin(Math.min(1,Math.sqrt(x))); }
+/* m-cross-keep (βίντεο Dinos 27/12 «3653 km · ~7890λ»): λιμάνι πάνω από 200 km μακριά, σε έξοδο που ΔΕΝ ξεκίνησε κοντά του (100 km), είναι παλιό ή λάθος → καμία απόσταση, καύσιμο, «δεν προλαβαίνεις». Μακρινό ταξίδι από το λιμάνι σου το κρατά */
+function homeFar(p,hm){ if(!p||!hm||hm.lat==null||!(distKm(p.lat,p.lon,hm.lat,hm.lon)>200)) return false; try{ var t=B.trip&&B.trip.track&&B.trip.track(), q=t&&t.pts&&t.pts[0]; if(q&&distKm(q[0],q[1],hm.lat,hm.lon)<=100) return false; }catch(e){} return true; }
+B.homeFar=homeFar; var hFar=false;
 function tripOn(){ return !!(B.trip&&B.trip.active&&B.trip.active()); }
 function dist(km){ return U?U.dist(km,km<10?(km<1?2:1):0):B.num(km,1)+' km'; }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
@@ -32,8 +35,8 @@ var chip=null, ringL=null, rtState={level:'',msg:'',txt:''};
 function badIn(){
   var c=ls.get('alkyon-wxa',null); if(!c||!c.f||!c.f.nowLocal||!c.f.days||Date.now()-c.t>4*3600000) return null;
   var base=Date.parse(c.f.nowLocal.slice(0,16)+':00Z'), el0=(Date.now()-c.t)/60000, best=null;
-  c.f.days.forEach(function(d){ (d.hours||[]).forEach(function(x){ if(!x.t||best) return; var tm=Date.parse(x.t.slice(0,13)+':00:00Z'); if(isNaN(tm)||tm<base-3600000) return;
-    if((x.wind||0)>=20||(x.gust||0)>=28||(x.wave||0)>=1.5) best={mins:Math.max(0,(tm-base)/60000-el0),wind:x.wind,gust:x.gust,wave:x.wave}; }); });
+  c.f.days.forEach(function(d){ (d.hours||[]).forEach(function(x){ if(!x.t||best) return; var wv=B.limWave(x,!landTrip()) /* m-open-wave: επιστροφή με σκάφος = κύμα ανοιχτά */, tm=Date.parse(x.t.slice(0,13)+':00:00Z'); if(isNaN(tm)||tm<base-3600000) return;
+    if((x.wind||0)>=20||(x.gust||0)>=28||(wv||0)>=1.5) best={mins:Math.max(0,(tm-base)/60000-el0),wind:x.wind,gust:x.gust,wave:wv}; }); });
   return best;
 }
 function tripId(){ try{ var t=B.trip&&B.trip.state&&B.trip.state(); return t&&(t.id||t.start)||''; }catch(e){ return ''; } }
@@ -44,7 +47,7 @@ var atHome=0, endAsked=false, endAsking=false, endN=0, endMute=0;
    Πρώτα πρέπει να ψάρεψες κάπου: θέση όπου έμεινες (< 3 km/h) τουλάχιστον 10′ (έτσι η διαδρομή από το σπίτι προς το σημείο δεν μετρά).
    Μετά: πάνω από 1 km από εκεί και ταχύτητα > 15 km/h σε 2 συνεχόμενους ελέγχους (~2′). Ποτέ σιωπηλό τέλος (ασφάλεια): μόνο ερώτηση, μία φορά ανά έξοδο. */
 var drv={n:0,id:null,asked:false,slow:null,spot:null};
-function landTrip(){ var p=B.prof(); if(p==='shore'||p==='lake') return true; if(p==='spear') return (B.fishSide?B.fishSide():'shore')!=='boat'; return false; }
+function landTrip(){ return !B.fromBoat(); } /* m-open-wave: ίδιος έλεγχος με τα όρια */
 function landCheck(p,now){ try{ now=now||Date.now(); var ts=B.trip&&B.trip.state&&B.trip.state(); if(!ts||!ts.active||!landTrip()){ drv.n=0; return; } if(drv.id!==ts.id){ drv={n:0,id:ts.id,asked:false,slow:null,spot:null}; }
     var fx=B.trip.fix&&B.trip.fix(), v=fx&&fx.spd!=null&&fx.spd>=0&&now-(fx.t||0)<60000?fx.spd*3.6:null, lp=drv.lp; drv.lp={lat:p.lat,lon:p.lon,t:now};
     if(v==null&&lp&&now-lp.t>=30000&&now-lp.t<=300000) v=distKm(p.lat,p.lon,lp.lat,lp.lon)/((now-lp.t)/3600000);   /* χωρίς ταχύτητα από το GPS: από τις δύο τελευταίες θέσεις */
@@ -71,7 +74,7 @@ function rt(){
     S=load(); var now=Date.now(), parts=[], level='', msg='';
     if(S.tank>0&&S.burn>0){ if(!S.fuel||S.fuel.L==null) S.fuel={L:S.tank,t:now}; var dt=(now-(S.fuel.t||now))/3600000; if(dt>0&&dt<1) S.fuel.L=Math.max(0,S.fuel.L-S.burn*dt); S.fuel.t=now; save(); }
     var d=null, eta=null;
-    if(S.home){ d=distKm(p.lat,p.lon,S.home.lat,S.home.lon)*1.1; eta=d/1.852/S.cruise*60; parts.push('🏠 '+dist(d)+' · ~'+Math.max(1,Math.round(eta))+(EN?' min':'λ')); }
+    hFar=homeFar(p,S.home); if(hFar) parts.push('🏠 '+T('Λιμάνι μακριά · όρισε άλλο','Port far away · set another')); else if(S.home){ d=distKm(p.lat,p.lon,S.home.lat,S.home.lon)*1.1; eta=d/1.852/S.cruise*60; parts.push('🏠 '+dist(d)+' · ~'+Math.max(1,Math.round(eta))+(EN?' min':'λ')); }
     if(S.fuel&&S.tank>0){ parts.push('⛽ ~'+Math.round(S.fuel.L)+' L');
       if(d!=null){ var need=d/1.852/S.cruise*S.burn, rsv=S.tank*S.reserve/100;
         if(S.fuel.L-need<rsv*0.5){ level='bad'; msg=T('Καύσιμο: χρειάζεσαι ~','Fuel: you need ~')+Math.ceil(need)+T(' L για να γυρίσεις και έχεις ~',' L to get home and have ~')+Math.round(S.fuel.L)+' L'; note('⛽ '+T('Χαμηλά καύσιμα','Low fuel'),msg,'fuel',25*60000); }
@@ -106,11 +109,11 @@ function paintChip(){ if(!chip||!chip.isConnected) return; chip.hidden=!rtState.
   var m=chip.nextSibling; if(m&&m.classList&&m.classList.contains('rtmsg')){ m.textContent=rtState.msg; m.hidden=chip.hidden||!rtState.msg; } }
 function mapRef(){ var C=window.AlkyonCore; return C&&C.map&&C.map(); }
 function drawRing(){ var map=mapRef(); if(!map||!window.L) return; if(!ringL) ringL=L.layerGroup().addTo(map); ringL.clearLayers();
-  if(!tripOn()||!S.ring||!S.home||!(S.tank>0&&S.burn>0)||!S.fuel) return;
+  if(!tripOn()||!S.ring||!S.home||hFar||!(S.tank>0&&S.burn>0)||!S.fuel) return;
   var usable=Math.max(0,S.fuel.L-S.tank*S.reserve/100), rKm=usable/S.burn*S.cruise*1.852/2; if(rKm<0.3) return;
   L.circle([S.home.lat,S.home.lon],{radius:rKm*1000,color:'#e8a317',weight:2,dashArray:'8 8',fill:false,interactive:false}).addTo(ringL); }
 /* το κουμπί μπαίνει στον χάρτη (καλείται από τη σελίδα του χάρτη) */
-B.smartChip=function(){ chip=h('button',{class:'rtchip',type:'button',hidden:true,onclick:function(){ if(S.home&&B.goTo) B.goTo(S.home.lat,S.home.lon,S.home.name||T('Λιμάνι','Home')); else location.hash='#boat'; }});
+B.smartChip=function(){ chip=h('button',{class:'rtchip',type:'button',hidden:true,onclick:function(){ if(S.home&&!hFar&&B.goTo) B.goTo(S.home.lat,S.home.lon,S.home.name||T('Λιμάνι','Home')); else location.hash='#boat'; }});
   var msg=h('div',{class:'rtmsg',hidden:true,role:'status'}); setTimeout(function(){ paintChip(); drawRing(); },30); return [chip,msg]; };
 setInterval(rt,60000); setTimeout(rt,3000);
 B.on('tripstart',function(){ S=load(); endAsked=false; endAsking=false; endN=0; endMute=0; atHome=0; if(S.fuel) S.fuel.t=Date.now(); S.cl.done={}; save(); autoStop(); setTimeout(rt,800); homeAtStart(); });

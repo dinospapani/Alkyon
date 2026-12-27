@@ -1440,3 +1440,8 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .tsone .tsafe>.tcond:has(.wnote){min-width:0;max-width:100%}
 .tsone .tsafe .tcond b:has(.wnote){white-space:normal;overflow:visible;text-overflow:clip}
 .wnsheet .wnp{margin:0 0 12px;font:500 15px/1.45 var(--font);color:var(--ink)}
+/* m-near-lim: το «!» να διαβάζεται και στο φωτεινό / «Ήλιος» */
+.fcasea.near i,body .fcan .fcanbox.warn.near i,.fcanhl.st-warn:has(+.fcasea.near) .fcanhs i,body.light .fcanhl.st-warn:has(+.fcasea.near) .fcanhs i{color:var(--ink)}
+.dtile .dgate.nearg{color:var(--gate-warn)}
+/* m-exit-near: δεύτερη γραμμή της κάρτας «Φύγε / Γύρνα», πιο ήσυχη από την επιστροφή */
+.fcanxf.nr{font-weight:500}

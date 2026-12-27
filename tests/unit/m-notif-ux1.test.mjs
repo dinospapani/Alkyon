@@ -78,7 +78,7 @@ test('the app sends ns with «My good day» only when the night switch is on, re
 function seaWorld(o) {
   o = o || {}; const store = Object.assign({}, o.ls || {}), sent = [];
   const ls = { get: (k, d) => (k in store ? store[k] : d), set: (k, v) => { store[k] = v; } };
-  const B = { EN: false, ls, pad: n => String(n).padStart(2, '0'), lastPos: () => ({ lat: 34.7, lon: 32.4 }), toast: () => {}, inboxAdd: (t, b) => sent.push({ t, b }),
+  const B = { fromBoat: () => true, limWave: (q, b) => b && q.waveOff != null ? q.waveOff : q.wave /* m-open-wave (δηλωμένη) */, EN: false, ls, pad: n => String(n).padStart(2, '0'), lastPos: () => ({ lat: 34.7, lon: 32.4 }), toast: () => {}, inboxAdd: (t, b) => sent.push({ t, b }),
     trip: { active: () => !!o.trip }, vessels: o.snap ? { tripSnap: () => o.snap, limOf: L => ({ wind: L.wind, gust: L.gust, wave: L.wave }) } : { tripSnap: () => null, limOf: L => L },
     nightStrict: () => !!o.night, nightLims: L => ({ wind: L.wind - 6, gust: L.gust - 5, wave: Math.round(L.wave * 75) / 100 }) };
   const w = { B, ls, document: { hidden: false, addEventListener() {} }, navigator: {}, setTimeout: () => 0, setInterval: () => 0, console };

@@ -28,8 +28,8 @@ test('T2/T3: κάθε B.ask του Εξοπλισμού έχει 4ο όρισμ�
   assert.ok(calls.length >= 9, 'βρέθηκαν ' + calls.length);
   for (const c of calls) assert.match(c, /,true\)$/, c.slice(0, 80));
 });
-test('T4/T6: closeNext — με γονιό «back», αλλιώς «hard»', () => {
-  assert.match(tv, /function closeNext\(sh\)\{ if\(!sh\) return; if\(sh\._back&&sh\._back\(\)\) sh\.close\(true,'back'\); else sh\.close\(true,'hard'\); \}/);
+test('T4/T6: closeNext — με γονιό «back», αλλιώς «hard»', () => { // m-tk-formsafe (δηλωμένη): πρώτα sh._go, ώστε το κλείσιμο από κώδικα να μη ρωτά για αλλαγές
+  assert.match(tv, /function closeNext\(sh\)\{ if\(!sh\) return; sh\._go=true;[^\n]*? if\(sh\._back&&sh\._back\(\)\) sh\.close\(true,'back'\); else sh\.close\(true,'hard'\); \}/);
 });
 test('T4: «Αποθήκευση & επόμενο» κλείνει με closeNext, η απλή Αποθήκευση όπως πριν', () => {
   assert.match(tv, /if\(nx\) closeNext\(sh\); else sh\.close\(\); draw\(\);/);

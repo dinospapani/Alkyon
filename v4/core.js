@@ -91,17 +91,22 @@ var PROF={boat:T('Βάρκα','Offshore'),shore:T('Στεριά','Shore'),lake:T
    prof() = ο τύπος της ενεργής εξόδου, αλλιώς ο τύπος του Προφίλ (profBase). Οι ρυθμίσεις και ο server κρατούν το profBase. */
 function profBase(){ var p=ls.raw('alkyon-fprof'); return PROF[p]?p:'boat'; }
 var tpMemo={r:undefined,p:null};
-function tripProf(){ var r=ls.raw('alkyon-safe'); if(r!==tpMemo.r){ tpMemo.r=r; var p=null; try{ var s=r&&JSON.parse(r); if(s&&s.active&&PROF[s.prof]) p=s.prof; }catch(e){} tpMemo.p=p; } return tpMemo.p; }
+function tripProf(){ var r=ls.raw('alkyon-safe'); if(r!==tpMemo.r){ tpMemo.r=r; var p=null, x=null; try{ var s=r&&JSON.parse(r); if(s&&s.active&&PROF[s.prof]){ p=s.prof; x=s.ctx&&s.ctx.p||null; } }catch(e){} tpMemo.p=p; tpMemo.x=x; } return tpMemo.p; }
 /* trip-type-form (1.14.177, Dinos 7/12 01:57 «ναι»): στη φόρμα έναρξης εξόδου τα κομμάτια χτίζονται με τον τύπο που διάλεξες («Από πού ψαρεύεις;»),
    όχι με τον τύπο του Προφίλ. withProf(p,fn): ΜΟΝΟ συγχρονικά, για το χτίσιμο/ξαναζωγράφισμα αυτών των κομματιών· μετά επιστρέφει όπως ήταν. */
 var profTmp=null;
 function prof(){ return tripProf()||profTmp||profBase(); }
+/* m-open-wave: ΕΝΑΣ έλεγχος «από σκάφος» (έξοδος που τρέχει, αλλιώς Προφίλ). Από σκάφος τα όρια κρίνονται με το κύμα ανοιχτά (waveOff)· το q.wave είναι μειωμένο κοντά στην ακτή. Από στεριά και σε λίμνη μένει το τοπικό */
+function fromBoat(){ var p=prof(); if(p==='boat') return true; if(p!=='spear') return false; if(tripProf()&&tpMemo.x) return tpMemo.x!=='shore'; /* ψαροντούφεκο: από πού βγήκες το λέει η έξοδος, όχι το Προφίλ */ try{ return !!(AK.fishSide&&AK.fishSide()==='boat'); }catch(e){ return false; } }
+function limWave(q,boat){ return boat&&q.waveOff!=null?q.waveOff:q.wave; }
+/* εκτός ορίων: ό,τι έκρινε η πρόγνωση (safe) Ή ανοιχτό κύμα πάνω από το όριο, όταν η έξοδος είναι από σκάφος και το Προφίλ δεν ήταν */
+function limBad(q,L,boat){ if(q.safe===false) return true; var v=limWave(q,boat); return !!(boat&&L&&v!=null&&v>L.wave); }
 function withProf(p,fn){ var o=profTmp; profTmp=PROF[p]?p:null; try{ return fn(); }finally{ profTmp=o; } }
 
 /* m-fc-fix2 #4 (Dinos 16/12 15:02 «α»): ΕΝΑ σημείο για τα γράμματα πυξίδας του ανέμου (από πού έρχεται): Β, ΒΑ… / N, NE…· ίδια στην Πρόγνωση και στον Χάρτη, όχι ονόματα ανέμων */
 var COMP8=EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ'];
 function comp8(dir){ return dir==null||!isFinite(dir)?'':COMP8[Math.round(((dir%360)+360)%360/45)%8]; }
-window.AK={comp8:comp8,COMP8:COMP8,LANG:LANG,EN:EN,T:T,ls:ls,records:records,KINDS:KINDS,on:on,emit:emit,h:h,s:s,pad:pad,hm:hm,dayName:dayName,dateShort:dateShort,DAYS3:DAYS3,num:num,lastPos:lastPos,locate:locate,prof:prof,withProf:withProf,profBase:profBase,tripProf:tripProf,PROF:PROF,
+window.AK={fromBoat:fromBoat,limWave:limWave,limBad:limBad,comp8:comp8,COMP8:COMP8,LANG:LANG,EN:EN,T:T,ls:ls,records:records,KINDS:KINDS,on:on,emit:emit,h:h,s:s,pad:pad,hm:hm,dayName:dayName,dateShort:dateShort,DAYS3:DAYS3,num:num,lastPos:lastPos,locate:locate,prof:prof,withProf:withProf,profBase:profBase,tripProf:tripProf,PROF:PROF,
   classic:function(q){ return '../'+(q||''); }};   /* 1.10.11: το classic.html αφαιρέθηκε· η ρίζα κάνει την ίδια ανακατεύθυνση */
 /* native-files (1.14.134): ΜΙΑ συνάρτηση για κάθε «κατέβασμα» αρχείου (αντίγραφο, CSV, εξοπλισμός, κάρτα…).
    Στην εφαρμογή (Android και iPhone) το <a download> δεν κάνει τίποτα μέσα στο WebView: το αρχείο γράφεται στην cache
@@ -119,19 +124,30 @@ window.AK.PEST_L=PEST_L;
 (function(B){
 /* nc265 (Part K 110 Α1, Dinos 13/12): ανατολή/δύση (ύψος −0,833°, ίδιοι τύποι χαμηλής ακρίβειας με το pwchart/bitewx, ~1′) και ώρες ψαρέματος
    στα φράγματα της Κύπρου: από 1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση. Μόνο ενημέρωση· δεν αλλάζει κανέναν βαθμό ούτε αποθήκευση. */
-function sunAltC(ms,lat,lon){ var RD=Math.PI/180, d=ms/86400000+2440587.5-2451545, M=(357.529+0.98560028*d)*RD, lam=(M/RD+1.9148*Math.sin(M)+0.02*Math.sin(2*M)+180+102.9372)*RD, e=(23.4393-3.6e-7*d)*RD;
+function sunAltC(ms,lat,lon){ var RD=Math.PI/180, d=ms/86400000+2440587.5-2451545, M=(357.529+0.98560028*d)*RD, lam=(M/RD+1.9148*Math.sin(M)+0.02*Math.sin(2*M)+282.9372+4.70935e-5*d)*RD, e=(23.4393-3.6e-7*d)*RD; /* m-dams-look: το περιήλιο μετακινείται (0,46° από το 2000)· χωρίς αυτό οι ώρες έβγαιναν 1–2′ νωρίς. Σύγκριση με NOAA: κάτω από 5″ */
   var ra=Math.atan2(Math.sin(lam)*Math.cos(e),Math.cos(lam)), dec=Math.asin(Math.sin(e)*Math.sin(lam)), Hh=(280.46061837+360.98564736629*d)*RD+lon*RD-ra, ph=lat*RD;
   return Math.asin(Math.sin(ph)*Math.sin(dec)+Math.cos(ph)*Math.cos(dec)*Math.cos(Hh))/RD; }
-B.sunRS=function(lat,lon,ms){ var d=new Date(ms==null?Date.now():ms), noon=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)-lon/15*3600000, H=-0.833;
+B.sunRS=function(lat,lon,ms,day){ var d=new Date(ms==null?Date.now():ms), noon=(day?Date.parse(day+'T12:00:00Z'):Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12))-lon/15*3600000 /* day: μέρα Κύπρου, όχι του κινητού */, H=-0.833;
   function cross(a,b){ for(var i=0;i<30;i++){ var m=(a+b)/2; if((sunAltC(a,lat,lon)-H)*(sunAltC(m,lat,lon)-H)<=0) b=m; else a=m; } return Math.round((a+b)/2); }
   function find(dir){ var p=noon; for(var k=1;k<=72;k++){ var q=noon+dir*k*600000; if((sunAltC(p,lat,lon)-H)*(sunAltC(q,lat,lon)-H)<=0) return dir<0?cross(q,p):cross(p,q); p=q; } return null; }
   return {rise:find(-1),set:find(1)}; };
-B.damHours=function(lat,lon,ms){ ms=ms==null?Date.now():ms; var s=B.sunRS(lat,lon,ms); if(!s.rise||!s.set) return null; var a=s.rise-3600000, b=s.set+3600000; return {a:a,b:b,ok:ms>=a&&ms<=b}; };
-B.damHM=function(x){ var d=new Date(x); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+B.damHours=function(lat,lon,ms){ ms=ms==null?Date.now():ms; var s=B.sunRS(lat,lon,ms,cyDay(ms)); if(!s.rise||!s.set) return null; var a=Math.ceil((s.rise-3600000)/6e4)*6e4, b=Math.floor((s.set+3600000)/6e4)*6e4; /* ακέραιο λεπτό, προς τα μέσα */ return {a:a,b:b,ok:ms>=a&&ms<=b}; };
+B.damHM=function(x){ var d=new Date(x); try{ return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Nicosia'}); }catch(e){} /* μόνο φράγματα Κύπρου: ώρα Κύπρου */ return pad(d.getHours())+':'+pad(d.getMinutes()); };
+/* r-cy-2027 (Dinos 27/12/2026): όροι υδατοφρακτών Κύπρου ανά έτος, ΕΝΑ σημείο για φόρμα και χάρτη. Πηγή: ΤΑΘΕ, «Όροι άδειας ερασιτεχνικής αλιείας σε
+   υδατοφράκτες 2027» (PDF gov.cy, διαβάστηκε 27/12/2026). day = 'YYYY-MM-DD…' (του ψαριού ή, χωρίς τιμή, σήμερα στην Κύπρο). ask = έτος που δεν έχουμε ακόμη. */
+var cyDay=function(ms){ try{ return new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Asia/Nicosia'}); }catch(e){ return ''; } };
+B.damRules=function(day){ var d=/^\d{4}-\d\d-\d\d/.test(String(day||''))?String(day).slice(0,10):'', n=new Date(); if(!d) d=cyDay(n); if(!/^\d{4}-\d\d-\d\d$/.test(d)) d=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
+  var y=+d.slice(0,4), a=y>=2027; return {day:d,y:a?2027:2026,ask:y>2027?y:0,rods:a?2:1,zander:a?30:0,achnaShut:y<=2027&&d.slice(5)<'07-01'}; };
+/* Άχνα και Πολεμίδια (ως 1,5 km από το σημείο του χάρτη): όλα τα ψάρια πίσω ζωντανά */
+B.damBack=function(lat,lon){ if(lat==null||lon==null) return ''; var r='', P={achna:[35.055321,33.814307],pol:[34.7187,32.9888]};
+  Object.keys(P).forEach(function(k){ var dy=(lat-P[k][0])*111.2, dx=(lon-P[k][1])*111.2*Math.cos(35*Math.PI/180); if(dx*dx+dy*dy<=2.25) r=k; }); return r; };
 /* φράγμα Κύπρου εδώ; (τύπος «λίμνη» και θέση στην Κύπρο, ή χωρίς θέση με χώρα Κύπρο) */
 B.damCy=function(lat,lon){ var r=lat!=null&&lon!=null&&window.AK&&AK.region?AK.region(lat,lon):null; if(r) return r==='cy'; try{ return (B.country?B.country():'')==='cy'; }catch(e){ return false; } };
 /* κείμενο ωρών για σήμερα (ή για τη μέρα του ms) */
 B.damText=function(lat,lon,ms){ var w=B.damHours(lat==null?35:lat,lon==null?33:lon,ms); if(!w) return null;
+  /* r-cy-2027: Άχνα 1/1–30/6 κλειστή → αυτό αντί για ώρες (Έναρξη, έξοδος)· b=Infinity: καμία «εκτός ωρών» */
+  var R=B.damRules(ms==null?'':cyDay(ms)); if(R.ask) return {w:{a:-Infinity,b:Infinity,ok:true},shut:true,t:T('Δεν έχουμε ακόμη τους όρους φραγμάτων του '+R.ask+'. Έλεγξέ τους στο Τμήμα Αλιείας.','We do not have the '+R.ask+' reservoir terms yet. Check with the Department of Fisheries.')};
+  if(B.damBack(lat,lon)==='achna'&&R.achnaShut) return {w:{a:-Infinity,b:Infinity,ok:true},shut:true,t:T('⚠ Η Άχνα είναι κλειστή για ψάρεμα από 1/1 έως και 30/6.','⚠ Achna is closed to fishing from 1 Jan to 30 Jun inclusive.')};
   return {w:w,t:T('Φράγματα Κύπρου: ψάρεμα μόνο από 1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση','Cyprus reservoirs: fishing only from 1 hour before sunrise to 1 hour after sunset')+' ('+B.damHM(w.a)+'–'+B.damHM(w.b)+').'}; };
 })(window.AK);
 /* 1.11.0: χώρα από τη θέση: 'cy' Κύπρος, 'gr' Ελλάδα, αλλιώς null. Χοντρικά όρια· τα τουρκικά παράλια του Αιγαίου εξαιρούνται. */

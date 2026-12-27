@@ -68,7 +68,7 @@ test('«✓ … ως …»: στις μέρες 5–7 λέει ΤΙ κρίθηκ
 });
 test('η κάρτα χρησιμοποιεί τους κανόνες: σειρά ορίων, εφεδρική σειρά, κεραυνός ώρας, λωρίδα, ονόματα ημερών, βοήθεια ΕΛ/EN', () => {
   assert.match(X, /uj=unc\(o\.ms\[j\],NW\), lvv=uj\.past\?-1:level\(Lh,o\.w\[j\],o\.g\[j\],o\.h\[j\],o\.tp\[j\],codeAt\(o\.code\[j\],o\.ms\[j\],NW\)\)/);
-  assert.match(X, /var uq=unc\(qm\); if\(uq\.past\) return; var l0=lvFix\(level\(L,q\.wind,q\.gust,q\.wave,q\.period,codeAt\(q\.code,qm\)\)/);
+  assert.match(X, /var uq=unc\(qm\); if\(uq\.past\) return; var wo=q\.waveOff!=null\?q\.waveOff:q\.wave;[\s\S]{0,400}l0=lvFix\(level\(Lq,q\.wind,q\.gust,wo,q\.period,codeAt\(q\.code,qm\)\)/);
   assert.match(X, /if\(f\.c\[i\]>=95&&pxh>=5&&!unc\(m\)\.stormDay\) bolt\(/);
   assert.match(X, /hatch\(NW\+UNC\.ind\*HR,NW\+UNC\.end\*HR,\.38,BAND,12\)/);
   assert.match(X, /\(SD\[dayKey\(m\)\]\?' ⚡':''\)/);

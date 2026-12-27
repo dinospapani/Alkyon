@@ -8,7 +8,7 @@ const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const ver = s => s.split('.').map(Number), atLeast = (v, w) => { const a = ver(v), b = ver(w); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };
 test('1 wave direction: Marine wave_direction for the boat position, arrow + «from» name in the sheet and on the bar', () => {
   const M = SRC('v4/map-view.js'); assert.match(M, /hourly=wave_direction&timezone=GMT&forecast_days=2&cell_selection=sea/);
-  assert.match(M, /var wd=meWdAt\(q,fc\); return q\.wave!=null\?\(wd!=null&&A\?A\(\(wd\+180\)%360/); assert.match(M, /var wd0=meWdAt\(q,fc\); t=T\('κύμα ','waves '\)\+\(wd0!=null\?meDirName\(wd0\)/);
+  assert.match(M, /var wd=meWdAt\(q,fc\); var ww=B\.limWave\(q,B\.fromBoat\(\)\); return ww!=null\?\(wd!=null&&A\?A\(\(wd\+180\)%360/); assert.match(M, /var wd0=meWdAt\(q,fc\); t=T\('κύμα ','waves '\)\+\(wd0!=null\?meDirName\(wd0\)/);
 });
 test('3 Profile tabs: solid background and cover up to the top (refine.css made .seg transparent)', () => {
   assert.match(SRC('v4/app.css'), /\.seg\.ptabs\{background:var\(--bg\)!important;isolation:isolate\}/); assert.match(SRC('v4/refine.css'), /\.seg\{background:transparent/);

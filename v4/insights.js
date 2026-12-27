@@ -10,9 +10,9 @@ function money(v){ return '€'+B.num(v,v%1?2:0); }
 /* m-log-stats: ψάρια ανά ώρα ψαρέματος ανά φάση (όχι σκέτο μέτρημα καταγραφών). Τέσσερις φάσεις, ίδιος ορισμός και ίδιοι αριθμοί με το «Φεγγάρι» της κάρτας ρυθμού (rate.js).
    trs = έξοδοι μέσα στο Διάστημα */
 B.moonCard=function(trs,spSel){
-  if(!B.moonRows||!B.effort) return null; var E=B.effort, bs=B.store.raw('bites'), key=function(b){ var s=(b.species||'').trim(); return s&&window.spKey?window.spKey(s):s; }, DN=function(x){ return window.dataName?window.dataName(x):x; };
+  if(!B.moonRows||!B.effort) return null; var E=B.effort, bs=B.store.raw('bites'), key=function(b){ var s=(b.species||'').trim(); return s&&window.spKeyB?window.spKeyB(b):s; }, DN=function(b){ return window.dataNameB?window.dataNameB(b):b.species; };
   trs=(trs||B.store.raw('trips')).filter(function(t){ return t&&!t.deleted; });
-  var by={}, nm={}; trs.forEach(function(t){ if(!E.info(t,bs).ok) return; E.own(t,bs).forEach(function(b){ if(b.miss||b.gear||(B.pest&&B.pest(b))||E.isCeph(b)) return; var k=key(b); if(k){ by[k]=(by[k]||0)+Math.max(1,Math.floor(+b.cnt)||1); nm[k]=nm[k]||b.species; } }); });
+  var by={}, nm={}; trs.forEach(function(t){ if(!E.info(t,bs).ok) return; E.own(t,bs).forEach(function(b){ if(b.miss||b.gear||(B.pest&&B.pest(b))||E.isCeph(b)) return; var k=key(b); if(k){ by[k]=(by[k]||0)+Math.max(1,Math.floor(+b.cnt)||1); nm[k]=nm[k]||b; } }); });
   /* 1.9.27: και ανά είδος (είδη με τουλάχιστον 12 ψάρια) */
   var sps=Object.keys(by).filter(function(k){ return by[k]>=12; }).sort(function(a,b){ return by[b]-by[a]; }).slice(0,6); if(spSel&&sps.indexOf(spSel)<0) spSel=null;
   var c=h('section',{class:'card mooncard'},h('h2',{text:T('Τα ψάρια σου ανά φάση σελήνης','Your catches by moon phase')}));
@@ -23,7 +23,7 @@ B.moonCard=function(trs,spSel){
     c.append(h('p',{class:'sub',text:T('Χρειάζονται ψάρια σε εξόδους με γραμμένες ώρες.','It needs catches on trips with recorded hours.')})); return c; }
   B.rateRows(c,r.rows,{out:r.o.out,ceph:B.hasCeph(trs,bs)});
   c.append(h('p',{class:'foot',text:T('Ψάρια ανά ώρα ψαρέματος, από ','Catches per fishing hour, from ')+r.o.trips+(r.o.trips===1?T(' έξοδο',' trip'):T(' εξόδους',' trips'))+T(' με γραμμένες ώρες.',' with recorded hours.')}));
-  var mi=null; try{ mi=PF.moonInfo(spSel?{n:nm[spSel]}:null); }catch(e){}
+  var mi=null; try{ mi=PF.moonInfo(spSel?{n:nm[spSel].species}:null); }catch(e){}
   if(spSel&&mi&&mi.k) c.append(h('p',{class:'foot',text:T('Έρευνα: ','Research: ')+(EN?mi.en:mi.el)}));
   return c;
 };

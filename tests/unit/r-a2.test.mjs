@@ -36,8 +36,8 @@ test('αγγλικά χωρίς ελληνικές λέξεις στις τεχ�
   }
   for (const v of ["['Σαλαγκιά','Octopus drag lure']", "['Απίκο','Pole, no reel']", "['Ζόκα','Baited jig head']", "['Κοντοφύλακας','Short-leader sinker rig']"]) assert.ok(BF.includes(v), v);
 });
-test('κοκκινοφτέρα = rudd (όχι roach) σε φόρμα, χάρτη φραγμάτων, νόμους, πακέτα· ο κανόνας επιστροφής ίδιος (Rutilus μένει μέχρι επίσημο έλεγχο)', () => {
-  for (const f of ['v4/bite-form.js', 'v4/map-view.js', 'laws-local.js', 'i18n-en.js', 'packs/laws2-CY.json', 'packs/laws-local.json']) assert.ok(!/\broach\b/.test(R(f)), f);
-  assert.match(BF, /eel and rudd must be released/);
+test('κοκκινοφτέρα = roach / rudd (r-cy-2027: ο πίνακας του ΤΑΘΕ γράφει Roach, Rutilus rutilus)· ο κανόνας επιστροφής πιάνει και τα δύο', () => {
+  for (const f of ['v4/bite-form.js', 'v4/map-view.js', 'laws-local.js', 'packs/laws2-CY.json', 'packs/laws-local.json']) assert.ok(/\broach\b/.test(R(f)), f);
+  assert.match(BF, /eel and roach \(some call it rudd\) must be released/);
   assert.match(BF, /LKREL=\/\^\(Cyprinus\|Micropterus\|Anguilla\|Rutilus\|Scardinius\)\\b\//);
 });

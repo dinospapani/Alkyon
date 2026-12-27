@@ -45,7 +45,7 @@ test('laws-local: οι κάρτες που φτιάχνει ο κώδικας ε
 
 test('laws-local: το κείμενο των νόμων δεν είναι πια μέσα στο guide-core.js· φορτώνεται (εφεδρικά) από τον Οδηγό και μπαίνει στον service worker', () => {
   const gc = SRC('v4/guide-core.js');
-  for (const s of ['Έως 5 kg ψάρια ή κεφαλόποδα', 'Τέλος άδειας 35 €.', 'Όχι τον Μάιο', 'Υδατοφράκτες (φράγματα) 2026']) {
+  for (const s of ['Έως 5 kg ψάρια ή κεφαλόποδα', 'Τέλος άδειας 35 €.', 'Όχι τον Μάιο', 'Υδατοφράκτες (φράγματα) 2027']) {
     assert.ok(!gc.includes(s), 'ακόμα στο guide-core.js: ' + s);
     assert.ok(SRC('laws-local.js').includes(s), 'λείπει από το laws-local.js: ' + s);
   }
