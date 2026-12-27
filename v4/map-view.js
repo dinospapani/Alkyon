@@ -862,8 +862,10 @@ function mobSep(){ return B.mobSearch&&B.mobSearch()?'\n'+T('Πέρασαν ','E
 setInterval(function(){ var t=dtTarget(); if(!t||!t.mob||!map) return; var f=dtFix(), x=mobInfo(t,f), st=mobStale(f); if(!st&&dtNS&&dtNS.noDir) return; /* m-breakwater: καμία κατεύθυνση μέσα από κυματοθραύστη */ [].forEach.call(document.querySelectorAll('.dtbar .dtinfo,.mcpanel .mpnav .mpin'),function(e){ if(e.textContent!==x) e.textContent=x; }); [].forEach.call(document.querySelectorAll('.dtbar .dtic,.mcpanel .mpnav .mpar'),function(e){ e.style.visibility=st||mobHere(f?hav(f,t):99,t)?'hidden':''; }); },1000);
 var dtFar=false;
 function dtTarget(){ return ls.get('alkyon-direct',null); }
+/* m-mob-endpend (⚠ ασφάλεια, Μ1.56): όσο η πλοήγηση πάει σε MOB, με ή χωρίς συρτή, η ένδειξη «Η επιστροφή δεν επιβεβαιώθηκε» δεν σκεπάζει απόσταση και πορεία (map.css). Στην αλλαγή ξαναμετριέται το ύψος της και η στήλη με το MOB */
+function mobNavOn(t){ var on=!!(t&&t.mob), c=document.body.classList; if(c.contains('mobnav')===on) return; c.toggle('mobnav',on); setTimeout(function(){ try{ if(on&&B.wxCard&&B.wxCard.open&&B.wxCard.open()) B.wxCard.setOpen(false); /* ανοιχτή κρύβει στόχευση και στρώματα */ if(B.tripEndPaint) B.tripEndPaint(); if(B.colPos) B.colPos(); }catch(e){} },30); }
 function drawDirect(){
-  var t=dtTarget(); if(!map) return;
+  var t=dtTarget(); mobNavOn(t); if(!map) return;
   if(gDt){ map.removeLayer(gDt); gDt=null; }
   if(!dtBar) return;
   if(!t){ dtBar.hidden=true; document.body.classList.remove('hasdt'); return; }
