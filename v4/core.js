@@ -96,12 +96,17 @@ function tripProf(){ var r=ls.raw('alkyon-safe'); if(r!==tpMemo.r){ tpMemo.r=r; 
    όχι με τον τύπο του Προφίλ. withProf(p,fn): ΜΟΝΟ συγχρονικά, για το χτίσιμο/ξαναζωγράφισμα αυτών των κομματιών· μετά επιστρέφει όπως ήταν. */
 var profTmp=null;
 function prof(){ return tripProf()||profTmp||profBase(); }
+/* m-open-wave: ΕΝΑΣ έλεγχος «από σκάφος» (έξοδος που τρέχει, αλλιώς Προφίλ). Από σκάφος τα όρια κρίνονται με το κύμα ανοιχτά (waveOff)· το q.wave είναι μειωμένο κοντά στην ακτή. Από στεριά και σε λίμνη μένει το τοπικό */
+function fromBoat(){ var p=prof(); if(p==='boat') return true; if(p!=='spear') return false; try{ return !!(AK.fishSide&&AK.fishSide()==='boat'); }catch(e){ return false; } }
+function limWave(q,boat){ return boat&&q.waveOff!=null?q.waveOff:q.wave; }
+/* εκτός ορίων: ό,τι έκρινε η πρόγνωση (safe) Ή ανοιχτό κύμα πάνω από το όριο, όταν η έξοδος είναι από σκάφος και το Προφίλ δεν ήταν */
+function limBad(q,L,boat){ if(q.safe===false) return true; var v=limWave(q,boat); return !!(boat&&L&&v!=null&&v>L.wave); }
 function withProf(p,fn){ var o=profTmp; profTmp=PROF[p]?p:null; try{ return fn(); }finally{ profTmp=o; } }
 
 /* m-fc-fix2 #4 (Dinos 16/12 15:02 «α»): ΕΝΑ σημείο για τα γράμματα πυξίδας του ανέμου (από πού έρχεται): Β, ΒΑ… / N, NE…· ίδια στην Πρόγνωση και στον Χάρτη, όχι ονόματα ανέμων */
 var COMP8=EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ'];
 function comp8(dir){ return dir==null||!isFinite(dir)?'':COMP8[Math.round(((dir%360)+360)%360/45)%8]; }
-window.AK={comp8:comp8,COMP8:COMP8,LANG:LANG,EN:EN,T:T,ls:ls,records:records,KINDS:KINDS,on:on,emit:emit,h:h,s:s,pad:pad,hm:hm,dayName:dayName,dateShort:dateShort,DAYS3:DAYS3,num:num,lastPos:lastPos,locate:locate,prof:prof,withProf:withProf,profBase:profBase,tripProf:tripProf,PROF:PROF,
+window.AK={fromBoat:fromBoat,limWave:limWave,limBad:limBad,comp8:comp8,COMP8:COMP8,LANG:LANG,EN:EN,T:T,ls:ls,records:records,KINDS:KINDS,on:on,emit:emit,h:h,s:s,pad:pad,hm:hm,dayName:dayName,dateShort:dateShort,DAYS3:DAYS3,num:num,lastPos:lastPos,locate:locate,prof:prof,withProf:withProf,profBase:profBase,tripProf:tripProf,PROF:PROF,
   classic:function(q){ return '../'+(q||''); }};   /* 1.10.11: το classic.html αφαιρέθηκε· η ρίζα κάνει την ίδια ανακατεύθυνση */
 /* native-files (1.14.134): ΜΙΑ συνάρτηση για κάθε «κατέβασμα» αρχείου (αντίγραφο, CSV, εξοπλισμός, κάρτα…).
    Στην εφαρμογή (Android και iPhone) το <a download> δεν κάνει τίποτα μέσα στο WebView: το αρχείο γράφεται στην cache

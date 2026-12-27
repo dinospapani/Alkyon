@@ -97,7 +97,7 @@ function notify(title,body,tag){ if(B.inboxAdd) B.inboxAdd(title,body,'sea');
   B.toast(title+(body?' · '+body:''));
 }
 /* m-open-wave: από σκάφος κρίνει το κύμα ανοιχτά, όπως η Πρόγνωση (Β.4)· το x.wave είναι μειωμένο κοντά στην ακτή και η προειδοποίηση μπορούσε να μη βγει */
-function seaW(x){ var p=''; try{ var t=B.trip&&B.trip.state&&tripOn()?B.trip.state():null; p=t&&t.prof||ls.get('alkyon-trip-prof-last','')||''; }catch(e){} return (p!=='shore'&&x.waveOff!=null?x.waveOff:x.wave)||0; }
+function seaW(x){ return B.limWave(x,B.fromBoat())||0; }
 var wxBusy=false;
 function tripOn(){ return !!(B.trip&&B.trip.active&&B.trip.active()); }
 function wxTick(){

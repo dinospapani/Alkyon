@@ -1718,9 +1718,10 @@ function meWaveDir(la,lo){ if(navigator.onLine===false) return; var u='https://m
   fetch(u).then(function(r){ return r.ok?r.json():null; }).then(function(j){ var hh=j&&j.hourly; if(!hh||!hh.time) return; var o={}; hh.time.forEach(function(t,i){ var v=hh.wave_direction&&hh.wave_direction[i]; if(typeof v==='number') o[Date.parse(t+'Z')]=v; }); meWd={t:Date.now(),lat:la,lon:lo,h:o}; if(B.mcBarNow) B.mcBarNow(); }).catch(function(){}); }
 function meWdAt(q,fc){ if(!q||!q.t||!meWd.t) return null; var tz=Number.isFinite(+fc.tz)?+fc.tz:0, ms=Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000, v=meWd.h[ms]; return typeof v==='number'?v:null; }
 function meHours(fc){ var out=[], tz=Number.isFinite(+fc.tz)?+fc.tz:0, nowK=new Date(Date.now()+tz*60000).toISOString().slice(0,13); (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.t&&q.t.slice(0,13)>=nowK) out.push(q); }); }); return out; }
+function meBad(q){ return B.limBad(q,(window.PF&&PF.lims)?PF.lims():null,B.fromBoat()); } /* m-open-wave */
 function meOver(q){ var L=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:24}, U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; };
   if(q.code!=null&&q.code>=95) return T('καταιγίδα','thunderstorm'); if(q.wind!=null&&q.wind>L.wind) return w(q.wind); if(q.gust!=null&&q.gust>L.gust) return T('ριπές ','gusts ')+w(q.gust);
-  if(q.wave!=null&&q.wave>L.wave) return T('κύμα ','waves ')+(U&&U.wave?U.wave(q.wave):B.num(q.wave,1)+' m'); return T('εκτός ορίων','over limits'); }
+  var mv=B.limWave(q,B.fromBoat()); if(mv!=null&&mv>L.wave) return T('κύμα ','waves ')+(U&&U.wave?U.wave(mv):B.num(mv,1)+' m'); return T('εκτός ορίων','over limits'); }
 function meDirName(deg){ var X=window.AlkyonExposure, n=X&&X.names?X.names():null; if(n&&n.length===16) return n[Math.round(deg/22.5)%16]; var e=B.EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ']; return e[Math.round(deg/45)%8]; }
 /* 1.14.80: εκτός από την κατεύθυνση και την ένταση (πάντα), ο χρήστης διαλέγει έως 3 στοιχεία για τη μπάρα, μέσα από το φύλλο των 6 ωρών */
 var MEK='alkyon-v4-mebar', MEDEF=['gust','wave','lim'];
@@ -1730,8 +1731,8 @@ function meBarHTML(){ var fc=meWxFc(); if(!fc) return ''; var hs=meHours(fc), q=
   var head='<span class="mbboat">⛵ '+T('Σκάφος','Boat')+' · </span>'+(q.dir!=null&&A?A((q.dir+180)%360,'currentColor',15):'')+'<b>'+(q.dir!=null?meDirName(q.dir)+' ':'')+w(q.wind)+'</b>', parts=[]; /* m-crossbar: φανερό ότι είναι το σκάφος, όχι ο σταυρός */
   meSel().forEach(function(k){ var t='';
     if(k==='gust'){ if(q.gust!=null) t=T('ριπές ','gusts ')+num(q.gust); }
-    else if(k==='wave'){ if(q.wave!=null){ var wd0=meWdAt(q,fc); t=T('κύμα ','waves ')+(wd0!=null?meDirName(wd0)+' ':'')+(U&&U.wave?U.wave(q.wave):B.num(q.wave,1)+' m'); } }
-    else if(k==='lim'){ var ov=null; for(var i2=0;i2<hs.length&&i2<24;i2++){ if(hs[i2].safe===false){ ov=hs[i2]; break; } } if(ov) t='<em>↑ '+meOver(ov)+(ov===q?T(' τώρα',' now'):' '+ov.t.slice(11,13)+':00')+'</em>'; }
+    else if(k==='wave'){ var bw0=B.limWave(q,B.fromBoat()); if(bw0!=null){ var wd0=meWdAt(q,fc); t=T('κύμα ','waves ')+(wd0!=null?meDirName(wd0)+' ':'')+(U&&U.wave?U.wave(bw0):B.num(bw0,1)+' m'); } }
+    else if(k==='lim'){ var ov=null; for(var i2=0;i2<hs.length&&i2<24;i2++){ if(meBad(hs[i2])){ ov=hs[i2]; break; } } if(ov) t='<em>↑ '+meOver(ov)+(ov===q?T(' τώρα',' now'):' '+ov.t.slice(11,13)+':00')+'</em>'; }
     else if(k==='pres'){ if(q.pres!=null) t=Math.round(q.pres)+' hPa'+(/rise/.test(q.ptrend||'')?' ↑':/fall|drop/.test(q.ptrend||'')?' ↓':''); }
     else if(k==='sst'){ if(q.sst!=null) t=T('νερό ','water ')+(U&&U.temp?U.temp(q.sst):Math.round(q.sst)+'°'); }
     else if(k==='temp'){ if(q.temp!=null) t=T('αέρας ','air ')+(U&&U.temp?U.temp(q.temp):Math.round(q.temp)+'°'); }
@@ -1744,8 +1745,8 @@ function meBarHTML(){ var fc=meWxFc(); if(!fc) return ''; var hs=meHours(fc), q=
   return '<span class="mbme'+(l2?'':' one')+'" title="'+T('Στη θέση του σκάφους, τώρα','At the boat, now')+'"><span class="mbl1">'+l1+'</span>'+(l2?'<span class="mbl2">'+l2+'</span>':'')+'</span>'; }
 function meSheet(){ var fc=meWxFc(); if(!fc) return false; var hs=meHours(fc).slice(0,6); if(!hs.length) return false; var U=window.AlkyonUnits, A=B.arrowSvg, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; };
   var tb=h('div',{class:'mefc'},h('div',{class:'mer meh'},h('span',{text:T('Ώρα','Time')}),h('span',{text:T('Άνεμος','Wind')}),h('span',{text:T('Ριπές','Gusts')}),h('span',{text:T('Κύμα','Waves')})));
-  hs.forEach(function(q,i){ var bad=q.safe===false; tb.append(h('div',{class:'mer'+(bad?' bad':'')},h('span',{text:i===0?T('Τώρα','Now'):q.t.slice(11,13)+':00'}),
-      h('span',{html:(q.dir!=null&&A?A((q.dir+180)%360,'currentColor',15)+' ':'')+'<b>'+String((q.dir!=null?meDirName(q.dir)+' ':'')+w(q.wind)).replace(/[<>&]/g,'')+'</b>'}),h('span',{text:q.gust!=null?w(q.gust):'–'}),h('span',{html:(function(){ var wd=meWdAt(q,fc); return q.wave!=null?(wd!=null&&A?A((wd+180)%360,'currentColor',13)+' ':'')+String((wd!=null?meDirName(wd)+' ':'')+(U&&U.wave?U.wave(q.wave):B.num(q.wave,1)+' m')).replace(/[<>&]/g,''):'–'; })()})));
+  hs.forEach(function(q,i){ var bad=meBad(q); tb.append(h('div',{class:'mer'+(bad?' bad':'')},h('span',{text:i===0?T('Τώρα','Now'):q.t.slice(11,13)+':00'}),
+      h('span',{html:(q.dir!=null&&A?A((q.dir+180)%360,'currentColor',15)+' ':'')+'<b>'+String((q.dir!=null?meDirName(q.dir)+' ':'')+w(q.wind)).replace(/[<>&]/g,'')+'</b>'}),h('span',{text:q.gust!=null?w(q.gust):'–'}),h('span',{html:(function(){ var wd=meWdAt(q,fc); var ww=B.limWave(q,B.fromBoat()); return ww!=null?(wd!=null&&A?A((wd+180)%360,'currentColor',13)+' ':'')+String((wd!=null?meDirName(wd)+' ':'')+(U&&U.wave?U.wave(ww):B.num(ww,1)+' m')).replace(/[<>&]/g,''):'–'; })()})));
     if(bad) tb.append(h('div',{class:'mew',text:'↑ '+T('πάνω από τα όριά σου: ','over your limits: ')+meOver(q)})); });
   var pick=h('div',{class:'chips sm mepick'}), pn=h('em',{class:'tgn',text:''});
   function drawPick(){ var sel=meSel(); pick.replaceChildren(); meItems().forEach(function(x){ var on=sel.indexOf(x[0])>=0; pick.append(h('button',{type:'button',class:'chip sm','aria-pressed':String(on),text:x[1],onclick:function(){ var v=meSel(), k=v.indexOf(x[0]); if(k>=0) v.splice(k,1); else { if(v.length>=3){ B.toast(T('Έως 3 στοιχεία, όσα χωράει η μπάρα.','Up to 3 items, as many as the bar fits.'),3000); return; } v.push(x[0]); } B.ls.set(MEK,v); drawPick(); if(B.mcBarNow) B.mcBarNow(); }})); }); pn.textContent=' · '+sel.length+'/3'; }
@@ -1776,10 +1777,10 @@ B.meWxPeek=function(){ try{ return meWx.fc&&Date.now()-meWx.t<3*3600000?{fc:meWx
 B.mcBarHTML=function(){ try{ return mcBarHTML(); }catch(e){ return ''; } };
 B.meSheet=function(){ try{ return meSheet(); }catch(e){ return false; } };
 B.meLimits=function(){ var fc=meWxFc(); if(!fc) return null; var hs=meHours(fc), nAll=hs.length; hs=hs.slice(0,24); if(!hs.length) return null; var tz=Number.isFinite(+fc.tz)?+fc.tz:0, ts=null; try{ ts=B.trip&&B.trip.state&&B.trip.state(); }catch(e){}
-  var due=ts&&ts.active&&ts.due&&!(ts.fromWatch&&ts.noAlert)?ts.due:null, bad=null; for(var i=0;i<hs.length;i++){ if(hs[i].safe===false){ bad=hs[i]; break; } }
+  var due=ts&&ts.active&&ts.due&&!(ts.fromWatch&&ts.noAlert)?ts.due:null, bad=null; for(var i=0;i<hs.length;i++){ if(meBad(hs[i])){ bad=hs[i]; break; } }
   var ms=function(q){ return Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000; };
   /* m-safety-ui (17/12/2026, οθόνη 09: «Χαλάει 19:00 — γύρνα ως 18:30» στις 20:57): ώρες που πέρασαν δεν μετρούν· η τρέχουσα ώρα είναι το «τώρα» */
-  var nw=Date.now(); hs=hs.filter(function(q){ return ms(q)+3600000>nw; }); if(!hs.length) return null; bad=null; for(var j=0;j<hs.length;j++){ if(hs[j].safe===false){ bad=hs[j]; break; } }
+  var nw=Date.now(); hs=hs.filter(function(q){ return ms(q)+3600000>nw; }); if(!hs.length) return null; bad=null; for(var j=0;j<hs.length;j++){ if(meBad(hs[j])){ bad=hs[j]; break; } }
   /* m-miss-verdict: λείπει κύμα ή ριπές ως την επιστροφή (ή ως την ώρα που χαλάει) → η πάνω κάρτα δεν γράφει «✓» */
   var lk=false; try{ lk=B.prof()==='lake'; }catch(e){} var mEnd=bad?ms(bad):due||Infinity, miss=B.limMiss?B.limMiss(hs.filter(function(q,i){ return i===0||ms(q)<mEnd; }),lk,null,{ms:ms,from:nw,to:mEnd===Infinity?nw:nAll>24?Math.min(mEnd,ms(hs[hs.length-1])+3600000):mEnd}):null; if(bad===hs[0]) miss=null;
   if(!bad) return {ok:true,until:null,hrs:hs.length,miss:miss};
