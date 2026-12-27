@@ -28,15 +28,19 @@ test('miss: φίλτρο στην πηγή των καλών ημερών, πρ�
   assert.match(fj, /return \{unk:unk\.length\?unk:undefined/);
 });
 
-test('miss: ήδη ανακοινωμένη μέρα: πρώτα η γνωστή υπέρβαση, μετά το άγνωστο· δύο έλεγχοι, δικό του κλειδί, η νύχτα κρατά τα σημάδια', () => {
-  const a = body.indexOf("if(bad){ changes.push({type:'goodx'"), b = body.indexOf("if(!cfg.legacy&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5){ const uk=p.id+':du:'+d.date");
+test('miss: ήδη ανακοινωμένη μέρα: πρώτα η γνωστή υπέρβαση, μετά το άγνωστο· δεύτερη λήψη στον ίδιο έλεγχο, δικό του κλειδί, η νύχτα το αφήνει να περάσει', () => {
+  const a = body.indexOf("if(bad){ changes.push({type:'goodx'"), b = body.indexOf("if(!cfg.legacy&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5&&unkOf(d,d.win,FW)){ const uk=p.id+':du:'+d.date, r=await again(p.lat,p.lon,FO,d.date,FW,null);");
   assert.ok(a > 0 && b > a, '«πάνω από τα όριά σου» κρίνεται πριν από το «δεν ξέρουμε»');
-  assert.match(body, /if\(two&&nowH>=20&&!notified\[uk\]\)\{ unks\.push/); assert.match(body, /const twice=\(mk,u\)=>\{ if\(!u\)\{ delete notified\[mk\]; uMark\[mk\]=0; return false; \} const was=\+notified\[mk\]\|\|0, nw=Date\.now\(\), near=was>0&&nw-was<=100\*60000;/, 'συνεχόμενοι = ως 100 λεπτά');
-  assert.match(body, /if\(aw&&!notified\[uk\]&&nowH>=aw\.s-2&&nowH<=aw\.e\)\{ const u=unkOf\(d,aw,FW\), two=twice\(mk,u\); if\(u&&two\)\{ unks\.push\(\{type:'goodunk',place:p,key:uk,date:d\.date,today:true,miss:u\}\)/, 'ίδια μέρα: με το διάστημα που ανακοινώθηκε, δύο έλεγχοι, ως το τέλος του');
+  assert.match(body, /const again=async\(lat,lon,o,date,fw,win\)=>\{ let d2=null; try\{ const f2=await getForecast\(lat,lon,fetchFn,o\);/, 'η πρόγνωση ζητιέται ξανά πριν από το ⚠️ (ο server ξανακοιτά ανά ~3 ώρες, δύο έλεγχοι δεν χωρούν σε ένα βράδυ)');
+  assert.doesNotMatch(body, /twice\(|uMark|:u1:/);
+  assert.match(body, /if\(r&&r\.d&&r\.d\.safe&&r\.d\.win\) Object\.assign\(d,r\.d\);/, 'αν τα στοιχεία ήρθαν, η μέρα κρίνεται με τα φρέσκα');
+  assert.match(body, /if\(aw&&!notified\[uk\]&&nowH>=aw\.s-2&&nowH<=aw\.e&&unkOf\(d,aw,FW\)\)\{ const r=await again\(p\.lat,p\.lon,FO,d\.date,FW,aw\); if\(r&&r\.u\)\{ unks\.push\(\{type:'goodunk',place:p,key:uk,date:d\.date,today:true,miss:r\.u\}\)/, 'ίδια μέρα: με το διάστημα που ανακοινώθηκε, ως το τέλος του');
   assert.match(body, /goods\.concat\(dgOld\)\.forEach\(i=>\{ if\(i\.win&&i\.place&&!cfg\.legacy\) notified\[i\.place\.id\+':w:'\+i\.date\]=i\.win\.s\+'-'\+i\.win\.e; \}\);/);
-  assert.match(body, /ku=unks\.filter\(ok\)/); assert.match(body, /dgNew,dgOld,unks\]\.forEach\(a=>\{ a\.length=0; \}\)/); assert.match(body, /Object\.keys\(uMark\)\.forEach\(k=>\{ if\(uMark\[k\]\) notified\[k\]=uMark\[k\]; else delete notified\[k\]; \}\);/);
+  assert.match(body, /ku=unks\.filter\(ok\)/); assert.match(body, /dgNew,dgOld,unks\]\.forEach\(a=>\{ a\.length=0; \}\)/);
   assert.match(body, /seaX,seaEve,seaAm,unks\);/, 'τα κλειδιά du: σημειώνονται μαζί με τα άλλα');
+  assert.match(body, /if\(tail&&h\.safe===false\)\{ over=true; continue; \}/);
   assert.doesNotMatch(cut(body, 'const unkTx=', 'const unkFull='), /ασφαλ|\bsafe\b/i);
+  assert.match(rd('safety-job.mjs'), /const stale = new Date\(Date\.now\(\) - 3 \* 3600e3\)\.toISOString\(\);/, 'αν αλλάξει ο ρυθμός ελέγχου του server, ξαναδές τον κανόνα');
 });
 
 test('miss σελίδα: σημείωση ανά τοποθεσία, σημάδι γλυκού νερού μόνο από τον χρήστη, νέα διατύπωση της νυχτερινής επιλογής', () => {
@@ -52,5 +56,5 @@ test('miss σελίδα: σημείωση ανά τοποθεσία, σημάδ�
 test('miss μηνύματα: πραγματικά μηνύματα από το checkPlaces για κάθε περίπτωση (m-notif-miss-func.mjs)', () => {
   const out = execFileSync(process.execPath, [fileURLToPath(new URL('./m-notif-miss-func.mjs', import.meta.url))], { encoding: 'utf8', timeout: 180000 });
   const pass = (out.match(/^PASS /gm) || []).length, fail = out.split('\n').filter(l => /^FAIL /.test(l));
-  assert.deepEqual(fail, []); assert.ok(pass >= 90, 'PASS ' + pass); assert.match(out, /\nDONE/);
+  assert.deepEqual(fail, []); assert.ok(pass >= 85, 'PASS ' + pass); assert.match(out, /\nDONE/);
 });

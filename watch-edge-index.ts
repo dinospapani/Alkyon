@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '0e57b69c8621';
+globalThis.__ALKYON_EDGE_BUILD = '85131b554643';
 // Alkyon «watch» Edge Function. Παράγεται από build_edge.py (forecast.js + v4/data-el.js + watch-index.ts). Μην το επεξεργάζεσαι στο χέρι.
 globalThis.self = globalThis.self || globalThis;
 // ---- om-route.js ----
@@ -1104,14 +1104,15 @@ async function checkPlaces(cfg,fetchFn){
      Εδώ, μόνο για τις ειδοποιήσεις: μέρα «άγνωστη» = κάποια ώρα από την αρχή του καλού διαστήματος ως 2 ώρες μετά το τέλος του δεν έχει αριθμό σε άνεμο, ριπές, κωδικό καιρού
      ή κύμα (όχι σε γλυκό νερό), ή λείπει ολόκληρη. Άγνωστη μέρα δεν ανακοινώνεται ως καλή από κανένα μήνυμα· αν είχε ήδη ανακοινωθεί, φεύγει ένα ⚠️.
      Σειρά κρίσης: γνωστή υπέρβαση («πάνω από τα όριά σου») → άγνωστο → μέσα στα όρια. Ο Δείκτης, το getForecast και το safeWith ΔΕΝ αλλάζουν. Όχι στη legacy διαδρομή του golden. */
-  const numOk=v=>typeof v==='number'&&isFinite(v), unk=[], unks=[], uMark={};
+  const numOk=v=>typeof v==='number'&&isFinite(v), unk=[], unks=[];
   const unkOf=(d,win,fw)=>{ if(cfg.legacy||!d||!d.hours||!win) return null; const m={}, e=Math.min(23,win.e+2); let over=false;
     for(let hr=win.s;hr<=e;hr++){ const h=d.hours.find(x=>x.hr===hr), tail=hr>win.e; if(!h){ if(!tail) m.hrs=1; else m.Thrs=1; continue; }
       /* έλεγχος agent (P2): γνωστή υπέρβαση στις 2 ώρες μετά το διάστημα έχει προτεραιότητα· τότε η μέρα δεν είναι «άγνωστη», φεύγει το κανονικό ⚠️ «από τις 11:00 … πάνω από το όριό σου» */
       if(tail&&h.safe===false){ over=true; continue; } const P=tail?'T':''; if(!numOk(h.wind)) m[P+'wind']=1; if(!numOk(h.gust)) m[P+'gust']=1; if(!fw&&!numOk(h.wave)) m[P+'wave']=1; if(!numOk(h.code)) m[P+'code']=1; }
     const k=Object.keys(m).filter(x=>x.charAt(0)!=='T'), kt=over?[]:Object.keys(m).filter(x=>x.charAt(0)==='T').map(x=>x.slice(1)).filter(x=>k.indexOf(x)<0), all=k.concat(kt); return all.length?all:null; };
-  /* δύο συνεχόμενοι έλεγχοι πριν από το ⚠️ (ένα timeout του παρόχου δεν στέλνει ψεύτικη προειδοποίηση σε όλους)· το σημάδι σβήνεται μόλις γυρίσουν τα στοιχεία */
-  const twice=(mk,u)=>{ if(!u){ delete notified[mk]; uMark[mk]=0; return false; } const was=+notified[mk]||0, nw=Date.now(), near=was>0&&nw-was<=100*60000; /* έλεγχος agent (P2): «συνεχόμενοι» = ο προηγούμενος άγνωστος έλεγχος ως 100′ πριν· παλιό σημάδι δεν μετρά */ notified[mk]=nw; uMark[mk]=nw; return near; };
+  /* πριν από το ⚠️ η πρόγνωση ζητιέται ΞΑΝΑ μέσα στον ίδιο έλεγχο: ένα timeout του παρόχου δεν στέλνει ψεύτικη προειδοποίηση. (Έλεγχος agent, P1: ο server ξανακοιτά κάθε χρήστη ανά ~3 ώρες,
+     safety-job.mjs:861, άρα «δύο συνεχόμενοι έλεγχοι» δεν θα έφταναν ποτέ μέσα στο ίδιο βράδυ.) Γυρίζει {u} αν μένει άγνωστη, {d} με τη φρέσκια μέρα αν τα στοιχεία ήρθαν, null αν ούτε η δεύτερη λήψη βγήκε. */
+  const again=async(lat,lon,o,date,fw,win)=>{ let d2=null; try{ const f2=await getForecast(lat,lon,fetchFn,o); d2=(f2.days||[]).find(x=>x.date===date)||null; }catch(e){ return null; } if(!d2) return null; const u=unkOf(d2,win||d2.win,fw); return u?{u}:{d:d2}; };
   const UF=unitFmt(unitsOf(cfg),en); const lateEve=[]; const dgNew=[], dgOld=[]; /* m-notif-s3b: υλικό για το βραδινό «Αύριο» */ const nightD={}, snapN=cfg.onlyNight?Object.assign({},cfg.notified||{}):null;
   DN=en?DNE:DNG;
   const watched=(cfg.places||[]).filter(p=>p.watch!==false&&p.lat!=null);
@@ -1146,7 +1147,7 @@ async function checkPlaces(cfg,fetchFn){
     if(p.watch===false||p.lat==null) continue;
     try{
       /* m-notif-d1: όρια ανά τοποθεσία (p.lim), πάνω από τα γενικά του χρήστη· χωρίς p.lim το getForecast καλείται όπως πριν */
-      const PL=placeLim(p), fc=await getForecast(p.lat,p.lon,fetchFn,PL?{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy,limits:Object.assign({},lims(),PL)}:{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy});
+      const PL=placeLim(p), FO=PL?{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy,limits:Object.assign({},lims(),PL)}:{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy}, fc=await getForecast(p.lat,p.lon,fetchFn,FO);
       okN++;
       /* 1.14.28: καλή μέρα σε 2+ μέρες, μόνο αν τα μοντέλα συμφωνούν για τον άνεμο (αλλιώς περιμένουμε να ξεκαθαρίσει) */
       const FW=LAKE||!!p.fw; /* m-notif-miss: γλυκό νερό ανά σημείο (κουμπί «Είναι λίμνη ή φράγμα») */ let gd=FISH?goodDays(fc,thr).filter(g=>goodFree(GD,g.date)&&!stormFar(g.d,fc)):[]; gd=gd.filter(g=>{ const u=unkOf(g.d,g.win,FW); if(u) unk.push({place:p.name,date:g.date,miss:u}); return !u; }); const far=fc.nowLocal?new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+2*864e5).toISOString().slice(0,10):null;
@@ -1161,8 +1162,8 @@ async function checkPlaces(cfg,fetchFn){
       for(const d of fc.days){
         /* m-notif-miss: μέρα που ανακοινώθηκε ως καλή και τώρα είναι άγνωστη. ΣΗΜΕΡΑ: από 2 ώρες πριν από την αρχή του διαστήματος ως το τέλος του (δύο έλεγχοι, ή ένας από 1 ώρα πριν). */
         /* έλεγχος agent (P1): με το διάστημα που ΑΝΑΚΟΙΝΩΘΗΚΕ (κλειδί «:w:»), όχι με το d.win της σημερινής, που μετρά μόνο τις ώρες που απομένουν· πάντα δύο έλεγχοι· μετά το τέλος του τίποτα */
-        if(FISH&&!cfg.legacy&&notified[p.id+':'+d.date]&&d.date===nowD&&!notified[p.id+':x:'+d.date]){ const uk=p.id+':du:'+d.date, mk=p.id+':u1:'+d.date, wm=/^(\d+)-(\d+)$/.exec(String(notified[p.id+':w:'+d.date]||'')), aw=wm?{s:+wm[1],e:+wm[2]}:null;
-          if(aw&&!notified[uk]&&nowH>=aw.s-2&&nowH<=aw.e){ const u=unkOf(d,aw,FW), two=twice(mk,u); if(u&&two){ unks.push({type:'goodunk',place:p,key:uk,date:d.date,today:true,miss:u}); unk.push({place:p.name,date:d.date,miss:u,told:1}); } } }
+        if(FISH&&!cfg.legacy&&notified[p.id+':'+d.date]&&d.date===nowD&&!notified[p.id+':x:'+d.date]){ const uk=p.id+':du:'+d.date, wm=/^(\d+)-(\d+)$/.exec(String(notified[p.id+':w:'+d.date]||'')), aw=wm?{s:+wm[1],e:+wm[2]}:null;
+          if(aw&&!notified[uk]&&nowH>=aw.s-2&&nowH<=aw.e&&unkOf(d,aw,FW)){ const r=await again(p.lat,p.lon,FO,d.date,FW,aw); if(r&&r.u){ unks.push({type:'goodunk',place:p,key:uk,date:d.date,today:true,miss:r.u}); unk.push({place:p.name,date:d.date,miss:r.u,told:1}); } } }
         if(!FISH||!notified[p.id+':'+d.date]||d.date<nowD||(d.date===nowD&&!cfg.onlyNight)) continue; /* η σημερινή όχι: ο δείκτης της μετρά μόνο τις ώρες που απομένουν. m-notif-s3b: εκτός από τη νυχτερινή ειδοποίηση (μετά τα μεσάνυχτα η «αυριανή» είναι πια η σημερινή), και τότε μόνο για «πάνω από τα όρια» */
         const xk=p.id+':x:'+d.date, ek=p.id+':eve:'+d.date;
         if(!notified[xk]){
@@ -1170,8 +1171,9 @@ async function checkPlaces(cfg,fetchFn){
           if(bad){ changes.push({type:'goodx',place:p,key:xk,date:d.date,best:d.best,why:bad,d}); continue; }
         }
         /* m-notif-miss: ΑΥΡΙΟ. Άγνωστη μέρα δεν παίρνει τη βραδινή υπενθύμιση· μετά τις 20:00 και σε δεύτερο συνεχόμενο έλεγχο φεύγει το ⚠️ (δικό του κλειδί, όχι το dg:, ώστε το κανονικό «Αύριο» να μπορεί να φύγει αν γυρίσουν τα στοιχεία) */
-        if(!cfg.legacy&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5){ const uk=p.id+':du:'+d.date, u=unkOf(d,d.win,FW), two=twice(p.id+':u1:'+d.date,u);
-          if(u){ if(two&&nowH>=20&&!notified[uk]){ unks.push({type:'goodunk',place:p,key:uk,date:d.date,miss:u}); unk.push({place:p.name,date:d.date,miss:u,told:1}); } continue; } }
+        if(!cfg.legacy&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5&&unkOf(d,d.win,FW)){ const uk=p.id+':du:'+d.date, r=await again(p.lat,p.lon,FO,d.date,FW,null);
+          if(r&&r.d&&r.d.safe&&r.d.win) Object.assign(d,r.d); /* τα στοιχεία ήρθαν στη δεύτερη λήψη: η μέρα κρίνεται με τα φρέσκα */
+          else { if(r&&r.u&&!notified[uk]){ unks.push({type:'goodunk',place:p,key:uk,date:d.date,miss:r.u}); unk.push({place:p.name,date:d.date,miss:r.u,told:1}); } continue; } }
         if(!notified[ek]&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5){ let why=''; try{ why=whyGood(d,d.win,en,UF); }catch(e){} eves.push({type:'goodeve',place:p,key:ek,date:d.date,best:d.best,win:d.win,why}); dgOld.push({place:p,key:ek,date:d.date,best:d.best,win:d.win,d,lim:Object.assign({},lims(),PL||{})}); }
       }
       /* m-notif-d1: «Καλή θάλασσα». Νέα μέρα → seas (αν η ίδια μέρα φεύγει ήδη ως «Καλή μέρα για ψάρεμα», δεν στέλνεται δεύτερο μήνυμα).
@@ -1216,7 +1218,7 @@ async function checkPlaces(cfg,fetchFn){
      η κατάσταση γυρίζει όπως ήταν πριν από τον έλεγχο, ώστε τίποτα να μη σημειωθεί ως «ειπώθηκε» χωρίς να έχει σταλεί. */
   if(cfg.onlyNight){ const ok=i=>(nightD[i.place&&i.place.id]||[]).indexOf(i.date)>=0, kc=changes.filter(i=>i.why==='unsafe'&&ok(i)), kx=seaX.filter(ok), ku=unks.filter(ok) /* m-notif-miss (Ε4.19 α): η νυχτερινή επιλογή καλύπτει και την απώλεια στοιχείων */;
     [goods,press,winds,turns,changes,eves,fronts,seas,seaX,seaEve,seaAm,seaMv,lateEve,dgNew,dgOld,unks].forEach(a=>{ a.length=0; }); kc.forEach(i=>changes.push(i)); kx.forEach(i=>seaX.push(i)); ku.forEach(i=>unks.push(i));
-    Object.keys(notified).forEach(k=>{ delete notified[k]; }); Object.assign(notified,snapN); /* m-notif-miss: τα σημάδια «πρώτος άγνωστος έλεγχος» κρατιούνται και τη νύχτα */ Object.keys(uMark).forEach(k=>{ if(uMark[k]) notified[k]=uMark[k]; else delete notified[k]; }); }
+    Object.keys(notified).forEach(k=>{ delete notified[k]; }); Object.assign(notified,snapN); }
   if(cfg.front&&!cfg.onlyPlans&&!cfg.onlyNight) for(const p of (cfg.places||[]).filter(x=>x.watch!==false&&x.lat!=null).slice(0,3)){
     try{
       const N=5, st=0.1, la=[], lo=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++){ la.push((+p.lat+(j-2)*st).toFixed(3)); lo.push((+p.lon+(i-2)*st).toFixed(3)); }
@@ -1245,10 +1247,11 @@ async function checkPlaces(cfg,fetchFn){
       if(bad&&!notified[xk]&&(pl.date>nowD||(d.why!=='night'))){ plans.push({type:'planx',key:xk,pl,d,bad}); continue; }
       if(bad) continue;
       /* m-notif-miss: πλάνο σε άγνωστη μέρα → ⚠️ αντί για «Αύριο βγαίνεις» / «Ώρα να ξεκινήσεις» */
-      { const u=cfg.legacy?null:unkOf(d,d.win,LAKE||!!pl.fw||(cfg.places||[]).some(q=>q&&q.fw&&q.lat!=null&&Math.abs(q.lat-pl.lat)<0.02&&Math.abs(q.lon-pl.lon)<0.02) /* έλεγχος agent (P2): το πλάνο δεν κουβαλά fw· το παίρνει από σημείο γλυκού νερού στην ίδια θέση */), uk='plan:du:'+pl.date;
-        if(pl.date===tmr&&nowM>=19*60&&d.win){ const two=twice('plan:u1:'+pl.date,u); if(u){ if(two&&nowM>=20*60&&!notified[uk]){ plans.push({type:'planunk',key:uk,pl,d,miss:u}); unk.push({place:pl.name||'plan',date:pl.date,miss:u,told:1}); } continue; } }
-        else if(u&&pl.date===nowD&&d.win){ const until=d.win.s*60-nowM; if(until<=120&&d.win.e*60+59>=nowM&&!notified[uk]&&!notified[ak]){ plans.push({type:'planunk',key:uk,pl,d,miss:u,today:true}); unk.push({place:pl.name||'plan',date:pl.date,miss:u,told:1}); } if(pl.date===nowD) continue; }
-        else if(u){ unk.push({place:pl.name||'plan',date:pl.date,miss:u}); } }
+      { const fwP=LAKE||!!pl.fw||(cfg.places||[]).some(q=>q&&q.fw&&q.lat!=null&&Math.abs(q.lat-pl.lat)<0.02&&Math.abs(q.lon-pl.lon)<0.02) /* έλεγχος agent (P2): το πλάνο δεν κουβαλά fw· το παίρνει από σημείο γλυκού νερού στην ίδια θέση */, uk='plan:du:'+pl.date;
+        const u=cfg.legacy?null:unkOf(d,d.win,fwP), evT=pl.date===tmr&&nowM>=19*60&&d.win, amT=pl.date===nowD&&d.win&&(d.win.s*60-nowM)<=120&&d.win.e*60+59>=nowM;
+        if(u&&(evT||amT)){ const r=await again(+pl.lat,+pl.lon,{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy},pl.date,fwP,null);
+          if(r&&r.d&&r.d.win&&r.d.safe) Object.assign(d,r.d); else if(r&&r.d) continue; /* φρέσκα στοιχεία που δεν βγάζουν πια καλή μέρα: ξανακρίνεται στον επόμενο έλεγχο */ else { if(r&&r.u&&!notified[uk]&&!(amT&&notified[ak])){ plans.push({type:'planunk',key:uk,pl,d,miss:r.u,today:!!amT}); unk.push({place:pl.name||'plan',date:pl.date,miss:r.u,told:1}); } continue; } }
+        else if(u){ unk.push({place:pl.name||'plan',date:pl.date,miss:u}); if(pl.date===nowD||pl.date===tmr) continue; } }
       if(pl.date===tmr&&nowM>=19*60&&!notified[ek]){ let why=''; try{ why=whyGood(d,d.win,en,UF); }catch(e){} plans.push({type:'planeve',key:ek,pl,d,why}); }
       if(pl.date===nowD&&d.win&&!notified[ak]){ const until=d.win.s*60-nowM; if(until>=10&&until<=80) plans.push({type:'planam',key:ak,pl,d,until}); }
     }catch(e){ errs.push((pl.name||'plan')+': '+(e&&e.message||e)); }
@@ -1320,13 +1323,13 @@ async function checkPlaces(cfg,fetchFn){
     const nms=changes.map(x=>x.place.name).filter((v,k,a)=>a.indexOf(v)===k), nm=nms.slice(0,3).join(', ')+(nms.length>3?t(' και '+(nms.length-3)+' ακόμη',' and '+(nms.length-3)+' more'):'');
     msgs.push({kind:'good',key:changes.map(x=>x.key).sort().join('|').slice(0,180),place:more?null:P(c0.place),t:c0.date,title:'⚠️ '+t('Άλλαξε η πρόγνωση','Forecast changed')+(one?' · '+dayLabel(c0.date):''),body:(more?nm+': '+chTx(worst):c0.place.name+': '+chTx(c0)),full:changes.map(x=>x.place.name+', '+dayLabel(x.date)+': '+chTx(x)).join('\n')+'\n'+(more?t('Είχαν προταθεί ως καλές μέρες.','They had been suggested as good days.'):t('Είχε προταθεί ως καλή μέρα.','It had been suggested as a good day.'))}); }
   /* m-notif-miss: ⚠️ για μέρα που ανακοινώθηκε ως καλή και τώρα λείπουν στοιχεία της. ΕΝΑ μήνυμα ανά μέρα για όλες τις τοποθεσίες. Δίπλα στο «δεν ξέρουμε» δεν γράφονται οι τιμές που υπάρχουν. Τίτλος ως 40, σώμα ως 110. */
-  const unkWhat=m=>{ const L=[]; if(m.indexOf('wave')>=0) L.push(t('το κύμα','waves')); if(m.indexOf('gust')>=0) L.push(t('οι ριπές','gusts')); if(m.indexOf('wind')>=0) L.push(t('ο άνεμος','wind'));
+  const unkWhat=m=>{ const L=[]; if(m.indexOf('wave')>=0) L.push(t('το κύμα','wave')); if(m.indexOf('gust')>=0) L.push(t('οι ριπές','gust')); if(m.indexOf('wind')>=0) L.push(t('ο άνεμος','wind'));
     if(m.indexOf('hrs')>=0) return {n:2,s:t('ώρες της πρόγνωσης','forecast hours')}; if(!L.length) return null; return {n:L.length>1||m.indexOf('gust')>=0?2:1,s:L.length>1?L.slice(0,-1).join(', ')+t(' και ',' and ')+L[L.length-1]:L[0]}; };
   const unkTail=t('Δεν ξέρουμε αν είναι μέσα στα όριά σου.','We can’t tell if it is within your limits.');
   const unkTx=(m,lead,short)=>{ const w=unkWhat(m), st=m.indexOf('code')>=0, L=lead?t('Σου είπαμε καλή μέρα, αλλά ','We called it a good day, but '):'';
     if(!w&&st) return L+t('δεν ξέρουμε πια αν θα έχει καταιγίδα.','now we can’t tell if a storm is coming.')+(short?'':t(' Δες την Πρόγνωση πριν βγεις.',' Check the Forecast before you go.'));
     const gen=L+t('τώρα λείπουν στοιχεία της πρόγνωσης. ','forecast data are now missing. ')+unkTail; if(st) return gen;
-    const tx=L+(en?w.s+(w.n>1||/s$/.test(w.s)?' are':' is')+' now missing. ':'τώρα '+(w.n>1?'λείπουν ':'λείπει ')+w.s+'. ')+unkTail; return tx.length>110?gen:tx; };
+    const tx=L+(en?(m.indexOf('hrs')>=0?w.s+' are':w.s+' data '+(/ and /.test(w.s)?'are':'is'))+' now missing. ' /* έλεγχος ChatGPT: «wave data is missing», όχι «waves are missing» */:'τώρα '+(w.n>1?'λείπουν ':'λείπει ')+w.s+'. ')+unkTail; return tx.length>110?gen:tx; };
   const unkFull=t('Δες την Πρόγνωση πριν βγεις· αν λείπει ακόμη, δες και το δελτίο της Μετεωρολογικής Υπηρεσίας.','Check the Forecast before you go; if it is still missing, check the official marine forecast too.');
   const cap1=s0=>s0.charAt(0).toUpperCase()+s0.slice(1);
   { const by={}; unks.forEach(i=>{ (by[i.date]=by[i.date]||[]).push(i); }); Object.keys(by).sort().forEach(dt=>{ const g=by[dt], i=g[0], more=g.length-1, mAll=g.reduce((a,x)=>a.concat(x.miss.filter(k=>a.indexOf(k)<0)),[]);

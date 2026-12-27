@@ -96,8 +96,8 @@ function missOf(fc,fw){ var ok=function(v){ return typeof v==='number'&&isFinite
   (fc.days||[]).filter(function(d){ return d.date>=nD; }).slice(0,2).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.hr>=6&&q.hr<=19) hs.push(q); }); }); if(!hs.length) return null;
   var all=function(k){ return hs.every(function(q){ return !ok(q[k]); }); }, m=[]; if(!fw&&all('wave')) m.push('wave'); if(all('gust')) m.push('gust'); if(all('code')) m.push('code'); if(!m.length) return null;
   return {m:m,spot:m.length===1&&m[0]==='wave'&&(fc.days||[]).every(function(d){ return (d.hours||[]).every(function(q){ return !ok(q.wave); }); })}; }
-function missTxt(m){ var L=[]; if(m.indexOf('wave')>=0) L.push(T('το κύμα','waves')); if(m.indexOf('gust')>=0) L.push(T('οι ριπές','gusts')); var st=m.indexOf('code')>=0, a='';
-  if(L.length) a=EN?(L.join(' and ')+' are missing here'):((L.length>1||m.indexOf('gust')>=0?'λείπουν ':'λείπει ')+L.join(' και ')+' εδώ');
+function missTxt(m){ var L=[]; if(m.indexOf('wave')>=0) L.push(T('το κύμα','wave')); if(m.indexOf('gust')>=0) L.push(T('οι ριπές','gust')); var st=m.indexOf('code')>=0, a='';
+  if(L.length) a=EN?(L.join(' and ')+' data '+(L.length>1?'are':'is')+' missing here'):((L.length>1||m.indexOf('gust')>=0?'λείπουν ':'λείπει ')+L.join(' και ')+' εδώ');
   if(st) a+=(a?T(', και ',', and '):'')+T('δεν ξέρουμε εδώ αν θα έχει καταιγίδα','we can’t tell here if a storm is coming'); return a+'.'; }
 function setFw(id,on){ var a=ls.get('alkyon-places',[])||[]; a.forEach(function(x){ if(x&&x.id===id){ if(on) x.fw=1; else delete x.fw; } }); ls.set('alkyon-places',a); PV={}; }
 function missNote(){ try{ if(!window.PF||!PF.getForecast) return null; var ps=cfgPlaces().filter(function(p){ return p&&p.watch!==false&&p.lat!=null; }); if(!ps.length) return null;
