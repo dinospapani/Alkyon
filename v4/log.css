@@ -1482,3 +1482,10 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .bform.pndty>:not(.pkeep),.bform.pndty .tkmvbox>:not(.pkeep){display:none!important}
 .bform.pndak>.pka,.bform.pndkd>.pkl{display:none!important}
 /* <<< m-tk-onepick */
+/* >>> m-tk-formsafe: ερώτηση πριν κλείσει αλλαγμένη φόρμα */
+.tkleaveb{display:grid;gap:12px;padding-top:4px}
+.tkleaveb .sub{margin:0 0 4px;font-size:16px;line-height:1.4;color:var(--ink-2)}
+.sheet.stk.tkleave{min-height:0;height:auto}
+.sheet .tkleaveb .btn.full{min-height:52px}
+.tkleaveb .btn.del{color:var(--poor)}
+/* <<< m-tk-formsafe */
