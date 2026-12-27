@@ -9,7 +9,7 @@ import { ROOT } from './harness.mjs';
 const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const ver = s => s.split('.').map(Number), atLeast = (v, w) => { const a = ver(v), b = ver(w); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };
 const H = 3600000, T0 = Date.parse('2026-11-01T04:00:00Z');
-const g = { AK: undefined }; vm.createContext(g); for (const f of ['v4/pdyn.js', 'v4/cdyn.js', 'v4/effort.js', 'v4/rate.js']) vm.runInContext(SRC(f), g);
+const g = { AK: undefined }; vm.createContext(g); for (const f of ['v4/pdyn.js', 'v4/cdyn.js', 'v4/spgroup.js', 'v4/effort.js', 'v4/rate.js']) vm.runInContext(SRC(f), g);
 g.AK = { biteMs: b => b._ms }; const R = g.AlkyonRate;
 /* 8 έξοδοι των 3 ωρών: η 1η ώρα «πέφτει μετά από κορυφή», οι άλλες «σταθερή»· 2 ψάρια στην 1η ώρα, 0–1 στις άλλες */
 const trips = [], bites = [];
@@ -42,7 +42,7 @@ test('hour conditions from the same hourly series (pdyn/cdyn): pressure form, wi
   assert.equal(R.cls('sst', c), 2); assert.equal(R.cls('wind', c), 1); assert.equal(R.cls('cur', c), 1); assert.equal(R.hcOf(null, []).na, 1);
 });
 test('Stats card + Forecast tip + pressure counts replaced by rate (12:45, 3); What’s new 1.14.154; version; sw; Index untouched', () => {
-  const L = SRC('v4/log-view.js'); assert.match(L, /B\.rateCard\(ts,S\(\)\.raw\('bites'\),window\.spKey\|\|null,DN\)/); assert.ok(!/bars\(c,PD\.FORMS/.test(L), 'no plain counts of pressure forms');
+  const L = SRC('v4/log-view.js'); assert.match(L, /B\.rateCard\(ts,S\(\)\.raw\('bites'\),window\.spKeyB\|\|null,window\.dataNameB\|\|null\)/); assert.ok(!/bars\(c,PD\.FORMS/.test(L), 'no plain counts of pressure forms');
   assert.match(SRC('v4/forecast-view.js'), /B\.rateTip\?B\.rateTip\('press',pf\.form\):''/);
   const Hh = SRC('v4/help.js'); assert.match(Hh, /\['1\.14\.154',\[T\('Ημερολόγιο › Στατιστικά › νέα κάρτα «Ψάρια ανά ώρα ψαρέματος»/); assert.match(Hh, /Catches per fishing hour/);
   const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.ok(atLeast(v, '1.14.154'), v); assert.ok(SRC('v4/sw.js').includes("'alkyon4-" + v + "'")); assert.ok(SRC('v4/sw.js').includes("'rate.js'"));

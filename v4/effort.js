@@ -25,9 +25,8 @@ var idA=null, idN=0, idS=null;
 function idSet(L){ if(L!==idA||L.length!==idN){ idA=L; idN=L.length; idS={}; L.forEach(function(b){ if(b) idS[b.id]=1; }); } return idS; }
 function own(t,bites){ var L=bites||[]; if(rule(t)){ var S=idSet(L); return rule(t).of(t).filter(function(b){ if(!S[b.id]) return false; var o=ownerOf(b); return !!o&&o.id===t.id; }); }
   return L.filter(function(b){ return b&&!b.deleted&&b.trip&&(b.trip===t.sid||b.trip===t.id); }); }
-/* κεφαλόποδα: ίδιος κανόνας με bite-form.js και lure-adv.js. Μετρούν μόνο ως πλήθος και κιλά, ποτέ στον ρυθμό (Dinos 25/12 08:45) */
-var CEPH_LA=/^(loligo|sepioteuthis|illex|todarodes|ommastrephidae|ommastrephes|alloteuthis|sepia|sepiola|rossia|octopus|eledone)\b/i, CEPH_NM=/καλαμ|σουπι|χταπ|θράψαλ|θραψαλ|μοσχι|squid|cuttle|octop/i;
-function isCeph(b){ return CEPH_LA.test(String(b.latin||''))||CEPH_NM.test(String(b.species||'')); }
+/* κεφαλόποδα: ο κοινός κανόνας του spgroup.js (φορτώνει πριν). Μετρούν μόνο ως πλήθος και κιλά, ποτέ στον ρυθμό (Dinos 25/12 08:45) */
+function isCeph(b){ return G.AlkyonSpGroup.isCeph(b); }
 /* t = έξοδος, bites = όλα τα ψάρια/τσιμπήματα (για το b.trip) */
 function info(t,bites){ var a=+t.startMs, e=+t.endMs, h=(a>0&&e>a)?(e-a-(+t.pauseMs||0))/H:null; if(h!=null&&(h<=0||h>MAXH)) h=null;
   var bs=own(t,bites).filter(function(b){ return !b.gear; }), fish=0, lost=0, X=rule(t), n=X?X.count(t):+t.count||0;

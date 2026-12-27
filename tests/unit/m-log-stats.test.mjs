@@ -20,7 +20,7 @@ function app(trips, bites) {
   w.window = w; vm.createContext(w);
   vm.runInContext(SRC('v4/store.js'), w);
   const st = SRC('v4/sea-tools.js'); vm.runInContext('(function(){var B=window.AK;function today(){return "2026-12-25";}' + st.match(/^function biteMs\(b\)\{.*$/m)[0] + ' B.biteMs=biteMs;})()', w);
-  for (const f of ['common', 'effort', 'rate', 'insights']) vm.runInContext(SRC('v4/' + f + '.js'), w);
+  for (const f of ['common', 'spgroup', 'effort', 'rate', 'insights']) vm.runInContext(SRC('v4/' + f + '.js'), w);
   const S = AK.store, E = AK.effort, B = () => S.raw('bites').filter(b => !b.deleted), T = () => S.raw('trips').filter(t => !t.deleted);
   return { AK, S, E, B, T, R: AK.rate, trip: id => S.get('trips', id), info: id => E.info(S.get('trips', id), B()), sum: () => E.summary(T(), B(), B()), hours: () => E.by(T(), B(), m => new Date(m + 2 * H).getUTCHours()) };
 }
@@ -41,7 +41,7 @@ test('τα νούμερα του βίντεο: 72 = 41 με καλάμι + 31 μ
 test('undefined===undefined: δύο έξοδοι χωρίς sid και ψάρι χωρίς έξοδο = σε καμία· χωρίς AK (Node, Admin) το ίδιο', () => {
   const tr = [trip('1', 0, 60, { sid: undefined }), trip('2', 200, 260, { sid: undefined })], bi = [bite('x', 900), bite('a', 10, { trip: '1' })];
   const a = app(tr, bi), o = a.sum(); assert.equal(o.rFish, 1); assert.equal(o.why.none, 1); assert.equal(a.info('2').fish, 0);
-  const w = {}; w.window = w; vm.createContext(w); vm.runInContext(SRC('v4/effort.js'), w);
+  const w = {}; w.window = w; vm.createContext(w); vm.runInContext(SRC('v4/spgroup.js') + '\n' + SRC('v4/effort.js'), w);
   assert.deepEqual(tr.map(t => w.AlkyonEffort.info(t, bi).fish), [1, 0]);
 });
 test('παλιό ψάρι κοντά σε δύο εξόδους: μία φορά, στην πλησιέστερη· οι ώρες και των δύο μετρούν· με καλάμι κερδίζει την έξοδο εργαλείου', () => {

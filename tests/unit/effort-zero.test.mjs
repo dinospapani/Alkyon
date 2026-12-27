@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { ROOT } from './harness.mjs';
 const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const ver = s => s.split('.').map(Number), atLeast = (v, w) => { const a = ver(v), b = ver(w); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };
-const g = {}; vm.createContext(g); vm.runInContext(SRC('v4/effort.js'), g); const E = g.AlkyonEffort, H = 3600000, T0 = Date.parse('2026-12-05T05:00:00Z');
+const g = {}; vm.createContext(g); vm.runInContext(SRC('v4/spgroup.js') + '\n' + SRC('v4/effort.js'), g); const E = g.AlkyonEffort, H = 3600000, T0 = Date.parse('2026-12-05T05:00:00Z');
 const trip = (sid, h, x) => Object.assign({ sid, startMs: T0, endMs: T0 + h * H }, x || {});
 const bites = [{ trip: 'a', cnt: 3 }, { trip: 'a', miss: true }, { trip: 'a' }, { trip: 'z', miss: true }, { trip: 'n', gear: 'N1' }, { trip: 'a', deleted: true }];
 

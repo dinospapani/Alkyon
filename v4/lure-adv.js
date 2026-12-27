@@ -95,7 +95,7 @@ B.lureMissing=function(){ if(!B.lureSug) return []; var have={}; raw('tackle').f
 function sizeKey(t){ if(t.sizeEgi) return '#'+t.sizeEgi; if(t.len>0){ var a=Math.floor(t.len/4)*4; return a+'–'+(a+4)+' cm'; } return null; }
 /* small-1203 (5/12/2026): καλαμάρι, σουπιά, χταπόδι μετρούν με το μέγεθος Μικρό/Μεσαίο/Μεγάλο της φόρμας (rec.sz, forms-1202).
    Αν λείπει, βγαίνει από cm/kg με τα ίδια όρια της φόρμας (bite-form.js szAuto). Τα άλλα ψάρια όπως πριν (διάμεσος cm/kg). */
-var CEPH_LA=/^(loligo|sepioteuthis|illex|todarodes|ommastrephidae|alloteuthis|sepia|sepiola|rossia|octopus|eledone)\b/i, CEPH_NM=/καλαμ|σουπι|χταπ|θράψαλ|θραψαλ|μοσχι|squid|cuttle|octop/i;
+var CEPH_LA=window.AlkyonSpGroup.CEPH_LA, CEPH_NM=window.AlkyonSpGroup.CEPH_NM; /* κοινός κανόνας, spgroup.js */
 function cephKind(b){ var la=String(b.latin||''), nm=String(b.species||''); if(!CEPH_LA.test(la)&&!CEPH_NM.test(nm)) return '';
   if(/^(sepia|sepiola|rossia)/i.test(la)||/σουπι|cuttle/i.test(nm)) return 'cuttle'; if(/^(octopus|eledone)/i.test(la)||/χταπ|μοσχι|octop/i.test(nm)) return 'octo'; return 'squid'; }
 function cephSz(b){ var k=cephKind(b); if(!k) return null; if({s:1,m:1,l:1}[b.sz]) return b.sz; var L=+b.len||0, W=+b.kg||0;
