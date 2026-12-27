@@ -32,7 +32,7 @@ function isCeph(b){ return !!b&&(CEPH_LA.test(String(b.latin||''))||CEPH_NM.test
 function keyOf(b){ try{ return G.spKeyB?G.spKeyB(b):''; }catch(e){ return ''; } }
 function isPest(b){ try{ if(G.AK&&G.AK.pest) return !!G.AK.pest(b); }catch(e){} return !!b&&(!!b.pest||PEST_LA.test(String(b.latin||''))); }
 /* νερό του ψαριού: το δικό του ψάρεμα, όχι το τωρινό του χρήστη */
-function fresh(b){ return b.prof?/^(lake|river|ice)$/.test(b.prof):/^(lake|river)$/.test(b.water||''); }
+function fresh(b){ var p=b.prof||b.water; try{ if(G.spPfOf) p=G.spPfOf(b); }catch(e){} return /^(lake|river|ice)$/.test(p||''); }
 function of(b){ if(!b) return 'other'; if(isPest(b)) return 'pest'; if(isCeph(b)) return 'ceph'; if(!String(b.species||b.latin||'').trim()) return 'other';
   var k=keyOf(b), g=ofLatin(k)||ofLatin(b.latin); if(g!=='other'&&fresh(b)) return 'fresh'; /* και άγνωστο όνομα στη λίμνη είναι ψάρι γλυκού νερού· καραβίδα και χωρίς είδος στα Άλλα */
   if(!g) WORD.forEach(function(w){ if(!g&&w[0].test(k)) g=w[1]; }); return g||'other'; }

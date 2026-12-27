@@ -20,7 +20,7 @@ test('άτονα και κεφαλαία μετρούν μαζί· κανένα 
   const w = load();
   for (const n of ['Σαργός', 'ΣΑΡΓΟΣ', 'ΣΑΡΓΌΣ', 'σαργος', ' σαργός ']) assert.equal(w.spKey(n), 'diplodus sargus', n);
   for (const e of w.SPECIES_DB) for (const n of String(e[0] || '').split('/').map(x => x.trim()).filter(x => x.length > 2)) assert.equal(w.spKey(n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(), 'boat'), w.spKey(n, 'boat'), n);
-  assert.equal(w.dataName('σαργος'), 'Σαργός'); assert.equal(w.dataName('Μινέρι'), 'Μινέρι');   /* η σωστή γραφή του χρήστη μένει */
+  assert.equal(w.dataName('σαργος'), 'Σαργός'); assert.equal(w.dataName('Μινέρι'), 'Μινέρι'); for (const [a, b] of [['ΜΙΝΕΡΙ', 'Μινέρι'], ['ΟΡΦΟΣ', 'Ορφός'], ['ζαργανα', 'Ζαργάνα'], ['ΛΑΜΠΟΥΚΑ', 'Λαμπούκα']]) assert.equal(w.dataName(a), b, 'ίδια λέξη, μόνο ο τόνος');   /* η σωστή γραφή του χρήστη μένει */
   assert.equal(w.spKey('ΆΓΝΩΣΤΟ ψάρι'), w.spKey('αγνωστο ψαρι')); assert.equal(w.spLatin('αγνωστο ψαρι'), null);
 });
 test('Λαμπούκα = Mahi mahi = Κυνηγός· Ερυθρός τόνος = Bluefin tuna = Τόνος', () => {
@@ -32,6 +32,11 @@ test('Πέρκα, Λούτσος: με το νερό του ψαριού, ίδι
     assert.equal(k('Πέρκα', { prof: 'lake' }), 'perca fluviatilis'); assert.equal(k('περκα', { prof: 'shore' }), 'serranus scriba'); assert.equal(k('Πέρκα', {}), 'serranus scriba');
     assert.equal(k('Λούτσος', { prof: 'lake', water: 'river' }), 'esox lucius'); assert.equal(k('Λούτσος', { prof: 'boat' }), 'sphyraena sphyraena'); assert.equal(k('Λούτσος', { water: 'river' }), 'esox lucius'); }
   const w = load(); assert.equal(w.dataNameB({ species: 'Πέρκα', prof: 'lake' }), 'Πέρκα γλυκού νερού'); assert.equal(w.dataNameB({ species: 'Πέρκα', prof: 'boat' }), 'Πέρκα');
+});
+test('παλιό ψάρι χωρίς ψάρεμα: το νερό της εξόδου του, αλλιώς θάλασσα', () => {
+  const w = load({ prof: 'lake' }), T = { id: 't', prof: 'lake' }; w.AK.effort = { ownerOf: b => b.trip === 't' ? T : null };
+  assert.equal(w.spKeyB({ species: 'Πέρκα', trip: 't' }), 'perca fluviatilis'); assert.equal(w.spKeyB({ species: 'Λαυράκι', trip: 't', ...DAM }), 'micropterus nigricans'); assert.equal(w.AlkyonSpGroup.of({ species: 'Πέρκα', trip: 't' }), 'fresh');
+  assert.equal(w.spKeyB({ species: 'Πέρκα' }), 'serranus scriba'); T.prof = undefined; T.water = 'river'; assert.equal(w.spKeyB({ species: 'Λούτσος', trip: 't' }), 'esox lucius');
 });
 test('«Λαυράκι» σε φράγμα Κύπρου = black bass· θάλασσα, άλλη χώρα, χωρίς θέση: μένει όπως γράφτηκε', () => {
   const w = load(), b = { species: 'Λαυράκι', prof: 'lake', ...DAM }, c = JSON.stringify(b);
@@ -69,7 +74,7 @@ test('ρεκόρ: Πέρκα λίμνης και θάλασσας χωριστά
   const y = '2026-05-01', R = recs([{ id: 'a', species: 'Πέρκα', prof: 'boat', kg: 0.1, date: y }, { id: 'b', species: 'Λαυράκι', prof: 'shore', kg: 1, date: y }, { id: 'c', species: 'Κυνηγός', prof: 'boat', kg: 3, date: y }]);
   assert.deepEqual(R.add({ id: 'd', species: 'Πέρκα', prof: 'lake', kg: 0.5, date: y }), ['🎉 Πρώτη φορά: Πέρκα γλυκού νερού!']);
   assert.deepEqual(R.add({ id: 'e', species: 'Λαυράκι', prof: 'lake', ...DAM, kg: 2, date: y }), ['🎉 Πρώτη φορά: Λαυράκι (black bass)!']);
-  assert.match(R.add({ id: 'f', species: 'λαμπουκα', prof: 'boat', kg: 4, date: y })[0], /^🏆 Νέο ρεκόρ: Κυνηγός 4\.00 kg \(πριν 3\.00 kg\)/);
+  assert.match(R.add({ id: 'f', species: 'λαμπουκα', prof: 'boat', kg: 4, date: y })[0], /^🏆 Νέο ρεκόρ: Λαμπούκα 4\.00 kg \(πριν 3\.00 kg\)/);
   const c = R.card(); for (const s of ['Πέρκα γλυκού νερού|0.5 kg', '|Πέρκα|0.1 kg', 'Λαυράκι (black bass)|2 kg', '|Λαυράκι|1 kg']) assert.ok(c.includes(s), s + ' … ' + c);
 });
 test('στόχος «ένα είδος»: μένει ό,τι μετρούσε με το όνομα· πιάνει και το νέο όνομα· «διαφορετικά είδη» με το νερό', () => {
