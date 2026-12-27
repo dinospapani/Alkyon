@@ -72,7 +72,7 @@ function toastPos(){ if(!tEl) return; var b=document.body, c=tEl.classList, st=t
     var H=window.innerHeight, W=window.innerWidth, lefty=b.classList.contains('lefty'), LANE=90, L=lefty?LANE:12, R=lefty?12:LANE, ct=c.contains('catch'), top=(B.tripTopY||12)-2, old=[c.contains('tcmp'),c.contains('tmin'),b.classList.contains('toastlow'),b.classList.contains('toastbes')];
     if(b.classList.contains('trck')){ off(); c.add('fbpos'); st.setProperty('--toast-b',Math.round(H-fr.top+12)+'px'); return; } /* μεγάλη οθόνη συρτής: όπως πριν */
     c.add('fbpos'); c.remove('tcmp','tmin'); b.classList.remove('toastlow','toastbes'); st.setProperty('--toast-l',L+'px'); st.setProperty('--toast-r',R+'px'); st.setProperty('--toast-mh','none');
-    function base(){ var t=fr.top; ['.rtwrap .rtchip','.trwrap'].forEach(function(q){ var r=tVis(document.querySelector(q)); if(r) t=Math.min(t,r.top); }); return t; }
+    function base(){ var t=fr.top; ['.rtwrap .rtchip','.trwrap','.tgwrap'].forEach(function(q){ var r=tVis(document.querySelector(q)); if(r) t=Math.min(t,r.top); }); return t; }
     var bs=base(), av=bs-12-top, h=tEl.offsetHeight, bot=H-bs+12;
     function low(){ if(!b.classList.contains('toastlow')){ b.classList.add('toastlow'); bs=base(); av=bs-12-top; bot=H-bs+12; } }
     if(h>av&&tVis(document.querySelector('.trwrap'))) low();

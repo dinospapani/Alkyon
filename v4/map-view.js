@@ -1980,7 +1980,7 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
   /* 1.9.11: το κουμπί Μέρα/Νύχτα έφυγε από τον χάρτη· είναι στο μενού › Εργαλεία (πρώτο) */
   /* m-topcard (16/12/2026): στον καθαρό χάρτη (όχι σε έξοδο) στόχευση + στρώματα σε στήλη στη δεξιά άκρη, κάθετα στη μέση του ελεύθερου χάρτη
      (κάτω από την πάνω κάρτα/μπάρα, πάνω από το μενού), 16 px από την άκρη· «Κουμπιά αριστερά» (αριστερόχειρες) → στη αριστερή άκρη. */
-  function colPos(){ var cl=document.body.classList; cl.toggle('lefty',ls.get('alkyon-v4-lefty',false)===true); if(!cl.contains('mapclean')) return false; var trip=cl.contains('maptrip')||cl.contains('ontrip'); if(trip) return colTrip(); ['colt1','colt2','colt3','colt4','colover','colopp'].forEach(function(k){ if(cl.contains(k)) cl.remove(k); }); /* train-387 (βίντεο Dinos 27/12): αν σε έξοδο δεν χώρεσαν, «Στρώματα» και καμπανάκι έμεναν κρυμμένα και ΜΕΤΑ το τέλος της */
+  function colPos(){ var cl=document.body.classList; cl.toggle('lefty',ls.get('alkyon-v4-lefty',false)===true); if(!cl.contains('mapclean')) return false; var trip=cl.contains('maptrip')||cl.contains('ontrip'); if(trip) return colTrip(); ['colt1','colt2','colt3','colt4','colt5','colover','colopp'].forEach(function(k){ if(cl.contains(k)) cl.remove(k); }); /* train-387 (βίντεο Dinos 27/12): αν σε έξοδο δεν χώρεσαν, «Στρώματα» και καμπανάκι έμεναν κρυμμένα και ΜΕΤΑ το τέλος της */
     /* m-topcard-fix #9 (Dinos 12:17): η στήλη ΔΕΝ μετακινείται. Θέση σταθερή, ακριβώς κάτω από το ΜΕΓΙΣΤΟ ύψος της πάνω κάρτας (ανοιχτή ταινία),
        ίδια με κάρτα ανοιχτή, μαζεμένη ή χωρίς κάρτα (πριν κεντραριζόταν ανάμεσα σε κάρτα και μενού και πηδούσε με άνεμο/κύμα/μάζεμα). */
     var st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t'))||0, mh=B.wxTop&&B.wxTop.maxH?B.wxTop.maxH():193, y=Math.round(st+mh+12);
@@ -1994,6 +1994,7 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
   try{ if(B._barMO) B._barMO.disconnect(); B._barMO=new MutationObserver(function(l){ if(barQ||!document.body.classList.contains('maptrip')||!l.some(function(m){ return [].concat([].slice.call(m.addedNodes),[].slice.call(m.removedNodes)).some(function(n){ return n.matches&&n.matches(BARS+',.sheet'); }); })) return; barQ=requestAnimationFrame(function(){ barQ=0; if(lay.isConnected) colPos(); }); }); B._barMO.observe(document.body,{childList:true}); }catch(e){}
   function colTrip(){ var bs=document.body.classList, stln=bs.contains('stormline'); ['stcmp1','stcmp2'].forEach(function(k){ if(bs.contains(k)) bs.remove(k); }); var y=colTrip2(stln); /* m-storm-trip: αν δεν χωρά η στήλη, με τη σειρά: κλείνει η ταινία, (στρώματα, πυξίδα μέσα στο colTrip2), φεύγει το «Δεν προλαβαίνεις;», μία γραμμή ταχύτητα / επιστροφή */
     if(stln&&colTrip2.tight){ if(B.wxTop&&B.wxTop.stripOff&&B.wxTop.stripOff()) return true; bs.add('stcmp1'); y=colTrip2(stln); if(colTrip2.tight){ bs.add('stcmp2'); y=colTrip2(stln); } } return y; }
+  function bs3(){ var g=document.querySelector('.mapbar>.gearbtn.tgb'); return !!(g&&!g.hidden); }
   function colTrip2(stln){ var st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t'))||0, top=st+12, bot=window.innerHeight;
     ['.wxtop','.mcbar','.mcpanel'].forEach(function(q){ var e=document.querySelector(q); if(!e||e.hidden) return; var r=e.getBoundingClientRect(), cs=getComputedStyle(e); if(cs.display!=='none'&&r.height>0&&(r.bottom<window.innerHeight*0.6||(stln&&q==='.wxtop'))) top=Math.max(top,r.bottom+10); });
     var sp=document.querySelector('.stl.mp'); if(sp){ var sr=sp.getBoundingClientRect(); if(sr.height>0) top=Math.max(top,sr.bottom+10); } /* γραμμή καταιγίδας χωρίς πάνω κάρτα */
@@ -2006,17 +2007,20 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
     if(fb&&fr&&fb.style.bottom){ var sb0=fb.style.bottom; fb.style.bottom=''; fr=fb.getBoundingClientRect(); fb.style.bottom=sb0; }
     if(fr&&fr.height>0) bot=Math.min(bot,fr.top-24); else if(nr&&nr.height>0) bot=Math.min(bot,nr.top-24);
     var sb=document.querySelector('.seabar'), mo=sb&&sb.querySelector('.mo-btn'), moH=mo&&getComputedStyle(mo).display!=='none'?60:0, mobH=sb&&sb.querySelector('.mobbtn')&&getComputedStyle(sb.querySelector('.mobbtn')).display!=='none'?80:0, bl=document.querySelector('.mapbar>.bellb'), bh=bl&&bl.classList.contains('has')?60:0;
-    var H=mobH+moH+110+bh, y=Math.round(bot-H); /* m-topcard-fix #9: σε έξοδο η στήλη στέκεται πάνω από το κουμπί ψαριού (σταθερή, δεν ακολουθεί την κάρτα) */ var d=document.documentElement.style;
+    /* m-trip-gear: το κουμπί εργαλείων είναι κάτω από τη «Θέση μου»· αν δεν χωρά, φεύγουν πρώτα καμπανάκι, στρώματα, πυξίδα, στόχευση και τελευταίο αυτό. Το MOB ποτέ */
+    var gH=bs3()?62:0, t5=false; var H=mobH+moH+110+bh+gH, y=Math.round(bot-H); /* m-topcard-fix #9: σε έξοδο η στήλη στέκεται πάνω από το κουμπί ψαριού (σταθερή, δεν ακολουθεί την κάρτα) */ var d=document.documentElement.style;
     /* m-maprail 1Β: αν δεν χωρά κάτω από την πάνω κάρτα, φεύγουν ΠΡΩΤΑ το καμπανάκι και μετά τα στρώματα· το MOB δεν κρύβεται ποτέ και δεν ανεβαίνει κάτω από την κάρτα (y ≥ top) */
-    var bc=document.body.classList, t1=false, t2=false, t3=false, t4=false, tgH=50, over=false; if(y<top&&bh){ t1=true; y+=bh; bh=0; } if(y<top){ t2=true; y+=60; } H=mobH+moH+(t2?50:110)+bh;
+    var bc=document.body.classList, t1=false, t2=false, t3=false, t4=false, tgH=50, over=false; if(y<top&&bh){ t1=true; y+=bh; bh=0; } if(y<top){ t2=true; y+=60; } H=mobH+moH+(t2?50:110)+bh+gH;
     /* πολύ χαμηλή οθόνη (οριζόντια): η στήλη φτάνει ως το ψάρι → το ψάρι πάει στην απέναντι πλευρά, ώστε να μη σκεπάζει ποτέ το MOB, και η στήλη κατεβαίνει ως το μενού */
+    /* m-trip-gear: το νέο κουμπί δεν διώχνει ποτέ το ψάρι από τη θέση του· φεύγει πρώτα η πυξίδα, μετά η «Θέση μου», μετά το ίδιο */
+    if(gH&&fr&&Math.max(y,top)+H>fr.top&&Math.max(y+gH,top)+H-gH<=fr.top){ if(moH){ t3=true; y+=moH; H-=moH; moH=0; } if(Math.max(y,top)+H>fr.top&&mobH){ t4=true; y+=60; H-=60; } if(Math.max(y,top)+H>fr.top){ t5=true; y+=gH; H-=gH; gH=0; } }
     var opp=!!(fr&&Math.max(y,top)+H>fr.top); if(fb) fb.classList.toggle('fopp',opp); bc.toggle('colopp',opp);
     var end=opp?(nr&&nr.height>0&&nr.width>window.innerWidth*0.5?nr.top:window.innerHeight)-8:bot;
     /* m-map-tripui: αν ούτε έτσι χωρά, φεύγουν με τη σειρά πυξίδα και στόχευση· αν ούτε το MOB μόνο του, μπαίνει ΠΑΝΩ από τις μπάρες */
-    var sl=opp?0:24; if(Math.max(y,top)+H>end+sl){ if(moH){ t3=true; y+=moH; H-=moH; moH=0; } if(Math.max(y,top)+H>end+sl&&mobH){ t4=true; H-=tgH+18; } }
+    var sl=opp?0:24; if(Math.max(y,top)+H>end+sl){ if(moH){ t3=true; y+=moH; H-=moH; moH=0; } if(Math.max(y,top)+H>end+sl&&mobH&&!t4){ t4=true; H-=tgH+18; } if(gH&&mobH&&Math.max(y,top)+H>end+sl){ t5=true; H-=gH; gH=0; } }
     colTrip2.tight=t3||t4||(stln&&t2&&y<top); y=Math.max(y,top); if(bc.contains('mobsearch')&&mobH) y=Math.max(top,Math.min(y,Math.round(window.innerHeight*0.54-76))); /* πάνω από το μισό φύλλο βοήθειας */ if(mobH&&y+62>end){ y=Math.max(st+8,Math.round(end-62)); over=true; }
-    bc.toggle('colt1',t1); bc.toggle('colt2',t2); bc.toggle('colt3',t3); bc.toggle('colt4',t4); bc.toggle('colover',over);
-    d.setProperty('--colT',y+'px'); d.setProperty('--colY',(y+mobH+moH)+'px'); lay.style.top=(y+mobH+moH+60)+'px'; if(bl) bl.style.top=bh?(y+mobH+moH+120)+'px':'';
+    bc.toggle('colt1',t1); bc.toggle('colt2',t2); bc.toggle('colt3',t3); bc.toggle('colt4',t4); bc.toggle('colt5',t5); bc.toggle('colover',over);
+    d.setProperty('--colT',y+'px'); d.setProperty('--colY',(y+mobH+moH)+'px'); var gy=y+mobH+moH+(t4?0:60); if(gH) d.setProperty('--colG',gy+'px'); lay.style.top=(y+mobH+moH+60+gH)+'px'; if(bl) bl.style.top=bh?(y+mobH+moH+120+gH)+'px':'';
     /* m-map-tripui Γ: ψάρι αριστερά → 🏠 και μπάρα συρτής ξεκινούν δεξιά του (κλάση στο body, γιατί το .trwrap είναι έξω από τον χάρτη) */
     var f2=fr&&fr.height>0?fb.getBoundingClientRect():null, fl=!!(f2&&f2.left+f2.width/2<window.innerWidth/2); bc.toggle('fishl',fl); if(fl){ d.setProperty('--fishR',Math.round(f2.right+10)+'px'); d.setProperty('--fishB',Math.round(window.innerHeight-f2.bottom)+'px'); d.setProperty('--fishT',Math.round(window.innerHeight-f2.top+8)+'px'); }
     if(B.toastPos) B.toastPos(); return true; }
