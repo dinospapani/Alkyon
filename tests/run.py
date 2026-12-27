@@ -817,10 +817,10 @@ with sync_playwright() as p:
     _sw="""async([u,wait])=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)); if(u) AK.ls.set('alkyon-sess',{access_token:'AT'+u,refresh_token:'RT',exp:Date.now()+9e6,uid:u,email:u+'@x.com'}); else localStorage.removeItem('alkyon-sess'); AK.emit('store','alkyon-sess'); await W(wait||400); const i=document.querySelector('.phead .av img'); return {img:i?i.getAttribute('src'):'', api:AK.commAvatar?AK.commAvatar():'', old:localStorage.getItem('alkyon-comm-avatar')}; }"""
     if not pg.evaluate("()=>!!AK.commAvatar"): pg.evaluate("()=>AK.loadScripts(['community-view.js'])")
     a1=pg.evaluate(_sw,['uA',500]); out=pg.evaluate(_sw,['',500]); b1=pg.evaluate(_sw,['uB',2600]); n0=len(av)
-    pg.evaluate("()=>AK.commAvatarRemove()"); pg.wait_for_timeout(600); bdel=[x for x in av[n0:] if x[0]=='DELETE']
+    pg.evaluate("()=>AK.commAvatarRemove()"); pg.wait_for_timeout(11500); bdel=[x for x in av[n0:] if x[0]=='DELETE']
     pg.evaluate("async()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=20; const bl=await new Promise(r=>cv.toBlob(r,'image/png')); window.__pf=new File([bl],'p.png',{type:'image/png'}); const oc=HTMLInputElement.prototype.click; HTMLInputElement.prototype.click=function(){ if(this.type==='file'){ const d=new DataTransfer(); d.items.add(window.__pf); this.files=d.files; this.dispatchEvent(new Event('change')); } else oc.call(this); }; }")
-    n1=len(av); pg.evaluate("()=>AK.commAvatarPick()"); pg.wait_for_timeout(1500); b2=pg.evaluate("()=>AK.commAvatar()"); up=[x for x in av[n1:] if x[0] in ('POST','DELETE')]
-    n2=len(av); pg.evaluate("()=>{ AK.commAvatarPick(); AK.ls.set('alkyon-sess',{access_token:'ATA',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'a@x.com'}); }"); pg.wait_for_timeout(1500); mid=[x for x in av[n2:] if x[0]=='POST' and 'community' in x[1]]
+    n1=len(av); pg.evaluate("()=>AK.commAvatarPick()"); pg.locator('.phbar .pri').click(); pg.wait_for_timeout(1500); b2=pg.evaluate("()=>AK.commAvatar()"); up=[x for x in av[n1:] if x[0] in ('POST','DELETE')]
+    n2=len(av); pg.evaluate("()=>AK.commAvatarPick()"); pg.locator('.phbar .pri').wait_for(); pg.evaluate("()=>{ document.querySelector('.phbar .pri').click(); AK.ls.set('alkyon-sess',{access_token:'ATA',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'a@x.com'}); }"); pg.wait_for_timeout(1500); mid=[x for x in av[n2:] if x[0]=='POST' and 'community' in x[1]]
     a2=pg.evaluate(_sw,['uA',500])
     check('m-avatar-uid: ο Α βλέπει τη δική του (από το παλιό κλειδί, που σβήνεται)· αποσύνδεση → καμία· ο Β δεν βλέπει του Α', a1['api'].endswith('uA/avatar-1.jpg') and a1['old'] is None and out['api']=='' and out['img']=='' and b1['api']=='' and b1['img']=='', [a1,out,b1])
     check('m-avatar-uid: αφαίρεση και αλλαγή από τον Β δεν ζητούν ΠΟΤΕ διαγραφή αρχείου του Α', bdel and not any('uA/' in x[1] for x in bdel+up) and '/uB/avatar-' in b2 and any('uB/avatar-' in x[1] for x in up), [bdel,b2,up])
@@ -14681,6 +14681,55 @@ with sync_playwright() as p:
     check('m-dams-look: η στάθμη που έρχεται αργά γράφεται και στη λίστα μετά το «Πίσω»· αρχείο χωρίς ημερομηνία ανοίγει την κάρτα χωρίς 7 μέρες και πέρσι', '38%' not in o['l0'] and '38%' in o['l1'] and 'χωρίς ημερομηνία' in o['nd'] and '38%' in o['nd'] and 'πέρσι' not in o['nd'], [o['l0'][:200],o['l1'][:200],o['nd']])
     check('m-dams-look: με ανοιχτό χάρτη η Άχνα περνά μόνη της: ανοιχτή → εκτός ωρών → κλειστή την 1/1', o['a0'].startswith('Άχνα, Ανοιχτό,') and 'εκτός ωρών' in o['a1'] and 'Κλειστό' in o['a2'] and not pg._errs, [o['a0'],o['a1'],o['a2'],pg._errs])
     c.close()
+
+    # Δηλωμένη αλλαγή στο m-avatar-uid: η επιλογή περνά από την «Περικοπή» και το παλιό αρχείο σβήνεται αφού λήξει η «Αναίρεση» (10″).
+    print('# m-ph-cover (Dinos 26/12 02:36, 03:18): εξώφυλλο ψαριού, περικοπή, φωτογραφία προφίλ')
+    _phmk="""async()=>{ const mk=(w,h,c)=>new Promise(r=>{ const v=document.createElement('canvas'); v.width=w; v.height=h; const x=v.getContext('2d'); x.fillStyle=c; x.fillRect(0,0,w,h); x.fillStyle='#f80'; x.fillRect(w*.7,h*.2,w*.2,h*.2); v.toBlob(r,'image/jpeg',.9); }); window.__mk=mk;
+      const S=AK.store; await S.Photos.put('b1',await mk(1280,960,'#1b4a5c')); await S.Photos.put('b1~1',await mk(960,1280,'#5c2a1b')); S.save('bites',Object.assign({},S.get('bites','b1'),{photo:true,xph:1})); }"""
+    _phav="()=>{ const i=document.querySelector('.fishrow .th img'); return i?new Promise(r=>{ const c=document.createElement('canvas'); c.width=c.height=1; const g=c.getContext('2d'); g.drawImage(i,0,0,1,1); r([...g.getImageData(0,0,1,1).data]); }):null; }"
+    for _pl,_pw,_ph2 in (('el',390,844),('en',360,640)):
+        c=ctx(b,lang=_pl); pg=page(c); pg.set_viewport_size({'width':_pw,'height':_ph2}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(1200); pg.evaluate(_phmk); pg.wait_for_timeout(500)
+        if not pg.locator('.fishrow').count(): pg.get_by_text('Ψάρια' if _pl=='el' else 'Catches',exact=True).first.click(); pg.wait_for_timeout(500)
+        _pc0=pg.evaluate(_phav); pg.locator('.fishrow').first.click(); pg.wait_for_timeout(700); _pcv=pg.locator('.phcov').count()
+        pg.locator('.phth').nth(1).click(); pg.locator('.phedb').click(); pg.wait_for_timeout(400); pg.locator('.phopt .btn').nth(1).click(); pg.locator('.phpage.on .phcut.on').first.wait_for(state='attached'); pg.wait_for_timeout(400)
+        _pfit=pg.evaluate("()=>{ const s=document.querySelector('.sheet.phpage'), r=[...s.querySelectorAll('.phz,.phbar .btn')].map(e=>{ const q=e.getBoundingClientRect(); return [Math.round(q.height),Math.round(q.bottom)]; }), f=s.querySelector('.phfr').getBoundingClientRect(); return {h:Math.min(...r.map(x=>x[0])),b:Math.max(...r.map(x=>x[1])),H:innerHeight,ar:f.width/f.height,sw:s.querySelector('.body').scrollWidth<=innerWidth}; }")
+        for _ in range(3): pg.locator('.phz').nth(1).click()
+        _pr=pg.locator('.phfr').bounding_box(); pg.mouse.move(_pr['x']+_pr['width']/2,_pr['y']+80); pg.mouse.down(); pg.mouse.move(_pr['x']+20,_pr['y']+110,steps=4); pg.mouse.up()
+        pg.locator('.phbar .btn').first.click(); pg.wait_for_timeout(400); _pno=pg.evaluate("()=>AK.store.get('bites','b1').crop||null")   # Ακύρωση
+        pg.locator('.phedb').click(); pg.wait_for_timeout(400); pg.locator('.phopt .btn').nth(1).click(); pg.wait_for_timeout(500); [pg.locator('.phz').nth(1).click() for _ in range(3)]
+        pg.locator('.phfr').focus(); [pg.keyboard.press('ArrowRight') for _ in range(4)]; pg.locator('.phbar .pri').click(); pg.wait_for_timeout(500)
+        _p1=pg.evaluate("()=>{ const b=AK.store.get('bites','b1'); return {phi:b.phi,cov:b.cov||null,cut:b.crop&&b.crop.o1,big:!!document.querySelector('.phbig.cut'),toast:!!document.querySelector('.toast.on .phtt img'),t:document.querySelector('.phth.on').getAttribute('aria-label')}; }")
+        pg.locator('.phedb').click(); pg.wait_for_timeout(400); pg.locator('.phopt .btn').first.click(); pg.wait_for_timeout(700); _p2=pg.evaluate("()=>AK.store.get('bites','b1').cov"); _pc1=pg.evaluate(_phav)
+        pg.locator('.toast .tact').click(); pg.wait_for_timeout(500); _p3=pg.evaluate("()=>{ const b=AK.store.get('bites','b1'); return [b.cov||null,!!(b.crop&&b.crop.o1)]; }"); _pc2=pg.evaluate(_phav)
+        _fr=lambda a: 'κ' if a and a[0]>a[2] else 'μ'   # καφέ = 2η, μπλε = 1η
+        check('m-ph-cover (%s %d): το εξώφυλλο αλλάζει τη μικρογραφία της λίστας, η «Αναίρεση» το γυρίζει και κρατά την περικοπή'%(_pl,_pw), _pcv==1 and _p2=='o1' and [_fr(_pc0),_fr(_pc1),_fr(_pc2)]==['μ','κ','μ'] and _p3==[None,True], [_pcv,_p2,_pc0,_pc1,_pc2,_p3])
+        check('m-ph-cover (%s %d): «Ακύρωση» δεν γράφει τίποτα· «Αποθήκευση» γράφει κάδρο ανά φωτογραφία, φαίνεται στη μεγάλη και στο μήνυμα, δεν αλλάζει το εξώφυλλο'%(_pl,_pw), _pno is None and _p1['phi']==['o0','o1'] and _p1['cov'] is None and _p1['cut']['z']>1.9 and _p1['cut']['x']>.6 and _p1['big'] and _p1['toast'], [_pno,_p1])
+        check('m-ph-cover (%s %d): κουμπιά ≥ 48 px, όλα μέσα στην οθόνη, κάδρο 3:2, χωρίς οριζόντια κύλιση'%(_pl,_pw), _pfit['h']>=48 and _pfit['b']<=_pfit['H'] and abs(_pfit['ar']-1.5)<.02 and _pfit['sw'], _pfit)
+        check('m-ph-cover (%s %d): χωρίς σφάλματα JS'%(_pl,_pw), not pg._errs, pg._errs); c.close()
+    # φόρμα: σβήνω την πρώτη φωτογραφία → το εξώφυλλο (2η) και η περικοπή της μένουν στη σωστή
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(1200); pg.evaluate(_phmk)
+    _pf=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), S=AK.store; S.save('bites',Object.assign({},S.get('bites','b1'),{phi:['o0','o1'],cov:'o1',crop:{o0:{x:.4,y:.5,z:2},o1:{x:.6,y:.4,z:2}}})); const z=(await S.Photos.get('b1~1')).size; AK.biteForm(S.get('bites','b1')); await W(900); document.querySelector('form .phs .phx').click(); await W(100); const f=document.querySelector('form.bf3')||document.querySelector('.sheet.on form'); f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true})); await W(1200);
+      const yes=[...document.querySelectorAll('.sheet.on button,.dlg button')].find(x=>/Ναι, αποθήκευση/.test(x.textContent)); if(yes){ yes.click(); await W(1200); } const b=S.get('bites','b1'), k=await S.Photos.get('b1'); return {phi:b.phi,cov:b.cov,crop:Object.keys(b.crop||{}),xph:b.xph||0,same:k.size===z,gone:!(await S.Photos.get('b1~1')),have:AK.ls.get('alkyon-ph-have',{})}; }""")
+    check('m-ph-cover: στη φόρμα σβήνω την πρώτη → εξώφυλλο και περικοπή μένουν στη δική τους φωτογραφία', _pf=={'phi':['o1'],'cov':'o1','crop':['o1'],'xph':0,'same':True,'gone':True,'have':{'b1':'o1'}}, _pf); c.close()
+    # προφίλ: επιλογή → κύκλος → αποθήκευση → αναίρεση · αποτυχία κρατά την οθόνη
+    c=ctx(b); _pv=[]; _pfail=[False]
+    c.add_init_script("if(!sessionStorage.au){sessionStorage.au=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'a@x.com'}));localStorage.setItem('alkyon-comm-avatar~uA',JSON.stringify('uA/avatar-1.jpg'));}")
+    def _pvs(r):
+        _pv.append((r.request.method,r.request.url,len(r.request.post_data_buffer or b'')))
+        if r.request.method=='GET': return r.fulfill(path=_os.path.join(ROOT,'badge-96.png'))
+        return r.fulfill(status=500 if _pfail[0] and r.request.method=='POST' else 200,json={})
+    c.route('**/rest/v1/**',lambda r: r.fulfill(json=[]) if r.request.method=='GET' else (_pv.append((r.request.method,r.request.url,r.request.post_data or '')), r.fulfill(status=204,body=''))[-1]); c.route('**/storage/v1/**',_pvs)
+    pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2000)
+    if not pg.evaluate("()=>!!AK.commAvatarPick"): pg.evaluate("()=>AK.loadScripts(['community-view.js'])")
+    pg.evaluate(_phmk); pg.evaluate("async()=>{ window.__pf=new File([await __mk(1600,1200,'#247')],'p.jpg',{type:'image/jpeg'}); const oc=HTMLInputElement.prototype.click; HTMLInputElement.prototype.click=function(){ if(this.type==='file'){ const d=new DataTransfer(); d.items.add(window.__pf); this.files=d.files; this.dispatchEvent(new Event('change')); } else oc.call(this); }; }")
+    _pfail[0]=True; pg.evaluate("()=>AK.commAvatarPick()"); pg.locator('.phbar .pri').wait_for(); pg.wait_for_timeout(300); [pg.locator('.phz').nth(1).click() for _ in range(2)]; pg.locator('.phbar .pri').click(); pg.wait_for_timeout(700)
+    _q1=pg.evaluate("()=>({open:!!document.querySelector('.phpage.on'),t:document.querySelector('.phbar .pri').textContent,err:!document.querySelector('.pherr').hidden,av:AK.ls.get('alkyon-comm-avatar~uA')})")
+    _pfail[0]=False; pg.locator('.phbar .pri').click(); pg.wait_for_timeout(900); _q2=pg.evaluate("async()=>({open:!!document.querySelector('.phpage.on'),av:AK.ls.get('alkyon-comm-avatar~uA'),crop:AK.ls.get('alkyon-me-crop~uA'),orig:!!(await AK.store.Photos.get('me-orig~uA')),del:AK.ls.get('alkyon-av-del',[]).map(x=>x.p)})"); _qd=[x for x in _pv if x[0]=='DELETE' and 'avatar-1.jpg' in x[1]]
+    pg.locator('.toast .tact').click(); pg.wait_for_timeout(700); _q3=pg.evaluate("async()=>({av:AK.ls.get('alkyon-comm-avatar~uA'),orig:!!(await AK.store.Photos.get('me-orig~uA')),del:AK.ls.get('alkyon-av-del',[]).map(x=>x.p)})"); pg.wait_for_timeout(11500); _qe=[x[1].split('/')[-1] for x in _pv if x[0]=='DELETE' and 'storage' in x[1]]
+    check('m-ph-cover: προφίλ, αποτυχία ανεβάσματος: η οθόνη και το κάδρο μένουν, «Δοκίμασε ξανά», τίποτα δεν άλλαξε', _q1=={'open':True,'t':'Δοκίμασε ξανά','err':True,'av':'uA/avatar-1.jpg'}, _q1)
+    check('m-ph-cover: προφίλ, αποθήκευση: ανεβαίνει μόνο μικρό κομμάτι, η αρχική μένει μόνο στο κινητό, το παλιό αρχείο δεν σβήνεται πριν λήξει η «Αναίρεση»', not _q2['open'] and _q2['av'].startswith('uA/avatar-') and _q2['av']!='uA/avatar-1.jpg' and _q2['crop']['z']>1.5 and _q2['orig'] and _q2['del']==['uA/avatar-1.jpg'] and not _qd and all(0<x[2]<60000 for x in _pv if x[0]=='POST' and 'storage' in x[1]), [_q2,_qd,_pv])
+    check('m-ph-cover: προφίλ, «Αναίρεση»: γυρίζει η προηγούμενη, σβήνεται μόνο η νέα', _q3['av']=='uA/avatar-1.jpg' and not _q3['orig'] and _q3['del']==[_q2['av']] and 'avatar-1.jpg' not in _qe and _q2['av'].split('/')[-1] in _qe, [_q3,_qe])
+    check('m-ph-cover: προφίλ χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     b.close()
 

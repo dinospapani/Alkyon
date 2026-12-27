@@ -61,7 +61,8 @@ function route(cv,tr,a,b,w,h){
 }
 function photoOf(b){
   if(!b||!b.photo||!C.Photos) return Promise.resolve(null);
-  return C.Photos.get(b.id).then(function(bl){ return bl&&window.createImageBitmap?createImageBitmap(bl):null; }).catch(function(){ return null; });
+  var cv=B&&B.phc?B.phc.cover(b):{key:b.id};   /* m-ph-cover: το εξώφυλλο και το κομμάτι του */
+  return C.Photos.get(cv.key).then(function(bl){ return bl&&window.createImageBitmap?createImageBitmap(bl).then(function(bm){ return cv.cut?B.phc.canvas(bm,cv.cut,1.5,1280):bm; }):null; }).catch(function(){ return null; });
 }
 
 /* ---------- κάρτες ---------- */

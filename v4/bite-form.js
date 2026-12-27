@@ -340,7 +340,7 @@ B.biteForm=function(edit,opt){
   try{ var dO=ls.get('alkyon-bf-draft',null); if(dO&&dO.open){ dO.open=0; ls.set('alkyon-bf-draft',dO); } }catch(x){} var formT=Date.now(), saving=false, failOnce=false, lossId=null;
   var dep0=null;
   var trip0=null; try{ var sf00=ls.get('alkyon-safe',{})||{}; if(!edit&&sf00.active&&sf00.id) trip0=sf00.id; }catch(x){}
-  var S=st(), all=S.bites(), e=edit||null, photos=[], phDirty=false, prof=e?(e.prof||'boat'):B.prof(), gearIt=opt&&opt.gear||(e&&e.gear&&B.gearOf?B.gearOf(e.gear):null);
+  var S=st(), all=S.bites(), e=edit||null, photos=[], phId=new Map(), phDirty=false, prof=e?(e.prof||'boat'):B.prof(), gearIt=opt&&opt.gear||(e&&e.gear&&B.gearOf?B.gearOf(e.gear):null);
   var miss=h('input',{type:'checkbox',checked:!!(e?e.miss:opt&&opt.miss)});
   /* εξοπλισμός */
   var tkItems=tackleFor(prof), tkSel=e?(e.tk||[]).slice():lastTk(prof), tkBox=h('div',{class:'tkchips nosub'}), tkDet=h('div',{class:'tkdet nosub'}), tkSug=h('small',{class:'wn tksug nosub'}); /* nc263: τα ονόματα του εξοπλισμού σου δεν μεταφράζονται κομμάτι-κομμάτι */
@@ -529,7 +529,7 @@ B.biteForm=function(edit,opt){
   setTimeout(function(){ dep0=String(dep.value); },0); /* nc251: τιμή βάθους όπως άνοιξε η επεξεργασία */
   if(e){ sp.value=e.species||''; if(+e.cnt>1){ many.checked=true; cnt.value=e.cnt; } kg.value=e.kg!=null?e.kg:''; len.value=e.len!=null?e.len:''; dep.value=e.depth!=null?(window.AlkyonUnits&&AlkyonUnits.depthOut?AlkyonUnits.depthOut(e.depth):e.depth):''; dep0=dep.value; vis.value=e.vis!=null?e.vis:'';
     when.value=(e.date||'')+'T'+(e.time||'12:00'); bait.value=e.bait||''; tech.value=techShow(e.tech||''); notes.value=e.notes||''; rel.checked=!!e.rel; priv.checked=!!e.priv;
-    Promise.all(S.phKeys(e).map(function(k){ return S.Photos.get(k).catch(function(){ return null; }); })).then(function(bl){ photos=bl.filter(Boolean).concat(photos); drawPh(); }); }
+    Promise.all(S.phKeys(e).map(function(k){ return S.Photos.get(k).catch(function(){ return null; }); })).then(function(bl){ var ids=S.phIds?S.phIds(e):[]; bl.forEach(function(b,i){ if(b&&ids[i]&&ids[i].charAt(0)!=='m') phId.set(b,ids[i]); }); /* m-ph-cover */ photos=bl.filter(Boolean).concat(photos); drawPh(); }); }
   var cntL0=e&&+e.cnt>1?+e.cnt:1; /* nc260: η εκτίμηση βάρους μένει εκτίμηση στην επεξεργασία */
   var cntRow=h('div',{class:'inl',hidden:!many.checked},field(T('Πόσα ψάρια','How many'),cnt));
   many.addEventListener('change',function(){ cntRow.hidden=!many.checked; if(many.checked) cnt.focus(); });
@@ -1686,7 +1686,7 @@ B.biteForm=function(edit,opt){
     /* ενεργή έξοδος (από την κλασική): σύνδεση με την έξοδο */
     if(!e){ var sf=ls.get('alkyon-safe',{})||{}, tid=(sf.active&&sf.id)?sf.id:(opt&&opt.trip)||null; if(!tid&&trip0){ try{ var t0=S.raw('trips').filter(function(t){ return t.sid===trip0||t.id===trip0; })[0]; if(t0&&!t0.deleted) tid=trip0; }catch(x){} } /* nc262: όχι σε έξοδο που σβήστηκε */ /* nc261: έξοδος που τελείωσε όσο ήταν ανοιχτή η φόρμα */ /* 1.14.88: opt.trip = ψάρι που γράφεται αμέσως μετά το τέλος της εξόδου («Έπιασα, θα τα γράψω τώρα») */ if(tid){ rec.trip=tid; rec.n=S.raw('bites').filter(function(b){ return b.trip===tid&&!!b.miss===!!rec.miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; } }
     if(e&&tsel){ if(tsel.value&&tsel.value!==e.trip){ rec.trip=tsel.value; rec.n=S.raw('bites').filter(function(b){ return b.trip===tsel.value&&!!b.miss===!!rec.miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; } else if(!tsel.value){ delete rec.trip; delete rec.n; } }
-    if(phDirty||!e){ rec.photo=photos.length>0; if(photos.length>1) rec.xph=photos.length-1; else delete rec.xph; }
+    if(phDirty||!e){ rec.photo=photos.length>0; if(photos.length>1) rec.xph=photos.length-1; else delete rec.xph; if(e&&B.phc) B.phc.rekey(rec,photos.map(function(b){ return phId.get(b)||null; })); /* m-ph-cover: σταθερά id, εξώφυλλο και περικοπές ακολουθούν τη φωτογραφία */ }
     save.disabled=true; if(nextB) nextB.disabled=true;
     /* ιστορικός καιρός (ίδια πηγή με την κλασική: Open-Meteo, εκτίμηση μοντέλου ~25 km) */
     if(needHist&&window.AlkyonHist&&navigator.onLine!==false){ save.textContent=T('Αναζήτηση καιρού…','Looking up weather…');
@@ -1711,7 +1711,7 @@ B.biteForm=function(edit,opt){
     var p=Promise.resolve();
     if(phDirty){ photos.forEach(function(b,i){ p=p.then(function(){ return S.Photos.put(i===0?id:id+'~'+i,b); }); }); oldKeys.forEach(function(k){ var m=k.indexOf('~'), ix=m<0?0:+k.slice(m+1); if(ix>=photos.length) p=p.then(function(){ return S.Photos.del(k); }); });
       /* αλλαγμένες φωτογραφίες: να ξανανέβουν */
-      var pup=ls.get('alkyon-pup',{})||{}; photos.map(function(_,i){ return i===0?id:id+'~'+i; }).forEach(function(k){ delete pup[k]; }); ls.set('alkyon-pup',pup); }
+      var pup=ls.get('alkyon-pup',{})||{}; photos.map(function(_,i){ return i===0?id:id+'~'+i; }).forEach(function(k){ delete pup[k]; }); ls.set('alkyon-pup',pup); if(rec.phi&&S.phHave) p=p.then(function(){ S.phHave(photos.map(function(_,i){ return i===0?id:id+'~'+i; }),rec.phi); }); }
     p.catch(function(){}).then(function(){ recount(rec.trip); if(e&&e.trip!==rec.trip) recount(e.trip); was.forEach(function(t){ if(!B.tripFish.has(t,{id:id})) recount(B.tripFish.key(t)); }); /* παλιό ψάρι χωρίς δεσμό που πήγε σε άλλη έξοδο ή ώρα */ saved=true; if(!e) ls.set(DRAFT,null); var nx=nextMode&&!e; if(!nx){ try{ if(gSh) gSh.close(true,'user'); if(measSh) measSh.close(true,'user'); }catch(x){} sh.close(); } B.emit('store','alkyon-bites');
       /* newcatch-a: νέο ψάρι → μήνυμα 5″ με τον εξοπλισμό, «Αλλαγή» και «Αναίρεση»· «ίδιος εξοπλ.» → η φόρμα μένει ανοιχτή για το επόμενο */
       if(e) fp.wait?B.toast(FQWAIT,7000):flToast(T('Οι αλλαγές αποθηκεύτηκαν.','Changes saved.'),lostMsg.join('\n')); else savedToast(rec,id,lostMsg,seaAsk);
