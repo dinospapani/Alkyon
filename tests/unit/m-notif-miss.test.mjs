@@ -16,8 +16,9 @@ test('miss: το safeWith και το PF δεν άλλαξαν· ο κανόνα
   assert.match(body, /const unkOf=\(d,win,fw\)=>\{ if\(cfg\.legacy\|\|!d\|\|!d\.hours\|\|!win\) return null;/);
   assert.match(body, /const numOk=v=>typeof v==='number'&&isFinite\(v\)/, 'αριθμός, όχι «!= null» (null <= όριο βγαίνει αληθές)');
   assert.match(body, /e=Math\.min\(23,win\.e\+2\)/, 'ως 2 ώρες μετά το διάστημα, χωρίς να περνά τη μέρα');
-  assert.match(body, /if\(!h\)\{ m\.hrs=1; continue; \}/, 'ώρα που λείπει ολόκληρη');
-  assert.match(body, /if\(!fw&&!numOk\(h\.wave\)\) m\.wave=1;/, 'κύμα μόνο εκτός γλυκού νερού');
+  assert.match(body, /if\(!h\)\{ if\(!tail\) m\.hrs=1; else m\.Thrs=1; continue; \}/, 'ώρα που λείπει ολόκληρη');
+  assert.match(body, /if\(tail&&h\.safe===false\)\{ over=true; continue; \}/, 'γνωστή υπέρβαση μετά το διάστημα πριν από το «άγνωστο»');
+  assert.match(body, /if\(!fw&&!numOk\(h\.wave\)\) m\[P\+'wave'\]=1;/, 'κύμα μόνο εκτός γλυκού νερού');
 });
 
 test('miss: φίλτρο στην πηγή των καλών ημερών, πριν γεμίσουν τα todayGood / wkGood / tmrGood / nextGood του server', () => {
@@ -30,9 +31,10 @@ test('miss: φίλτρο στην πηγή των καλών ημερών, πρ�
 test('miss: ήδη ανακοινωμένη μέρα: πρώτα η γνωστή υπέρβαση, μετά το άγνωστο· δύο έλεγχοι, δικό του κλειδί, η νύχτα κρατά τα σημάδια', () => {
   const a = body.indexOf("if(bad){ changes.push({type:'goodx'"), b = body.indexOf("if(!cfg.legacy&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5){ const uk=p.id+':du:'+d.date");
   assert.ok(a > 0 && b > a, '«πάνω από τα όριά σου» κρίνεται πριν από το «δεν ξέρουμε»');
-  assert.match(body, /if\(two&&nowH>=20&&!notified\[uk\]\)\{ unks\.push/); assert.match(body, /const twice=\(mk,u\)=>\{ if\(!u\)\{ delete notified\[mk\]; uMark\[mk\]=0; return false; \}/);
-  assert.match(body, /if\(u&&\(two\|\|nowH>=d\.win\.s-1\)\)\{ unks\.push\(\{type:'goodunk',place:p,key:uk,date:d\.date,today:true,miss:u\}\)/, 'ίδια μέρα: ένας έλεγχος αρκεί από 1 ώρα πριν');
-  assert.match(body, /ku=unks\.filter\(ok\)/); assert.match(body, /dgNew,dgOld,unks\]\.forEach\(a=>\{ a\.length=0; \}\)/); assert.match(body, /Object\.keys\(uMark\)\.forEach\(k=>\{ if\(uMark\[k\]\) notified\[k\]=1; else delete notified\[k\]; \}\);/);
+  assert.match(body, /if\(two&&nowH>=20&&!notified\[uk\]\)\{ unks\.push/); assert.match(body, /const twice=\(mk,u\)=>\{ if\(!u\)\{ delete notified\[mk\]; uMark\[mk\]=0; return false; \} const was=\+notified\[mk\]\|\|0, nw=Date\.now\(\), near=was>0&&nw-was<=100\*60000;/, 'συνεχόμενοι = ως 100 λεπτά');
+  assert.match(body, /if\(aw&&!notified\[uk\]&&nowH>=aw\.s-2&&nowH<=aw\.e\)\{ const u=unkOf\(d,aw,FW\), two=twice\(mk,u\); if\(u&&two\)\{ unks\.push\(\{type:'goodunk',place:p,key:uk,date:d\.date,today:true,miss:u\}\)/, 'ίδια μέρα: με το διάστημα που ανακοινώθηκε, δύο έλεγχοι, ως το τέλος του');
+  assert.match(body, /goods\.concat\(dgOld\)\.forEach\(i=>\{ if\(i\.win&&i\.place&&!cfg\.legacy\) notified\[i\.place\.id\+':w:'\+i\.date\]=i\.win\.s\+'-'\+i\.win\.e; \}\);/);
+  assert.match(body, /ku=unks\.filter\(ok\)/); assert.match(body, /dgNew,dgOld,unks\]\.forEach\(a=>\{ a\.length=0; \}\)/); assert.match(body, /Object\.keys\(uMark\)\.forEach\(k=>\{ if\(uMark\[k\]\) notified\[k\]=uMark\[k\]; else delete notified\[k\]; \}\);/);
   assert.match(body, /seaX,seaEve,seaAm,unks\);/, 'τα κλειδιά du: σημειώνονται μαζί με τα άλλα');
   assert.doesNotMatch(cut(body, 'const unkTx=', 'const unkFull='), /ασφαλ|\bsafe\b/i);
 });
@@ -50,5 +52,5 @@ test('miss σελίδα: σημείωση ανά τοποθεσία, σημάδ�
 test('miss μηνύματα: πραγματικά μηνύματα από το checkPlaces για κάθε περίπτωση (m-notif-miss-func.mjs)', () => {
   const out = execFileSync(process.execPath, [fileURLToPath(new URL('./m-notif-miss-func.mjs', import.meta.url))], { encoding: 'utf8', timeout: 180000 });
   const pass = (out.match(/^PASS /gm) || []).length, fail = out.split('\n').filter(l => /^FAIL /.test(l));
-  assert.deepEqual(fail, []); assert.ok(pass >= 85, 'PASS ' + pass); assert.match(out, /\nDONE/);
+  assert.deepEqual(fail, []); assert.ok(pass >= 90, 'PASS ' + pass); assert.match(out, /\nDONE/);
 });

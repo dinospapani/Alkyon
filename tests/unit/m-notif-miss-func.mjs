@@ -63,11 +63,25 @@ for (const [k, lang] of [['wave', 'el'], ['wave', 'en'], ['gust', 'el'], ['gust'
 // (7) ίδια μέρα: χάθηκαν μέσα στη νύχτα
 { const F = meteo({ calm: [tm], miss: { wave: true } }), n = await run(at(12), cfg({}), meteo(C)), e = await run(at(19), cfg({ notified: n.notified }), meteo(C)); const w = n.tmrGood.win;
   console.log('\n   διάστημα αυριανής: ' + w.s + '–' + w.e);
-  const h1 = Math.max(0, w.s - 1), m1 = await run(at2(h1), cfg({ notified: e.notified }), F), mm = show('(7) ίδια μέρα ' + h1 + ':30', m1).filter(x => UNK.test(x.title));
-  assert(mm.length === 1 && /^⚠️ Σήμερα /.test(mm[0].title), '1 ώρα πριν από την αρχή: ΕΝΑΣ έλεγχος αρκεί, ⚠️ «Σήμερα»'); const m2 = await run(at2(h1 + 1), cfg({ notified: m1.notified }), F); assert(!(m2.msgs || []).some(x => UNK.test(x.title)), 'όχι δεύτερο');
-  // νυχτερινή επιλογή: περνά από το onlyNight· χωρίς αυτήν ο server δεν καλεί καν
-  const nn = await run(at2(h1), cfg({ notified: e.notified, onlyNight: true }), F); assert((nn.msgs || []).filter(x => UNK.test(x.title)).length === 1 && nn.notified['a:du:' + tm] === 1, 'onlyNight: το ⚠️ περνά και σημειώνεται');
-  const late = await run(at2(w.e + 1), cfg({ notified: e.notified }), F); assert(!(late.msgs || []).some(x => UNK.test(x.title)), 'μετά το τέλος του διαστήματος: τίποτα'); }
+  const h1 = Math.max(1, w.s - 1), m0 = await run(at2(h1 - 1), cfg({ notified: e.notified }), F), m1 = await run(at2(h1), cfg({ notified: m0.notified }), F), mm = show('(7) ίδια μέρα ' + h1 + ':30', m1).filter(x => UNK.test(x.title));
+  assert(e.notified['a:w:' + tm] === w.s + '-' + w.e, 'το διάστημα που ανακοινώθηκε κρατιέται στην κατάσταση');
+  assert((m0.msgs || []).length === 0 && mm.length === 1 && /^⚠️ Σήμερα /.test(mm[0].title), 'ίδια μέρα: πρώτος άγνωστος έλεγχος τίποτα, δεύτερος ⚠️ «Σήμερα»'); const m2 = await run(at2(h1 + 1), cfg({ notified: m1.notified }), F); assert(!(m2.msgs || []).some(x => UNK.test(x.title)), 'όχι δεύτερο');
+  // νυχτερινή επιλογή: περνά από το onlyNight, και τα σημάδια «πρώτος άγνωστος έλεγχος» κρατιούνται παρότι η κατάσταση γυρίζει πίσω
+  const n0 = await run(at2(h1 - 1), cfg({ notified: e.notified, onlyNight: true }), F), nn = await run(at2(h1), cfg({ notified: n0.notified, onlyNight: true }), F);
+  assert((n0.msgs || []).length === 0 && n0.notified['a:u1:' + tm] > 0 && (nn.msgs || []).filter(x => UNK.test(x.title)).length === 1 && nn.notified['a:du:' + tm] === 1, 'onlyNight: δύο έλεγχοι, το ⚠️ περνά και σημειώνεται');
+  // έλεγχος agent (P1): μετά το τέλος του ανακοινωμένου διαστήματος, ούτε ένα ούτε δύο timeout στέλνουν ⚠️ (η σημερινή d.win μετρά μόνο τις ώρες που απομένουν)
+  const l1 = await run(at2(15), cfg({ notified: e.notified }), F), l2 = await run(at2(16), cfg({ notified: l1.notified }), F), l3 = await run(at2(17), cfg({ notified: l2.notified }), F);
+  assert(![l1, l2, l3].some(r => (r.msgs || []).some(x => UNK.test(x.title))), 'απόγευμα, διάστημα 05–07 πέρασε: κανένα ⚠️ «Σήμερα»');
+  // χωρίς αποθηκευμένο διάστημα (ανακοίνωση πριν από αυτή την έκδοση): τίποτα την ίδια μέρα
+  const old = Object.assign({}, e.notified); delete old['a:w:' + tm]; const o1 = await run(at2(h1 - 1), cfg({ notified: old }), F), o2 = await run(at2(h1), cfg({ notified: o1.notified }), F); assert(!(o2.msgs || []).some(x => UNK.test(x.title)), 'χωρίς αποθηκευμένο διάστημα: τίποτα'); }
+// (7β) παλιό σημάδι δεν μετρά ως «συνεχόμενο»: 19:30 άγνωστο, 21:30 άγνωστο (120′ μετά) → τίποτα· 22:30 → ⚠️
+{ const F = meteo({ calm: [tm], miss: { gust: true } }), n = await run(at(12), cfg({}), meteo(C)), a1 = await run(at(19), cfg({ notified: n.notified }), F), a2 = await run(at(21), cfg({ notified: a1.notified }), F), a3 = await run(at(22), cfg({ notified: a2.notified }), F);
+  assert((a2.msgs || []).length === 0 && (a3.msgs || []).filter(x => UNK.test(x.title)).length === 1, 'σημάδι παλιότερο από 100′ δεν μετρά· ο επόμενος έλεγχος στέλνει'); }
+// (7γ) γνωστή υπέρβαση μετά το διάστημα + κύμα που λείπει ΜΟΝΟ εκεί → το κανονικό ⚠️ «από τις … πάνω από το όριό σου», όχι «δεν ξέρουμε»
+{ const n = await run(at(12), cfg({}), meteo(C)), w = n.tmrGood.win, base3 = meteo({ calm: [tm], blow: [[tm, w.e + 1]] });
+  const F = async (url) => { const r = await base3(url), j = await r.json(), H = j.hourly; H.time.forEach((t, i) => { const l = new Date(Date.parse(t + ':00Z') + 7200e3).toISOString(); if (l.slice(0, 10) === tm && +l.slice(11, 13) > w.e) for (const k of Object.keys(H)) if (/wave|swell/.test(k)) H[k][i] = null; }); return { ok: true, status: 200, json: async () => j, text: async () => JSON.stringify(j) }; };
+  const e1 = await run(at(19), cfg({ notified: n.notified }), F), e2 = await run(at(20), cfg({ notified: e1.notified }), F), m = show('(7γ) υπέρβαση αμέσως μετά το διάστημα', e1);
+  assert(m.length === 1 && /^⚠️ /.test(m[0].title) && /πάνω από (το όριό|τα όριά) σου/.test(m[0].body) && !/Δεν ξέρουμε/.test(m[0].body), 'φεύγει το ⚠️ της γνωστής υπέρβασης'); assert(!(e2.msgs || []).some(x => /Δεν ξέρουμε/.test(x.body)), 'και όχι «δεν ξέρουμε»'); }
 // (8) γλυκό νερό: προφίλ λίμνης και σημείο fw δεν ζητούν κύμα· σημείο θάλασσας ζητά
 { const F = meteo({ calm: [tm], miss: { wave: true } });
   const a = await run(at(12), cfg({ prof: 'lake' }), F), b = await run(at(12), cfg({ places: [Object.assign({ fw: 1 }, PL[0])] }), F), c = await run(at(12), cfg({}), F);
