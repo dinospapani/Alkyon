@@ -58,10 +58,10 @@ function calc(a,now,o){
   NODES.forEach(function(n){ if(n.st!=='live') put(n.id,n.st,n.now[0],n.now[1]); });
   var any=['guard','watch','live','wx','depth'].some(function(k){ return live(a[k],now); });
   var unk=function(id,r){ if(o.offline) put(id,'unk','No connection, so we do not know what is happening now.','Χωρίς σύνδεση δεν ξέρουμε τι γίνεται τώρα.'); else if(!r) put(id,'unk','Checking…','Ελέγχεται…'); else put(id,'unk','No fresh answer reached this phone. It does not mean it failed.','Δεν ήρθε φρέσκια απάντηση σε αυτό το κινητό. Δεν σημαίνει ότι χάλασε.'); };
-  /* φύλακας */
-  var g=live(a.guard,now)&&!o.offline?a.guard.j:null, gt=g&&typeof g.checked==='string'?Date.parse(g.checked):NaN, gm=(now-gt)/6e4, down=g&&Array.isArray(g.down)?g.down:null, gok=false;
+  /* φύλακας. Η ηλικία μετριέται με την ώρα του SERVER (srv) και με του κινητού, και κρατάμε τη μεγαλύτερη: κινητό που πάει πίσω δεν κάνει φρέσκο ένα παλιό σημάδι */
+  var g=live(a.guard,now)&&!o.offline?a.guard.j:null, gt=g&&typeof g.checked==='string'?Date.parse(g.checked):NaN, sv=g?a.guard.srv:NaN, gs=num(sv)?(sv-gt+now-a.guard.at)/6e4:NaN, gm=Math.max(gs,(now-gt)/6e4), down=g&&Array.isArray(g.down)?g.down:null, gok=false;
   if(!g) { if(a.guard&&!o.offline&&any) put('guard','unk','This phone cannot read the guard. It may be running normally.','Αυτό το κινητό δεν μπορεί να διαβάσει τον φύλακα. Μπορεί να τρέχει κανονικά.'); else unk('guard',a.guard); }
-  else if(g.ok!==true||!isFinite(gt)||!down||gm<-2) put('guard','unk','Its answer made no sense, so we do not know.','Η απάντησή του δεν βγάζει νόημα, άρα δεν ξέρουμε.');
+  else if(g.ok!==true||!isFinite(gt)||!down||!(gs>=-2)) put('guard','unk','Its answer made no sense, so we do not know.','Η απάντησή του δεν βγάζει νόημα, άρα δεν ξέρουμε.');
   else if(gm>GUARD_MAX) put('guard','unk','Last sign '+ago(gm)[0]+' ago; it should be every 5 min. A failure message may not come.','Τελευταίο σημάδι πριν '+ago(gm)[1]+', ενώ γράφει κάθε 5′. Ίσως δεν έρθει μήνυμα σε βλάβη.');
   else { gok=true; put('guard','ok','Last check '+ago(Math.max(0,gm))[0]+' ago.','Τελευταίος έλεγχος πριν '+ago(Math.max(0,gm))[1]+'.'); }
   var says=function(k){ return gok&&down.indexOf(k)>=0; };
@@ -75,7 +75,7 @@ function calc(a,now,o){
   else if(!gok) put('safe','ans','It ran '+ago(hb)[0]+' ago with no failures. The guard has not confirmed it here. SOS is not checked here.','Έτρεξε πριν '+ago(hb)[1]+' χωρίς αποτυχίες. Εδώ δεν το επιβεβαίωσε ο φύλακας. Το SOS δεν ελέγχεται εδώ.');
   else put('safe','ok','It ran '+ago(hb)[0]+' ago with no failures, and the guard agrees. This does not prove a message reaches the contact. SOS is not checked here.','Έτρεξε πριν '+ago(hb)[1]+' χωρίς αποτυχίες και συμφωνεί ο φύλακας. Δεν αποδεικνύει ότι ένα μήνυμα φτάνει στην επαφή. Το SOS δεν ελέγχεται εδώ.');
   /* ρολόγια */
-  if(says('watch')||(!o.offline&&lost(a.watch,any))) put('rol','bad','The watch service does not answer.','Το σύστημα των ρολογιών δεν απαντά.');
+  if(says('watch')||(!o.offline&&!gok&&lost(a.watch,any))) put('rol','bad','The watch service does not answer.','Το σύστημα των ρολογιών δεν απαντά.');
   else if(w&&w.watch===1) put('rol','ans','The watch service answers. We cannot see whether a forecast reached the watch.','Το σύστημα των ρολογιών απαντά. Δεν βλέπουμε αν έφτασε πρόγνωση στο ρολόι.');
   else unk('rol',a.watch);
   /* σύγκριση με σταθμούς: μόνο από τον φύλακα */

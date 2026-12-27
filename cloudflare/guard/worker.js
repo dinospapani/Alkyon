@@ -23,9 +23,12 @@ export async function retry(fn, { tries = 3, wait = 20000, sl = sleep } = {}) {
    μέσα στο ίδιο guard.json (καμία νέα εγγραφή, κανένα δεδομένο χρήστη). Συγκρίνει με την τελευταία γραμμή του ίδιου κλειδιού, όχι με την κατάσταση
    των συναγερμών, ώστε να γράφεται και η βλάβη που το μήνυμά της δεν έφυγε. Δεν επηρεάζει ποτέ τους συναγερμούς: σε σφάλμα μένει το παλιό. */
 export const LOG_KEYS = ['server', 'read', 'safe', 'watch', 'vf', 'vf-fc', 'vf-obs', 'vf-grid'], LOG_MAX = 80;
-export function history(old, st, now) {
+export function history(old, st, now, read = true) {
   const log = (Array.isArray(old) ? old : []).filter(x => x && LOG_KEYS.includes(x.k) && Number.isFinite(x.at)).map(x => ({ k: x.k, down: !!x.down, at: x.at }));
-  for (const k of LOG_KEYS) { const down = !!(st && st[k] && st[k].down), last = log.filter(x => x.k === k).pop(); if (down !== !!(last && last.down)) log.push({ k, down, at: now }); }
+  for (const k of LOG_KEYS) { const down = !!(st && st[k] && st[k].down), last = log.filter(x => x.k === k).pop(); if (down === !!(last && last.down)) continue;
+    /* «ξανά καλά» μόνο αν ελέγχθηκε σε ΑΥΤΟΝ τον κύκλο (η κατάσταση μπορεί να γύρισε πίσω από μήνυμα που δεν έφυγε) */
+    if (!down && ((k === 'server' && !read) || (k === 'safe' && (!read || (st.server && st.server.down))) || (/^(watch|vf)/.test(k) && !(st && st[k] && st[k].fails === 0)))) continue;
+    log.push({ k, down, at: now }); }
   if (log.length <= LOG_MAX) return log;
   const keep = new Set(log.slice(-LOG_MAX)); for (const k of LOG_KEYS) { const last = log.filter(x => x.k === k).pop(); if (last && last.down) keep.add(last); }   /* ανοιχτή βλάβη δεν χάνεται ποτέ */
   return log.filter(x => keep.has(x));
@@ -54,7 +57,7 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
   const d = decide({ hb, st: stOk ? st : { readFails: READ_FAILS - 1 }, watch, now, read, vf });
   if (!stOk) d.msgs = d.msgs.filter(m => !/^✅/.test(m.subject) && !(now - (MEM[m.key] || 0) < REPEAT_MS));
   for (const m of d.msgs) MEM[m.key] = now;
-  let log = null; if (stOk) { try { log = history(st.log, d.st, now); } catch (e) { log = null; } }   /* πριν από την αποστολή: μήνυμα που δεν έφυγε γυρίζει την κατάσταση πίσω */
+  let log = null; if (stOk) { try { log = history(st.log, d.st, now, read); } catch (e) { log = null; } }   /* πριν από την αποστολή: μήνυμα που δεν έφυγε γυρίζει την κατάσταση πίσω */
   const sent = [], lost = [];
   /* στέλνει ένα μήνυμα σε όλα τα κανάλια· true αν τουλάχιστον ένα το δέχτηκε (HTTP 2xx) */
   const send = async m => { const n0 = sent.length;
@@ -125,8 +128,8 @@ export default {
     }
     if (u.pathname.endsWith('/status')) {
       try { const r = await fetch((env.SUPABASE_URL || URL_DEF) + '/storage/v1/object/backups/_system/guard.json', { headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY } });
-        const s = r.ok ? await r.json() : {}; const down = ['server', 'read', 'safe', 'watch', 'vf', 'vf-fc', 'vf-obs', 'vf-grid'].filter(k => s[k] && s[k].down);
-        return Response.json({ ok: true, checked: s.checked ? new Date(s.checked).toISOString() : null, down, mail: !!env.RESEND_API_KEY }, { headers: CORS }); }
+        const s = r.ok ? await r.json() : {}; const down = ['server', 'read', 'safe', 'watch', 'vf', 'vf-fc', 'vf-obs', 'vf-grid'].filter(k => (s[k] && s[k].down) || (Array.isArray(s.log) && (s.log.filter(x => x && x.k === k).pop() || {}).down));   /* και βλάβη που το μήνυμά της δεν έφυγε ακόμη */
+        return Response.json({ ok: true, checked: s.checked ? new Date(s.checked).toISOString() : null, down, now: Date.now(), mail: !!env.RESEND_API_KEY }, { headers: CORS }); }
       catch (e) { return Response.json({ ok: false }, { status: 500, headers: CORS }); }
     }
     return new Response('alkyon-guard', { status: 200 });

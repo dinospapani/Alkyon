@@ -14290,7 +14290,7 @@ with sync_playwright() as p:
             if r.request.method=='OPTIONS': return J({})
             if 'app_admins' in u: return J([{'user_id':'u1'}] if m['adm'] else [])
             if '/guard/log' in u: return J({'ok':True,'log':[{'k':'safe','down':True,'at':int(now*1000)-9000000},{'k':'safe','down':False,'at':int(now*1000)-8040000}]})
-            if '/guard/status' in u: m['n']+=1; return J({'ok':True,'checked':iso(3 if m['mode']!='oldguard' else 25),'down':[],'mail':True})
+            if '/guard/status' in u: m['n']+=1; return J({'ok':True,'checked':iso(3 if m['mode']!='oldguard' else 25),'down':[],'now':int(now*1000),'mail':True})
             if 'watch?health' in u: return J({'ok':1,'watch':1,'hb':2 if m['mode']!='bad' else 38,'safeFails':0},200 if m['mode']!='bad' else 503)
             if '/live/health' in u: return J({'radarMin':9,'windMin':50 if m['mode']!='bad' else 500,'ok':True})
             if '/wx/health' in u or '/depth/health' in u: return J({'ok':True})

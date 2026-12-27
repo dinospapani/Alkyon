@@ -12,10 +12,10 @@ function tx(a){ return a[L]; }
 function clock(t){ return new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
 function when(t){ var d=new Date(t), s=clock(t); return d.toDateString()===new Date().toDateString()?s:d.getDate()+'/'+(d.getMonth()+1)+' '+s; }
 function offline(){ return navigator.onLine===false; }
-function get(url,o){ var ac=new AbortController(), t=setTimeout(function(){ ac.abort(); },12000); return fetch(url+(url.indexOf('?')>0?'&':'?')+'t='+Date.now(),Object.assign({cache:'no-store',signal:ac.signal},o||{})).then(function(r){ return r.json().then(function(j){ clearTimeout(t); return j; }); }).catch(function(e){ clearTimeout(t); throw e; }); }
+function get(url,o){ var ac=new AbortController(), t=setTimeout(function(){ ac.abort(); },12000); return fetch(url+(url.indexOf('?')>0?'&':'?')+'t='+Date.now(),Object.assign({cache:'no-store',signal:ac.signal},o||{})).then(function(r){ return r.json().then(function(j){ clearTimeout(t); if(o&&o.srv) o.srv.t=Date.parse(r.headers.get('date')||''); return j; }); }).catch(function(e){ clearTimeout(t); throw e; }); }
 /* κάθε απάντηση είναι JSON αντικείμενο· και με HTTP 503 το σώμα λέει τι φταίει, άρα διαβάζεται */
-function ask(k){ return get(SRC[k]).then(function(j){ if(!j||typeof j!=='object'||Array.isArray(j)) throw new Error('shape'); ans[k]={at:Date.now(),j:j}; }).catch(function(){ ans[k]={at:Date.now(),err:'net',n:((ans[k]&&ans[k].n)||0)+1}; }); }
-function dams(){ if(ans.dams&&ans.dams.j&&Date.now()-ans.dams.at<36e5) return Promise.resolve(); return fetch(SITE+'/dams_levels.json').then(function(r){ return r.json(); }).then(function(j){ ans.dams={at:Date.now(),j:{date:j&&j.date}}; }).catch(function(){ if(!ans.dams||!ans.dams.j) ans.dams={at:Date.now(),err:'net',n:1}; }); }
+function ask(k){ var o={srv:{}}; return get(SRC[k],o).then(function(j){ if(!j||typeof j!=='object'||Array.isArray(j)) throw new Error('shape'); ans[k]={at:Date.now(),j:j,srv:typeof j.now==='number'?j.now:o.srv.t}; }).catch(function(){ ans[k]={at:Date.now(),err:'net',n:((ans[k]&&ans[k].n)||0)+1}; }); }
+function dams(){ if(ans.dams&&ans.dams.j&&Date.now()-ans.dams.at<36e5) return Promise.resolve(); return get(SITE+'/dams_levels.json').then(function(j){ ans.dams={at:Date.now(),j:{date:j&&j.date}}; }).catch(function(){ if(!ans.dams||!ans.dams.j) ans.dams={at:Date.now(),err:'net',n:1}; }); }
 /* κοινό ιστορικό: το κρατά ο φύλακας (από το deploy του και μετά)· μόνο με λογαριασμό διαχειριστή, το πολύ κάθε 5′ */
 function logs(){ if(Date.now()-logAt<3e5||!B.cloud||!B.cloud.ensure) return Promise.resolve(); logAt=Date.now(); return B.cloud.ensure().then(function(s){ if(!s||!s.access_token) throw new Error('sess'); return get(SITE+'/guard/log',{headers:{Authorization:'Bearer '+s.access_token}}); }).then(function(j){ log=j&&j.ok===true&&Array.isArray(j.log)?j.log:null; }).catch(function(){ log=null; }); }
 function mine(){ return B.ls.get(HKEY,[])||[]; }
@@ -87,7 +87,7 @@ function start3d(box){ if(gl) return; var g=gen, fail=function(){ stop3d(); if(r
     function push(){ var st={}; M.NODES.forEach(function(n){ var s=S[n.id].st, i=labs[n.id].firstChild; st[n.id]=s; i.className=s; i.textContent=M.SIGN[s]; labs[n.id].classList.toggle('on',n.id===sel); labs[n.id]._w=0; }); var near=null; if(sel){ near=new Set([sel]); M.EDGES.forEach(function(e){ if(e[0]===sel) near.add(e[1]); if(e[1]===sel) near.add(e[0]); }); }
       sc.set({status:st,sel:sel,near:near,all:all||wide||!!(sel&&by[sel].layer>4)}); }
     gl={stop:function(){ sc.stop(); box.replaceChildren(); },paint:push,select:function(id){ sel=id; push(); },sc:sc}; cv.addEventListener('webglcontextlost',function(){ if(gl&&gl.sc===sc) fail(); }); push();
-  }).catch(function(){ if(gl===token||(gl&&!gl.sc)) fail(); else if(root) fail(); }); }
+  }).catch(function(){ if(g===gen&&root&&gl===token) fail(); }); }
 function css(){ if(!document.getElementById('sysmapcss')) document.head.append(h('link',{id:'sysmapcss',rel:'stylesheet',href:'sysmap.css'})); }
 function build(el){ root=h('div',{class:'page sm'},h('section',{class:'card smsay unk','aria-live':'polite'}),
     h('div',{class:'smtop'},h('span',{class:'smup sub'}),h('button',{type:'button',class:'btn sm',text:T('Έλεγξε τώρα','Check now'),onclick:function(){ logAt=0; said=true; poll(); }})),
