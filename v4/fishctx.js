@@ -4,7 +4,7 @@
    Καθαρή λογική (χωρίς DOM): φορτώνεται στον browser (window.AK.fishCtx) και στα unit tests (module.exports). Καμία οθόνη δεν αλλάζει εδώ. */
 (function(root,factory){ var F=factory(); if(typeof module==='object'&&module.exports) module.exports=F; else { root.AKFishCtx=F; if(root.AK) root.AK.fishCtx=F; } })(this,function(){
 'use strict';
-var FRESH={lake:1,river:1,reservoir:1,canal:1,ice:1,fresh:1,'fresh-unknown':1};
+var FRESH={lake:1,river:1,stream:1,reservoir:1,canal:1,ice:1,fresh:1,'fresh-unknown':1};
 var AFLOAT={boat:1,rib:1,kayak:1,float:1};
 var ASHORE={shore:1,bank:1,wade:1,rocks:1,beach:1};
 var GEAR={net:1,ll:1,trap:1};

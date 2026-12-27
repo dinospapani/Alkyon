@@ -57,7 +57,7 @@
   function wOf(x){ return /^(lake|river)$/.test(x.water||'')?x.water:''; }
   window.spPfOf=pfOf;
   window.spKeyB=function(b){ if(!b||!b.species) return ''; var pf=pfOf(b), k=window.spKey(b.species,pf);
-    if(k==='dicentrarchus labrax'&&pf==='lake'&&b.water!=='river'){ try{ if(window.AK&&window.AK.region&&window.AK.region(b.lat,b.lon)==='cy') return BASS; }catch(e){} } return k; };
+    if(k==='dicentrarchus labrax'&&pf==='lake'&&!/^(river|stream|canal)$/.test(b.water||'')){ try{ if(window.AK&&window.AK.region&&window.AK.region(b.lat,b.lon)==='cy') return BASS; }catch(e){} } return k; };
   window.dataNameB=function(b){ if(!b||!b.species) return b&&b.species; var pf=pfOf(b); if(!EN&&/^(lake|river)$/.test(pf)){ var n=FRN[window.spKeyB(b)]; if(n) return n; } if(EN&&window.spKeyB(b)===BASS&&L[BASS]) return L[BASS].en; return window.dataName?window.dataName(b.species,pf):b.species; };
   /* nc258: στη στατιστική/ημερολόγιο οι παλιές τιμές «… από στεριά» μετρούν μαζί με τις ίδιες τεχνικές (μόνο στην ανάγνωση, τα ψάρια δεν αλλάζουν) */
   (function(){ var TC={'Spinning από στεριά':'Spinning','Βυθού από στεριά':'Βυθού','Με πλωτήρα από στεριά':'Με πλωτήρα','Σαγλαντζιά':'Σαλαγκιά'}, /* nc263 */ d0=window.dataName; window.techCanon=function(n){ var k=String(n==null?'':n).trim(); return TC[k]||n; }; if(d0) window.dataName=function(n,pf){ return d0(window.techCanon(n),pf); }; })();
