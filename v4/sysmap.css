@@ -27,4 +27,6 @@
 .smlab.on{background:#E6F1F2;color:#06171F;text-shadow:none}.smlab.on i{color:#06171F}
 .smfl{position:absolute;left:0;top:0;font-size:13px;font-weight:600;color:#7BE3F0;white-space:nowrap;pointer-events:none;text-shadow:0 0 5px #06171F;visibility:hidden}
 .smzoom{position:absolute;right:10px;top:10px;display:grid;gap:8px}.smzoom .iconbtn{width:44px;height:44px;background:#0D2A36;color:#E6F1F2;border:1px solid #5A7A8C;border-radius:12px;font-size:20px}
-.smbar{position:absolute;left:10px;right:10px;bottom:9px;display:flex;gap:8px}.smbar .btn{min-height:44px;background:#0D2A36;color:#E6F1F2;border:1px solid #5A7A8C}.smbar .btn[aria-pressed=true]{border:2px solid #fff}
+.smbar{position:absolute;left:10px;right:10px;bottom:9px;display:flex;gap:8px}.smbar .btn{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.15}.smbar .btn{min-height:44px;background:#0D2A36;color:#E6F1F2;border:1px solid #5A7A8C}.smbar .btn[aria-pressed=true]{border:2px solid #fff}
+.smhist .row b{white-space:normal;text-align:left}
+@media(max-height:520px){.sm3d{height:calc(100dvh - 110px);min-height:240px;margin:0 56px}.smfl{display:none}}
