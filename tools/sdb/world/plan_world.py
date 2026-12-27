@@ -158,10 +158,44 @@ def main():
             with open(o, 'a') as f:
                 f.write('cc=' + cc + '\n'); f.write('cells=' + json.dumps(pick) + '\n'); f.write('left=' + str(left) + '\n'); f.write('pass2=1\n'); f.write('dates=2023-05-15T00:00:00Z/' + time.strftime('%Y-%m-%dT00:00:00Z', time.gmtime()) + '\n')
         return
+    # 27/12 (Dinos «να καλύψεις όλο τον κόσμο σιγά σιγά»): όταν τελειώσει η λίστα, προσθέτει μόνο του το επόμενο
+    # τετράγωνο 10° × 10° με ακτή (από τα πακέτα Copernicus): πρώτα τα τροπικά/υποτροπικά (|πλάτος| < 35°, καθαρότερα νερά),
+    # με τα περισσότερα ρηχά. Εξαιρεί ό,τι καλύπτουν ήδη οι περιοχές της λίστας. Μετά ξαναξεκινά τον κύκλο.
+    nxt = next_world_block()
+    if nxt:
+        Q['areas'].append(nxt); json.dump(Q, open(os.path.join(HERE, 'queue.json'), 'w'), ensure_ascii=False, indent=1)
+        print('νέα περιοχή κόσμου:', nxt['cc'], nxt['bbox'], flush=True)
+        return main()
     o = os.environ.get('GITHUB_OUTPUT')
     if o:
         with open(o, 'a') as f: f.write('cc=\ncells=[]\nleft=0\n')
     print('όλες οι περιοχές τελείωσαν (και το 2ο πέρασμα)')
+
+
+def next_world_block():
+    ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+    try: idx = json.load(open(os.path.join(ROOT, 'depthpacks', 'index.json')))
+    except Exception: return None
+    have = {a['cc'] for a in Q['areas']}
+    boxes = [a['bbox'] for a in Q['areas']]
+    score = {}
+    for t in idx['tiles']:
+        c = t.get('cop')
+        if not c or not c.get('shallow_10m'): continue
+        cy, cx = t['s'] + 0.25, t['w'] + 0.25
+        if any(b[0] <= cy <= b[2] and b[1] <= cx <= b[3] for b in boxes): continue  # ήδη σε περιοχή της λίστας
+        k = (int((t['s'] + 90) // 10), int((t['w'] + 180) // 10)); score[k] = score.get(k, 0) + c['shallow_10m']
+    cand = []
+    for (i, j), v in score.items():
+        S, W = i * 10 - 90, j * 10 - 180; cc = f'w{S:+d}{W:+d}'.replace('+', 'p').replace('-', 'm')
+        if cc in have or v < 500: continue
+        tropic = abs(S + 5) < 35
+        cand.append((0 if tropic else (1 if abs(S + 5) < 60 else 2), -v, cc, [S, W, S + 10, W + 10]))
+    if not cand: return None
+    cand.sort(); _, v, cc, bb = cand[0]
+    ex = [b for b in boxes if b[0] < bb[2] and b[2] > bb[0] and b[1] < bb[3] and b[3] > bb[1]]
+    return {'cc': cc, 'name': f'Κόσμος {bb[0]}…{bb[2]}° πλάτος, {bb[1]}…{bb[3]}° μήκος', 'bbox': bb, 'src': 'cop',
+            'exclude': ex, 'order': 'south', 'note': 'αυτόματα (Dinos 27/12 09:02 «όλο τον κόσμο σιγά σιγά»)'}
 
 
 if __name__ == '__main__':

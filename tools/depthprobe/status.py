@@ -19,6 +19,8 @@ SOURCES = [
 LIVE = 'tools/depthprobe/live.json'  # χώρες/περιοχές που είναι ήδη μέσα στην εφαρμογή (γράφεται όταν ανέβουν στο Cloudflare)
 
 def main():
+    try: NAMES.update({a['cc']: a.get('name', a['cc']) for a in json.load(open('tools/sdb/world/queue.json'))['areas'] if a['cc'] not in NAMES})
+    except Exception: pass
     live = json.load(open(LIVE)) if os.path.exists(LIVE) else {}
     queue = [c['cc'] for c in json.load(open('tools/sdb/world/queue.json')).get('areas', [])] if os.path.exists('tools/sdb/world/queue.json') else []
     L = ['# Alkyon · Βάθος ανά χώρα', '', f"Ενημέρωση: {time.strftime('%d/%m/%Y %H:%M', time.gmtime())} UTC (αυτόματα)", '',
