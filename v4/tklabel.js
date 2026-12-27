@@ -37,7 +37,7 @@ function low(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[�
 /* μοντέλο της βιβλιοθήκης: η μάρκα πρέπει να υπάρχει στο κείμενο· μετά όσο περισσότερες λέξεις του μοντέλου (οι αριθμοί μετράνε διπλά).
    m-tk-formsafe T10 (audit 24/12): αριθμός του μοντέλου που ΔΕΝ γράφει η ετικέτα (90 αντί για 80, 80 g αντί για 80 mm) = άλλο μέγεθος, ποτέ ακριβές ταίριασμα.
    Και χρειάζεται τουλάχιστον μία λέξη του μοντέλου, όχι μόνο ένα νούμερο. Χωρίς ακριβές, κρατιέται το όνομα της σειράς χωρίς το μέγεθος (part). */
-function best2(text,rows){ var a=best1(text,rows); /* το OCR μπερδεύει O / 0 και l / I / 1 δίπλα σε ψηφία */ var t2=String(text||'').replace(/(\d)[oOοΟ](?![a-zα-ω])|(\d)[oOοΟ](?=\d)/g,function(m,x,y){ return (x||y)+'0'; }).replace(/(^|[^A-Za-z])[oO](?=\d)/g,function(m,x){ return x+'0'; }).replace(/(\d)[lI|]/g,function(m,x){ return x+'1'; }).replace(/(^|[^A-Za-z])[lI|](?=\d)/g,function(m,x){ return x+'1'; }); if(t2===String(text||'')) return a; var b=best1(t2,rows); return b.r&&(!a.r||b.h>a.h)?b:a; }
+function best2(text,rows){ var a=best1(text,rows); /* το OCR μπερδεύει O / 0 και l / I / 1 δίπλα σε ψηφία */ var t2=String(text||'').replace(/(\d\/)[oOοΟ](?![A-Za-z])/g,function(m,x){ return x+'0'; }).replace(/(\d)[oOοΟ](?![a-zα-ω])|(\d)[oOοΟ](?=\d)/g,function(m,x,y){ return (x||y)+'0'; }).replace(/(^|[^A-Za-z])[oO](?=\d)/g,function(m,x){ return x+'0'; }).replace(/(\d)[lI|]/g,function(m,x){ return x+'1'; }).replace(/(^|[^A-Za-z])[lI|](?=\d)/g,function(m,x){ return x+'1'; }); if(t2===String(text||'')) return a; var b=best1(t2,rows); return b.r&&(!a.r||b.h>a.h||(b.h===a.h&&!a.vb))?b:a; }
 function best1(text,rows){ var tx=' '+norm(dec(low(text)))+' ', tn=nums(low(text)), best=null, part=null;
   (rows||[]).forEach(function(r){ var br=norm(r[1]); if(!br||tx.indexOf(' '+br+' ')<0&&tx.indexOf(' '+br.replace(/ /g,''))<0) return;
     var hit=0, tot=0, wd=0, wt=0, bad=0, n=0, mn=nums(low(r[2])), keep=[];
@@ -48,7 +48,7 @@ function best1(text,rows){ var tx=' '+norm(dec(low(text)))+' ', tn=nums(low(text
     if(!tot||(wt?!wd:!hit)) return;
     if(!bad){ var sc=hit/tot+(hit>=2?0.1:0); if(sc>=0.6&&(!best||sc>=best.sc)){ var vb=tx.indexOf(' '+norm(dec(low(r[2])))+' ')>=0?1:0; /* ισοπαλία: κερδίζει όποιο γράφεται αυτούσιο */ if(!best||sc>best.sc||vb>best.vb||(vb===best.vb&&n>best.n)) best={r:r,sc:sc,n:n,wd:wd,vb:vb,h:hit}; } }
     else if(wt&&wd/wt>=0.6&&(!part||wd>part.wd||(wd===part.wd&&wd/wt>part.q))) part={r:r,wd:wd,q:wd/wt}; });
-  if(best&&(!part||best.sc>=1||best.wd>=part.wd)) return {r:best.r,part:'',h:best.h};
+  if(best&&(!part||best.sc>=1||best.wd>=part.wd)) return {r:best.r,part:'',h:best.h,vb:best.vb};
   if(!part) return {r:null,part:''};
   /* όνομα σειράς: μόνο οι λέξεις που γράφει και η ετικέτα, χωρίς κανέναν αριθμό που δεν συμφωνεί */
   var ws=part.r[2].split(/\s+/), o=[]; ws.forEach(function(w){ var t=norm(w); if(t&&!/\d/.test(t)&&!/^(mm|cm|gr?|m|lb|oz)$/.test(t)&&tx.indexOf(' '+t+' ')>=0) o.push(w); });

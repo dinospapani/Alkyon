@@ -68,6 +68,8 @@ test('T10: αγκίστρι «n/0» δεν γίνεται ποτέ «n», σε �
 });
 test('T10: το OCR μπερδεύει 0 / O και 1 / l: δεύτερη προσπάθεια, μόνο όταν δεν βρέθηκε ακριβές', () => {
   assert.equal(L.parse('SHIMANO STRADIC SW 5OOOXG'.replace('OOO', '0O0'), K.reel).name, 'Shimano Stradic SW 5000XG');
+  const h = K.hook.find(x => / 4\/0$/.test(x[2])), f = (h[1] + ' ' + h[2]).trim(); assert.equal(L.parse(f.replace('4/0', '4/O'), K.hook).name, f);
+  const g = K.lure.find(x => /^[A-Za-z ]+ 15 ?g$/.test(x[2]) && K.lure.some(y => y[1] === x[1] && y[2] === x[2].replace('15', '5'))); if (g) assert.equal(L.parse((g[1] + ' ' + g[2]).replace('15', 'l5'), K.lure).name, (g[1] + ' ' + g[2]).trim());
   assert.equal(L.parse('SHIMANO STRADIC SW l4000XG', K.reel).name, 'Shimano Stradic SW 14000XG');
 });
 test('T12: μετά από αποτυχία εγγραφής τα επιπλέον χρώματα μένουν για την επόμενη προσπάθεια', () => { assert.match(V, /then\(function\(\)\{ busy=false; mcExtra=mcX; mcFor=nm\.value\.trim\(\);/); assert.match(V, /if\(mcFor!=null&&mcFor!==nm\.value\.trim\(\)\) mcX=\[\];/); });
