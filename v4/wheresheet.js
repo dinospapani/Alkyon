@@ -45,6 +45,8 @@ function pick(s,key,val,env){ var o=s.d, r={d:clone(o),last:clone(s.last),mem:cl
   r.d=n; return r; }
 /* τι λείπει για το «Έτοιμο» ('' = τίποτα) */
 function need(d){ if(!d.w) return 'w'; if(d.w==='sea'){ if(!d.h) return 'h'; if(!d.f) return gear(d.h)?'boat':'f'; } if(d.w==='river'&&!d.k) return 'k'; return ''; }
+/* στην αποθήκευση: φράγμα Κύπρου χωρίς «από πού» = όχθη από τον κανόνα· ό,τι είχε διαλέξει ο χρήστης πριν αλλάξει η θέση μένει δική του επιλογή */
+function norm(d,env,src){ var r=clone(d), s=src; if(bankOnly(r,env)){ if(!r.f) r.f='bank'; if(r.f==='bank') s='rule'; } return {d:r,src:s}; }
 function same(a,b){ return ['w','k','h','f','g','m'].every(function(k){ return String((a&&a[k])||'')===String((b&&b[k])||''); }); }
 /* εγγραφή ψαριού → πρόχειρο. Παλιό ψάρι: ό,τι δεν ξέρουμε μένει κενό, ποτέ το τωρινό ★ */
 function fromRec(rec,ctx,env){ rec=rec||{}; var c=ctx||{}, w=c.env==='fresh'?(isFlow(c.water)?'river':'lake'):'sea', h=c.how||'rod', f='';
@@ -108,5 +110,5 @@ function ui(B){ var h=B.h, T=B.T, EN=B.EN;
     done.onclick=function(){ if(need(s.d)) return; var d=clone(s.d), ch=!same(d,o.d); sh.close(false,'user'); if(ch) o.onDone(d); };
     draw(); sh=B.sheet({title:o.title||T('Πού ψάρεψες;','Where did you fish?'),body:h('div',{class:'wsw'},body,h('div',{class:'wsft'},done)),stack:true,cls:'ncgsheet wssheet',onclose:function(){ if(o.onclose) o.onclose(); }}); return sh; }
   B.whereSheet=sheet; B.whereRow=row; B.damNear=function(lat,lon){ var d=damNear(lat,lon); return d?d[EN?1:0]:''; }; }
-return {pfOf:pfOf,profOf:profOf,isFlow:isFlow,gear:gear,froms:froms,methTop:methTop,methAll:methAll,methOk:methOk,haulsOf:haulsOf,bankOnly:bankOnly,defFrom:defFrom,open:open,pick:pick,need:need,same:same,fromRec:fromRec,apply:apply,DAMP:DAMP,damNear:damNear,ui:ui};
+return {pfOf:pfOf,profOf:profOf,isFlow:isFlow,gear:gear,froms:froms,methTop:methTop,methAll:methAll,methOk:methOk,haulsOf:haulsOf,bankOnly:bankOnly,defFrom:defFrom,open:open,pick:pick,need:need,norm:norm,same:same,fromRec:fromRec,apply:apply,DAMP:DAMP,damNear:damNear,ui:ui};
 });
