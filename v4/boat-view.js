@@ -18,7 +18,7 @@ function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth(
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
 function dP(s){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?Date.UTC(+m[1],+m[2]-1,+m[3]):null; }
 function dF(s){ var t=dP(s); return t==null?'–':new Date(t).toLocaleDateString(EN?'en-GB':'el-GR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
-function addM(s,m){ var t=dP(s); if(t==null||!(m>0)) return null; var d=new Date(t); d.setUTCMonth(d.getUTCMonth()+Math.round(m)); return d.toISOString().slice(0,10); }
+function addM(s,m){ var t=dP(s); if(t==null||!(m>0)) return null; var d=new Date(t), dd=d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()+Math.round(m)); d.setUTCDate(Math.min(dd,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate())); return d.toISOString().slice(0,10); }   /* m-boat-exp: 31/1 + 1 μήνας = 28/2, όχι 3/3 */
 function daysTo(s){ var t=dP(s), n=dP(today()); return t==null?null:Math.round((t-n)/DAY); }
 function lv(date,lead){ var d=daysTo(date); return {d:d,lv:!date?'n':d<0?'bad':d<=lead?'warn':'ok'}; }
 function lvTxt(o){ if(o.mt) return o.lv==='bad'?T('εκπρόθεσμο','overdue'):T('σύντομα','due soon'); if(o.d==null) return T('χωρίς ημερομηνία','no date'); if(o.d<0) return T('έληξε πριν ','expired ')+durTxt(-o.d)+T('',' ago'); if(o.d===0) return T('λήγει σήμερα','expires today'); return T('σε ','in ')+durTxt(o.d); }
@@ -150,7 +150,7 @@ function xRows(b,s){ var rows=b.exp.map(function(x){ return {key:x.id,cat:xCat(x
   rows.push({key:'lic',cat:'doc',name:T('Άδεια ψαρέματος','Fishing licence'),date:s.lic||'',o:lv(s.lic,14)}); rows.push({key:'af',cat:'boat',name:T('Αντιρρυπαντική','Antifouling'),date:afn||'',o:lv(afn,30),pre:b.af.date?T('επόμενη · ','next · '):''}); return rows; }
 function expSheet(key){
   var b=D(), it=key?b.exp.filter(function(q){ return q.id===key; })[0]:null; if(key&&!it) return null;
-  var cat=null, pick=null, lead=it?ldOf(it):30, leadOpen=false, leadOwn=false, tG=0, sh;
+  var cat=null, pick=null, lead=it?ldOf(it):30, leadOpen=false, leadOwn=false, tG=0, noDate=false, sh;
   var nm=vIn('text',it?it.name:'',T('Γράψε τι λήγει','Type what expires')), dd=vIn('date',it?it.date:''), le=vIn('number',lead,'30'); nm.maxLength=50;
   var top=h('div',{class:'xpf'}), err=h('p',{class:'err',role:'alert'}), dtx=h('small',{class:'sub xpd'}), ldb=h('div',{class:'xpf'}), nmF=fld(T('Όνομα','Name'),nm), dF1=h('div',{class:'xpf'},fld(T('Πότε λήγει;','When does it expire?'),dd),dtx,ldb);
   var sv=h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}), f=h('form',{class:'bform xpform',novalidate:true},top,nmF,dF1), bar=h('div',{class:'tksavebar'},err,sv); f.append(bar);
@@ -175,11 +175,15 @@ function expSheet(key){
       if(sg.length) n.push(h('span',{class:'xpl',text:T('Ποιο;','Which one?')}),h('div',{class:'xpits'},sg.map(function(x){ return h('button',{type:'button',class:'xpit','data-i':x[0],text:x[1],onclick:tap(function(){ pick=x; lead=x[2]; leadOpen=false; paint(); foc('.xpio'); })}); })));
       if(old.length) n.push(h('span',{class:'xpl',text:T('Τα έχεις ήδη','Already in your list')}),h('div',{class:'xpold'},old.map(function(q){ return h('button',{type:'button',class:'xprow'+(q.o.lv==='bad'?' bad':''),onclick:tap(function(){ expEdit(q.key); })},h('span',{class:'xpt'},h('b',{text:q.name})),h('span',{class:'xpr'},h('span',{class:'xpw',text:q.date?(q.o.lv==='bad'?T('Έληξε · ','Expired · '):'')+dF(q.date):T('Βάλε ημερομηνία','Add a date')}),h('span',{class:'xpc','aria-hidden':'true'},B.icon('chev')))); }))); }
     top.replaceChildren.apply(top,n); nmF.hidden=!(it?!it.std:cat==='oth'); dF1.hidden=bar.hidden=!ready(); dPaint(); lPaint(); }
-  dd.addEventListener('input',dPaint); dd.addEventListener('change',dPaint); nm.addEventListener('input',function(){ err.textContent=''; });
-  le.addEventListener('input',function(){ var v=nv(le); if(v!=null&&v>=0) lead=Math.min(730,Math.round(v)); dPaint(); });
-  if(it) bar.append(h('button',{class:'btn full del xpdel',type:'button',text:it.std?T('Αφαίρεση από τη λίστα','Remove from the list'):T('Διαγραφή','Delete'),onclick:function(){ var x=D(); x.exp=x.exp.filter(function(q){ return q.id!==it.id; }); saveB(x); sh.close(); draw(); }}));
+  dd.addEventListener('input',function(){ noDate=false; dPaint(); }); dd.addEventListener('change',dPaint); nm.addEventListener('input',function(){ err.textContent=''; });
+  le.addEventListener('input',function(){ var v=nv(le); if(leOk(v)) lead=v; dPaint(); });
+  function leOk(v){ return v!=null&&v>=0&&v<=730&&v===Math.round(v); }
+  if(it) bar.append(h('button',{class:'btn full del xpdel',type:'button',text:it.std?T('Αφαίρεση από τη λίστα','Remove from the list'):T('Διαγραφή','Delete'),onclick:function(){ var x=D(), i=-1, old=null; x.exp.forEach(function(q,k){ if(q.id===it.id){ i=k; old=q; } }); if(!old){ sh.close(); draw(); return; } x.exp.splice(i,1); saveB(x); sh.close(); draw();
+    B.toast(T('Αφαιρέθηκε: ','Removed: ')+old.name,7000,{label:T('Αναίρεση','Undo'),fn:function(){ var y=D(); if(y.exp.some(function(q){ return q.id===old.id; })) return; y.exp.splice(Math.min(i,y.exp.length),0,old); saveB(y); draw(); }}); }}));
   f.addEventListener('submit',function(ev){ ev.preventDefault(); if(!ready()) return; var v=it&&it.std?it.name:pick?pick[1]:nm.value.trim();
     if(!v){ err.textContent=T('Γράψε όνομα.','Type a name.'); nm.focus(); return; } if(!it&&!dd.value){ err.textContent=T('Βάλε ημερομηνία.','Add a date.'); dd.focus(); return; }
+    if(leadOpen&&leadOwn&&!leOk(nv(le))){ err.textContent=T('Βάλε ημέρες από 0 έως 730.','Enter days from 0 to 730.'); le.focus(); return; }
+    if(it&&it.date&&!dd.value&&!noDate){ noDate=true; err.textContent=T('Έσβησες την ημερομηνία, άρα δεν θα φαίνεται στο «Θέλει προσοχή». Πάτα ξανά «Αποθήκευση» αν το θέλεις.','You cleared the date, so it will not show in “Needs attention”. Tap “Save” again if you want that.'); return; }
     var x=D(), o=it?x.exp.filter(function(q){ return q.id===it.id; })[0]:null;
     if(!o){ o={id:it?it.id:(pick&&!x.exp.some(function(q){ return q.id===pick[0]; }))?pick[0]:uid(),name:v,date:'',lead:30}; if((pick&&pick[4])||(it&&it.std)) o.std=1; x.exp.push(o); }
     if(!o.std) o.name=v.slice(0,50); o.date=dd.value||''; o.lead=lead; saveB(x); sh.close(); draw(); B.toast(T('Αποθηκεύτηκε: ','Saved: ')+o.name); });
