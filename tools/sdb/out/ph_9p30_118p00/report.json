@@ -1,65 +1,12 @@
 {
  "area": "ph_9p30_118p00",
- "bbox": [
-  9.3,
-  118.0,
-  9.45,
-  118.2
- ],
- "scenes": 2,
- "atl24_points": 51634,
- "model": "stumpf",
- "coef": [
-  519.972509440428,
-  -108.21923175530652,
-  108.1683852757914,
-  -3.5407943686138736,
-  -502.18785956168034
- ],
- "m1": 89.51771166519825,
- "m0": -84.2833370698262,
- "train": 4584,
- "test": 4889,
- "rmse": 2.8,
- "bias": -0.57,
- "mae": 1.78,
- "by_depth": {
-  "0-5": {
-   "n": 3189,
-   "rmse": 1.53
-  },
-  "5-10": {
-   "n": 1169,
-   "rmse": 1.92
-  },
-  "10-15": {
-   "n": 433,
-   "rmse": 5.88
-  },
-  "15-25": {
-   "n": 98,
-   "rmse": 10.92
-  }
- },
  "pass": false,
- "vs_emodnet": {
-  "n": 199595,
-  "median_diff_m": 0.01
- },
- "seen_cells": 685255,
- "depth_cells": 575604,
- "seconds": 468,
- "shape": [
-  1666,
-  2202
- ],
- "transform": [
-  10.0,
-  0.0,
-  609780.0,
-  0.0,
-  -10.0,
-  1044830.0
- ],
- "crs": "EPSG:32650"
+ "error": "Invalid dataset dimensions : 0 x 1666",
+ "trace": "Python/3.12.16/x64/lib/python3.12/site-packages/rasterio/warp.py\", line 390, in reproject\n    dest = _reproject(\n           ^^^^^^^^^^^\n  File \"rasterio/_warp.pyx\", line 390, in rasterio._warp._reproject\n  File \"rasterio/_warp.pyx\", line 511, in rasterio._warp._reproject\n  File \"rasterio/_io.pyx\", line 2178, in rasterio._io.MemoryDataset.__init__\n  File \"rasterio/_io.pyx\", line 2180, in rasterio._io.MemoryDataset.__init__\n  File \"rasterio/_io.pyx\", line 2181, in rasterio._io.MemoryDataset.__init__\n  File \"rasterio/_io.pyx\", line 1497, in rasterio._io.DatasetWriterBase.__init__\n  File \"rasterio/_base.pyx\", line 234, in rasterio._base.open_dataset\n  File \"rasterio/_err.pyx\", line 359, in rasterio._err.exc_wrap_pointer\nrasterio._err.CPLE_AppDefinedError: Invalid dataset dimensions : 0 x 1666\n",
+ "log": [
+  "S2: λήψεις 1 πλακίδια {'MGRS-50PNR': 1}",
+  "S2: κάλυψη κελιού ανά πλακίδιο {'MGRS-50PNR': 0}",
+  "S2: S2C_50PNR_20261026_0_L2A σύννεφα 4.238314 νερό 0",
+  "EMODnet: 404 Client Error: Not Found for url: https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(9.3,9.45)&subset=Long(118.0,118.2)&format=image/tiff → πακέτα Copernicus"
+ ]
 }
