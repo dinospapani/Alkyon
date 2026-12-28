@@ -2500,3 +2500,5 @@ body:not(.maptrip) .tgwrap,body:not(.mapon) .tgwrap,body.mobsearch .tgwrap,body.
 .tgmob{position:fixed;z-index:101;border-radius:50%;border:3px solid #fff;background:#ff3b30;color:#fff;font:900 15px/1 var(--font);padding:0;touch-action:manipulation}
 html.nightred .tgmob{background:#1a0000;box-shadow:0 0 0 3px #fff}
 /* <<< m-trip-gear */
+/* m-wave-tell: «Πώς είναι;» δίπλα στο «Κύμα Alkyon» */
+.wcask{flex:none;min-height:44px;min-width:44px;padding:0 12px;margin:4px 0 0;border:1.5px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:800;cursor:pointer}

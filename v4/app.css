@@ -2031,3 +2031,14 @@ button.li.altrip{width:100%;margin:12px 0 0;background:var(--surface);border:0;b
 .wswarn{margin:0;padding-left:12px;border-left:3px solid var(--gate-warn,#e3a018);font-size:15px;font-weight:600;line-height:1.35;color:var(--ink)}
 .tsz button.wszc{min-height:72px}.tsz button.wszc.need{border:1.5px solid var(--gate-warn,#e3a018)}.tsz .wszc .tszst small{font-size:14px;line-height:1.35;margin-top:3px}.tsz .wszc .tszst b{font-size:16px;line-height:1.35}
 .tgo.wsoff{background:var(--sea-2);color:var(--ink);box-shadow:none}.tgo.wsoff .tgoi{display:none}
+/* m-wave-tell: ύψος κύματος, αποστολή, σύγκριση */
+.wtg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
+.wtg .btn.wtb{display:flex;flex-direction:column;align-items:center;gap:2px;height:auto;min-height:104px;width:auto;margin:0;padding:8px 6px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);line-height:1.25;text-align:center;white-space:normal}
+.wtb b{font-size:16px}.wtb span{font-size:14px;font-weight:500}
+.wtg .btn.wtb .wtsk{width:52px;height:46px}.wtsk .wtm{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}.wtsk .wtw{fill:var(--sea);opacity:.5}
+.wtp{margin:0 0 10px;font-size:16px;line-height:1.45}
+.wt2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}.wt2 .btn{margin:0;width:auto;height:auto;min-height:52px;white-space:normal}
+.wtd summary{min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:700;cursor:pointer;text-decoration:underline}
+.wtd dl,.wtc{margin:0}.wtd dl>div,.wtc>div{white-space:nowrap;display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.wtd dt,.wtc dt{font-size:14px}.wtd dd{white-space:normal}.wtd dd,.wtc dd{margin:0;font-size:14px;font-weight:700;text-align:right}.wtc dt,.wtc dd{font-size:17px}.wtc{margin:0 0 10px}
+.ncsaved .wtmore{margin:8px 0 0}
