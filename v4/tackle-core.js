@@ -629,7 +629,7 @@ B.backup={
       if(Array.isArray(d.gear)&&d.gear.length){ var g=ls.get('alkyon-gear',{})||{}, ex={}; g.items=Array.isArray(g.items)?g.items:[]; g.items.forEach(function(x){ ex[x.id]=1; }); d.gear.forEach(function(x){ if(x&&x.id&&!ex[x.id]){ g.items.push(x); n++; } }); ls.set('alkyon-gear',g); }
       if(d.boat&&typeof d.boat==='object'){ ls.set('alkyon-boat',d.boat); n++; }
       /* v31z550: ρυθμίσεις (αν υπάρχουν στο αντίγραφο) */
-      if(d.settings&&typeof d.settings==='object') Object.keys(d.settings).forEach(function(k0){ var k=k0.replace(/^psaro-/,'alkyon-'); d.settings[k]=d.settings[k0]; if(SETK.indexOf(k)>=0&&k!=='alkyon-gear'&&k!=='alkyon-boat'){ if(k==='alkyon-safe'){ if(safeMerge(d.settings[k])) n++; return; } ls.set(k,d.settings[k]); n++; } });
+      if(d.settings&&typeof d.settings==='object') Object.keys(d.settings).forEach(function(k0){ var k=k0.replace(/^psaro-/,'alkyon-'); d.settings[k]=d.settings[k0]; if(SETK.indexOf(k)>=0&&k!=='alkyon-gear'&&k!=='alkyon-boat'){ if(k==='alkyon-safe'){ if(safeMerge(d.settings[k])) n++; return; } if(k==='alkyon-limits'&&B.vessels&&B.vessels.heldLimits){ try{ if(B.vessels.heldLimits(d.settings[k])){ n++; return; } }catch(e){ return; } } ls.set(k,d.settings[k]); n++; } });
       var ph=d.photos&&typeof d.photos==='object'?d.photos:{}, p=Promise.resolve();
       var pup=ls.get('alkyon-pup',{})||{};
       Object.keys(ph).forEach(function(id){ var base=id.replace(/^tk-/,'').replace(/~\d+$/,''); if(!keep[base]) return; delete pup[id];
