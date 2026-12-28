@@ -190,7 +190,7 @@ function limTxt(L){ var U=window.AlkyonUnits; return T('άνεμος ','wind ')+
 /* m-notif-d2a (Dinos 22/12/2026 05:03 «Ναι», Γ): προεπισκόπηση «τις επόμενες 7 μέρες». Ίδιος κανόνας με τις ειδοποιήσεις (PF.seaDays → seaWindow), ίδια όρια (γενικά του ★ + της τοποθεσίας),
    ίδιο φίλτρο συμφωνίας μοντέλων από τη 2η μέρα, και το κύμα του μοντέλου όπως το βλέπει ο server (local:false). Η πρόγνωση κάθε τοποθεσίας κρατιέται 10′, ώστε κάθε αλλαγή ρύθμισης να μη ζητά νέα. */
 var PV={}, pvSeq=0;
-function pvBase(){ var L0=ls.get('alkyon-limits',null); try{ if(L0&&B.vessels&&B.vessels.blobLimits) L0=B.vessels.blobLimits(L0); }catch(e){} return Object.assign({},window.PF&&PF.lims?PF.lims():{},L0||{}); }
+function pvBase(){ var L0=ls.get('alkyon-limits',null); try{ if(L0&&B.vessels&&B.vessels.blobLimits) L0=B.vessels.blobLimits(L0)||B.vessels.LIMD; /* m-start-noboat: χωρίς δικά του όρια ο server κρίνει με τα αρχικά */ }catch(e){} return Object.assign({},window.PF&&PF.lims?PF.lims():{},L0||{}); }
 function pvFc(p){ var lim=Object.assign({},pvBase(),p.pl||{}), sp=spCfg(), k=[p.lat,p.lon,JSON.stringify(lim),B.prof(),sp&&sp.n||''].join('|'), c=PV[k]; if(c&&Date.now()-c.t<10*60e3) return c.p;
   var pr=PF.getForecast(p.lat,p.lon,undefined,{days:7,sp:sp,prof:B.prof(),limits:lim,local:false}).then(function(fc){ return PF.ensSpread(p.lat,p.lon,undefined,7).catch(function(){ return null; }).then(function(E){ return {fc:fc,E:E}; }); }); /* E null = άγνωστη συμφωνία μοντέλων: οι μακρινές μέρες μένουν έξω, όπως στις ειδοποιήσεις */
   PV[k]={t:Date.now(),p:pr}; pr.catch(function(){ delete PV[k]; }); return pr; }

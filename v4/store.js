@@ -246,7 +246,7 @@ var SETST='alkyon-v4-setsync';
    Τα κλειδιά του RAWS διαβάζονται και γράφονται σκέτα (ο server και το ρολόι βλέπουν πια το προφίλ από τις ρυθμίσεις). */
 var RAWS={'alkyon-fprof':1};
 function setGet(k){ if(RAWS[k]){ var r=null; try{ r=ls.raw?ls.raw(k):localStorage.getItem(k); }catch(e){ r=null; } if(r==null||r==='') return undefined; if(r.charAt(0)==='"'){ try{ r=JSON.parse(r); }catch(e){} } return typeof r==='string'?r:undefined; } return ls.get(k,undefined); }
-function setPut(k,v){ if(RAWS[k]){ if(typeof v!=='string'||!v) return false; try{ localStorage.setItem(k,v); }catch(e){} return true; } ls.set(k,v); return true; }
+function setPut(k,v){ if(RAWS[k]){ if(typeof v!=='string'||!v) return false; try{ localStorage.setItem(k,v); }catch(e){} return true; } /* m-start-noboat: έξοδος χωρίς σκάφος → οι ρυθμίσεις του λογαριασμού πάνε στα κανονικά όρια, όχι στα όρια της εξόδου */ try{ if(k==='alkyon-limits'&&B.vessels&&B.vessels.heldLimits&&B.vessels.heldLimits(v)) return true; }catch(e){} ls.set(k,v); return true; }
 function setBlob(){ var o={}, cs=S(), cb=cs?ls.get(CBOX+cs.uid,null):null; SETS.forEach(function(k){ var v=setGet(k); if(v===undefined&&cb&&cb[k]!==undefined&&COMMK.indexOf(k)>=0) v=cb[k]; /* m-fishctx-start α: σε έξοδο το alkyon-limits κρατά τα όρια της εξόδου· ανεβαίνουν πάντα τα όρια του ★ */ try{ if(k==='alkyon-limits'&&v&&B.vessels&&B.vessels.blobLimits) v=B.vessels.blobLimits(v); }catch(e){} if(v!==undefined&&v!==null) o[k]=v; }); return o; }
 function setHash(o){ return JSON.stringify(SETS.map(function(k){ return o[k]===undefined?null:o[k]; })); }
 function wiped(){ return !!ls.get(FRESH,0); }

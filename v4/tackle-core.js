@@ -603,6 +603,7 @@ function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.g
 B.backupSafeMerge=safeMerge;
 var SETK=['alkyon-plan-scen','alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no','alkyon-tk-shop','alkyon-tk-units','alkyon-tk-units-set']; /* m-tk-fix 10: + λίστα αγορών και μονάδες εξοπλισμού (ΟΧΙ στο SETS του store.js: εκεί γράφονται όλα μαζί) · nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο · m-plan-b: σενάρια σχεδίου (alkyon-plan-scen) */
 function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; });
+  try{ if(o['alkyon-limits']&&B.vessels&&B.vessels.blobLimits){ var bl9=B.vessels.blobLimits(o['alkyon-limits']); if(bl9) o['alkyon-limits']=bl9; else delete o['alkyon-limits']; } }catch(e){} /* m-start-noboat: ποτέ τα προσωρινά όρια εξόδου στο αντίγραφο */
   try{ o['alkyon-lure-bags']=bagsGet(); }catch(e){} try{ shLines(); o['alkyon-tk-shop']=shOld(); }catch(e){} /* m-tk-stock-c1: οι ΤΩΡΙΝΕΣ γραμμές στο παλιό κλειδί (παλιά έκδοση) */ /* m-tk-stock-a (agent P1): οι ΤΩΡΙΝΕΣ τσάντες, όχι το παγωμένο παλιό κλειδί· τις διαβάζει και μια παλιά έκδοση */
   return o; }
 B.backup={

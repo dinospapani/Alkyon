@@ -6,7 +6,7 @@ import path from 'node:path';
 import { ROOT } from './harness.mjs';
 const S = fs.readFileSync(path.join(ROOT, 'v4/trip.js'), 'utf8'), line = re => { const m = S.match(re); assert.ok(m, String(re)); return m[0]; };
 const API = new Function('VS', [line(/^var STORM=95;.*$/m), line(/^function stormCode\(.*$/m), line(/^function stormScan\(.*$/m), "var tProf='boat',zP=null;function frOn(){return false;}", line(/^ {2}function sBoat\(.*$/m) /* m-open-wave (δηλωμένη) */, line(/^ {2}function vOv0\(.*$/m), line(/^ {2}function vOver\(.*$/m), 'return {stormCode,stormScan,vOver};'].join('\n'));
-const LIM = (w, g) => ({ wind: w, gust: g, wave: 1 }), A = star => API({ main: () => ({ limits: star }), limOf: x => x });
+const LIM = (w, g) => ({ wind: w, gust: g, wave: 1 }), A = star => API({ main: () => ({ limits: star }), limOf: x => x, baseLimits: () => star /* m-start-noboat (δηλωμένη) */ });
 const H = 3600000, T0 = Date.parse('2026-12-26T10:00:00Z'), ms = q => q.ms, row = (n, o = {}) => Array.from({ length: n }, (_, i) => Object.assign({ ms: T0 + i * H, code: 1 }, o[i] || {}));
 test('όριο καταιγίδας ίδιο με το score-config.js', () => { assert.match(fs.readFileSync(path.join(ROOT, 'score-config.js'), 'utf8'), /storm:\{code:95,/); });
 test('μέσο πιο χαλαρό από το ★ και κωδικός 95–99 → εκτός· με κωδικό 3 → μέσα', () => {
