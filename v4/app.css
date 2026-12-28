@@ -523,10 +523,6 @@ html.nightred .mobbtn{background:#1a0000!important;color:#fff!important;box-shad
 .hnews small{display:block;color:var(--ink-3);font-weight:700;margin:6px 0 2px}.hnews .hlist{padding:0 0 4px 18px}
 .hnew{padding:0 0 4px 18px}
 /* v31z549: προτεινόμενες λήξεις σκάφους */
-.esg{display:flex;flex-direction:column;gap:6px;margin:0 0 4px}
-.esg .esgl{font-size:13px;font-weight:600;color:var(--ink-2)}
-.esg .chips.esgc{flex-wrap:wrap;overflow:visible;margin:0;padding:0;gap:6px}
-.esg .esghint:empty{display:none}
 /* v31z550: έλεγχος συστήματος, αντίγραφο cloud, πριν την έξοδο */
 .ckcard{padding:4px 14px}
 .ckrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
