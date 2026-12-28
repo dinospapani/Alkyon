@@ -129,10 +129,12 @@ function editBoat(){ var b=D(), F={}, E={};
     var x=D(); bf.forEach(function(f){ var v=f[2]==='number'?nv(F[f[0]]):F[f[0]].value.trim(); if(v===''||v==null) delete x.boat[f[0]]; else x.boat[f[0]]=v; });
     ef.forEach(function(f){ var v=f[2]==='number'?nv(E[f[0]]):E[f[0]].value.trim(); if(v===''||v==null) delete x.eng[f[0]]; else x.eng[f[0]]=v; }); saveB(x); B.toast(T('Αποθηκεύτηκαν.','Saved.')); }); }
 /* λήξη: επεξεργασία (κανονικές, άδεια ψαρέματος, αντιρρυπαντική) */
+/* m-boat-exp: σβησμένη ημερομηνία ζητά δεύτερο πάτημα και στις δύο χωριστές φόρμες */
+function clrAsk(old,i){ if(!old||i.value||i._clr){ return false; } i._clr=true; i.addEventListener('input',function(){ i._clr=false; }); B.toast(T('Έσβησες την ημερομηνία. Πάτα ξανά «Αποθήκευση» αν το θέλεις.','You cleared the date. Tap “Save” again if you want that.'),6000); return true; }
 function expEdit(key){
-  if(key==='lic'){ var s=Sm(), d=vIn('date',s.lic||''); return sheetForm(T('Άδεια ψαρέματος','Fishing licence'),[fld(T('Λήξη','Expiry'),d),h('small',{class:'sub',text:T('Υπενθύμιση 14 ημέρες πριν.','Reminder 14 days before.')})],function(){ var x=Sm(); x.lic=d.value||null; saveS(x); }); }
+  if(key==='lic'){ var s=Sm(), d=vIn('date',s.lic||''); return sheetForm(T('Άδεια ψαρέματος','Fishing licence'),[fld(T('Λήξη','Expiry'),d),h('small',{class:'sub',text:T('Υπενθύμιση 14 ημέρες πριν.','Reminder 14 days before.')})],function(){ if(clrAsk(s.lic,d)) return false; var x=Sm(); x.lic=d.value||null; saveS(x); }); }
   if(key==='af'){ var b=D(), ad=vIn('date',b.af.date||''), mo=vIn('number',b.af.mo||12,'12'), pr=vIn('text',b.af.prod||'',T('π.χ. Hempel','e.g. Hempel'));
-    return sheetForm(T('Αντιρρυπαντική (μουράβια)','Antifouling'),[h('div',{class:'g2'},fld(T('Ημερομηνία εφαρμογής','Date applied'),ad),fld(T('Επανάληψη κάθε (μήνες)','Reapply every (months)'),mo)),fld(T('Προϊόν','Product'),pr)],function(){ var x=D(); x.af.date=ad.value||''; x.af.mo=nv(mo)>0?nv(mo):12; x.af.prod=pr.value.trim(); saveB(x); }); }
+    return sheetForm(T('Αντιρρυπαντική (μουράβια)','Antifouling'),[h('div',{class:'g2'},fld(T('Ημερομηνία εφαρμογής','Date applied'),ad),fld(T('Επανάληψη κάθε (μήνες)','Reapply every (months)'),mo)),fld(T('Προϊόν','Product'),pr)],function(){ if(clrAsk(b.af.date,ad)) return false; var x=D(); x.af.date=ad.value||''; x.af.mo=nv(mo)>0?nv(mo):12; x.af.prod=pr.value.trim(); saveB(x); }); }
   return expSheet(key); }
 /* ---------- m-boat-exp (Dinos 27/12 «Expires to look better», 28/12 12:38 «Ναι» στο mockup): λήξεις σε κατηγορίες ----------
    Διάλεξες → οι άλλες επιλογές κρύβονται, ξαναπατάς → φαίνονται πάλι (κανόνας Dinos 26/12). Ίδια δεδομένα (alkyon-boat.exp: id, name, date, lead, std), ίδια ids.
