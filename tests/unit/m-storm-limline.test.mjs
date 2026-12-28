@@ -14,12 +14,16 @@ function run(ov, L, dueH = 6, prof = 'boat') {
 }
 const L = { wind: 30, gust: 40, wave: 2.5 };
 test('καταιγίδα και κύμα πάνω από το όριο την ίδια ώρα: η αιτία μένει καταιγίδα, και το κύμα δίνεται χωριστά', () => {
-  const r = run({ 0: { code: 95, waveOff: 3.1 } }, L); assert.equal(r.what, 'καταιγίδα'); assert.deepEqual([r.sea.now, r.sea.what], [true, 'κύμα 3,1 m']);
+  const r = run({ 0: { code: 95, waveOff: 3.1 } }, L); assert.equal(r.what, 'καταιγίδα'); assert.deepEqual([r.sea.now, r.sea.what], [true, 'κύμα 3,1\u00a0m']);
 });
 test('καταιγίδα τώρα, άνεμος πάνω από το όριο αργότερα: πριν και μετά την επιστροφή', () => {
-  let r = run({ 0: { code: 95 }, 3: { wind: 34 } }, L); assert.deepEqual([r.sea.now, r.sea.beforeDue, r.sea.what], [false, true, '34 kn']); r = run({ 0: { code: 95 }, 8: { wind: 34 } }, L); assert.equal(r.sea.beforeDue, false);
+  let r = run({ 0: { code: 95 }, 3: { wind: 34 } }, L); assert.deepEqual([r.sea.now, r.sea.beforeDue, r.sea.what], [false, true, '34\u00a0kn']); r = run({ 0: { code: 95 }, 8: { wind: 34 } }, L); assert.equal(r.sea.beforeDue, false);
 });
 test('μόνο καταιγίδα, ήρεμη θάλασσα → τίποτα χωριστό· λίμνη → το κύμα δεν κρίνεται· χωρίς καταιγίδα ίδιο με πριν', () => {
   assert.equal(run({ 0: { code: 95 } }, L).sea, null); assert.equal(run({ 0: { code: 95, wave: 3.1 } }, L, 6, 'lake').sea, null);
   const r = run({ 0: { waveOff: 3.1 } }, L); assert.equal(r.what, 'κύμα 3,1 m'); assert.equal(run({}, L).ok, true);
 });
+test('άνεμος, ριπές και κύμα μαζί πάνω από το όριο → γράφονται όλα· χωρίς καταιγίδα η αιτία μένει μία, όπως πριν', () => {
+  const q = { wind: 34, gust: 45, waveOff: 3.1 }; assert.equal(run({ 0: Object.assign({ code: 95 }, q) }, L).sea.what, '34\u00a0kn · ριπές 45\u00a0kn · κύμα 3,1\u00a0m'); assert.equal(run({ 0: q }, L).what, '34 kn');
+});
+test('υπέρβαση ακριβώς την ώρα της επιστροφής μετρά ως πριν από την επιστροφή (το συντηρητικό)', () => { assert.equal(run({ 0: { code: 95 }, 6: { wind: 34 } }, L).sea.beforeDue, true); assert.equal(run({ 0: { code: 95 }, 7: { wind: 34 } }, L).sea.beforeDue, false); });

@@ -1867,10 +1867,10 @@ function meWaveDir(la,lo){ if(navigator.onLine===false) return; var u='https://m
 function meWdAt(q,fc){ if(!q||!q.t||!meWd.t) return null; var tz=Number.isFinite(+fc.tz)?+fc.tz:0, ms=Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000, v=meWd.h[ms]; return typeof v==='number'?v:null; }
 function meHours(fc){ var out=[], tz=Number.isFinite(+fc.tz)?+fc.tz:0, nowK=new Date(Date.now()+tz*60000).toISOString().slice(0,13); (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.t&&q.t.slice(0,13)>=nowK) out.push(q); }); }); return out; }
 function meBad(q){ return B.limBad(q,(window.PF&&PF.lims)?PF.lims():null,B.fromBoat()); } /* m-open-wave */
-/* sea=true: μόνο άνεμος / ριπές / κύμα ('' = τίποτα πάνω από το όριο), χωρίς τον κωδικό καταιγίδας */
-function meOver(q,sea){ var L=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:24}, U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; };
-  if(!sea&&q.code!=null&&q.code>=95) return T('καταιγίδα','thunderstorm'); if(q.wind!=null&&q.wind>L.wind) return w(q.wind); if(q.gust!=null&&q.gust>L.gust) return T('ριπές ','gusts ')+w(q.gust);
-  var mv=B.limWave(q,B.fromBoat()); if(mv!=null&&mv>L.wave) return T('κύμα ','waves ')+(U&&U.wave?U.wave(mv):B.num(mv,1)+' m'); return sea?'':T('εκτός ορίων','over limits'); }
+/* sea=true: ΟΛΑ όσα περνούν το όριο (άνεμος, ριπές, κύμα· '' = τίποτα), χωρίς τον κωδικό καταιγίδας */
+function meOver(q,sea){ var L=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:24}, U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; }, o=[];
+  if(!sea&&q.code!=null&&q.code>=95) return T('καταιγίδα','thunderstorm'); if(q.wind!=null&&q.wind>L.wind) o.push(w(q.wind)); if(q.gust!=null&&q.gust>L.gust) o.push(T('ριπές ','gusts ')+w(q.gust));
+  var mv=B.limWave(q,B.fromBoat()); if(mv!=null&&mv>L.wave) o.push(T('κύμα ','waves ')+(U&&U.wave?U.wave(mv):B.num(mv,1)+' m')); return sea?o.join(' · ').replace(/(\d) (?=\S)/g,'$1\u00a0').replace(/\u00a0·/g,' ·'):o[0]||T('εκτός ορίων','over limits'); }
 function meDirName(deg){ var X=window.AlkyonExposure, n=X&&X.names?X.names():null; if(n&&n.length===16) return n[Math.round(deg/22.5)%16]; var e=B.EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ']; return e[Math.round(deg/45)%8]; }
 /* 1.14.80: εκτός από την κατεύθυνση και την ένταση (πάντα), ο χρήστης διαλέγει έως 3 στοιχεία για τη μπάρα, μέσα από το φύλλο των 6 ωρών */
 var MEK='alkyon-v4-mebar', MEDEF=['gust','wave','lim'];
