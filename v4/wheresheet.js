@@ -22,13 +22,14 @@ function known(v){ return ['boat','shore','lake'].some(function(p){ return M.all
 /* η μέθοδος ταιριάζει ακόμη; γραμμένη με το χέρι (εκτός λίστας) μένει όσο ψαρεύεις με καλάμι */
 function methOk(d,v){ if(!v) return true; if(!methTop(d).length) return false; return methAll(d).indexOf(v)>=0||!known(v); }
 function froms(d,env){ env=env||{}; if(d.w==='sea') return (env.boats||[]).map(function(b){ return 'v:'+b.id; }).concat(gear(d.h)?[]:['shore'],['other']);
+  if(env.start&&env.base) return []; /* m-start2-open: λίμνη / ποτάμι χωρίς «από πού», ισχύουν τα όρια του ★ όπως πριν */
   if(env.start){ if(d.w==='lake') return env.cy?['bank']:['bank','wade','mboat','oboat','kayak','float']; if(d.w==='river') return env.cy?['bank','wade']:['bank','wade','mboat','oboat','kayak']; return []; } /* Έναρξη: με μηχανή ή κουπιά, γιατί αλλάζουν τα όρια· float tube όχι σε ποτάμι */
   if(d.w==='lake') return env.cy?['bank']:['bank','boat','kayak','float','wade'];
   if(d.w==='river') return env.cy?['bank','wade']:['bank','wade','boat','kayak']; return []; }
 function haulsOf(h,env){ return ((env&&env.hauls)||[]).filter(function(g){ return g.type===h; }); }
 /* στα φράγματα της Κύπρου μόνο από όχθη: κανόνας, όχι επιλογή */
 function bankOnly(d,env){ return d.w==='lake'&&!!(env&&env.cy); }
-function defFrom(w,env){ if(w==='sea'){ if(env&&env.first) return ''; /* πρώτη φορά: ποτέ μόνο του */ var b=((env&&env.boats)||[]); var m=b.filter(function(x){ return x.main; })[0]||b[0]; return m?'v:'+m.id:''; } return w==='lake'&&env&&env.cy?'bank':''; }
+function defFrom(w,env){ if(w==='sea'){ if(env&&env.first) return ''; /* πρώτη φορά: ποτέ μόνο του */ var b=((env&&env.boats)||[]); var m=b.filter(function(x){ return x.main; })[0]||b[0]; return m?'v:'+m.id:''; } return w==='lake'&&env&&env.cy&&!env.base?'bank':''; }
 function open(d){ return {d:clone(d),last:{},mem:{},gone:[],why:'',prev:null,more:false}; }
 /* πάτημα σε επιλογή. Ίδια επιλογή = αφαιρείται και φαίνονται ξανά όλες. gone = τι αφαιρέθηκε, why='boat' = τα εργαλεία ρίχνονται από σκάφος */
 function pick(s,key,val,env){ var o=s.d, r={d:clone(o),last:clone(s.last),mem:clone(s.mem),gone:[],why:'',prev:null,more:false};
@@ -45,7 +46,7 @@ function pick(s,key,val,env){ var o=s.d, r={d:clone(o),last:clone(s.last),mem:cl
   /* ό,τι δεν έχει διαλεχτεί ακόμη μένει ανοιχτό */ if(!o.w&&key!=='w') n.w=''; if(!o.h&&key!=='h'&&n.w==='sea'&&n.h===b.h) n.h='';
   r.d=n; return r; }
 /* τι λείπει για το «Έτοιμο» ('' = τίποτα) */
-function need(d,env){ if(!d.w) return 'w'; if(env&&env.start&&d.w!=='sea'&&!d.f&&!(d.w==='river'&&!d.k)) return 'f'; if(d.w==='sea'){ if(!d.h) return 'h'; if(!d.f) return gear(d.h)?'boat':'f'; } if(d.w==='river'&&!d.k) return 'k'; return ''; }
+function need(d,env){ if(!d.w) return 'w'; if(env&&env.start&&!env.base&&d.w!=='sea'&&!d.f&&!(d.w==='river'&&!d.k)) return 'f'; if(d.w==='sea'){ if(!d.h) return 'h'; if(!d.f) return gear(d.h)?'boat':'f'; } if(d.w==='river'&&!d.k) return 'k'; return ''; }
 /* στην αποθήκευση: φράγμα Κύπρου χωρίς «από πού» = όχθη από τον κανόνα· ό,τι είχε διαλέξει ο χρήστης πριν αλλάξει η θέση μένει δική του επιλογή */
 function norm(d,env,src){ var r=clone(d), s=src; if(bankOnly(r,env)){ if(!r.f) r.f='bank'; if(r.f==='bank') s='rule'; } return {d:r,src:s}; }
 function same(a,b){ return ['w','k','h','f','g','m'].every(function(k){ return String((a&&a[k])||'')===String((b&&b[k])||''); }); }
@@ -113,7 +114,7 @@ function ui(B){ var h=B.h, T=B.T, EN=B.EN;
       if(sea&&!env.lockHow) K.push(group('h',T('Πώς','How'),'',(env.run?['rod','net','ll','trap']:['rod','spear','net','ll','trap']).map(function(v){ return [v,FL(v)]; }),function(i){ return env.run?3:i<2?3:2; }));
       if(sea&&!env.lockHow&&gear(d.h)&&haulsOf(d.h,env).length) K.push(group('g',{net:T('Ποιο δίχτυ','Which net'),ll:T('Ποιο παραγάδι','Which longline'),trap:T('Ποιο κλουβί','Which pot')}[d.h],'',haulsOf(d.h,env).map(function(g){ return [g.id,g.name]; }).concat([['none',T('Χωρίς ριξιά','No set')]]),6));
       if(env.run) ; else if(bankOnly(d,env)) K.push(h('div',{class:'wsbank'},h('b',{text:T('Από όχθη','From the bank')}),h('p',{text:T('Στα φράγματα της Κύπρου επιτρέπεται μόνο έτσι. Έλεγξε τους όρους της άδειας της χρονιάς.','In Cyprus reservoirs only this is allowed. Check the licence terms of the year.')})));
-      else if(d.w&&(!sea||d.h)){ var fr=froms(d,env); K.push(group('f',sea&&d.h==='spear'?(env.start?T('Μπαίνεις από','You enter from'):T('Μπήκες από','You entered from')):sea&&gear(d.h)?T('Με ποιο σκάφος','Which boat'):T('Από πού','From where'),env.start?(sea?T('· όρια: άνεμος / ριπές · κύμα','· limits: wind / gusts · waves'):T('· προειδοποίηση: άνεμος / ριπές','· warning: wind / gusts')):sea?'':opt,fr.map(function(v){ return [v,N.f(v),0,env.sub?env.sub(v,d):'']; }),function(i){ return fr.length%2&&i===fr.length-1?6:3; })); if(sea&&env.start&&!d.f&&env.boatsGo) K.push(h('button',{type:'button',class:'wslk',text:T('Τα σκάφη μου ›','My boats ›'),onclick:function(){ env.boatsGo(function(){ env=o.env=env.again(); N=names(env); draw(); }); }})); }
+      else if(d.w&&(!sea||d.h)&&froms(d,env).length){ var fr=froms(d,env); K.push(group('f',sea&&d.h==='spear'?(env.start?T('Μπαίνεις από','You enter from'):T('Μπήκες από','You entered from')):sea&&gear(d.h)?T('Με ποιο σκάφος','Which boat'):T('Από πού','From where'),env.start?(sea?T('· όρια: άνεμος / ριπές · κύμα','· limits: wind / gusts · waves'):T('· προειδοποίηση: άνεμος / ριπές','· warning: wind / gusts')):sea?'':opt,fr.map(function(v){ return [v,N.f(v),0,env.sub?env.sub(v,d):'']; }),function(i){ return fr.length%2&&i===fr.length-1?6:3; })); if(sea&&env.start&&!d.f&&env.boatsGo) K.push(h('button',{type:'button',class:'wslk',text:T('Τα σκάφη μου ›','My boats ›'),onclick:function(){ env.boatsGo(function(){ env=o.env=env.again(); N=names(env); draw(); }); }})); }
       if(!env.run){ var ud=bankOnly(d,env)&&!d.f?null:under(d); if(ud) K.push(ud); }
       if(d.w==='river'&&env.cy) K.push(h('p',{class:'wsn',text:T('Έλεγξε αν επιτρέπεται το ψάρεμα εδώ.','Check whether fishing is allowed here.')}));
       else if(env.note&&!sea&&d.w) K.push(h('p',{class:'wsn',text:env.note}));
