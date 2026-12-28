@@ -43,7 +43,7 @@ function sig(o){ return JSON.stringify([o.name||'',o.model||'',o.len==null?null:
 function ofVessel(v){ var L=limOf(v.limits); return {name:v.name||'',model:v.model||'',len:v.len!=null?+v.len:null,cruise:v.cruise!=null?+v.cruise:null,wind:L.wind,gust:L.gust,wave:L.wave}; }
 /* γράφει το ★ στα παλιά κλειδιά, ΜΟΝΟ αν διαφέρουν (αλλιώς θα ανέβαιναν άσκοπα οι ρυθμίσεις) */
 var mirroring=false;
-function mirrorMain(){ var m=main(); if(!m&&!mirroring) return holdWrite(); if(!m||mirroring) return false; var w=ofVessel(m), cur=legacy(), ch=false, limCh=false; mirroring=true;
+function mirrorMain(){ var m=main(); if(!m&&!mirroring) return holdSync(); if(!m||mirroring) return false; var w=ofVessel(m), cur=legacy(), ch=false, limCh=false; mirroring=true;
   /* m-fishctx-start α: όσο τρέχει έξοδος με στιγμιότυπο, το alkyon-limits κρατά τα όρια ΤΗΣ ΕΞΟΔΟΥ (όχι του ★)· ό,τι κι αν αλλάξει στο ★ ή από άλλη συσκευή, η έξοδος δεν χαλαρώνει */
   try{ var tl=tripLimits(); if(tl){ w.wind=tl.wind; w.gust=tl.gust; w.wave=tl.wave; } }catch(e){}
   try{
@@ -62,7 +62,7 @@ function mirrorMain(){ var m=main(); if(!m&&!mirroring) return holdWrite(); if(!
    HOLD={id εξόδου, had:0|1, old, tmp:[άνεμος,ριπές,κύμα]}, μόνο σε αυτό το κινητό (όχι στο SETS του store.js, όχι στο αντίγραφο). Όσο υπάρχει: κανένα σκάφος από το alkyon-limits,
    και ό,τι ανεβαίνει είναι τα κανονικά όρια, ποτέ της εξόδου. Σειρά γραφής: πρώτα το HOLD, μετά τα όρια· στο τέλος πρώτα τα όρια, μετά σβήνει το HOLD. */
 var HOLD='alkyon-limits-hold';
-function holdGet(){ var x=ls.get(HOLD,null); return x&&typeof x==='object'&&Array.isArray(x.tmp)&&x.tmp.length===3&&x.tmp.every(function(v){ return typeof v==='number'&&isFinite(v); })?x:null; }
+function holdGet(){ var x=ls.get(HOLD,null); return x&&typeof x==='object'&&Array.isArray(x.tmp)&&x.tmp.length===3&&x.tmp.every(function(v){ return typeof v==='number'&&isFinite(v); })&&(x.had?!!x.old&&typeof x.old==='object':true)?x:null; }
 function holdDel(){ try{ localStorage.removeItem(HOLD); }catch(e){} }
 function trio(L){ return LIMK.map(function(k){ var v=L&&L[k]!=null?num(L[k]):null; return v==null?null:v; }); }
 function same3(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
@@ -71,13 +71,16 @@ function limEv(){ try{ window.dispatchEvent(new Event('alkyon-limits')); }catch(
 /* γραφή που επαληθεύεται με ανάγνωση: με γεμάτη μνήμη το ls.set αποτυγχάνει χωρίς σφάλμα */
 function putOk(k,v){ try{ ls.set(k,v); return JSON.stringify(ls.get(k,null))===JSON.stringify(v); }catch(e){ return false; } }
 var holdMsg='';
+function holdFull(id){ if(holdMsg===id) return; holdMsg=id; try{ if(B.toast) B.toast(B.T('⚠ Η μνήμη του κινητού είναι γεμάτη: τα όρια αυτής της εξόδου δεν αποθηκεύτηκαν σωστά. Ελευθέρωσε χώρο.','⚠ Phone storage is full: this trip’s limits were not saved properly. Free some space.'),9000); }catch(e){} }
+/* ολοκληρώνει ό,τι έμεινε στη μέση: γραφή που κόπηκε → ξαναγράφεται· αλλαγή του χρήστη που κόπηκε → εφαρμόζεται */
+function holdSync(){ var H=holdGet(), s=ls.get('alkyon-safe',null)||{}, g=trio(limNow()); return H&&tripSnap()&&H.id===(s.id||'')&&limNow()&&!same3(g,H.tmp)&&!same3(g,H.from)?holdAbsorb(false):holdWrite(); }
 /* όρια της εξόδου → alkyon-limits. Έξοδος χωρίς δικά της όρια (π.χ. από ρολόι) → επιστρέφουν τα κανονικά.
    Αν κάτι δεν χωρέσει, μένουν όλα όπως ήταν, ο χρήστης το βλέπει, και ξαναδοκιμάζει σε κάθε αλλαγή της εξόδου. Οι συναγερμοί καιρού της εξόδου διαβάζουν και το στιγμιότυπο (sea-tools.js wxLims). */
 function holdWrite(){ var sn=tripSnap(); if(!sn) return holdEnd(); var s=ls.get('alkyon-safe',null)||{}, was=holdGet(), H=was, cur=limNow(), w=trio(tripLimits());
   if(!H) H={had:cur?1:0,old:cur}; if(was&&H.id===(s.id||'')&&same3(H.tmp,w)&&same3(trio(cur),w)) return false;
-  H={id:s.id||'',had:H.had,old:H.old||null,tmp:w}; var ok=putOk(HOLD,H);
+  H={id:s.id||'',had:H.had,old:H.old||null,tmp:w,from:trio(cur)}; /* from: ό,τι έγραφε το κλειδί πριν· αν κοπεί ανάμεσα στις δύο γραφές, το άνοιγμα ξέρει ότι δεν είναι αλλαγή του χρήστη */ var ok=putOk(HOLD,H);
   if(ok&&!putOk('alkyon-limits',Object.assign({},H.old||{},{wind:w[0],gust:w[1],wave:w[2]}))){ ok=false; if(was) putOk(HOLD,was); else holdDel(); }
-  if(!ok){ if(holdMsg!==s.id){ holdMsg=s.id; try{ if(B.toast) B.toast(B.T('⚠ Η μνήμη του κινητού είναι γεμάτη: η Πρόγνωση δεν δείχνει τα όρια αυτής της εξόδου. Ελευθέρωσε χώρο.','⚠ Phone storage is full: the Forecast does not show this trip’s limits. Free some space.'),9000); }catch(e){} } return false; }
+  if(!ok){ holdFull(s.id); return false; }
   if(!holdGet()||!tripSnap()){ if(H.had&&H.old) putOk('alkyon-limits',H.old); else try{ localStorage.removeItem('alkyon-limits'); }catch(e){} return false; }   /* έκλεισε στο μεταξύ από άλλο παράθυρο */
   limEv(); return true; }
 /* τέλος: με σκάφος που μπήκε στο μεταξύ ισχύουν τα δικά του· αλλιώς ό,τι υπήρχε, ή τίποτα. Το HOLD σβήνει μόνο αφού επαληθευτεί η επιστροφή */
@@ -95,8 +98,10 @@ function holdAbsorb(strict){ var H=holdGet(), cur=limNow(), g=trio(cur), t=H.tmp
   if(strict){ H.had=1; H.old=cur; }
   else { old=Object.assign({},H.had&&H.old?H.old:LIMD); LIMK.forEach(function(k,i){ if(g[i]==null||g[i]===t[i]) return; ch=true; if(g[i]<t[i]){ tight[k]=g[i]; old[k]=Math.min(num(old[k])==null?g[i]:num(old[k]),g[i]); } else { old[k]=g[i]; later=true; } });
     if(ch){ if(old.gust<old.wind) old.wind=old.gust; /* ποτέ προς το χαλαρότερο */ H.had=1; H.old=old; } }
-  if(!putOk(HOLD,H)) return holdWrite();
-  if(Object.keys(tight).length) snapTighten(tight); if(later) laterMsg(); holdWrite(); return true; }
+  if(!putOk(HOLD,H)) holdFull(H.id);   /* δεν χώρεσε η πρόθεση για μετά· το αυστηρότερο ισχύει έτσι κι αλλιώς τώρα */
+  else if(later) laterMsg();
+  if(Object.keys(tight).length){ snapTighten(tight); var n=limOf((tripSnap()||{}).limits); if(LIMK.some(function(k){ return tight[k]!=null&&n[k]>tight[k]; })){ holdFull(H.id); return true; } }   /* δεν γράφτηκε το στιγμιότυπο: το alkyon-limits μένει στο αυστηρότερο που έβαλε, και ξαναδοκιμάζει */
+  holdWrite(); return true; }
 /* κανονικά όρια έξω από την έξοδο: του ★, αλλιώς τα γενικά του χρήστη, αλλιώς τα αρχικά */
 function baseLimits(){ var m=main(), L; if(m) return limOf(m.limits); L=blobLimits(limNow()); return limOf(L||{}); }
 /* Σ7: μετάβαση — σταθερό id, μία φορά ανά λογαριασμό (όσες φορές κι αν τρέξει) */
@@ -204,10 +209,10 @@ B.vessels={list:list,get:get,main:main,put:put,del:del,snapOf:snapOf,forTime:for
   add:add,canDel:canDel,tripSnap:tripSnap,tripLimits:tripLimits,startSnap:startSnap,startSnapOther:startSnapOther,blobLimits:blobLimits,cancelPending:cancelPending,nextMain:nextMain,looserThanFirst:looserThanFirst,setMain:setMain,setLimits:setLimits,firstLimits:firstLimits,heldLimits:heldLimits,startSnapBase:startSnapBase,baseLimits:baseLimits,LIMD:Object.assign({},LIMD),pending:pending,applyPending:applyPending,tripOn:tripOn,inEffect:inEffect,limOf:limOf,KINDS:KINDV.slice(),SHORE_ID:SHORE_ID};
 /* πρώτο φόρτωμα: μετάβαση και καθρέφτης (χωρίς να αλλάζει τιμές που υπάρχουν) */
 /* m-start-noboat: ΠΡΙΝ από τη μετάβαση — έξοδος που τελείωσε: επιστρέφουν τα όρια που υπήρχαν· έξοδος που τρέχει: ξαναγράφονται τα όριά της */
-try{ if(!tripOn()) holdEnd(); else if(!main()){ if(holdGet()) holdAbsorb(false); else holdWrite(); } }catch(e){}
+try{ if(!tripOn()) holdEnd(); else if(!main()) holdSync(); }catch(e){}
 try{ migrate(); fromLocal(); applyPending(); }catch(e){}
 try{ if(B.on) B.on('tripend',function(){ setTimeout(function(){ try{ applyPending(); }catch(e){} },0); }); }catch(e){}
 /* έξοδος που έκλεισε χωρίς «tripend», ή όρια που δεν χώρεσαν πριν */
-try{ if(B.on) B.on('trip',function(){ if(tripOn()){ if(!main()&&tripSnap()) holdWrite(); } else if(holdGet()) setTimeout(function(){ try{ applyPending(); }catch(e){} },0); }); }catch(e){}
+try{ if(B.on) B.on('trip',function(){ if(tripOn()){ if(!main()&&tripSnap()) holdSync(); } else if(holdGet()) setTimeout(function(){ try{ applyPending(); }catch(e){} },0); }); }catch(e){}
 window.addEventListener('alkyon-limits',function(){ try{ fromLocal(); }catch(e){} });
 })();
