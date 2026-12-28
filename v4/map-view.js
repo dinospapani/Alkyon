@@ -1867,9 +1867,10 @@ function meWaveDir(la,lo){ if(navigator.onLine===false) return; var u='https://m
 function meWdAt(q,fc){ if(!q||!q.t||!meWd.t) return null; var tz=Number.isFinite(+fc.tz)?+fc.tz:0, ms=Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000, v=meWd.h[ms]; return typeof v==='number'?v:null; }
 function meHours(fc){ var out=[], tz=Number.isFinite(+fc.tz)?+fc.tz:0, nowK=new Date(Date.now()+tz*60000).toISOString().slice(0,13); (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.t&&q.t.slice(0,13)>=nowK) out.push(q); }); }); return out; }
 function meBad(q){ return B.limBad(q,(window.PF&&PF.lims)?PF.lims():null,B.fromBoat()); } /* m-open-wave */
-function meOver(q){ var L=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:24}, U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; };
-  if(q.code!=null&&q.code>=95) return T('καταιγίδα','thunderstorm'); if(q.wind!=null&&q.wind>L.wind) return w(q.wind); if(q.gust!=null&&q.gust>L.gust) return T('ριπές ','gusts ')+w(q.gust);
-  var mv=B.limWave(q,B.fromBoat()); if(mv!=null&&mv>L.wave) return T('κύμα ','waves ')+(U&&U.wave?U.wave(mv):B.num(mv,1)+' m'); return T('εκτός ορίων','over limits'); }
+/* sea=true: μόνο άνεμος / ριπές / κύμα ('' = τίποτα πάνω από το όριο), χωρίς τον κωδικό καταιγίδας */
+function meOver(q,sea){ var L=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:24}, U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; };
+  if(!sea&&q.code!=null&&q.code>=95) return T('καταιγίδα','thunderstorm'); if(q.wind!=null&&q.wind>L.wind) return w(q.wind); if(q.gust!=null&&q.gust>L.gust) return T('ριπές ','gusts ')+w(q.gust);
+  var mv=B.limWave(q,B.fromBoat()); if(mv!=null&&mv>L.wave) return T('κύμα ','waves ')+(U&&U.wave?U.wave(mv):B.num(mv,1)+' m'); return sea?'':T('εκτός ορίων','over limits'); }
 function meDirName(deg){ var X=window.AlkyonExposure, n=X&&X.names?X.names():null; if(n&&n.length===16) return n[Math.round(deg/22.5)%16]; var e=B.EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ']; return e[Math.round(deg/45)%8]; }
 /* 1.14.80: εκτός από την κατεύθυνση και την ένταση (πάντα), ο χρήστης διαλέγει έως 3 στοιχεία για τη μπάρα, μέσα από το φύλλο των 6 ωρών */
 var MEK='alkyon-v4-mebar', MEDEF=['gust','wave','lim'];
@@ -1932,8 +1933,10 @@ B.meLimits=function(){ var fc=meWxFc(); if(!fc) return null; var hs=meHours(fc),
   /* m-miss-verdict: λείπει κύμα ή ριπές ως την επιστροφή (ή ως την ώρα που χαλάει) → η πάνω κάρτα δεν γράφει «✓» */
   var lk=false; try{ lk=B.prof()==='lake'; }catch(e){} var mEnd=bad?ms(bad):due||Infinity, miss=B.limMiss?B.limMiss(hs.filter(function(q,i){ return i===0||ms(q)<mEnd; }),lk,null,{ms:ms,from:nw,to:mEnd===Infinity?nw:nAll>24?Math.min(mEnd,ms(hs[hs.length-1])+3600000):mEnd}):null; if(bad===hs[0]) miss=null;
   var near=!miss&&bad!==hs[0]&&B.limNear?B.limNear(hs.filter(function(q,i){ return i===0||ms(q)<mEnd; }),function(q){ return q._lim||(window.PF&&PF.lims?PF.lims():null); },lk,function(q){ return B.nearWv(q.wave,q.waveOff,B.fromBoat()); }):null; /* m-near-lim: ως την επιστροφή */
-  if(!bad) return {ok:true,until:null,hrs:hs.length,miss:miss,near:near};
-  var bms=ms(bad); return {ok:bad!==hs[0]&&!(due&&bms<=due)?true:false,now:bad===hs[0],at:bad.t.slice(11,13)+':00',beforeDue:!!(due&&bms<=due),what:meOver(bad),ms:bms,miss:miss,near:near}; };
+  /* m-storm-limline (Dinos 28/12 10:50, εικόνα: όριο 2,5 m, κύμα 3,1 m, μόνο καταιγίδα): η καταιγίδα δεν κρύβει ότι περνάς ΚΑΙ το όριό σου. Πρώτη ώρα με άνεμο / ριπές / κύμα πάνω από το όριο */
+  var sq=hs.filter(function(q){ return !!meOver(lk?Object.assign({},q,{wave:null,waveOff:null}):q,true); })[0]||null, sm=sq?ms(sq):0, sea=sq?{now:sq===hs[0],at:sq.t.slice(11,13)+':00',beforeDue:!!(due&&sm<=due),what:meOver(lk?Object.assign({},sq,{wave:null,waveOff:null}):sq,true)}:null;
+  if(!bad) return {ok:true,until:null,hrs:hs.length,miss:miss,near:near,sea:sea};
+  var bms=ms(bad); return {ok:bad!==hs[0]&&!(due&&bms<=due)?true:false,now:bad===hs[0],at:bad.t.slice(11,13)+':00',beforeDue:!!(due&&bms<=due),what:meOver(bad),ms:bms,miss:miss,near:near,sea:sea}; };
 var mcBarT=null, mcBarRaf=0;
 B.mcBarNow=function(){ if(mcBarRaf||!mcBar||!document.body.classList.contains('mapclean')) return; mcBarRaf=requestAnimationFrame(function(){ mcBarRaf=0; var tx=mcBar&&mcBar.querySelector('.mct'); if(!tx) return; var bh=mcBarHTML(); mcBar.classList.toggle('mcme',meMode); mcBar.classList.toggle('mccx',!!bh&&cxMode); if(secTop()){ mcBar.classList.remove('mcme','mccx'); return; } if(bh&&tx.innerHTML!==bh) tx.innerHTML=bh; }); };
 function askLoc(){ var den=geoPerm==='denied'||geoErr===1, sh;
