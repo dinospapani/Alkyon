@@ -90,6 +90,9 @@ test('διακοπή ανάμεσα στο HOLD και στα όρια της δ
 test('κλειστή ρύθμιση, χωρίς σκάφος (έξοδος χωρίς στιγμιότυπο, όπως σήμερα): κανένα HOLD, τα όρια δεν αλλάζουν', () => {
   const d = mk(new FakeServer(), { had: true }); assert.equal(d.V.startSnap(null), null); d.ls.set('alkyon-safe', { active: true, id: 'o1', start: Date.now(), prof: 'boat' }); d.V.mirrorMain(); d.boot(); assert.equal(d.hold(), null); assert.deepEqual(d.lim(), OLD); d.end(); assert.deepEqual(d.lim(), OLD); assert.equal(d.hold(), null);
 });
+test('διακοπή αφού γράφτηκαν τα όρια, πριν σβήσει το σημάδι εκκρεμότητας: το άνοιγμα το σβήνει και μετράει η επόμενη αλλαγή του χρήστη', () => {
+  const d = mk(new FakeServer()); d.start({ wind: 12, gust: 18, wave: 0.6 }); d.ls.set(HOLD, Object.assign({}, d.hold(), { from: [10, 15, 0.5] })); d.boot(); assert.equal(d.hold().from, undefined); d.ls.set('alkyon-limits', OTHER); d.boot(); assert.deepEqual(J(d.V.tripLimits()), OTHER); assert.deepEqual(d.lim(), OTHER);
+});
 test('μόνο οι ριπές πιο αυστηρές από τον κανονικό άνεμο: μετά την έξοδο ποτέ πιο χαλαρές', () => {
   const d = mk(new FakeServer(), { had: true }); d.start(); d.ls.set('alkyon-limits', { wind: 10, gust: 12, wave: 0.5 }); d.V.fromLocal(); assert.equal(d.lim().gust, 12); d.end(); assert.deepEqual(d.lim(), { wind: 12, gust: 12, wave: 1.4 });
 });

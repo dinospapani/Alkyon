@@ -77,7 +77,7 @@ function holdSync(){ var H=holdGet(), s=ls.get('alkyon-safe',null)||{}, g=trio(l
 /* όρια της εξόδου → alkyon-limits. Έξοδος χωρίς δικά της όρια (π.χ. από ρολόι) → επιστρέφουν τα κανονικά.
    Αν κάτι δεν χωρέσει, μένουν όλα όπως ήταν, ο χρήστης το βλέπει, και ξαναδοκιμάζει σε κάθε αλλαγή της εξόδου. Οι συναγερμοί καιρού της εξόδου διαβάζουν και το στιγμιότυπο (sea-tools.js wxLims). */
 function holdWrite(){ var sn=tripSnap(); if(!sn) return holdEnd(); var s=ls.get('alkyon-safe',null)||{}, was=holdGet(), H=was, cur=limNow(), w=trio(tripLimits());
-  if(!H) H={had:cur?1:0,old:cur}; if(was&&H.id===(s.id||'')&&same3(H.tmp,w)&&same3(trio(cur),w)) return false;
+  if(!H) H={had:cur?1:0,old:cur}; if(was&&H.id===(s.id||'')&&same3(H.tmp,w)&&same3(trio(cur),w)){ if(H.from){ delete H.from; putOk(HOLD,H); } return false; }
   H={id:s.id||'',had:H.had,old:H.old||null,tmp:w,from:trio(cur)}; /* from: ό,τι έγραφε το κλειδί πριν· αν κοπεί ανάμεσα στις δύο γραφές, το άνοιγμα ξέρει ότι δεν είναι αλλαγή του χρήστη */ var ok=putOk(HOLD,H);
   if(ok&&!putOk('alkyon-limits',Object.assign({},H.old||{},{wind:w[0],gust:w[1],wave:w[2]}))){ ok=false; if(was) putOk(HOLD,was); else holdDel(); }
   if(!ok){ holdFull(s.id); return false; }
