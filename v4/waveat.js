@@ -100,10 +100,10 @@ function waveNow(lat,lon,ms){ lat=num(lat); lon=num(lon); if(lat==null||lon==nul
    'none' = χωρίς πλακίδιο ή σημείο χωρίς κελί θάλασσας (κρίνει το μοντέλο) · 'loading' = φορτώνει · 'ok' = υπάρχει φρέσκια, πλήρης εκτίμηση ·
    'error' = απέτυχε κάτι (πλακίδιο, άνεμος ή θάλασσα) · 'stale' = έληξε. need = πρέπει να ξαναζητηθεί τώρα (δεν είμαστε μέσα σε αναμονή). */
 /* m-wave-tell: η πρόγνωση που ήταν ήδη στο κινητό ως την ώρα maxT, για το ΣΗΜΕΙΟ και την ώρα ms: εισόδους μοντέλου από λήψη ως 3 km μακριά, υπολογισμός στο ίδιο το κελί. Κανένα αίτημα. */
-function waveHeld(lat,lon,ms,maxT){ var SC=window.AlkyonSeaCore, cl=cellSync(SC,lat,lon), best=null; if(cl===undefined) return null;
-  Object.keys(raw).forEach(function(k){ var R=raw[k], p=k.split(','), y=(p[0]-lat)*111.2, x=(p[1]-lon)*111.2*Math.cos(lat*Math.PI/180); if(!R.m||!R.w||R.t>maxT||Math.sqrt(x*x+y*y)>3) return; if(!best||R.t>best.t) best=R; });
+function waveHeld(lat,lon,ms,maxT){ var SC=window.AlkyonSeaCore, cl=cellSync(SC,lat,lon), best=null, bt=0; if(cl===undefined) return null;
+  Object.keys(raw).forEach(function(k){ var R=raw[k], p=k.split(','), y=(p[0]-lat)*111.2, x=(p[1]-lon)*111.2*Math.cos(lat*Math.PI/180); var rt=Math.max(R.tw||R.t,R.tm||R.t); /* κριτής κώδικα: η νεότερη από τις δύο λήψεις, όχι η παλιότερη */ if(!R.m||!R.w||rt>maxT||Math.sqrt(x*x+y*y)>3) return; if(!best||rt>bt){ best=R; bt=rt; } });
   if(!best) return null; var o=compute(best,cl,SC)[hk(ms)]; if(!o) return null; var i=(best.m.time||[]).findIndex(function(t){ return Date.parse(t+'Z')===hk(ms); }), j=(best.w.time||[]).findIndex(function(t){ return Date.parse(t+'Z')===hk(ms); }), M=best.m, W=best.w;
-  o.rt=best.t; o.mll=best.mll; o.inp={windKn:at(W.wind_speed_10m,j),windDir:at(W.wind_direction_10m,j),dur:o.dur||0,open:at(M.wave_height,i),per:at(M.wave_period,i),wvDir:at(M.wave_direction,i),swH:at(M.swell_wave_height,i),swDir:at(M.swell_wave_direction,i),swPer:at(M.swell_wave_period,i)||0,wwH:at(M.wind_wave_height,i),wwDir:at(M.wind_wave_direction,i),wwPer:at(M.wind_wave_period,i)};
+  o.rt=bt; o.mll=best.mll; o.inp={windKn:at(W.wind_speed_10m,j),windDir:at(W.wind_direction_10m,j),dur:o.dur||0,open:at(M.wave_height,i),per:at(M.wave_period,i),wvDir:at(M.wave_direction,i),swH:at(M.swell_wave_height,i),swDir:at(M.swell_wave_direction,i),swPer:at(M.swell_wave_period,i)||0,wwH:at(M.wind_wave_height,i),wwDir:at(M.wind_wave_direction,i),wwPer:at(M.wind_wave_period,i)};
   return o; }
 function waveCov(lat,lon){ lat=num(lat); lon=num(lon); var SC=window.AlkyonSeaCore; if(lat==null||lon==null||!SC||!SC.tileState) return {st:'none',need:false};
   var k=rkey(lat,lon), f=fail[k], due=!f||Date.now()>=f.next, ts=SC.tileState(SC.tkey(Math.floor(lat),Math.floor(lon)));

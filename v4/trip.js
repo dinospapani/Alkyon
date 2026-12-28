@@ -626,7 +626,9 @@ function seaRec(i,o){ /* o: {lat,lon,trip,kind,hr,ms} → εγγραφή στο 
   try{ var wn=B.waveNow?B.waveNow(o.lat,o.lon,o.ms||Date.now()):null; if(wn){ ob.shownSpot=wn.spot; ob.shownOpen=wn.open; ob.src=wn.src; if(wn.alg) ob.alg=wn.alg; /* m-coastwave-2: με ποια έκδοση κύματος κρίθηκε */ if(wn.distKm!=null) ob.distKm=wn.distKm; }
     else { var cn=B.condNow?B.condNow(o.lat,o.lon,o.ms||Date.now()):{}; if(cn.cond){ ob.shownOpen=cn.cond.waveM; ob.shownSpot=cn.cond.waveLoc!=null?cn.cond.waveLoc:cn.cond.waveM; ob.src=cn.cond.src; } } }catch(x){}
   ob.f=seaF(i,ob.shownSpot!=null?ob.shownSpot:ob.shownOpen);
-  var a=(ls.get('alkyon-seaobs',[])||[]); if(ob.kind==='trip') a=a.filter(function(x){ return !(x.trip===ob.trip&&(x.kind||'trip')==='trip'); }); a.push(ob); ls.set('alkyon-seaobs',a.slice(-200)); seaT=ob.t;
+  var a=(ls.get('alkyon-seaobs',[])||[]); if(ob.kind==='trip') a=a.filter(function(x){ return !(x.trip===ob.trip&&(x.kind||'trip')==='trip'); });
+  if(ob.kind==='map') a=a.filter(function(x){ return !(x.kind==='map'&&ob.t-x.t<3600000&&Math.abs(x.lat-ob.lat)<0.01&&Math.abs(x.lon-ob.lon)<0.012); }); /* m-wave-tell: στον Χάρτη μία απάντηση ανά ώρα και ~1 km, η νεότερη αντικαθιστά (αλλιώς πολλά πατήματα θα άλλαζαν το waveFactor) */
+  a.push(ob); ls.set('alkyon-seaobs',a.slice(-200)); seaT=ob.t;
   return {cat:ob.cat,dg:ob.dg,hr:ob.hr,spot:ob.shownSpot!=null?ob.shownSpot:null,open:ob.shownOpen!=null?ob.shownOpen:null,distKm:ob.distKm!=null?ob.distKm:null,src:ob.src||null}; }
 /* ρωτάμε στη φόρμα ψαριού μόνο όταν αξίζει: σημείο ≠ ανοιχτά (> 0,2 m) ή αβέβαιη τιμή σημείου (χωρίς πλακίδιο ακτής / χωρίς δεδομένα)· το πολύ 1 φορά / 2 ώρες / έξοδο */
 function seaWorth(lat,lon,trip){ if(lat==null||lon==null||(B.flag&&!B.flag('seaask'))) return false; /* m-flags */ try{ var q=ls.get('alkyon-seaask',null); if(q&&q.trip===(trip||'')&&Date.now()-q.t<2*3600000) return false; }catch(x){}
