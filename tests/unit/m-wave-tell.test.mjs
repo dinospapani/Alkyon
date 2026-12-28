@@ -38,5 +38,5 @@ test('ανοιχτή (μόνο στο test): χωρίς token, χωρίς τύπ
 });
 test('ο διαχειριστής δεν βλέπει τις αναφορές στα «Μηνύματα»· privacy.html δεν άλλαξε όσο είναι κλειστή', () => { assert.equal((R('v4/profile-view.js').match(/kind=eq\.feedback&msg=not\.like\.%5Bwave1%5D\*/g) || []).length, 2); assert.ok(R('v4/sw.js').includes("'wavetell.js'")); });
 test('Χάρτης: μία απάντηση ανά ώρα και ~1 km στο alkyon-seaobs· πρόγνωση που ήρθε μετά την απάντηση δεν μετρά', () => {
-  const t = R('v4/trip.js'), w = R('v4/waveat.js'); assert.match(t, /if\(ob\.kind==='map'\) a=a\.filter\(function\(x\)\{ return !\(x\.kind==='map'&&ob\.t-x\.t<3600000/); assert.match(w, /var rt=Math\.max\(R\.tw\|\|R\.t,R\.tm\|\|R\.t\);[^\n]*rt>maxT/); assert.match(SRC, /w0=held\(c\);[^\n]*high\(\); \}\)\]\); \}/); assert.match(SRC, /function pick\(i\)\{ ht=i; w=w0;/);
+  const t = R('v4/trip.js'), w = R('v4/waveat.js'); assert.match(t, /if\(ob\.kind==='map'\) a=a\.filter\(function\(x\)\{ return !\(x\.kind==='map'&&ob\.t-x\.t<3600000/); assert.match(w, /var rt=Math\.max\(R\.tw\|\|R\.t,R\.tm\|\|R\.t\);[^\n]*rt>maxT/); assert.match(SRC, /c\.pic=i; w0=held\(c\);[^\n]*B\.seaAsk\.rec\(/); assert.match(SRC, /function pick\(i\)\{ ht=i; w=w0;/);
 });
