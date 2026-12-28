@@ -54,7 +54,7 @@ B.planSched=sched;
 /* ---------- Έναρξη από σχέδιο: η κανονική φόρμα, γεμάτη (ποτέ σιωπηλό όπλισμα) ---------- */
 B.planStart=function(date){ var p=B.plans.get(date); if(!p) return; try{ var st=B.trip&&B.trip.state?B.trip.state():{}; if(st&&st.active){ if(B.tripSheet) B.tripSheet(); return; } }catch(e){}
   if(p.prof) ls.set('alkyon-trip-prof-last',p.prof);
-  if(p.gear&&p.prof&&p.prof!=='spear'){ var m=ls.get('alkyon-trip-last-'+p.prof,null)||{}; ls.set('alkyon-trip-last-'+p.prof,Object.assign({},m,{tech:p.gear.tech||'',sets:p.gear.sets||[],boxes:p.gear.boxes||[],box:p.gear.box||[],bag:p.gear.bag||''})); } /* μόνο εξοπλισμός, ποτέ ασφάλεια */
+  if(p.gear&&p.prof&&p.prof!=='spear'){ var m=ls.get('alkyon-trip-last-'+p.prof,null)||{}; ls.set('alkyon-trip-last-'+p.prof,Object.assign({},m,{m:'',tech:p.gear.tech||'',sets:p.gear.sets||[],boxes:p.gear.boxes||[],box:p.gear.box||[],bag:p.gear.bag||''})); } /* μόνο εξοπλισμός, ποτέ ασφάλεια */
   ls.set('alkyon-plan-starting',{date:p.date,t:Date.now()}); /* η έξοδος που θα ξεκινήσει από αυτή τη φόρμα ανήκει στο σχέδιο */
   if((location.hash||'')!=='#map') location.hash='#map';
   setTimeout(function(){ if(B.tripStart) B.tripStart({plan:{date:p.date,dep:p.dep,dur:p.dur,tg:p.tg||[],prof:p.prof}}); },350); };

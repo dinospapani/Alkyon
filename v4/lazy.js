@@ -58,6 +58,7 @@ B.lazyView('boat',T('Σκάφος','Boat'),['boat-view.js']);
 B.lazyView('friends',T('Φίλοι','Friends'),['friends-view.js']);
 B.lazyView('tackle',T('Εξοπλισμός','Tackle'),['tackle-art.js','tackle-view.js']); /* 1.3.2: το backup και τα ονόματα/βάρη είναι στο tackle-core.js (φορτώνεται στο άνοιγμα) */
 B.lazyView('check',T('Έλεγχος συστήματος','System check'),['syscheck.js']);
+B.lazyView('sysmap',T('Χάρτης συστήματος','System map'),['sysmap-data.js','sysmap.js']); /* m-sysmap: μόνο διαχειριστής */
 /* εργασίες που έτρεχαν στο άνοιγμα από αυτά τα αρχεία:
    · «Τι νέο υπάρχει» (help.js): φορτώνεται μόνο αν άλλαξε η έκδοση από την τελευταία φορά
    · υπενθυμίσεις συντήρησης σκάφους (boat-view.js): μόνο για το προφίλ «Βάρκα» */

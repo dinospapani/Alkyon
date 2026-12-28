@@ -61,7 +61,7 @@ test('καρτέλες: ARIA tabs με βέλη πληκτρολογίου, ει
   const p = fn(F, 'anPaint');
   assert.match(p, /role:'tab',class:'fbtb fbti',id:'fcant-'\+t\[0\],'aria-controls':'fcanp-'\+t\[0\]/);
   assert.match(p, /e\.key==='ArrowRight'\?i\+1:e\.key==='ArrowLeft'\?i-1/);
-  assert.match(p, /if\(t\[0\]==='spot'&&B\.prof\(\)==='lake'\) return;/);
+  assert.match(p, /if\(t\[0\]==='spot'&&FP\(\)==='lake'\) return;/);
   assert.match(p, /el\.append\(anHead\(D,W,ctx,isT\)\);/);
 });
 

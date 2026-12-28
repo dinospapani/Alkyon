@@ -43,7 +43,7 @@ test('closed σελίδα Ειδοποιήσεις: σημείωση με «Αλ
   const blk = cut(av, 'function closedNote(){', 'function nightOn(n){'); assert.ok(blk.length > 900);
   assert.match(blk, /κλειστός για ερασιτέχνες έως και 14\/8'\+\(y>2026\?' \(με τον κανόνα του 2026\)':''\)/); assert.match(blk, /for\(var j=0;j<8&&k!=='season';j\+\+\)/, '7 μέρες μπροστά, όπως οι ειδοποιήσεις'); assert.match(blk, /απαγορεύεται για ερασιτέχνες εδώ/); assert.match(blk, /T\('Αλλαγή στόχου','Change target'\)/); assert.match(blk, /T\('Γιατί;','Why\?'\)/);
   assert.match(blk, /Για το '\+y\+' δεν έχει δημοσιευτεί ακόμη κανόνας/); assert.doesNotMatch(blk, /αναμένεται|ασφαλ|[^a-z]safe[^a-z]|ξαναρχίζουν/i);
-  assert.match(av, /\[closedNote\(\),moL,lbl\(thr\)\]/);
+  assert.match(av, /\[closedNote\(\),missNote\(\),moL,lbl\(thr\)\]/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-miss: + η σημείωση «λείπει το κύμα» */
 });
 
 test('closed λειτουργικά: πραγματικά μηνύματα όπως ο server (Ξιφίας, Κυνηγός 31/12 → 1/1 και 14 → 15/8, προειδοποιήσεις, πλάνο, καταιγίδα)', async () => {

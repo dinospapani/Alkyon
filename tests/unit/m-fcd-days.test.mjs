@@ -39,7 +39,7 @@ test('σχετικός χρόνος < 24 ώρες («σε 5 ώρες»)', () => 
 });
 
 test('σήμερα η λωρίδα = 24 ώρες από τώρα (σήμερα + αύριο), «Τώρα» αντί για πορτοκαλί γραμμή· σειρά ανέμου κάθε 2 ώρες με κίτρινο «προς την ακτή»', () => {
-  assert.match(F, /var roll=isT&&S\.k!=='moved', hs=roll\?seq\.filter\(function\(q\)\{ return q\._dd===D\?q\.hr>=nh:q\.hr<nh; \}\)\.slice\(0,24\)/);
+  assert.match(F, / roll=isT1&&S\.k!=='moved'&&!\(NV&&NV\.full\), hs=roll\?seq\.filter\(function\(q\)\{ return q\._dd===D1\?q\.hr>=nh:q\.hr<nh; \}\)\.slice\(0,24\)/); // ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-hours: με «Σήμερα 00–23» η λωρίδα δεν είναι οι επόμενες 24 ώρες
   assert.match(F, /h\('span',\{class:'now',style:\{left:'0%'\},text:T\('Τώρα','Now'\)\}\)/);
   assert.match(F, /for\(var wj=0;wj<hs\.length;wj\+=2\)/); assert.match(F, /class:'w'\+\(on\?' on':''\)/);
   assert.match(F, /transform:'rotate\('\+\(\(\(qa\.dir\|\|0\)\+180\)%360\)\+'deg\)'/); // βέλος = προς τα πού φυσά (όπως ο Χάρτης)

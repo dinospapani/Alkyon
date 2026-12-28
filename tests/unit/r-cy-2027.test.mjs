@@ -20,7 +20,7 @@ function world({ fprof = 'boat', now = '2026-12-27T12:00:00', en = false } = {})
   const a = BF.indexOf('function latinOfG'), b = BF.indexOf('\n', BF.indexOf('var r=(window.SPECIES_DB', a)); vm.runInContext(BF.slice(a, b), c);
   const p = BF.indexOf('LKREL='), q = BF.indexOf('; /* nc263', p), m = BF.indexOf("    if(prof==='lake'){ var dR="), n = BF.indexOf("    else if(rg==='other'", m);
   assert.ok(p > 0 && m > 0 && n > m);
-  vm.runInContext(`function lake(o){ var T=function(a,b){ return LANG==='en'?b:a; }, prof='lake', rg=o.rg||'cy', sp={value:o.n||''}, when={value:o.d||''}, L=o.L||0, t='', warn=false, ok=false, curLL=function(){ return o.ll||null; };
+  vm.runInContext(`function lake(o){ var T=function(a,b){ return LANG==='en'?b:a; }, prof='lake', wk=o.wk||'', rg=o.rg||'cy', sp={value:o.n||''}, when={value:o.d||''}, L=o.L||0, t='', warn=false, ok=false, curLL=function(){ return o.ll||null; };
     var la=o.la||latinOfG(o.n,'lake'); var ${BF.slice(p, q)};
 ${BF.slice(m, n)}
     return {t:t,warn:warn,ok:ok}; }`, c);

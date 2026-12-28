@@ -118,12 +118,15 @@ var FC_MAX=24*3600e3;
 function pNow(){ try{ var c=ls.get('alkyon-fc7',null), tz=c&&c.fc&&c.fc.tz; if(typeof tz==='number'&&isFinite(tz)) return new Date(Date.now()+(tz+new Date().getTimezoneOffset())*60000); }catch(e){} return new Date(); }
 function fcPt(c){ try{ if(!c) return null; if(c.id==='gps'){ var q=B.lastPos&&B.lastPos(); return q&&typeof q.lat==='number'?{lat:q.lat,lon:q.lon,name:''}:null; }
   var pl=(ls.get('alkyon-places',[])||[]).filter(function(x){ return x&&x.id===c.id; })[0]; return pl&&typeof pl.lat==='number'?pl:null; }catch(e){ return null; } }
-function dayData(){ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
+/* m-dam-fc: πρόγνωση φράγματος (χωρίς κύμα) δεν προτείνει ώρα ή «καλή θάλασσα» για σκάφος, ακτή, ψαροντούφεκο· μόνο για λίμνη */
+function C7(p){ var c=ls.get('alkyon-fc7',null), lk=(p||(B.prof&&B.prof()))==='lake'; if(!c||!c.fc||!B.damFcOk) return c; if(!B.damFcOk(c,!lk)) return null; if(!c.fc.dam) return c;
+  var pl=fcPt(c), dm=pl&&B.damPl(pl); return dm&&B.fcDamReady&&B.fcDamReady(c.fc,dm)?c:null; } /* και στη λίμνη: ώρες μόνο μέσα στο ωράριο */
+function dayData(p){ var c=C7(p); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
   var d0=pNow(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), d=c.fc.days.filter(function(x){ return x.date===td; })[0], tom=false; if(!d) return null;
   if(!d.safe&&d.why==='night'){ var d2=c.fc.days[c.fc.days.indexOf(d)+1]; if(!d2) return null; d=d2; tom=true; }
   if(!d.hours||d.hours.length<12) return null; return {d:d,tom:tom,t:c.t||0}; }
 /* ένα στοιχείο της μέρας για κάθε τρόπο ψαρέματος (από την πρόγνωση στο κινητό· τίποτα αν λείπει) */
-function fact(p,side){ try{ var dd=dayData(); if(!dd) return null; var d=dd.d, U=window.AlkyonUnits, now=pNow(), nh=dd.tom?(d.win?d.win.s:10):now.getHours();
+function fact(p,side){ try{ var dd=dayData(p); if(!dd) return null; var d=dd.d, U=window.AlkyonUnits, now=pNow(), nh=dd.tom?(d.win?d.win.s:10):now.getHours();
   var wind=d.avgWind!=null?(U&&U.windP?U.windP(d.avgWind).join(' '):Math.round(d.avgWind)+' kn'):null, wave=d.avgWave!=null?B.num(d.avgWave,1)+' m':null;
   var L=B.limits?B.limits():null, ow=false, oi=false; if(L) d.hours.forEach(function(q){ if(q.hr<nh) return; if(q.wave!=null&&q.wave>L.wave) ow=true; if(q.wind!=null&&q.wind>L.wind) oi=true; });
   var over=ow||oi, overT=(ow&&oi?T('Κύμα και άνεμος','Waves and wind'):ow?T('Κύμα','Waves'):T('Άνεμος','Wind'))+T(' πάνω από τα όριά σου',' above your limits')+(dd.tom?T(' αύριο',' tomorrow'):'');
@@ -196,7 +199,7 @@ function dayHero(){ var dd=dayData(); if(!dd) return null; var d=dd.d, hs=d.hour
     if(q0){ box.append(h('span',{class:'spdayn',style:{left:pc(nh/24)}}),h('span',{class:'spdayd',style:{left:pc(nh/24),top:pc(y(q0.score)/H)}}),h('span',{class:'spdaynl'+(nh>19?' r':''),style:{left:pc(nh/24),top:pc(y(q0.score)/H)},text:q0.safe===false?T('τώρα · εκτός ορίων','now · outside limits'):T('τώρα ','now ')+Math.round(q0.score||0)})); } }
   else box.appendChild(h('span',{class:'spdaytag',text:T('Αύριο','Tomorrow')}));
   return box; }
-function todayChip(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
+function todayChip(){ try{ var c=C7(); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
   var d0=pNow(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), d=c.fc.days.filter(function(x){ return x.date===td; })[0]; if(!d) return null;
   /* 1.14.19: το βράδυ δεν μένουν ώρες φωτός σήμερα (why='night'): δεν είναι «εκτός ορίων», δείχνει το αύριο */
   var lab=T('Σήμερα','Today'); if(!d.safe&&d.why==='night'){ var i0=c.fc.days.indexOf(d), d2=c.fc.days[i0+1]; if(!d2) return null; d=d2; lab=T('Αύριο','Tomorrow'); }
@@ -237,7 +240,7 @@ function bsNear(pt,date,prof){ var c=ls.get('alkyon-bs-top',null); if(!pt||!c||!
 /* home-action (1.14.185): η μία κύρια ενέργεια της Αρχικής, από τα ίδια δεδομένα με το φύλλο «Γιατί» (κανένας βαθμός δεν αλλάζει).
    null = εκτός ορίων / χωρίς πρόγνωση («Συνέχεια») · {k:'my'} δικό σου σημείο με παρόμοιο άνεμο · {k:'bs'} το κορυφαίο κοντινό των «Καλύτερων σημείων» για τον τρόπο που διάλεξες ·
    {k:'find'} μέρα μέσα στα όρια χωρίς σημείο → Χάρτης › Καλύτερα σημεία. Το βράδυ (όχι άλλες ώρες φωτός σήμερα) για το αύριο, όπως ο βαθμός. */
-function homeAct(prof){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
+function homeAct(prof){ try{ var c=C7(); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
   var d0=pNow(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), days=c.fc.days, d=days.filter(function(x){ return x.date===td; })[0]; if(!d) return null;
   var tom=false; if(!d.safe&&d.why==='night'){ d=days[days.indexOf(d)+1]; tom=true; if(!d) return null; }
   if(!d.safe) return null;
@@ -247,7 +250,7 @@ function homeAct(prof){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.f
   var bn=bsNear(pt,d.date,prof); if(bn) return {k:'bs',lat:bn.a.la,lon:bn.a.lo,n:'#'+bn.i+' · '+B.num(bn.km,1)+' km',tom:tom};
   return {k:'find',pt:pt,tom:tom}; }catch(e){ return null; } }
 B._homeAct=homeAct;
-function dayAnswer(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
+function dayAnswer(){ try{ var c=C7(); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
   var d0=pNow(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), days=c.fc.days, d=days.filter(function(x){ return x.date===td; })[0]; if(!d) return null;
   var tom=false; if(!d.safe&&d.why==='night'){ d=days[days.indexOf(d)+1]; tom=true; if(!d) return null; }
   if(!d.safe||!d.win||!d.hours||!window.PF) return null;

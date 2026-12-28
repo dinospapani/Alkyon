@@ -189,6 +189,43 @@ function endHaul(id,then){ Promise.all([here(),natPull(),withTrip()]).then(funct
   if(sid){ try{ B.store.raw('bites').forEach(function(b){ if(b&&!b.deleted&&b.gear===it.id&&!b.trip) B.store.save('bites',Object.assign({},b,{trip:sid})); }); }catch(e){} }
   var f=fishOf(it); B.toast(nm(it)+': '+f.n+' '+T('ψάρια','catches')+(f.kg?', '+B.num(f.kg,1)+' kg':'')); if(then) setTimeout(then,60); }); }
 
+/* ---------- m-trip-gear (Dinos 26/12 01:33, 02:36): ενέργειες μέσα στην έξοδο, για το φύλλο και τη μπάρα του v4/tripgear.js ----------
+   Η ώρα είναι του ΠΑΤΗΜΑΤΟΣ και η ριξιά γράφεται αμέσως· το GPS συμπληρώνεται μετά. Χωρίς GPS δεν χάνεται: μένει χωρίς θέση (set.a / haul.a = null), ποτέ παλιό στίγμα.
+   Καμία ερώτηση «Τέλος εδώ;»: πολλά εργαλεία μαζί. Κάθε ενέργεια γυρίζει «αναίρεση» για ΑΥΤΟ το id, που ισχύει μόνο αν η ριξιά είναι ακόμη όπως την άφησε η ενέργεια. */
+var gxLast={};
+function gxGet(g,id){ return g.items.filter(function(x){ return x.id===id; })[0]||null; }
+function gxOnce(k){ var n=Date.now(); if(gxLast[k]&&n-gxLast[k]<2500) return false; gxLast[k]=n; return true; }   /* δεύτερο πάτημα δεν γράφει δεύτερη ριξιά */
+function gxCopy(o){ return o?JSON.parse(JSON.stringify(o)):o; }
+function gxPos(id,ph,ta,fn){ here().then(function(p){ var g=G(), it=gxGet(g,id), s=it&&it[ph]; if(!s||s.ta!==ta||!p||s.a){ if(fn) fn(!!(s&&s.a)); return; } s.a=p; s.pts=[p].concat(s.pts||[]); if(TYPES[it.type].pt&&ph==='set') s.b=p; mine(it); put(g); if(fn) fn(true); }); }
+B.gearDo={
+  set:function(type,tkId,fn){ if(!TYPES[type]) return null; var tk=tkId?tkOf(type).filter(function(x){ return x.id===tkId; })[0]||null:null, t=Date.now(), pt=TYPES[type].pt; if(tk&&tkBusy(tk.id)) return null; if(!gxOnce('set:'+type+':'+(tkId||''))) return null;
+    var g=G(); g.seq[type]=(g.seq[type]||0)+1; var it=tkStamp({id:newId(),type:type,name:tn(type)+' '+g.seq[type],state:pt?'out':'setting',set:{a:null,ta:t,pts:[],b:null,tb:pt?t:null},haul:null},tk), id=it.id; g.items.push(it); if(!put(g)) return null; gxPos(id,'set',t,fn);
+    return {id:id,name:nm(it),t:t,undo:function(){ var g=G(), x=gxGet(g,id); if(!x||x.haul||x.state!==(pt?'out':'setting')||fishOf(x).n) return false; g.items=g.items.filter(function(y){ return y.id!==id; }); liveDrop(id); return put(g); }}; },
+  setEnd:function(id,fn){ var t=Date.now(), a=gxGet(G(),id); if(!a||a.state!=='setting'||!gxOnce('e:'+id)) return null; var was=gxCopy(a.set);
+    var g=G(), it=gxGet(g,id); it.set.pts=closePts(it,'set',t); it.set.b=it.set.pts[it.set.pts.length-1]||it.set.a; it.set.tb=t; it.state='out'; mine(it); if(!put(g)) return null;
+    here().then(function(p){ if(!p) return; var g=G(), x=gxGet(g,id), l; if(!x||!x.set||x.set.tb!==t) return; l=x.set.pts[x.set.pts.length-1]; if(!l||dist(l,p)>3) x.set.pts.push(p); x.set.b=p; if(!x.set.a) x.set.a=x.set.pts[0]; mine(x); put(g); if(fn) fn(true); });
+    return {id:id,name:nm(it),t:t,undo:function(){ var g=G(), x=gxGet(g,id); if(!x||x.state!=='out'||x.set.tb!==t) return false; x.set.b=null; x.set.tb=null; if(was.a) x.set.a=was.a; x.state='setting'; mine(x); return put(g); }}; },
+  haul:function(id,fn){ var t=Date.now(), g=G(), it=gxGet(g,id); if(!it||it.state!=='out'||!gxOnce('h:'+id)) return null; it.haul={a:null,ta:t,pts:[],b:null,tb:null}; it.state='hauling'; mine(it); if(!put(g)) return null; gxPos(id,'haul',t,fn);
+    return {id:id,name:nm(it),t:t,undo:function(){ var g=G(), x=gxGet(g,id); if(!x||x.state!=='hauling'||!x.haul||x.haul.ta!==t||fishOf(x).n) return false; x.haul=null; x.state='out'; liveDrop(id); mine(x); return put(g); }}; },
+  haulNew:function(type,tkId,fn){ if(!TYPES[type]) return null; var tk=tkId?tkOf(type).filter(function(x){ return x.id===tkId; })[0]||null:null, t=Date.now(); if(tk&&tkBusy(tk.id)) return null; if(!gxOnce('hn:'+type)) return null;
+    var g=G(); g.seq[type]=(g.seq[type]||0)+1; var it=tkStamp({id:newId(),type:type,name:tn(type)+' '+g.seq[type],state:'hauling',set:{a:null,ta:null,pts:[],b:null,tb:null,unknown:true},haul:{a:null,ta:t,pts:[],b:null,tb:null}},tk), id=it.id; g.items.push(it); if(!put(g)) return null; gxPos(id,'haul',t,fn);
+    return {id:id,name:nm(it),t:t,undo:function(){ var g=G(), x=gxGet(g,id); if(!x||x.state!=='hauling'||fishOf(x).n) return false; g.items=g.items.filter(function(y){ return y.id!==id; }); liveDrop(id); return put(g); }}; },
+  haulEnd:function(id){ var t=Date.now(), g=G(), it=gxGet(g,id); if(!it||it.state!=='hauling'||!gxOnce('e:'+id)) return null; var hadA=!!it.att, sid=null, tied=[]; it.haul.pts=closePts(it,'haul',t); it.haul.b=it.haul.pts[it.haul.pts.length-1]||it.haul.a; it.haul.tb=t; it.state='done'; it.done=t;
+    try{ var sf=ls.get('alkyon-safe',{})||{}; if(sf.active&&sf.id) sid=sf.id; }catch(e){} if(sid&&!it.att) it.att=sid; mine(it); if(!put(g)) return null;
+    if(sid) B.store.raw('bites').forEach(function(b){ if(b&&!b.deleted&&b.gear===id&&!b.trip){ tied.push(b.id); B.store.save('bites',Object.assign({},b,{trip:sid})); } });
+    here().then(function(p){ if(!p) return; var g=G(), x=gxGet(g,id), l; if(!x||!x.haul||x.haul.tb!==t) return; l=x.haul.pts[x.haul.pts.length-1]; if(!l||dist(l,p)>3) x.haul.pts.push(p); x.haul.b=p; if(!x.haul.a) x.haul.a=x.haul.pts[0]; mine(x); put(g); });
+    /* η ίδια ριξιά ξανανοίγει· τα ψάρια μένουν δεμένα σε αυτήν, και ό,τι έδεσε με την έξοδο το τέλος λύνεται */
+    return {id:id,name:nm(it),t:t,undo:function(){ var g=G(), x=gxGet(g,id); if(!x||x.state!=='done'||x.done!==t) return false; x.haul.b=null; x.haul.tb=null; delete x.done; x.state='hauling'; if(!hadA&&x.att===sid) delete x.att; mine(x); if(!put(g)) return false;
+      tied.forEach(function(b){ var y=B.store.get('bites',b); if(y&&y.trip===sid&&y.gear===id){ y=Object.assign({},y); delete y.trip; B.store.save('bites',y); } }); return true; }}; },
+  place:function(id,la,lo){ var g=G(), it=gxGet(g,id), s; if(!it) return false; s=it.set&&!it.set.a&&!it.set.unknown?it.set:it.haul&&!it.haul.a?it.haul:null; if(!s) return false; s.a=[R(la),R(lo)]; s.pts=[s.a].concat(s.pts||[]); if(!s.b&&s.tb) s.b=s.a; mine(it); return put(g); },
+  noPos:function(it){ return !!(it&&((it.set&&!it.set.unknown&&!it.set.a&&!(it.set.pts||[]).length)||(it.haul&&!it.haul.a&&!(it.haul.pts||[]).length&&it.set&&it.set.unknown))); },
+  mine:function(type){ return tkOf(type).map(function(t){ return {id:t.id,star:!!t.star,name:tkName(t,type),sub:tkSub(t),busy:tkBusy(t.id)}; }); },
+  list:function(){ return G().items.filter(function(i){ return i.state&&i.state!=='done'; }); },
+  name:function(it){ return nm(it); }, dist:function(it,p){ var a=it&&((it.set&&(it.set.a||it.set.b))||(it.haul&&it.haul.a)); return a&&p?dist(a,[p.lat,p.lon]):null; },
+  /* μόλις ανέβηκε: ως 30′, στην ίδια έξοδο, αν δεν ξεκίνησε νέα ρίψη μετά */
+  last:function(sid,since){ var g=G(), d=g.items.filter(function(i){ return i.state==='done'&&i.done&&i.att===sid&&Date.now()-i.done<1800000&&i.done>=(since||0); }).sort(function(a,b){ return b.done-a.done; })[0]; if(!d||g.items.some(function(i){ return i.set&&i.set.ta>d.done; })) return null; return {id:d.id,type:d.type,name:nm(d),recent:1,t:d.done}; }
+};
+
 /* για τη φόρμα ψαριού: σύνδεση με το εργαλείο που ανεβαίνει τώρα.
    m-fishctx-data: (α) όχι αν διάλεξες εξοπλισμό καλαμιού (rec.tk) · (β) ρητό gt, μία τιμή tech · (γ) χωρίς τεχνητό/εξοπλισμό καλαμιού · (δ) «Ιδιωτικό» από προεπιλογή. */
 B.gearHauling=function(){ return hauling(); };
@@ -197,7 +234,7 @@ B.gearStart=function(type,tkId){ if(!TYPES[type]) return false; var t=tkId?tkOf(
 B.gearTkBusy=tkBusy;
 B.gearHaulingAll=function(){ return G().items.filter(function(i){ return i.state==='hauling'; }).sort(function(x,y){ return ((y.haul||{}).ta||0)-((x.haul||{}).ta||0); }).map(function(i){ return {id:i.id,type:i.type,name:nm(i)}; }); };   /* m-fishctx-catch γ: όλες οι ριξιές που ανεβαίνουν, για το «Πώς» του ψαριού */
 B.gearEnd={set:function(id,f){ endSet(id,f); },haul:function(id,f){ endHaul(id,f); }};   /* για τα tests και για το catch */
-B.gearTag=function(rec,o){ var it=hauling(); if(!it||rec.miss||rec.gear) return rec; if(rec.tk&&rec.tk.length&&!(o&&o.force)) return rec;
+B.gearTag=function(rec,o){ var it=hauling()||(B.tripGear&&B.tripGear.recentIt&&B.tripGear.recentIt())||null; if(!it||rec.miss||rec.gear) return rec; if(rec.tk&&rec.tk.length&&!(o&&o.force)) return rec;
   rec.gear=it.id; rec.gt=it.type; rec.gearName=nm(it); if(!rec.tech) rec.tech=TECH[it.type]||''; B.gearStrip(rec); if(!(o&&o.keepPriv)) rec.priv=true; return rec; };
 /* ψάρι από εργαλείο: τίποτα από τον εξοπλισμό καλαμιού (τεχνητό, βάρος, νούμερο, αγκίστρι) */
 B.gearStrip=function(rec){ ['tk','tkw','tks','tkh','lure','lk'].forEach(function(k){ delete rec[k]; }); return rec; };
@@ -243,7 +280,7 @@ function gearFix(){ try{ if(ls.get(FIX,0)) return 0; var signed=!!(B.cloud&&B.cl
 B.gearFix=gearFix;
 
 /* ---------- πίνακας ενεργειών (από τον χάρτη) ---------- */
-B.gearPanel=function(){
+B.gearPanel=function(){ if(B.tripGear&&B.tripGear.on()) return B.tripGear.open();   /* m-trip-gear: ίδιο φύλλο από παντού, όσο τρέχει η έξοδος */
   var g=G(), a=active(g), AA=actives(g), body=h('div',{class:'bform'}), sh;
   body.append(h('p',{class:'warnbox',text:T('Δίχτυα και παραγάδια είναι συνήθως εργαλεία επαγγελματικής αλιείας. Η καταγραφή δεν νομιμοποιεί το εργαλείο: έλεγξε την ισχύουσα νομοθεσία.','Nets and longlines are usually commercial gear. Logging does not make the gear legal: check the regulations.')+grNote()}));
   /* m-fishctx-data: μία κάρτα για κάθε εργαλείο σε ρίψη/ανέβασμα (μπορούν να τρέχουν μαζί) */
@@ -346,6 +383,8 @@ B.gearLayers=function(L,onlyIds){
     if(s.b&&(!s.a||s.b[0]!==s.a[0]||s.b[1]!==s.a[1])) out.push(L.circleMarker(s.b,{radius:7,color:'#fff',weight:2,fillColor:'#d33',fillOpacity:1}).bindTooltip(tipEl(nm(it)+' · '+T('τέλος ρίψης','end of set'))));
     if(hh){ if(hP.length>1) out.push(L.polyline(hP,{color:'#ffd23a',weight:4,opacity:.9,dashArray:'8 8'})); if(hh.a) out.push(L.circleMarker(hh.a,{radius:7,color:'#fff',weight:2,fillColor:'#ffd23a',fillOpacity:1}).bindTooltip(tipEl(nm(it)+' · '+T('ανέβασμα ','haul ')+clock(hh.ta)))); }
   });
+  /* m-trip-gear: «Δίχτυ 07:10» στον χάρτη, με μέρα όταν δεν είναι σημερινό */
+  if(B.tripGear&&B.tripGear.on()) list.forEach(function(it){ if(it.state==='done') return; var p=(it.set&&(it.set.a||it.set.b))||(it.haul&&it.haul.a); if(p) out.push(L.marker(p,{interactive:false,keyboard:false,icon:L.divIcon({className:'gtlab',iconSize:null,html:'<b>'+B.tripGear.when(it,true)+'</b>'})})); });
   return out;
 };
 

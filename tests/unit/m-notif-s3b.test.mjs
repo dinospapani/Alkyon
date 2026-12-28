@@ -31,7 +31,7 @@ test('s3b επιλογή στην «Ησυχία τη νύχτα»: κλειστ
   assert.match(av, /function nightOn\(n\)\{ n=n\|\|nt\(\); return n\.quiet!==false&&n\.night===true; \}/);
   assert.match(av, /checked:n\.night===true,disabled:n\.quiet===false/); assert.match(av, /quiet:n\.quiet!==false,night:nightOn\(n\),/); assert.match(av, /p\.night=nightOn\(n\)\?'on':'off';/);
   assert.match(av, /unitsCfg\(\),frontOn\(n\),nightOn\(n\)\]\); \}/, 'η αλλαγή φτάνει στον server');
-  assert.match(av, /T\('Να με ειδοποιείς τη νύχτα αν η αυριανή μέρα βγει πάνω από τα όριά μου','Notify me at night if tomorrow goes above my limits'\)/);
+  assert.match(av, /T\('Να με ειδοποιείς τη νύχτα αν η αυριανή μέρα βγει πάνω από τα όριά μου ή λείψουν τα στοιχεία της','Notify me at night if tomorrow goes above my limits or its forecast data go missing'\)/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-miss (Ε4.19 α, Dinos 27/12/2026 09:26): η ίδια επιλογή καλύπτει και την απώλεια στοιχείων */
   assert.match(av, /Το αν θα ακουστεί εξαρτάται από τις ρυθμίσεις του κινητού σου/);
 });
 

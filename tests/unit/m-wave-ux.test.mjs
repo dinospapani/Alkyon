@@ -21,7 +21,7 @@ test('pills ώρας: σύντομο ορατό κείμενο (⚠ Προφυλ
 });
 test('στενή οθόνη (≤ 370 px): το «· τώρα» κρύβεται μόνο δίπλα σε pill «⚠ Προφυλαγμένα», ώστε να χωρά', () => {
   const css = fs.readFileSync(path.join(ROOT, 'v4/refine.css'), 'utf8');
-  assert.match(FV, /h\('span',\{class:'fcah1t',text:' · '\+tag\}\)/);
+  assert.match(FV, /h\('span',\{class:'fcah1t'\+\(psd\?' fcapst':''\),text:tag\}\)/); // ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-hours: η λέξη («τώρα», «πέρασε») στη 2η γραμμή, δίπλα στον Δείκτη
   assert.match(css, /@media \(max-width:370px\)\{[^\n]*\.fca \.fcah1:has\(\.fcapill:is\(\.shel,\.ov,\.unk\)\) \.fcah1t\{display:none\}/);
   assert.doesNotMatch(css.slice(css.indexOf('m-wave-ux: στα στενά')), /font-size:12px/, 'κρατά τα 13 px');
 });
@@ -39,7 +39,7 @@ const SHEL = { src: 'coast', open: 1.6, spot: 0.5, lo: 0.4, hi: 0.6, cons: 0.7, 
 function box(ws) {
   const B = { prof: () => 'boat', nightStrict: () => false, waveNow: (la, lo, ms) => { const k = Math.round((ms - Math.floor(NOW / HOUR) * HOUR) / HOUR); return ws[k] || null; },
     waveCov: () => ({ st: 'ok', need: false }), fcpIs: p => !!(p && p.kind === 'fcpoint') };
-  const b = { wvLoad: () => {}, B, PF: { lims: () => ({ wind: 20, gust: 30, wave: 1.0 }) }, st: { place: { id: 'p', kind: 'fcpoint', lat: 34.735, lon: 32.44 }, fc: null }, waveFactor: () => 1,
+  const b = { wvLoad: () => {}, FP: () => 'boat', /* δηλωμένη αλλαγή m-dam-fc */ B, PF: { lims: () => ({ wind: 20, gust: 30, wave: 1.0 }) }, st: { place: { id: 'p', kind: 'fcpoint', lat: 34.735, lon: 32.44 }, fc: null }, waveFactor: () => 1,
     today: () => 'x', nowHr: () => 0, bestRun: () => null, window: {}, Math, Date, JSON, isFinite, String };
   vm.createContext(b);
   vm.runInContext(['LIM', 'wvQ', 'wvF', 'waveOf', 'wvV', 'wvGate', 'gateOf', 'gateWhy', 'shelOk', 'seaPlace', 'safeV', 'vv', 'locPend', 'aggGate', 'dayGateK'].map(n => fnSrc(FV, n)).join('\n'), b);

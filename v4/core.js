@@ -124,14 +124,14 @@ window.AK.PEST_L=PEST_L;
 (function(B){
 /* nc265 (Part K 110 Α1, Dinos 13/12): ανατολή/δύση (ύψος −0,833°, ίδιοι τύποι χαμηλής ακρίβειας με το pwchart/bitewx, ~1′) και ώρες ψαρέματος
    στα φράγματα της Κύπρου: από 1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση. Μόνο ενημέρωση· δεν αλλάζει κανέναν βαθμό ούτε αποθήκευση. */
-function sunAltC(ms,lat,lon){ var RD=Math.PI/180, d=ms/86400000+2440587.5-2451545, M=(357.529+0.98560028*d)*RD, lam=(M/RD+1.9148*Math.sin(M)+0.02*Math.sin(2*M)+180+102.9372)*RD, e=(23.4393-3.6e-7*d)*RD;
+function sunAltC(ms,lat,lon){ var RD=Math.PI/180, d=ms/86400000+2440587.5-2451545, M=(357.529+0.98560028*d)*RD, lam=(M/RD+1.9148*Math.sin(M)+0.02*Math.sin(2*M)+282.9372+4.70935e-5*d)*RD, e=(23.4393-3.6e-7*d)*RD; /* m-dams-look: το περιήλιο μετακινείται (0,46° από το 2000)· χωρίς αυτό οι ώρες έβγαιναν 1–2′ νωρίς. Σύγκριση με NOAA: κάτω από 5″ */
   var ra=Math.atan2(Math.sin(lam)*Math.cos(e),Math.cos(lam)), dec=Math.asin(Math.sin(e)*Math.sin(lam)), Hh=(280.46061837+360.98564736629*d)*RD+lon*RD-ra, ph=lat*RD;
   return Math.asin(Math.sin(ph)*Math.sin(dec)+Math.cos(ph)*Math.cos(dec)*Math.cos(Hh))/RD; }
-B.sunRS=function(lat,lon,ms){ var d=new Date(ms==null?Date.now():ms), noon=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)-lon/15*3600000, H=-0.833;
+B.sunRS=function(lat,lon,ms,day){ var d=new Date(ms==null?Date.now():ms), noon=(day?Date.parse(day+'T12:00:00Z'):Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12))-lon/15*3600000 /* day: μέρα Κύπρου, όχι του κινητού */, H=-0.833;
   function cross(a,b){ for(var i=0;i<30;i++){ var m=(a+b)/2; if((sunAltC(a,lat,lon)-H)*(sunAltC(m,lat,lon)-H)<=0) b=m; else a=m; } return Math.round((a+b)/2); }
   function find(dir){ var p=noon; for(var k=1;k<=72;k++){ var q=noon+dir*k*600000; if((sunAltC(p,lat,lon)-H)*(sunAltC(q,lat,lon)-H)<=0) return dir<0?cross(q,p):cross(p,q); p=q; } return null; }
   return {rise:find(-1),set:find(1)}; };
-B.damHours=function(lat,lon,ms){ ms=ms==null?Date.now():ms; var s=B.sunRS(lat,lon,ms); if(!s.rise||!s.set) return null; var a=s.rise-3600000, b=s.set+3600000; return {a:a,b:b,ok:ms>=a&&ms<=b}; };
+B.damHours=function(lat,lon,ms){ ms=ms==null?Date.now():ms; var s=B.sunRS(lat,lon,ms,cyDay(ms)); if(!s.rise||!s.set) return null; var a=Math.ceil((s.rise-3600000)/6e4)*6e4, b=Math.floor((s.set+3600000)/6e4)*6e4; /* ακέραιο λεπτό, προς τα μέσα */ return {a:a,b:b,ok:ms>=a&&ms<=b}; };
 B.damHM=function(x){ var d=new Date(x); try{ return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Nicosia'}); }catch(e){} /* μόνο φράγματα Κύπρου: ώρα Κύπρου */ return pad(d.getHours())+':'+pad(d.getMinutes()); };
 /* r-cy-2027 (Dinos 27/12/2026): όροι υδατοφρακτών Κύπρου ανά έτος, ΕΝΑ σημείο για φόρμα και χάρτη. Πηγή: ΤΑΘΕ, «Όροι άδειας ερασιτεχνικής αλιείας σε
    υδατοφράκτες 2027» (PDF gov.cy, διαβάστηκε 27/12/2026). day = 'YYYY-MM-DD…' (του ψαριού ή, χωρίς τιμή, σήμερα στην Κύπρο). ask = έτος που δεν έχουμε ακόμη. */
@@ -143,6 +143,15 @@ B.damBack=function(lat,lon){ if(lat==null||lon==null) return ''; var r='', P={ac
   Object.keys(P).forEach(function(k){ var dy=(lat-P[k][0])*111.2, dx=(lon-P[k][1])*111.2*Math.cos(35*Math.PI/180); if(dx*dx+dy*dy<=2.25) r=k; }); return r; };
 /* φράγμα Κύπρου εδώ; (τύπος «λίμνη» και θέση στην Κύπρο, ή χωρίς θέση με χώρα Κύπρο) */
 B.damCy=function(lat,lon){ var r=lat!=null&&lon!=null&&window.AK&&AK.region?AK.region(lat,lon):null; if(r) return r==='cy'; try{ return (B.country?B.country():'')==='cy'; }catch(e){ return false; } };
+/* m-dam-fc (Λ1, Dinos 27/12/2026): αυτός ο ΤΟΠΟΣ είναι φράγμα της Κύπρου; Ίδιος πίνακας με το DAMS του χάρτη (map-view.js φορτώνει αργότερα· ισότητα με unit test).
+   Στενά επίτηδες: μόνο ως 0,8 km, ποτέ από το όνομα (ChatGPT P0 27/12: «Αργάκα», «Pomos», «Αγία Μαρίνα» είναι και παραλίες ~2 km από το φράγμα): θαλασσινό σημείο δεν χάνει ποτέ το κύμα του. */
+var DAMP=[['Κούρης','Kouris',34.7278,32.9178,'open'],['Ασπρόκρεμμος','Asprokremmos',34.7259,32.5543,'open'],['Εύρετου','Evretou',34.9757,32.4727,'open'],['Κανναβιού','Kannaviou',34.9277,32.5878,'open'],['Καλαβασός','Kalavasos',34.803972,33.260517,'open'],['Λεύκαρα','Lefkara',34.8944,33.2956,'open'],['Διπόταμος','Dipotamos',34.851618,33.359274,'open'],['Γερμασόγεια','Germasogeia',34.7439,33.0843,'open'],['Άχνα','Achna',35.055321,33.814307,'seasonal'],['Κούκλια','Kouklia',35.1207,33.7606,'check'],['Αρμίνου','Arminou',34.8752,32.7371,'open'],['Πολεμίδια','Polemidia',34.7187,32.9888,'cr'],['Ταμασός','Tamasos',35.0167,33.2479,'open'],['Μαυροκόλυμπος','Mavrokolympos',34.8565,32.4058,'closed'],['Αργάκα','Argaka',35.0486,32.5022,'closed'],['Πώμος','Pomos',35.1449,32.5762,'open'],['Αγία Μαρίνα','Agia Marina',35.1170,32.5410,'open'],['Βυζακιά','Vyzakia',35.0615,33.0272,'closed'],['Ξυλιάτος','Xyliatos',35.0089,33.0372,'closed'],['Καλοπαναγιώτης','Kalopanagiotis',35.0061,32.8254,'closed'],['Λύμπια','Lympia',34.97518,33.41907,'closed'],['Κλήρου-Μαλούντα','Klirou-Malounta',35.0318,33.1727,'open'],['Σολέα','Solea',35.06836,32.90120,'closed'],['Καφιζής','Kafizes',35.0497,32.7890,'open'],['Λεύκα','Lefka',35.0657,32.8374,'open'],['Πρόδρομος','Prodromos',34.9488,32.8450,'open'],['Αραδίππου','Aradippou',34.9821,33.5369,'open'],['Παλαιχώρι','Palaichori',34.9278,33.1290,'closed']];
+B.damPl=function(p){ if(!p||p.gps||p.id==='gps'||p.kind==='port'||p.lat==null||p.lon==null) return null; var b=null, bk=9;
+  DAMP.forEach(function(d){ var dy=(p.lat-d[2])*111.2, dx=(p.lon-d[3])*111.2*Math.cos(35*Math.PI/180), k=Math.sqrt(dx*dx+dy*dy); if(k<bk&&k<=0.8){ b=d; bk=k; } }); return b; };
+/* αποθηκευμένη πρόγνωση (alkyon-fc7): ταιριάζει με τον τόπο της; Φράγμα χωρίς σημάδι (παλιά έκδοση, με κύμα θάλασσας) ή θάλασσα με σημάδι φράγματος → όχι. sea=1: τη θέλει κάποιος για τη θάλασσα → ποτέ φράγμα */
+B.damFcOk=function(c,sea){ if(!c||!c.fc) return false; var a=B.ls.get('alkyon-places',[]), p=(Array.isArray(a)?a:[]).filter(function(x){ return x&&x.id===c.id; })[0], dm=!!(p&&B.damPl(p)); return !!c.fc.dam===dm&&!(sea&&dm); };
+/* 'open' | 'shut' | 'ask' εκείνη τη μέρα (ίδιος κανόνας με το damOn του χάρτη) */
+B.damDay=function(d,day){ var R=B.damRules(day), k=d[4]; if(R.ask) return k==='closed'?'shut':'ask'; return k==='closed'||(k==='seasonal'&&R.achnaShut)?'shut':k==='check'?'ask':'open'; };
 /* κείμενο ωρών για σήμερα (ή για τη μέρα του ms) */
 B.damText=function(lat,lon,ms){ var w=B.damHours(lat==null?35:lat,lon==null?33:lon,ms); if(!w) return null;
   /* r-cy-2027: Άχνα 1/1–30/6 κλειστή → αυτό αντί για ώρες (Έναρξη, έξοδος)· b=Infinity: καμία «εκτός ωρών» */

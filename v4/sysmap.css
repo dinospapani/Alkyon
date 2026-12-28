@@ -1,0 +1,32 @@
+/* m-sysmap: «Χάρτης συστήματος» (#sysmap). Φορτώνει μόνο με τη σελίδα του. */
+.sm .card h2{margin:0 0 4px;font-size:17px}
+.smsay{display:flex;gap:12px;align-items:flex-start;min-height:58px}
+.smsay b{display:block;font-size:17px;line-height:1.3;padding-top:2px}.smsay p{margin:6px 0 0;font-size:15px;line-height:1.45}
+.smsay>div{min-width:0;overflow-wrap:anywhere}
+.smsg{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px;color:#fff;background:#5F6B76}
+.smsg.ok{background:#1F7A47}.smsg.warn{background:#A65E0B}.smsg.bad{background:#B42E2E}
+.smtop{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:12px 0}.smtop .smup{min-width:0;font-size:14px}.smtop .btn{flex:none;min-height:44px}
+.smrow{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;gap:12px;align-items:flex-start;padding:11px 0;min-height:52px;border-bottom:1px solid var(--line)}
+.smrow:last-child{border-bottom:0}.smrow:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:8px}
+.smrow .tx{display:flex;flex-direction:column;gap:2px;min-width:0}.smrow b{font-size:16px}.smrow small{font-size:14px;line-height:1.4;color:var(--ink-2);overflow-wrap:anywhere}
+.smrest>summary,.smmore>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.smrest>summary::after,.smmore>summary::after{content:'▾';margin-left:auto}.smrest[open]>summary::after,.smmore[open]>summary::after{content:'▴'}
+.smhist .row{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.smhist .h3{margin:12px 0 2px}
+.smsheet p{margin:0;line-height:1.45}.smsheet .h3{margin:16px 0 4px}.smsheet .foot{margin-top:16px}
+.smnow{display:flex;gap:10px;align-items:flex-start}.smnow>span{min-width:0;padding-top:3px}
+.smsea{margin-top:12px!important;padding:12px;border-radius:12px;background:var(--surface-2);font-weight:600}
+.smfix{margin:0 0 12px;padding-left:22px;display:grid;gap:8px;line-height:1.45}
+.smchips{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}.smchips .chip{min-height:44px;white-space:normal;text-align:left}
+.smraw{width:100%;margin-top:8px;font:13px/1.4 monospace;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px}
+.sm3d{position:relative;height:calc(100dvh - 330px);min-height:420px;border-radius:18px;overflow:hidden;background:linear-gradient(#0B2D3B,#06171F 70%);color:#E6F1F2}
+.sm3d[hidden],.smlist[hidden]{display:none}
+.smstage{position:absolute;inset:0 0 62px;overflow:hidden}
+.sm3d canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.smwait{position:absolute;inset:0;display:grid;place-items:center;margin:0}
+.smlab{position:absolute;left:0;top:0;padding:3px 6px;border-radius:8px;font-size:13px;line-height:1.15;font-weight:600;white-space:nowrap;text-shadow:0 0 4px #06171F,0 0 4px #06171F,0 0 8px #06171F;pointer-events:none;visibility:hidden}
+.smlab i{font-style:normal;font-weight:800;color:#9BB5BE}.smlab i.ok{color:#3DBE85}.smlab i.ans{color:#C6D7DC}.smlab i.warn{color:#F5C542}.smlab i.bad{color:#FF8A78}.smlab i.unk{color:#E6F1F2}
+.smlab.on{background:#E6F1F2;color:#06171F;text-shadow:none}.smlab.on i{color:#06171F}
+.smfl{position:absolute;left:0;top:0;font-size:13px;font-weight:600;color:#7BE3F0;white-space:nowrap;pointer-events:none;text-shadow:0 0 5px #06171F;visibility:hidden}
+.smzoom{position:absolute;right:10px;top:10px;display:grid;gap:8px}.smzoom .iconbtn{width:44px;height:44px;background:#0D2A36;color:#E6F1F2;border:1px solid #5A7A8C;border-radius:12px;font-size:20px}
+.smbar{position:absolute;left:10px;right:10px;bottom:9px;display:flex;gap:8px}.smbar .btn{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.15}.smbar .btn{min-height:44px;background:#0D2A36;color:#E6F1F2;border:1px solid #5A7A8C}.smbar .btn[aria-pressed=true]{border:2px solid #fff}
+.smhist .row b{white-space:normal;text-align:left}
+@media(max-height:520px){.sm3d{height:calc(100dvh - 110px);min-height:240px;margin:0 56px}.smfl{display:none}}

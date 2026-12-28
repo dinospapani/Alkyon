@@ -6,11 +6,11 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT } from './harness.mjs';
 const F = fs.readFileSync(path.join(ROOT, 'v4/forecast-view.js'), 'utf8'), i = F.indexOf('function waveFactor('), SRC = F.slice(i, F.indexOf('\n}\n', i) + 2);
-const DAY = 86400000, o = (f, x = {}) => Object.assign({ t: Date.now(), lat: 35, lon: 33, f, src: 'coast', alg: 'w2a' }, x);
-const run = a => { const b = { Math, Date, Array, String, window: { AlkyonSeaCore: { ALG: 'w2a' } }, ls: { get: () => a } }; vm.createContext(b); return vm.runInContext(SRC + ';waveFactor(35,33)', b); };
+const DAY = 86400000, NOW = Date.now(), FD = class extends Date { constructor(...a) { a.length ? super(...a) : super(NOW); } static now() { return NOW; } }, o = (f, x = {}) => Object.assign({ t: NOW, lat: 35, lon: 33, f, src: 'coast', alg: 'w2a' }, x);
+const run = a => { const b = { Math, Date: FD, Array, String, window: { AlkyonSeaCore: { ALG: 'w2a' } }, ls: { get: () => a } }; vm.createContext(b); return vm.runInContext(SRC + ';waveFactor(35,33)', b); };
 test('μόνο «πιο ήρεμη»: κανένα χαμήλωμα, όσες κι αν είναι', () => { for (const n of [1, 2, 5, 50, 200]) assert.equal(run(Array(n).fill(o(-1))), 1, String(n)); });
 test('κάθε μίγμα απαντήσεων, νέων και παλιών: ποτέ κάτω από 1, ποτέ πάνω από 1,5', () => {
-  for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) for (let c = 0; c < 5; c++) { const r = run([...Array(a).fill(o(-1, { t: Date.now() - 300 * DAY })), ...Array(b).fill(o(0)), ...Array(c).fill(o(1))]); assert.ok(r >= 1 && r <= 1.5, [a, b, c, r].join()); if (c && a + b + c >= 2) assert.ok(r > 1); }
+  for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) for (let c = 0; c < 5; c++) { const r = run([...Array(a).fill(o(-1, { t: NOW - 300 * DAY })), ...Array(b).fill(o(0)), ...Array(c).fill(o(1))]); assert.ok(r >= 1 && r <= 1.5, [a, b, c, r].join()); if (c && a + b + c >= 2) assert.ok(r > 1); }
 });
 test('το «πιο άγρια» ανεβάζει όπως πριν: 2 → 1,15 · 6 → 1,225', () => { assert.ok(Math.abs(run([o(1), o(1)]) - 1.15) < 1e-9); assert.ok(Math.abs(run(Array(6).fill(o(1))) - 1.225) < 1e-9); });
 test('το «πιο ήρεμη» μετρά όσο το «όπως έλεγε»: μετριάζει την άνοδο, δεν την ακυρώνει', () => { assert.equal(run([o(1), o(1), o(-1)]), run([o(1), o(1), o(0)])); assert.ok(run([o(1), o(-1)]) > 1); });

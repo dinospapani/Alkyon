@@ -24,6 +24,7 @@ function box(o) {
     Date: FakeDate, st: { place: o.place === undefined ? { lat: 34.68, lon: 33.05 } : o.place }, ls: { get: (k, d) => (k === 'alkyon-advsp' ? (o.sp || '') : d) },
     T: (a) => a, EN: false, SPKB: KB, B: { pad: n => String(n).padStart(2, '0'), prof: () => o.prof || 'boat', country: () => o.cc || '', region: (la, lo) => (lo > 31.5 && lo < 34.7 && la > 34.4 && la < 35.8 ? 'cy' : lo > 19 && lo < 28.5 && la > 34.5 && la < 41.8 ? 'gr' : null) },
     LIM: () => ({ wind: 14, gust: 24, wave: 0.9 }), today: () => tdy, nowHr: () => new Date(now).getUTCHours(), current: () => ctx.st.place,
+    FP: () => o.prof || 'boat', DM: () => null, root: null, /* δηλωμένη αλλαγή m-dam-fc (27/12): τρόπος της σελίδας = FP()· στη θάλασσα ίδιος με το B.prof */ 
     wvLoad() { }, wvV: q => q.wave, wvQ: () => null, wvF: () => 1, locPend: () => !!o.pend, safeV: q => q.wave, shelOk: () => false,
   });
   ctx.window = ctx; ctx.PFwx = ctx.PFwx || (ctx.PF && ctx.PFwx);
@@ -188,7 +189,7 @@ test('έλεγχος κώδικα P1: αλλαγή είδους στο ίδιο 
   b.wvGate(fc); assert.equal(d.why, 'closed'); assert.ok(d.hours.every(q => q.closed === true));
   fc._sp = 'Μαγιάτικο'; b.wvGate(fc); assert.equal(d.why, '');
   { const bw = box({ now, sp: 'Κυνηγός' }), dw = day(0); dw.date = '2027-08-12'; const fw = mkFc(bw, [dw]); fw._sp = 'Κυνηγός'; bw.wvGate(fw); fw._sp = ''; dw.hours[7].wave = 2; bw.wvGate(fw); assert.equal(dw.why, '', 'και όταν ώρα του παραθύρου βγαίνει εκτός από κύμα (2ος έλεγχος κώδικα)'); assert.equal(dw.safe, true); } assert.deepEqual(J(d.win), { s: 6, e: 8 }); assert.ok(d.hours.every(q => !q.closed));
-  assert.match(FV, /saveHist\(p,fc\); fc\._sp=spk;/); assert.match(FV, /st\.fc=cache\.fc; st\.fc\._sp=spk;/);
+  assert.match(FV, /saveHist\(p,fc\); fc\._sp=dm\?'':spk;/); assert.match(FV, /st\.fc=cache\.fc; st\.fc\._sp=dmp\?'':spk;/);
 });
 
 test('Κυνηγός: έτος χωρίς δημοσιευμένο κανονισμό γράφει «αναμένεται» (ίδιο έτος με τη φόρμα)· ίδια περιοχή με τη φόρμα', () => {

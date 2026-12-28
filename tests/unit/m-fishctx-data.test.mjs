@@ -324,7 +324,7 @@ test('§18Β 8: διαδρομή opt.gear → gt· tech μία τιμή· τα �
 });
 
 test('§18Β 18: ψάρι από εργαλείο → «Ιδιωτικό» από προεπιλογή· στην κοινότητα χωρίς θέση', () => {
-  const bf = SRC('v4/bite-form.js'); assert.ok(/privAuto=!!\(\(opt&&opt\.gear\)\|\|\(B\.gearHauling&&B\.gearHauling\(\)\)\)/.test(bf) && /if\(!e&&rec\.gear&&!privTouched\) priv\.checked=true;/.test(bf));
+  const bf = SRC('v4/bite-form.js'); assert.ok(/privAuto=!!\(\(opt&&opt\.gear\)\|\|\(B\.gearHauling&&B\.gearHauling\(\)\)(?:\|\|\(B\.tripGear&&B\.tripGear\.priv&&!\(opt&&opt\.at\)&&B\.tripGear\.priv\(\)\))?\);/.test(bf) && /if\(!e&&rec\.gear&&!privTouched\) priv\.checked=true;/.test(bf)); // ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-trip-gear: ιδιωτικό ΚΑΙ όταν η φάση της εξόδου είναι δίχτυ, παραγάδι ή κλουβί (μόνο προσθέτει περιπτώσεις)
   assert.ok(/gearPast[\s\S]*priv:true/.test(SRC('v4/gear-view.js')), 'και η «Παλιά ρίψη»');
   const c = SRC('v4/contrib.js'), i = c.indexOf('function rowOf('), j = c.indexOf('\nfunction sig(', i);
   const rowOf = new Function('B', 'CK', 'r1', 'msOf', 'window', c.slice(i, j) + '; return rowOf;')({ gearTypeOf: x => x.gt || null, gearTn: t => ({ net: 'Δίχτυ' })[t], store: { raw: () => [] } }, ['wind'], v => (typeof v === 'number' ? Math.round(v * 10) / 10 : null), () => 1, {});
