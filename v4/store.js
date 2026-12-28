@@ -246,7 +246,7 @@ var SETST='alkyon-v4-setsync';
    Τα κλειδιά του RAWS διαβάζονται και γράφονται σκέτα (ο server και το ρολόι βλέπουν πια το προφίλ από τις ρυθμίσεις). */
 var RAWS={'alkyon-fprof':1};
 function setGet(k){ if(RAWS[k]){ var r=null; try{ r=ls.raw?ls.raw(k):localStorage.getItem(k); }catch(e){ r=null; } if(r==null||r==='') return undefined; if(r.charAt(0)==='"'){ try{ r=JSON.parse(r); }catch(e){} } return typeof r==='string'?r:undefined; } return ls.get(k,undefined); }
-function setPut(k,v){ if(RAWS[k]){ if(typeof v!=='string'||!v) return false; try{ localStorage.setItem(k,v); }catch(e){} return true; } ls.set(k,v); return true; }
+function setPut(k,v){ if(RAWS[k]){ if(typeof v!=='string'||!v) return false; try{ localStorage.setItem(k,v); }catch(e){} return true; } /* m-start-noboat: έξοδος χωρίς σκάφος → οι ρυθμίσεις του λογαριασμού πάνε στα κανονικά όρια, όχι στα όρια της εξόδου (αν δεν χωρέσουν, σφάλμα → οι ρυθμίσεις ξαναδιαβάζονται στον επόμενο συγχρονισμό) */ if(k==='alkyon-limits'&&B.vessels&&B.vessels.heldLimits&&B.vessels.heldLimits(v)) return true; ls.set(k,v); return true; }
 function setBlob(){ var o={}, cs=S(), cb=cs?ls.get(CBOX+cs.uid,null):null; SETS.forEach(function(k){ var v=setGet(k); if(v===undefined&&cb&&cb[k]!==undefined&&COMMK.indexOf(k)>=0) v=cb[k]; /* m-fishctx-start α: σε έξοδο το alkyon-limits κρατά τα όρια της εξόδου· ανεβαίνουν πάντα τα όρια του ★ */ try{ if(k==='alkyon-limits'&&v&&B.vessels&&B.vessels.blobLimits) v=B.vessels.blobLimits(v); }catch(e){} if(v!==undefined&&v!==null) o[k]=v; }); return o; }
 function setHash(o){ return JSON.stringify(SETS.map(function(k){ return o[k]===undefined?null:o[k]; })); }
 function wiped(){ return !!ls.get(FRESH,0); }
@@ -258,13 +258,14 @@ function setsKeep(rd){ var add=false, key=function(x){ return x&&x.id!=null?'#'+
   var g=ls.get('alkyon-gear',null), G='alkyon-gear'; if(g&&Array.isArray(g.items)&&g.items.length){ if(rd[G]==null) add=true; else if(typeof rd[G]==='object') rd[G]=Object.assign({},rd[G],{items:join(rd[G].items,g.items)}); }
   return add; }
 function setsFresh(){ ls.set(SETST,{h:setHash(setBlob()),u:0,w:1}); }
+var heldRetry=false; /* m-start-noboat: δεν χώρεσαν τα όρια του λογαριασμού → ο επόμενος συγχρονισμός τα ξαναδιαβάζει */
 function setsSync(rows,out){ try{
   var st=ls.get(SETST,{})||{}, rm=rows.filter(function(x){ return x.kind==='settings'&&x.id==='main'&&!x.deleted; })[0], rd=rm&&rm.data||null, ru=rd?(rd._u||0):0;
   var loc=setBlob(), lh=setHash(loc), changed=st.h!==lh;
   if(st.p&&rd&&ru===st.u){ delete st.p; ls.set(SETST,st); }   /* είχαν φτάσει· χάθηκε μόνο η απάντηση */
   if(rd&&ru>(st.u||0)&&(!changed||st.h===undefined||st.w)){ var got={}, more=wiped()?setsKeep(rd):false;   /* μόνο μετά από πραγματικό σβήσιμο: αλλιώς ό,τι υπάρχει εδώ είναι του προηγούμενου λογαριασμού */ SETS.forEach(function(k){ if(rd[k]!==undefined){ if(setPut(k,rd[k])) got[k]=1; } }); ls.set(SETST,{h:more?'':setHash(setBlob()),u:ru}); Object.keys(got).forEach(function(k){ B.emit('store',k); }); return 1; }
   if((changed||st.p)&&Object.keys(loc).length&&!out.some(function(o){ return o.kind==='settings'; })){ var u=Math.max(Date.now(),ru+1,(+st.u||0)+1);   /* m-fishctx-data: πάντα νεότερο από τις ρυθμίσεις που ξέρουμε (και χωρίς γραμμή στη σελίδα), ώστε να μη «χάνεται» αλλαγή στο ίδιο ms */ out.push({kind:'settings',id:'main',data:Object.assign({},loc,{_u:u}),deleted:false,updated_at:iso(u)}); ls.set(SETST,{h:lh,u:u,p:1}); }
-  }catch(e){} return 0; }
+  }catch(e){ if(e&&e.message==='hold-full') heldRetry=true; } return 0; }
 /* 1.10.4: δίχτυα/παραγάδια/κλουβιά από το ρολόι Garmin: ο server τα γράφει ως kind 'gear'· μπαίνουν στα Εργαλεία (alkyon-gear) αν είναι νέα ή νεότερα,
    και από εκεί ανεβαίνουν με τις ρυθμίσεις όπως όλα τα εργαλεία. Αν το ίδιο εργαλείο το έχεις αλλάξει στο κινητό αργότερα, μένει η δική σου αλλαγή· αν το έσβησες, δεν ξαναέρχεται. */
 function gearMerge(rows){ try{
@@ -337,7 +338,7 @@ function sync(manual){
     return page();
   }).then(function(){ same();
     if(done&&wiped()) localStorage.removeItem(FRESH);   /* ήρθαν όλα από τον λογαριασμό: από εδώ και πέρα οι εγγραφές φτιάχνονται κανονικά */
-    if(full&&done){ withSt(function(st){ return SM.markMissing(st,seen); }); ls.set(FULL,{uid:uid,t:Date.now()}); }
+    if(full&&done){ withSt(function(st){ return SM.markMissing(st,seen); }); ls.set(FULL,{uid:uid,t:Date.now()}); } if(heldRetry){ heldRetry=false; localStorage.removeItem(FULL); }
     /* m-fishctx-data: πριν την αποστολή — εγγραφές εργαλείων ↔ blob Εργαλείων (ό,τι άλλαξε παλιό κινητό γίνεται εγγραφή) και σκάφη ↔ παλιά κλειδιά
        (Σ4/Σ6: ό,τι ήρθε από παλιό κινητό στα alkyon-boat/limits/smart → ★, τα όρια μόνο αυστηρότερα). Έτσι ανεβαίνουν στον ΙΔΙΟ συγχρονισμό. */
     try{ if(B.gearSync) B.gearSync(); }catch(e){}
