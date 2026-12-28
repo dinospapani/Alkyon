@@ -734,9 +734,9 @@ body.light .fcasea.shel,body.light .fcapill.shel{color:#A15C00;border-color:#A15
 
 /* >>> m-fc-hours: βέλη που αλλάζουν μέρα, περασμένες ώρες και μέρες */
 .fcahour{grid-template-columns:48px minmax(0,1fr) 48px}.fca .fcaarr{width:48px;height:48px}.fcaarr[aria-disabled=true]{opacity:.4}
-.fcattl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px;font:700 14px/1.2 var(--font);color:var(--ink-2)}
-.fcanow{position:relative;min-height:30px;padding:3px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--surface-2);color:var(--ink);font:800 14px/1.2 var(--font)}
-.fcanow::after{content:'';position:absolute;inset:-9px -8px}
+.fcattl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px;margin:-3px 0;font:700 14px/1.2 var(--font);color:var(--ink-2)}
+.fcanow{position:relative;min-height:26px;padding:1px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--surface-2);color:var(--ink);font:800 14px/1.2 var(--font)}
+.fcanow::after{content:'';position:absolute;inset:-18px -8px -2px}/* προς τα πάνω, όχι πάνω στο βέλος › */
 .fcahl{align-items:center;text-align:center;border-radius:12px;padding:2px;transition:background .35s}
 .fcah1{justify-content:center;flex-wrap:nowrap;white-space:pre;gap:0;color:var(--ink)}.fcahd{font:inherit}
 .fcahs{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;min-height:24px;font:700 14px/1.2 var(--font);color:var(--ink-2)}
@@ -746,7 +746,8 @@ body.light .fcasea.shel,body.light .fcapill.shel{color:#A15C00;border-color:#A15
 .fca .fcab.past{opacity:.85;background-image:repeating-linear-gradient(135deg,transparent 0 3px,var(--surface) 3px 6px)!important}
 .fca .fcab.past.sel{opacity:1}
 .fcab.pov::after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:4px;border-radius:2px;background:var(--poor)}
-.fcaft{margin:6px 0 0;font:600 14px/1.35 var(--font);color:var(--ink-2)}
+.fcaft{margin:2px 0 0;font:600 14px/1.35 var(--font);color:var(--ink-2)}
 .fcapd .fcaring .gv{stroke:var(--ink-3)}.fcapd .fcaring .gm{fill:var(--ink-3)}
 .fcapd .fcatx small{display:block;color:var(--ink-2);font-weight:600}.fcapd .fcapw{display:block;font:800 22px/1.25 var(--font)}
+.fca:not(.fcapd) .fcatiles{margin-top:-3px} /* χωρά σε μία οθόνη μαζί με τη γραμμή τίτλου (test fc-style) */
 /* <<< m-fc-hours */
