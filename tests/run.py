@@ -14792,6 +14792,17 @@ with sync_playwright() as p:
         if os.environ.get('SHOTS'): pg.screenshot(path=os.path.join(os.environ['SHOTS'],'gear-%s.png'%_gl))
         check('m-gear-soak (%s): λίστα 8:00 και 13:08, στατιστικά 2 ριξιές · 28 · 3.6 · 21.1 h · 10.6 h · 15.9, ίδιο ID της εξόδου μία φορά, οι εγγραφές ίδιες, 360 px'%_gl, any(re.search(r'8 (ώρ\.|h) 00',x) for x in r['list']) and any(re.search(r'13 (ώρ\.|h) 08',x) for x in r['list']) and r['k']==['2','28','3.6','21.1 h','10.6 h','15.9'] and re.search('μέχρι την αρχή του ανεβάσματος|until hauling starts',r['txt']) and r['same'] and r['wide'] and not pg._errs, [r,pg._errs])
         check('m-gear-soak (%s): παλιός καιρός χωρίς διάστημα δεν δείχνεται, ζητείται ως την αρχή του ανεβάσματος'%_gl, r['old'] is False and sorted(r['ask'])==[480,788] and 'Bft' in r['txt'] and not re.search(r'5\+ Bft',r['txt']), r); c.close()
+    print('# m-log-events (Dinos 29/12/2026 21:05): αλιεύματα και χαμένα χωρίς εξόδους — μόνο πλήθη, κανένα ποσοστό')
+    for _gl in ('el','en'):
+        for _gn,_gc,_gm in [('4-2',4,2),('0-2',0,2),('4-0',4,0)]:
+            _ge=[{'id':'e%d'%i,'date':'2026-12-0%d'%(i+1),'time':'08:00','species':'Σαργός','_u':1} for i in range(_gc)]+[{'id':'m%d'%i,'date':'2026-12-0%d'%(i+1),'time':'09:00','miss':True,'_u':1} for i in range(_gm)]
+            c=ctx(b,lang=_gl); c.add_init_script("if(!sessionStorage.__ge){sessionStorage.__ge=1;localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-trips','[]');localStorage.setItem('alkyon-v4-logtab',JSON.stringify('stats'));localStorage.setItem('alkyon-v4-logrange',JSON.stringify('all'));}"%json.dumps(json.dumps(_ge)))
+            pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+            r=pg.evaluate("()=>({k:[...document.querySelectorAll('.sumk .kpi')].map(e=>[e.querySelector('b').textContent,e.querySelector('span').textContent]),t:document.querySelector('main').innerText,wide:document.documentElement.scrollWidth<=innerWidth+1})")
+            if os.environ.get('SHOTS'): pg.screenshot(path=os.path.join(os.environ['SHOTS'],'ev-%s-%s.png'%(_gn,_gl)))
+            _gv=dict((k[1],k[0]) for k in r['k']); _ok=not re.search(r'\d+ ?%|πιτυχία|success',r['t'],re.I) and not re.search('Αλίευμα σε|A catch on|ψάρια ανά ώρα|catches per hour',r['t']) and r['wide'] and not pg._errs
+            if _gc: _ok=_ok and (_gv.get('έξοδοι') or _gv.get('trips'))=='0' and (not _gm or (_gv.get('χαμένα τσιμπήματα') or _gv.get('lost bites'))=='2')
+            check('m-log-events (%s, %s): χωρίς εξόδους κανένα ποσοστό και κανένας ρυθμός εξόδων, μόνο πλήθη'%(_gn,_gl), _ok, [r['k'],r['t'][:700],pg._errs]); c.close()
     print('# m-stat-names (Dinos 27/12/2026 08:52): ένα είδος = ένα όνομα στα Στατιστικά και στα ρεκόρ, με το νερό όπου πιάστηκε')
     for _nl,_nw,_np in [('el',320,'boat'),('el',360,'lake'),('en',390,'boat')]:
         c=b.new_context(viewport={'width':_nw,'height':760},service_workers='block',has_touch=True,is_mobile=True,device_scale_factor=2); c.add_init_script(init(lang=_nl,prof=_np))
