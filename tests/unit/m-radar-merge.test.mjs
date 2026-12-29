@@ -5,14 +5,15 @@ const root = fileURLToPath(new URL('../../', import.meta.url)), src = readFileSy
 const PY = `
 import re,os,sys,json,hashlib,datetime as dt
 s=open('radar_build.py',encoding='utf-8').read()
-C=s[s.index('PAIR_MIN ='):s.index('UA = {')]; exec('MAX_AGE_MIN = 150\\n'+C)
+C=s[s.index('PAIR_MIN ='):s.index('UA = {')]; exec('MAX_AGE_MIN = 150\\n'+C.replace('BUDGET_S','_b'))
 exec(s[s.index('def cy_offset'):s.index('# ---------------------------------------------------------------- ODIM')])
 U=dt.timezone.utc
 q=json.load(sys.stdin); now=dt.datetime.strptime(q['now'],'%Y%m%d%H%M%S').replace(tzinfo=U)
-f=pair_scans(scans_of(['https://x/radar/LONGRANGE_%s_00.h5'%x for x in q['f']],now))
+S=scans_of(['https://x/radar/LONGRANGE_%s_00.h5'%x for x in q['f']],now)
+f=pair_scans(S,q.get('have') or (),q.get('full',True))
 print(json.dumps([[frame_ts(x).strftime('%H%M'),'+'.join(k+v[0].strftime('%H%M') for k,v in sorted(x.items())),img_name(src_key(frame_src(x)))] for x in f]))`;
 const D = '20261229';
-const run = (now, f) => { const r = spawnSync('python3', ['-c', PY], { cwd: root, input: JSON.stringify({ now: D + now, f: f.map(x => x.replace('_', '_' + D)) }), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
+const run = (now, f, o = {}) => { const r = spawnSync('python3', ['-c', PY], { cwd: root, input: JSON.stringify({ ...o, now: D + now, f: f.map(x => x.replace('_', '_' + D)) }), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
 const pairs = r => r.map(x => x[1]);
 
 test('Λάρνακα 20:24 και Πάφος 20:25 (όρια πενταλέπτου) γίνονται μία εικόνα', () => {
@@ -27,13 +28,16 @@ test('αρχείο 2 ωρών δεν περνά για καινούργιο: η 
 });
 test('η ώρα της εικόνας είναι της παλιότερης σάρωσης', () => { assert.equal(run('205000', ['LCA_204800', 'PFO_203900'])[0][0], '2039'); });
 test('πάνω από 15 λεπτά δεν ενώνονται, και μισή δεν βγαίνει', () => { assert.deepEqual(run('205000', ['LCA_204800', 'PFO_203000']), []); });
-test('αν η Πάφος σωπαίνει πάνω από 45 λεπτά, η Λάρνακα βγαίνει μόνη της', () => {
-  assert.deepEqual(pairs(run('210000', ['LCA_205500', 'LCA_203000', 'PFO_200000'])), ['LCA2055']);
+test('αν η Πάφος σωπαίνει πάνω από 90 λεπτά, η Λάρνακα βγαίνει μόνη της', () => {
+  assert.deepEqual(pairs(run('210000', ['LCA_205500', 'LCA_203000', 'PFO_192000'])), ['LCA2055']);
   assert.deepEqual(pairs(run('210000', ['LCA_205500'])), ['LCA2055']);
+  assert.deepEqual(run('210000', ['LCA_205500'], { full: false }), [], 'μόνο από MQTT: δεν ξέρουμε αν η Πάφος ζει');
+  assert.deepEqual(run('210000', ['LCA_205500', 'PFO_194500']), [], '70 λεπτά σιωπή: ακόμη περιμένει');
 });
 test('ονόματα σε ώρα Κύπρου: γυρίζουν ΟΛΑ του ραντάρ, όχι μόνο όσα είναι στο μέλλον', () => {
-  const r = run('204800', ['LCA_223550', 'LCA_204210', 'PFO_203648', 'PFO_184305']);
+  const r = run('204800', ['LCA_223550', 'LCA_222630', 'LCA_221709', 'LCA_204210', 'PFO_203648', 'PFO_184305']);
   assert.deepEqual(pairs(r), ['LCA2035+PFO2036', 'LCA1842+PFO1843']);
+  assert.deepEqual(pairs(run('204800', ['LCA_223550', 'LCA_203550', 'LCA_202630', 'LCA_201709', 'PFO_203648'])), ['LCA2035+PFO2036'], 'ένα λάθος όνομα δεν γυρίζει όλο το ραντάρ');
 });
 test('όνομα εικόνας: 12 ψηφία όπως τα δέχεται ο Worker, και αλλάζει με το ζευγάρι', () => {
   const re = /^radar_\d{12}\.png$/, a = run('205000', ['LCA_203550', 'PFO_203648'])[0][2], b = run('205000', ['LCA_203550', 'PFO_203748'])[0][2];
@@ -42,5 +46,5 @@ test('όνομα εικόνας: 12 ψηφία όπως τα δέχεται ο W
 });
 test('η κύρια ροή δεν παίρνει πια ώρα από τη σάρωση και δεν γράφει μισή εικόνα όταν δεν κατέβει το ένα αρχείο', () => {
   const m = src.slice(src.indexOf('def main'));
-  assert.ok(!m.includes('fix_local(')); assert.ok(m.includes('if len(files) < len(f_): continue')); assert.ok(m.includes('if len(used) < len(f_)'));
+  assert.ok(!m.includes('fix_local(')); assert.ok(m.includes('if len(files) < len(f_): continue')); assert.ok(m.includes('if failed: bad +='));
 });
