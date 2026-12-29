@@ -568,10 +568,13 @@ function seasonCard(){
 /* ---------- v31z544: πλάνο εξόδου («Θα βγω») ---------- */
 var PK='alkyon-v4-plans';
 function plansAll(){ var a=ls.get(PK,[]); return Array.isArray(a)?a:[]; }
-B.plans={list:function(){ var td=today(); return plansAll().filter(function(x){ return x&&x.date>=td; }).slice(0,6); },
+/* m-plan-today (Dinos 29/12 19:51): το today() είναι null ώσπου να φορτώσει η Πρόγνωση → η λίστα έβγαινε άδεια (καμία λήψη πριν την έξοδο, άδεια πλάνα προς τον server) και το set() πετούσε τα άλλα πλάνα.
+   Τώρα η μέρα του κινητού· με φορτωμένη πρόγνωση η νωρίτερη από τις δύο, ώστε τόπος με άλλη ώρα να μη σβήνει το σημερινό. Το set() κρατά και το χθεσινό (back=1): σε τόπο με ώρα πίσω είναι ακόμη σήμερα· η λίστα δεν το δείχνει. */
+function planToday(back){ var n=new Date(), d=new Date(n.getFullYear(),n.getMonth(),n.getDate()-(back||0)), p=d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()), t=today(); return t&&t<p?t:p; }
+B.plans={list:function(){ var td=planToday(); return plansAll().filter(function(x){ return x&&x.date>=td; }).slice(0,6); },
   get:function(date){ return plansAll().filter(function(x){ return x.date===date; })[0]||null; },
   pub:function(){ return B.plans.list().map(function(x){ return {date:x.date,id:x.id,name:x.name,lat:x.lat,lon:x.lon,t:x.t}; }); },
-  set:function(date,p){ var td=today(), a=plansAll().filter(function(x){ return x.date!==date&&x.date>=td; }); if(p) a.push(Object.assign({},p,{date:date,id:p.id||'',name:p.name||'',lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4),t:Date.now()})); /* m-plan-a: κρατά και τα πεδία του σχεδίου (ώρα, εξοπλισμός, λίστα)· στον server πάνε μόνο τα βασικά (B.plans.pub) */ a.sort(function(x,y){ return x.date<y.date?-1:1; }); ls.set(PK,a); try{ if(B.pushSync) B.pushSync(); }catch(e){} }};
+  set:function(date,p){ var td=planToday(1), a=plansAll().filter(function(x){ return x.date!==date&&x.date>=td; }); if(p) a.push(Object.assign({},p,{date:date,id:p.id||'',name:p.name||'',lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4),t:Date.now()})); /* m-plan-a: κρατά και τα πεδία του σχεδίου (ώρα, εξοπλισμός, λίστα)· στον server πάνε μόνο τα βασικά (B.plans.pub) */ a.sort(function(x,y){ return x.date<y.date?-1:1; }); ls.set(PK,a); try{ if(B.pushSync) B.pushSync(); }catch(e){} }};
 var pmMemo={t:0,m:null};
 function persDay(d,isToday){ try{ if(!window.PP||!B.adv||!B.adv.model) return null; if(!pmMemo.m||Date.now()-pmMemo.t>120000){ pmMemo={t:Date.now(),m:B.adv.model()}; } var m=pmMemo.m;
   if(!m||!m.ready||!m.valid||!(m.valid.gain>0.05)) return null; var nk=isToday?(st.fc&&st.fc.nowLocal?st.fc.nowLocal.slice(0,13)+':00':null):null, r=PP.day(m,d,nk); return r&&r.safe&&r.best!=null?r:null; }catch(e){ return null; } }
