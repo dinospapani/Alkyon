@@ -1486,6 +1486,8 @@ B.anchorOn=function(){ audio(); var r=h('input',{type:'number',min:'20',max:'500
 B.anchorOff=function(){ ls.set('alkyon-anchor',null); silence(); watch(); B.emit('anchor'); B.toast(T('Ο συναγερμός άγκυρας σταμάτησε.','Anchor alarm off.')); };
 
 /* ---------- MOB ---------- */
+/* m-mob-quiet: ώρες των MOB που δεν ακυρώθηκαν, και χωρίς θέση GPS (το contrib.js δεν ρωτά τίποτα πάνω τους) */
+function mobAt(t,add){ var a=ls.get('alkyon-mobat',null); a=(Array.isArray(a)?a:[]).filter(function(x){ return x!==t; }); if(add) a.push(t); ls.set('alkyon-mobat',a.slice(-10)); }
 B.mobs=function(){ var m=ls.get('alkyon-mob',[]); return Array.isArray(m)?m:[]; };
 /* r-sos (15/12/2026): μετά το σημάδι, το ίδιο φύλλο βοήθειας με το SOS (VHF 16 / DSC, θέση MOB με μεγάλα γράμματα, αριθμός της χώρας, «Πήγαινε στο σημείο») */
 /* m-topcard-trip (16/12/2026): το MOB ενεργοποιείται ΑΜΕΣΑ με ένα πάτημα (όχι κράτημα, όχι «σίγουρα;»), φανερή επιβεβαίωση
@@ -1505,7 +1507,7 @@ function mobBegin(t0){ var s=mobS(), tr=load(), K=B.troll, kc=K&&K.cfg?K.cfg():l
   if(K&&K.sim&&K.sim.on&&K.sim.on()){ B.emit('mobon',{t0:t0}); return null; } /* δοκιμή συρτής: σταματά αμέσως, ψεύτικη βάρκα και αληθινό MOB δεν πάνε μαζί */
   if(!s){ if(!on||!tr.active||!tr.id) return null; var d=ls.get('alkyon-direct',null), dp=kc.dep; s={ids:[],trip:tr.id,prev:d&&!d.mob?d:null,rig:dp&&dp.st||''}; }
   s.ids.push(t0); ls.set('alkyon-trmob',s); try{ if(B.closeSheet) B.closeSheet(); if(B.bigTrip&&B.bigTrip.close) B.bigTrip.close(); }catch(e){} if(location.hash!=='#map') location.hash='#map'; B.emit('mobon',{t0:t0}); mobUI(); return s; }
-function mobEnd(){ var s=ls.get('alkyon-trmob',null), d=ls.get('alkyon-direct',null); ls.set('alkyon-trmob',null); if(!d||d.mob){ if(s&&s.prev&&B.goTo) B.goTo(s.prev.lat,s.prev.lon,s.prev.name,null,true); else if(d&&B.goClear) B.goClear(); } B.emit('moboff',{t0:s&&s.ids&&s.ids[0]}); mobUI(); }
+function mobEnd(){ var s=ls.get('alkyon-trmob',null), d=ls.get('alkyon-direct',null); try{ if(s&&Array.isArray(s.ids)) s.ids.forEach(function(t){ mobAt(t,false); }); }catch(e){} ls.set('alkyon-trmob',null); if(!d||d.mob){ if(s&&s.prev&&B.goTo) B.goTo(s.prev.lat,s.prev.lon,s.prev.name,null,true); else if(d&&B.goClear) B.goClear(); } B.emit('moboff',{t0:s&&s.ids&&s.ids[0]}); mobUI(); }
 /* κάτω στον χάρτη, μακριά από το MOB και την «Ακύρωση»: αρματωσιά, βοήθεια, τέλος */
 var mobBox=null, mobBoxT=0; B.mobRig=function(){ var s=mobS(); return s?rigTxt(s):''; };
 function rigTxt(s){ var K=B.troll, dp=K&&K.on&&K.on()&&K.cfg?K.cfg().dep:null; if(!(K&&K.on&&K.on())) return ''; return dp&&(dp.st==='set'||dp.st==='drop')?T('⚠ Αρματωσιά έξω · πρόσεχε προπέλα και αγκίστρια','⚠ Rig is out · mind the propeller and hooks'):T('⚠ Έλεγξε αρματωσιά · προπέλα και αγκίστρια','⚠ Check the rig · propeller and hooks'); }
@@ -1551,7 +1553,7 @@ function mobUndo(t,rec,keep,bar,nm0){ var n=60, b=h('button',{type:'button',text
     bar._cx=false; /* αν η θέση δεν είχε έρθει ακόμη, μπορεί να έρθει */ var tr=load();
     if(keep&&tr.active&&tr.id===keep.trip){ var s=mobS()||keep; if(s.ids.indexOf(t)<0) s.ids.push(t); s.ids.sort(function(a,c){ return a-c; }); ls.set('alkyon-trmob',s); B.emit('mobon',{t0:t}); mobUI(); if(!mobNav(s.ids[0])){ var d8=ls.get('alkyon-direct',null); if(d8&&!d8.mob&&B.goClear) B.goClear(); } }
     else if(!keep&&rec&&bar._nv&&!ls.get('alkyon-direct',null)) mobNav(t); /* πήγαινες ήδη προς αυτό: γυρίζουν και απόσταση / πορεία */
-    B.emit('mob',rec||undefined); if(bar._late){ var lt=bar._late; bar._late=null; lt(); } var ok9=B.mobs().some(function(x){ return x.t===t; }); B.toast(T('Το MOB επανήλθε · ','MOB restored · ')+hm(t)+(ok9?'':T(' · άγνωστη θέση',' · unknown position')),4000); });
+    try{ mobAt(t,true); }catch(e){} B.emit('mob',rec||undefined); if(bar._late){ var lt=bar._late; bar._late=null; lt(); } var ok9=B.mobs().some(function(x){ return x.t===t; }); B.toast(T('Το MOB επανήλθε · ','MOB restored · ')+hm(t)+(ok9?'':T(' · άγνωστη θέση',' · unknown position')),4000); });
   document.body.append(el); }
 /* m-safety-ui (17/12/2026): το MOB σημειώνεται ΑΜΕΣΩΣ με την τελευταία γνωστή θέση (σημάδι, δόνηση, μπάρα «Ακύρωση»), με την ηλικία της θέσης.
    Μετά ζητά φρέσκια θέση (έως 10″ παλιά, timeout 15″)· όταν έρθει, το σημάδι μετακινείται εκεί. Πριν περίμενε το GPS (έως 15″) χωρίς καμία ένδειξη
@@ -1564,7 +1566,7 @@ B.mobNote=function(t){ var m=B.mobs().filter(function(x){ return x.t===t; })[0],
 function ageTxt(sec){ return sec<=1?T('θέση τη στιγμή του MOB','position at the MOB moment'):sec<120?T('θέση πριν ','position ')+sec+T('″','″ ago'):T('θέση πριν ','position ')+Math.round(sec/60)+T('′','′ ago'); }
 var mobLast=0;
 B.mob=function(){ var tN=Date.now(), bk=document.querySelector('.mobok'), hold=B._mobHold!=null?B._mobHold:3000; if(bk&&tN-mobLast<hold&&tN>=mobLast){ bk.classList.add('again'); var bq=bk.querySelector('.mobpos'); if(bq&&!bk._ag){ bk._ag=1; bk.insertBefore(h('span',{class:'mobag',text:T('Ήδη σημειώθηκε','Already marked')}),bk.firstChild); setTimeout(function(){ var a=bk.querySelector('.mobag'); if(a) a.remove(); bk._ag=0; },1500); } return; } mobLast=tN; /* m-troll-mob: ίδιο πάτημα πανικού ως 3″ = ένα σημάδι */
-  if(B.toastClear) B.toastClear(); vib([200,100,200]); var t0=Date.now(), p0=null, sheetDone=false, sea=null, away=false; try{ away=document.documentElement.getAttribute('data-view')!=='map'; }catch(e){} try{ sea=mobBegin(t0); }catch(e){} /* σφάλμα της συρτής δεν εμποδίζει ποτέ το σημάδι */
+  if(B.toastClear) B.toastClear(); vib([200,100,200]); var t0=Date.now(), p0=null, sheetDone=false, sea=null, away=false; try{ away=document.documentElement.getAttribute('data-view')!=='map'; }catch(e){} try{ mobAt(t0,true); }catch(e){} /* m-mob-quiet: και χωρίς θέση GPS ξέρουμε ότι υπάρχει MOB (contrib.js) */ try{ sea=mobBegin(t0); }catch(e){} /* σφάλμα της συρτής δεν εμποδίζει ποτέ το σημάδι */
   try{ if(fixP) p0={lat:fixP.lat,lon:fixP.lon,t:fixP.t}; else { var lp=ls.get('alkyon-v4-pos',null); if(lp&&typeof lp.lat==='number') p0={lat:lp.lat,lon:lp.lon,t:+lp.t||0}; } }catch(e){}
   var age0=p0&&p0.t?Math.max(0,Math.round((t0-p0.t)/1000)):null;
   if(p0){ var m=B.mobs(); m.push({lat:p0.lat,lon:p0.lon,t:t0,age:age0}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); if(sea) try{ var d6=ls.get('alkyon-direct',null); if(sea.ids[0]===t0||!(d6&&d6.mob)) mobNav(t0); }catch(e){} }
@@ -1590,7 +1592,7 @@ B.mob=function(){ var tN=Date.now(), bk=document.querySelector('.mobok'), hold=B
   if(!navigator.geolocation){ none(); return; }
   try{ navigator.geolocation.getCurrentPosition(fresh,none,{enableHighAccuracy:true,timeout:15000,maximumAge:10000}); }catch(e){ none(); } };
 /* m-mob-clear: μαζί με το σημάδι φεύγει και η πλοήγηση, ΜΟΝΟ όταν ο προορισμός είναι αυτό το MOB (άλλο MOB ή άλλο σημείο μένει) */
-B.mobDel=function(t){ ls.set('alkyon-mob',B.mobs().filter(function(x){ return x.t!==t; })); var d=ls.get('alkyon-direct',null); if(d&&d.mob===t){ if(B.goClear) B.goClear(); else ls.set('alkyon-direct',null); } B.emit('mob');
+B.mobDel=function(t){ try{ mobAt(t,false); }catch(e){} ls.set('alkyon-mob',B.mobs().filter(function(x){ return x.t!==t; })); var d=ls.get('alkyon-direct',null); if(d&&d.mob===t){ if(B.goClear) B.goClear(); else ls.set('alkyon-direct',null); } B.emit('mob');
   /* m-troll-mob: έσβησε ο στόχος και μένει άλλο MOB → γίνεται αμέσως στόχος· τελευταίο → τέλος αναζήτησης */
   var s=mobS(); if(s&&s.ids.indexOf(t)>=0){ var first=s.ids[0]===t; s.ids=s.ids.filter(function(x){ return x!==t; }); if(!s.ids.length){ ls.set('alkyon-trmob',null); if(s.prev&&(!d||d.mob===t)&&B.goTo) B.goTo(s.prev.lat,s.prev.lon,s.prev.name,null,true); B.emit('moboff',{t0:t}); mobUI(); if(!document.querySelector('.mobok')) rigAsk(); } else { ls.set('alkyon-trmob',s); if(first||(d&&d.mob===t)) mobNav(s.ids[0]); mobUI(); } } };
 
