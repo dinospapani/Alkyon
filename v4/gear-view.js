@@ -395,13 +395,15 @@ var WXK='alkyon-gearwx', GSK='alkyon-gearstat-type', HOUR=3600000, gsBusy=false,
 var MOON8=EN?['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent']:['Νέα σελήνη','Αύξων μηνίσκος','Πρώτο τέταρτο','Αύξουσα κυρτή','Πανσέληνος','Φθίνουσα κυρτή','Τελευταίο τέταρτο','Φθίνων μηνίσκος'];
 var MON12=EN?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']:['Ιαν','Φεβ','Μαρ','Απρ','Μάι','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];
 function ldate(ms){ var d=new Date(ms); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
-function gsItems(){
+/* long (προαιρετικό) = {id: ριξιά} με γνωστές ώρες πάνω από 96: μένουν έξω από τα στατιστικά και η σελίδα το λέει */
+function gsItems(long){
   var out=[], seen={};
-  function add(g,f){ if(!g||!g.id||seen[g.id]) return; var s=g.set||{}, hh=g.haul||{}, t0=+s.ta, sk=soak(g), t1=t0+sk; if(!sk||sk>96*HOUR) return;
+  function add(g,f){ if(!g||!g.id||seen[g.id]) return; var s=g.set||{}, hh=g.haul||{}, t0=+s.ta, sk=soak(g), t1=t0+sk; if(!sk) return; if(sk>96*HOUR){ if(long) long[g.id]={type:g.type,t0:t0}; return; }
     var pos=(s.pts&&s.pts[0])||s.a||s.b||(hh.pts&&hh.pts[0])||hh.a||hh.b||null;
     seen[g.id]=1; out.push({id:g.id,type:g.type,name:g.name,t0:t0,t1:t1,hrs:sk/HOUR,n:f.n,kg:f.kg,pos:pos}); }
   G().items.forEach(function(g){ if(g.state==='done') add(g,fishOf(g)); if(g.id) seen[g.id]=1; }); /* το ζωντανό εργαλείο είναι η αλήθεια: το αντίγραφο μέσα στην έξοδο δεν μετρά δεύτερη φορά, ούτε όταν του λείπει ώρα */
   B.store.raw('trips').forEach(function(t){ if(t.deleted) return; (t.gear||[]).forEach(function(g){ add(g,{n:+g.n||0,kg:+g.kg||0}); }); });
+  if(long) out.forEach(function(g){ delete long[g.id]; });
   return out;
 }
 function moonIdx(ms){ try{ return Math.round(PF.moonPhase(ms).f*8)%8; }catch(e){ return null; } }
@@ -443,14 +445,17 @@ function vsRod(host,list,wx){
 B.gearVsRod=function(host){ var L=gsItems(); vsRod(host,L,wxFor(L)); };
 function gsPaint(first){
   if(!gsHost||(!first&&!gsHost.isConnected)) return; var host=gsHost; host.replaceChildren();
-  var sel=ls.get(GSK,'all');
-  var all=gsItems().filter(function(g){ return !gsRange||gsRange(ldate(g.t0)); }), wx=wxFor(all);
+  var sel=ls.get(GSK,'all'), long={};
+  var all=gsItems(long).filter(function(g){ return !gsRange||gsRange(ldate(g.t0)); }), wx=wxFor(all);
   host.append(B.seg([['all',T('Όλα','All')],['net',T('Δίχτυ','Net')],['ll',T('Παραγάδι','Longline')],['trap',T('Κλουβιά','Pots')]],sel,function(v){ ls.set(GSK,v); gsPaint(); },T('Τύπος εργαλείου','Gear type')));
   var list=all.filter(function(g){ return sel==='all'||g.type===sel; });
-  if(!list.length){ host.append(h('div',{class:'card empty'},h('h3',{text:T('Δεν υπάρχουν ακόμα στοιχεία','No data yet')}),h('p',{text:T('Δεν υπάρχουν ακόμα ολοκληρωμένες ριξιές με ώρα ρίψης και ανεβάσματος σε αυτό το διάστημα.','No completed sets with set and haul times in this period yet.')}))); return; }
+  /* ίδιο φίλτρο και Διάστημα με τα υπόλοιπα· άγνωστη ώρα και «χωρίς ψάρι» δεν είναι εδώ */
+  var nl=Object.keys(long).filter(function(id){ var g=long[id]; return (sel==='all'||g.type===sel)&&(!gsRange||gsRange(ldate(g.t0))); }).length, longP=nl?h('p',{class:'foot gslong',text:nl===1?T('1 ριξιά πάνω από 96 ώρες δεν μετρά εδώ.','1 set over 96 hours is not counted here.'):nl+T(' ριξιές πάνω από 96 ώρες δεν μετρούν εδώ.',' sets over 96 hours are not counted here.')}):null;
+  if(!list.length){ host.append(h('div',{class:'card empty'},h('h3',{text:T('Δεν υπάρχουν ακόμα στοιχεία','No data yet')}),h('p',{text:T('Δεν υπάρχουν ακόμα ολοκληρωμένες ριξιές με ώρα ρίψης και ανεβάσματος σε αυτό το διάστημα.','No completed sets with set and haul times in this period yet.')}))); if(longP) host.append(longP); return; }
   var sets=list.length, n=0, kg=0, hr=0; list.forEach(function(g){ n+=g.n; kg+=g.kg; hr+=g.hrs; });
   host.append(h('div',{class:'kpis k6'},[[String(sets),T('ριξιές','sets')],[String(n),T('ψάρια','catches')],[B.num(kg,1),T('κιλά','kilos')],[B.num(hr,1)+' h',T('ώρες μέσα','hours in water')],[B.num(hr/sets,1)+' h',T('μέσος χρόνος','average soak')],[hr>0?B.num(n/hr*12,1):'–',T('ψάρια ανά 12 ώρες','catches per 12 h')]].map(function(k){ return h('div',{class:'kpi'},h('b',{text:k[0]}),h('span',{text:k[1]})); })));
   if(sets<10) host.append(h('p',{class:'foot',text:T('Λίγες ριξιές (','Few sets (')+sets+T('). Δες τα ως ένδειξη και όχι ως κανόνα.','). Treat this as a hint, not a rule.')}));
+  if(longP) host.append(longP);
   host.append(h('p',{class:'foot',text:T('Οι μπάρες δείχνουν ψάρια ανά 12 ώρες μέσα στο νερό. Ο χρόνος μετριέται από την ώρα ρίψης μέχρι την αρχή του ανεβάσματος.','Bars show catches per 12 hours in the water. Time runs from the set until hauling starts.')}));
   gsSection(host,T('Ώρες μέσα στη θάλασσα','Time in the water'),gsGroup(list,function(g){ return g.hrs<6?'a':g.hrs<12?'b':'c'; },['a','b','c']),function(k){ return k==='a'?T('Κάτω από 6 ώρες','Under 6 h'):k==='b'?T('6–12 ώρες','6–12 h'):T('Πάνω από 12 ώρες','Over 12 h'); });
   gsSection(host,T('Σελήνη (στη ρίψη)','Moon (at set)'),gsGroup(list,function(g){ return moonIdx(g.t0); },[0,1,2,3,4,5,6,7]),function(k){ return MOON8[k]; });

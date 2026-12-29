@@ -14874,6 +14874,18 @@ with sync_playwright() as p:
         if os.environ.get('SHOTS'): pg.screenshot(path=os.path.join(os.environ['SHOTS'],'gear-%s.png'%_gl))
         check('m-gear-soak (%s): λίστα 8:00 και 13:08, στατιστικά 2 ριξιές · 28 · 3.6 · 21.1 h · 10.6 h · 15.9, ίδιο ID της εξόδου μία φορά, οι εγγραφές ίδιες, 360 px'%_gl, any(re.search(r'8 (ώρ\.|h) 00',x) for x in r['list']) and any(re.search(r'13 (ώρ\.|h) 08',x) for x in r['list']) and r['k']==['2','28','3.6','21.1 h','10.6 h','15.9'] and re.search('μέχρι την αρχή του ανεβάσματος|until hauling starts',r['txt']) and r['same'] and r['wide'] and not pg._errs, [r,pg._errs])
         check('m-gear-soak (%s): παλιός καιρός χωρίς διάστημα δεν δείχνεται, ζητείται ως την αρχή του ανεβάσματος'%_gl, r['old'] is False and sorted(r['ask'])==[480,788] and 'Bft' in r['txt'] and not re.search(r'5\+ Bft',r['txt']), r); c.close()
+    print('# m-gear-96 (Dot 29/12/2026 22:03): ριξιές πάνω από 96 ώρες δηλώνονται, στο ίδιο φίλτρο και Διάστημα')
+    for _gl in ('el','en'):
+        _gh=3600000; _g0=int(time.time()*1000)//_gh*_gh-20*24*_gh
+        _gi=lambda i,ty,hrs,back=0: {'id':i,'type':ty,'name':i,'state':'done','set':{'ta':_g0-back*24*_gh},'haul':{'ta':_g0-back*24*_gh+hrs*_gh}}
+        _gG={'items':[_gi('a','net',96),_gi('b','net',97),_gi('c','ll',97),_gi('d','ll',100,800),{'id':'e','type':'net','name':'e','state':'done','set':{'ta':None,'unknown':True},'haul':{'ta':_g0}}],'seq':{}}
+        c=ctx(b,lang=_gl); c.add_init_script("if(!sessionStorage.__g9){sessionStorage.__g9=1;"+''.join("localStorage.setItem('%s',%s);"%(k,json.dumps(json.dumps(v))) for k,v in [('alkyon-gear',_gG),('alkyon-bites',[]),('alkyon-trips',[]),('alkyon-v4-logtab','gear'),('alkyon-v4-logrange','all'),('alkyon-v4-gearview','stats')])+"}")
+        pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+        r=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, L=()=>[...document.querySelectorAll('.gslong')].map(e=>e.textContent), S=()=>(document.querySelector('.gstats .kpi b')||{}).textContent||'';
+          for(const t of ['all','net','ll','trap']){ AK.ls.set('alkyon-gearstat-type',t); AK.emit('store','alkyon-gear'); await W(400); o[t]=[S(),L()]; }
+          const h=document.createElement('div'), t0=Date.now()-60*864e5; document.body.append(h); AK.ls.set('alkyon-gearstat-type','ll'); AK.gearStats(h,d=>Date.parse(d)>t0); o.rng=[...h.querySelectorAll('.gslong')].map(e=>e.textContent); h.remove(); o.wide=document.documentElement.scrollWidth<=innerWidth+1; return o; }""")
+        _g1={'el':'1 ριξιά πάνω από 96 ώρες δεν μετρά εδώ.','en':'1 set over 96 hours is not counted here.'}[_gl]; _gn=lambda n:{'el':'%d ριξιές πάνω από 96 ώρες δεν μετρούν εδώ.','en':'%d sets over 96 hours are not counted here.'}[_gl]%n
+        check('m-gear-96 (%s): 96 ώρες μετρούν, 97 δηλώνονται, ανά τύπο και Διάστημα, και όταν δεν μένει άλλη ριξιά · 360 px'%_gl, r['all']==['1',[_gn(3)]] and r['net']==['1',[_g1]] and r['ll']==['',[_gn(2)]] and r['trap']==['',[]] and r['rng']==[_g1] and r['wide'] and not pg._errs, [r,pg._errs]); c.close()
     print('# m-log-events (Dinos 29/12/2026 21:05): αλιεύματα και χαμένα χωρίς εξόδους — μόνο πλήθη, κανένα ποσοστό')
     for _gl in ('el','en'):
         for _gn,_gc,_gm in [('4-2',4,2),('0-2',0,2),('4-0',4,0)]:

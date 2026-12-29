@@ -150,6 +150,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.397',[T('Εργαλεία: ο χρόνος στο νερό μετρά ως την αρχή του ανεβάσματος, σε λίστα και στατιστικά. Οι αριθμοί σου μπορεί να αλλάξουν. Ριξιές πάνω από 96 ώρες δεν μετρούν στα στατιστικά, και η σελίδα το λέει.','Gear: time in the water now runs until hauling starts, in the list and the statistics. Your numbers may change. Sets over 96 hours are not counted in the statistics, and the page says so.')]],
  ['1.14.396',[T('Είδη: όταν η θάλασσα είναι εκτός των ορίων σου ή λείπουν στοιχεία, το βλέπεις πάνω από τις πιθανότητες ψαριού και δίπλα στις πιθανότερες ώρες.','Species: when the sea is over your limits or data is missing, you see it above the fish chances and next to the likeliest hours.'),
    T('Έλεγχος συστήματος: ✓ στον χάρτη και την πρόγνωση χωρίς σήμα μόνο όταν έχουν ελεγχθεί για την περιοχή σου. Αλλιώς λέει τι λείπει.','System check: ✓ for offline map and forecast only when checked for your area. Otherwise it tells you what is missing.'),
    T('Σχέδια εξόδου: δεν χάνονται πια όταν ανοίγεις την εφαρμογή, και η λήψη πριν την έξοδο τα βρίσκει.','Trip plans: no longer lost when you open the app, and the pre-trip download finds them.')]],

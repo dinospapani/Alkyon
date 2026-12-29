@@ -10,7 +10,7 @@ const g = (id, set, haul, o) => Object.assign({ id, type: 'net', state: 'done', 
 const std = id => g(id, { ta: T0, tb: T0 + H / 2 }, { ta: T0 + 2 * H, tb: T0 + 3 * H });
 function app({ items = [], trips = [], bites = [], mem = {}, range }) {
   const ls = { get: (k, d) => k in mem ? mem[k] : d, set: (k, v) => { mem[k] = JSON.parse(JSON.stringify(v)); } }, B = { store: { raw: k => ({ bites, trips })[k] }, pest: b => !!b.pest }, win = range ? { AlkyonHist: { range } } : {};
-  const src = cut('function fishOf(it)', 'function state(it)') + cut('function soak(it)', '\n\n') + 'var WXK="alkyon-gearwx",HOUR=3600000,gsBusy=false,gsHost=null;' + cut('function gsItems()', 'function moonIdx') + cut('function gsGroup(', 'function gsSection') + cut('function wxKey(g)', '/* B4 (1.14.118)');
+  const src = cut('function fishOf(it)', 'function state(it)') + cut('function soak(it)', '\n\n') + 'var WXK="alkyon-gearwx",HOUR=3600000,gsBusy=false,gsHost=null;' + cut('function gsItems(', 'function moonIdx') + cut('function gsGroup(', 'function gsSection') + cut('function wxKey(g)', '/* B4 (1.14.118)');
   return Object.assign(new Function('B', 'ls', 'G', 'window', 'AlkyonHist', 'navigator', 'gsPaint', 'T', 'setTimeout', src + 'return {soak,gsItems,gsGroup,rate12,wxFor,gsFillWx};')(B, ls, () => ({ items }), win, win.AlkyonHist, { onLine: true }, () => {}, a => a, f => f()), { mem });
 }
 const tot = L => L.reduce((o, x) => ({ sets: o.sets + 1, n: o.n + x.n, kg: o.kg + x.kg, h: o.h + x.hrs }), { sets: 0, n: 0, kg: 0, h: 0 });
@@ -39,4 +39,9 @@ test('καιρός: παλιός 08–11 χωρίς διάστημα δεν χρ
   assert.deepEqual(A.wxFor(A.gsItems()), {}); A.gsFillWx(A.gsItems()); await new Promise(r => setTimeout(r, 20));
   assert.deepEqual(calls, [[T0, T0 + 2 * H]]); assert.equal(A.wxFor(A.gsItems()).a.w, 4); A.gsFillWx(A.gsItems()); await new Promise(r => setTimeout(r, 20)); assert.equal(calls.length, 1);
   it.haul.ta += H; assert.deepEqual(A.wxFor(A.gsItems()), {});
+});
+test('όριο 96 ωρών: 96 μετρά, 97 όχι και δηλώνεται μία φορά ανά ID· άγνωστη ώρα και «χωρίς ψάρι» δεν δηλώνονται', () => {
+  const L97 = g('h97', { ta: T0 }, { ta: T0 + 97 * H }), items = [g('h96', { ta: T0 }, { ta: T0 + 96 * H }), L97, g('u', { ta: null, unknown: true }, { ta: T0 }), g('zero', { ta: T0 }, { ta: T0 + H })];
+  const long = {}, A = app({ items, trips: [{ gear: [L97] }, { gear: [g('t97', { ta: T0 }, { ta: T0 + 97 * H })] }, { gear: [g('t97', { ta: T0 }, { ta: T0 + 97 * H })] }] });
+  assert.deepEqual(A.gsItems(long).map(x => x.id), ['h96', 'zero']); assert.deepEqual(Object.keys(long).sort(), ['h97', 't97']); assert.equal(long.h97.type, 'net');
 });
