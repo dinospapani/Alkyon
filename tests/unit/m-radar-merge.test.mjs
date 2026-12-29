@@ -46,5 +46,5 @@ test('όνομα εικόνας: 12 ψηφία όπως τα δέχεται ο W
 });
 test('η κύρια ροή δεν παίρνει πια ώρα από τη σάρωση και δεν γράφει μισή εικόνα όταν δεν κατέβει το ένα αρχείο', () => {
   const m = src.slice(src.indexOf('def main'));
-  assert.ok(!m.includes('fix_local(')); assert.ok(m.includes('if len(files) < len(f_): continue')); assert.ok(m.includes('if failed: bad +='));
+  assert.ok(!m.includes('fix_local(')); assert.ok(m.includes('if len(files) < len(f_): skip.add(key); continue')); assert.ok(m.includes('if failed: bad +='));
 });

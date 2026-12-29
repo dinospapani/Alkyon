@@ -395,7 +395,7 @@ def load_h5(path_or_bytes):
 
 def build_frame(files, LON, LAT, debug):
     """files: λίστα (όνομα, bytes|path) για την ίδια χρονική στιγμή (ένα ή περισσότερα ραντάρ/σαρώσεις)"""
-    acc = np.full(LON.shape, np.nan); used = []; ts = None; failed = []
+    acc = np.full(LON.shape, np.nan); used = []; failed = []
     by_site = {}
     for name, src in files:
         try:   # όλο το αρχείο μέσα στο try: χαλασμένο κομμάτι μέσα σε αρχείο που ανοίγει έριχνε όλη την εκτέλεση
@@ -407,7 +407,6 @@ def build_frame(files, LON, LAT, debug):
         if not sws: failed.append(name); continue
         for sw in sws:
             by_site.setdefault((round(sw['lat'], 2), round(sw['lon'], 2)), []).append(sw)
-            ts = ts or sw['ts']
     if failed: return acc, used, failed
     for key, sws in by_site.items():
         sws.sort(key=lambda s: s['elangle'])
