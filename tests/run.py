@@ -9874,11 +9874,10 @@ with sync_playwright() as p:
         o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
           const cat=[...document.querySelectorAll('.tkcat')].find(x=>x.classList.contains('ty-lure')); cat.click(); await W(600);
           [...document.querySelectorAll('.tktabs button')][1].click(); await W(500); /* m-tk-main 4 (δηλωμένη αλλαγή test): οι «Τσάντες» είναι στην καρτέλα «Κουτιά» */
-          const bb=[...document.querySelectorAll('.ltka .btn')].find(x=>/Τσάντες|Bags/.test(x.textContent)); o.btn=!!bb; bb.click(); await W(500);
-          let s=top(); [...s.querySelectorAll('.btn.pri')].pop().click(); await W(500); s=top();
-          s.querySelector('input').value='Βαθιά'; [...s.querySelectorAll('.chip')].filter(x=>/Jigging|Καλαμάρι|Squid/.test(x.textContent)).forEach(x=>x.click()); await W(100);
-          [...s.querySelectorAll('.btn.pri')].pop().click(); await W(500);
-          o.bags=AK.lureBags.list().map(g=>[g.n,g.boxes.sort().join('+')]); o.row=(top().querySelector('.lbagr small')||{}).textContent||'';
+          /* m-tk-listb A+B (δηλωμένη αλλαγή): η τσάντα = «Μεγάλο κουτί / τσάντα», φτιάχνεται από «Νέο κουτί ή τσάντα» και παίρνει μικρά ένα-ένα */
+          const bb=document.querySelector('.bxnew'); o.btn=!!bb; bb.click(); await W(500); let s=top(); [...s.querySelectorAll('.bxr')][1].click(); await W(500); s=top(); s.querySelector('input').value='Βαθιά'; s.querySelector('.btn.pri').click(); await W(600);
+          for(const re of [/Jigging/,/Καλαμάρι|Squid/]){ document.querySelector('.bxadd').click(); await W(500); s=top(); [...s.querySelectorAll('.bxr')].find(x=>re.test(x.textContent)).click(); await W(200); s.querySelector('.bxgo').click(); await W(600); }
+          o.bags=AK.lureBags.list().map(g=>[g.n,g.boxes.sort().join('+')]); document.querySelector('.tkback').click(); await W(500); o.row=(document.querySelector('.tkbag small')||{}).textContent||'';
           document.querySelectorAll('.sheet.on').forEach(x=>{ const b=x.querySelector('header .iconbtn:last-child'); if(b) b.click(); }); await W(400);
           location.hash='#map'; await W(1500); AK.tripStart(); await W(1500); s=top();
           /* c3 (1.14.329, δηλωμένη αλλαγή): χωρίς λίστα τεχνητών στην Έναρξη· τα τεχνητά = των επιλεγμένων κουτιών (μετράει η κεφαλίδα «ΚΟΥΤΙΑ · k · n ΤΕΧΝΗΤΑ») */
@@ -9890,7 +9889,7 @@ with sync_playwright() as p:
           const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.box=sf.lure?(sf.lure.box||[]).slice().sort():null; try{ AK.trip&&AK.trip.end&&AK.trip.end(); }catch(e){}
           return o; }""")
         print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
-        check('m-lure-bag (%s): «Τσάντες» → νέα τσάντα «Βαθιά» με Jigging + Καλαμάρι, γραμμή με τα κουτιά και «2 τεχνητά»'%_lg,
+        check('m-lure-bag (%s): «Τσάντες» → νέα τσάντα «Βαθιά» με Jigging + Καλαμάρι, γραμμή με «2 μικρά κουτιά»'%_lg,
               o['btn'] and o['bags']==[['Βαθιά','jig+squid']] and ('2' in o['row']), o)
         check('m-lure-bag (%s): έναρξη εξόδου: χωρίς κουτί 0 τεχνητά· πάτημα τσάντας «Βαθιά» στη λίστα «Όλα» → κουτιά Jigging + Καλαμάρι, 2 τεχνητά, η έξοδος έχει μόνο Jig A + Egi C (όχι Popper B)'%_lg,
               o['bagChip'] and re.search('· 0 ',o['before']) and re.search('· 2 .* · 2 ',o['after']) and len(o['onB'])==2 and o['box']==['J1','S1'], o)
@@ -11102,7 +11101,7 @@ with sync_playwright() as p:
           document.querySelector('.tkplc').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Βάρκα|Boat/.test(x.textContent)).click(); await W(600);
           o.flt=[...document.querySelectorAll('.tkli .tkmd')].map(x=>x.textContent);
           document.querySelector('.tkplc.on').click(); await W(500);
-          tab(/Κουτιά|Boxes/).click(); await W(600); const card=document.querySelector('.tkbox'); o.card=card?card.textContent:''; card.click(); await W(600);
+          tab(/Κουτιά|Boxes/).click(); await W(600); const card=document.querySelector('.tkbag'); o.card=card?card.textContent:''; /* m-tk-listb A+B: η θέση γράφεται στο μεγάλο κουτί */ [...document.querySelectorAll('.bxsm')].find(x=>/Jigging/.test(x.textContent)).click(); await W(600);
           document.querySelector('.tkplbox .li').click(); await W(600); [...top().querySelectorAll('.tkplbtn')].find(x=>/Αυτοκίνητο|Car/.test(x.textContent)).click(); await W(600);
           o.box=[P.of('box','jig').pl,P.of('box','jig').why,P.of('bag','g1').pl,(document.querySelector('.tkplbox')||{}).textContent||''];
           const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(600); }
@@ -11169,7 +11168,7 @@ with sync_playwright() as p:
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, L=AK.tkLive, S=AK.store;
           const tab=t=>[...document.querySelectorAll('.tktabs button')].find(x=>t.test(x.textContent)), names=()=>[...document.querySelectorAll('.tkli .tkmd')].map(x=>x.textContent);
           const remote=(id,patch)=>S.save('tackle',Object.assign({},S.get('tackle',id),patch));
-          tab(/Κουτιά|Boxes/).click(); await W(500); document.querySelector('.tkbox').click(); await W(500); window.scrollTo(0,600); await W(900);
+          tab(/Κουτιά|Boxes/).click(); await W(500); document.querySelector('.bxsm').click(); await W(500); window.scrollTo(0,600); await W(900);
           const y0=window.scrollY, n0=L.n(); remote('L20',{name:'Jig ZZ'}); await W(400);
           o.a=[L.n()-n0, names().includes('Jig ZZ'), !!document.querySelector('.tkback'), y0>100&&Math.abs(window.scrollY-y0)<=4, (document.querySelector('.tktabs .on')||{}).textContent, !!document.querySelector('.page.quiet')];
           document.querySelector('.tkmore').click(); await W(500); const n1=L.n(); remote('L21',{name:'Jig YY'}); await W(2600);
@@ -12777,7 +12776,7 @@ with sync_playwright() as p:
         # 2. κατηγορία
         _tp('.tkcat.ty-lure'); a=_T(); lay=_e("()=>__L.lay()"); _ss('2')
         check(_g+': «Τεχνητά» → κρύβονται οι άλλες κατηγορίες, «%d από %d», χωρίς «Καθάρισε» με ένα φίλτρο'%(LUN,N), a['cat']==['✓'+_LU+'✕'] and a['on']==[_LU] and not a['clr'] and a['n']==str(LUN)+_t(' από ',' of ')+_en(N) and a['ents']==LUN and a['st'].startswith(_pc(15)) and a['pcs']==15 and not lay, (a,lay))
-        hj=[x for x in a['h'] if _t('Κουτί «','Box “') in x and _pc(9) in x]
+        hj=[x for x in a['h'] if _t('Κουτί «','Box “') in x and x.endswith(_t('9 τεμ.','9 pcs'))]
         check(_g+': επικεφαλίδα κουτιού με δική της μονάδα (όχι «Jigging (3)»)· ομάδα δύο χρωμάτων = 2 καταχωρίσεις'+('· ίδιο μοντέλο σε άλλο κουτί μένει χωριστά, μία φορά· 0 = καταχώριση με 0 τεμάχια' if X_ else ''), len(hj)==1 and _en(4 if X_ else 3) in hj[0] and len(a['rows'])==LUN-1 and (not X_ or sum('Slow Blatt' in r for r in a['rows'])==2 and _e("()=>[...document.querySelectorAll('.tkliw')].filter(w=>/Zero Jig/.test(w.textContent))[0].querySelector('.tkq').textContent")==_t('0 τεμ.','0 pcs')), a)
         # 3. τεχνική + μέρος
         _tp('.tktech',_JI); _tp('.tkplc'); _tp('.sheet.on button.li',_t('Βάρκα','Boat')); a=_T(); lay=_e("()=>__L.lay()"); _ss('3'); nb=4 if X_ else 3
@@ -12797,7 +12796,7 @@ with sync_playwright() as p:
         # 7. αναζήτηση μαζί με φίλτρο, αλλαγή καρτέλας
         pg.fill('.tksrow input','slow'); pg.wait_for_timeout(300); a=_T(); _tp('.tkcat.ty-rod'); a2=_T(); ns=5 if X_ else 4
         check(_g+': αναζήτηση «slow»: %d, και οι αριθμοί των κατηγοριών ακολουθούν· με Καλάμια μένει το κείμενο, «Καθάρισε (2)»'%ns, a['n']==str(ns)+_t(' από ',' of ')+_en(N) and a['ents']==ns and (_t('Καλάμια','Rods')+'1') in a['cat'] and a2['q']=='slow' and a2['rows']==["Slow Jigging 6'8"] and a2['clr']==_t('Καθάρισε (2)','Clear (2)'), (a,a2))
-        _tp('.tktabs button',_t('Κουτιά','Boxes')); bx=_e("()=>[document.querySelectorAll('.tkbox').length,!!document.querySelector('.tkfb')]"); _tp('.tktabs button',_t('Όλα','All')); a=_T(); _tp('.tkclr'); a2=_T()
+        _tp('.tktabs button',_t('Κουτιά','Boxes')); bx=_e("()=>[document.querySelectorAll('.bxsm').length,!!document.querySelector('.tkfb')]"); _tp('.tktabs button',_t('Όλα','All')); a=_T(); _tp('.tkclr'); a2=_T()
         check(_g+': καρτέλα Κουτιά και πίσω: τα φίλτρα μένουν και φαίνονται· «Καθάρισε» σβήνει και την αναζήτηση', bx[0]>=1 and not bx[1] and a['q']=='slow' and a['on']==[_t('Καλάμια','Rods')] and not a2['on'] and a2['q']=='' and a2['n']==_en(N), (bx,a,a2))
         # 8. κατακόρυφη κύλιση και εστίαση
         _tp('.tkcat.ty-lure'); y=_e("()=>{ scrollTo(0,120); return scrollY; }"); pg.wait_for_timeout(150); _tp('.tktech',_t('Ρίψεις','Casting')); f=_e("()=>[scrollY,document.activeElement.dataset.fk]"); _tp('.tktech.on'); _tp('.tkcat.on')
@@ -12806,6 +12805,70 @@ with sync_playwright() as p:
         # 9. το −1 δουλεύει και αλλάζει τον μετρητή
         _tp('.tkcat.ty-hook'); _tp('.tkm1',None,900); a=_T()
         check(_g+': «−1» με ενεργό φίλτρο: 8 → 7 τεμάχια, το φίλτρο μένει· χωρίς σφάλματα JS', a['st']==_pc(7) and a['on']==[_t('Αγκίστρια','Hooks')] and a['pcs']==7 and not pg._errs, (a,pg._errs))
+        c.close()
+    print('# m-tk-boxes')
+    # m-tk-listb A+B (Dinos 29/12 «Ναι, υλοποιήστε το Α+Β»): Κουτιά = μεγάλα με τα μικρά τους, μικρά μόνα τους. Πραγματικά πατήματα. (Δύο κινητά, διακοπή, Αναίρεση, όρια: tests/unit/m-tk-boxes)
+    _bxT=[{'id':'A1','type':'lure','kind':'jig','name':'Slow Blatt · pink','color':'pink','w':[60],'qty':3,'boxId':'jig','techs':['jig']},{'id':'A2','type':'lure','kind':'jig','name':'Slow Blatt · blue','color':'blue','w':[60],'qty':2,'boxId':'jig','techs':['jig']},{'id':'A3','type':'lure','kind':'jig','name':'Split Fall 80 g','w':[80],'qty':5,'boxId':'jig','techs':['jig']},
+      {'id':'A5','type':'lure','kind':'squid','name':'Egi-Oh','qty':6,'boxId':'squid','techs':['squid']},{'id':'S1','type':'lure','kind':'minnow','name':'Shore Minnow','qty':4,'boxId':'c:shore','box':'Shore','techs':['cast']},{'id':'S2','type':'lure','kind':'popper','name':'Unknown Popper','boxId':'c:shore','box':'Shore','techs':['cast']},
+      {'id':'N1','type':'lure','kind':'minnow','name':'Loose','qty':0,'lowAt':-1,'techs':['cast']},{'id':'X1','type':'lure','kind':'jig','name':'Archived','qty':9,'archived':True,'boxId':'jig'}]
+    for _bl,_bth,_bz in (('el','light',1),('en','dark',1),('el','dark',1.3),('en','light',1.3)):
+        c=ctx(b,lang=_bl); c.add_init_script("if(!sessionStorage.__bx){sessionStorage.__bx=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));localStorage.setItem('alkyon-bites',JSON.stringify([{id:'bb1',date:'2026-10-20',time:'07:00',species:'Λαβράκι',kg:1,tk:['A3'],_u:1}]));}"%json.dumps(json.dumps([dict(x,_u=1) for x in _bxT]))); pg=page(c)
+        pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200); pg.evaluate("t=>{ document.documentElement.dataset.theme=t; }",_bth); E_=_bl=='en'; _t=lambda el,en: en if E_ else el; _g='m-tk-boxes (%s %s %d%%)'%(_bl,_bth,_bz*100); _e=pg.evaluate
+        _e("""z=>{ const X=window.__X={}, q=(s,r)=>[...(r||document).querySelectorAll(s)], vis=e=>!!(e&&e.offsetParent); X.top=()=>q('section.sheet.on').pop()||document.querySelector('.page');
+          X.big=()=>{ if(z===1) return; const L=q('.page *,.sheet.on *'); L.forEach(e=>{ if(!e.__z) e.__z=parseFloat(getComputedStyle(e).fontSize); }); L.forEach(e=>e.style.setProperty('font-size',e.__z*z+'px','important')); };
+          X.pt=(s,t)=>{ const e=q(s,X.top()).filter(vis).find(e=>t==null||e.textContent.includes(t)); if(!e) return null; e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; };
+          X.tx=s=>q(s,X.top()).filter(vis).map(e=>e.textContent); X.of=k=>(AK.lureBags.tree().of[k]||[]).map(i=>AK.lureBags.tree().bags.find(g=>g.id===i).n).sort().join('+');
+          X.lay=()=>{ X.big(); const W=innerWidth, bad=[]; q('.bxr,.bxtg,.bxc,.bxpv,.btn,.bxbc button,.tktop2 .iconbtn',X.top()).filter(vis).forEach(b=>{ const r=b.getBoundingClientRect(); if(r.left<-.5||r.right>W+.5) bad.push('out '+b.textContent.slice(0,30)); if(b.scrollWidth>b.clientWidth+1) bad.push('clip '+b.textContent.slice(0,30)); if(b.tagName==='BUTTON'&&(r.height<43.5||r.width<43.5)) bad.push('touch '+b.className+' '+Math.round(r.width)+'x'+Math.round(r.height)); });
+            const h=q('.tktop2 .iconbtn').filter(vis).map(e=>{ const r=e.getBoundingClientRect(); return Math.round(r.top+r.height/2); }); if(Math.max(...h)-Math.min(...h)>1) bad.push('header '+h); if(document.documentElement.scrollWidth>W) bad.push('hscroll'); return bad; };
+          X.safe=()=>JSON.stringify([AK.store.raw('tackle'),AK.store.raw('bites'),AK.store.raw('stock').filter(x=>x.t==='adj')]); }""",_bz)
+        def _p(s,t=None,w=650):
+            q_=None
+            for _i in range(8):   # φύλλο που κλείνει / νέα σχεδίαση: ξαναψάχνει
+                if _e("([s,t])=>__X.pt(s,t)",[s,t]): pg.wait_for_timeout(60); q_=_e("([s,t])=>__X.pt(s,t)",[s,t])
+                if q_: break
+                pg.wait_for_timeout(150)
+            if not q_: print('    ΔΕΝ βρέθηκε',s,t); return False
+            pg.mouse.click(q_[0],q_[1]); pg.wait_for_timeout(w); return True
+        _x=lambda s: _e("s=>__X.tx(s)",s); _lay=lambda: _e("()=>__X.lay()"); _of=lambda k: _e("k=>__X.of(k)",k); _undo=lambda: (_e("()=>{ const b=[...document.querySelectorAll('.toast button')].pop(); b&&b.click(); }"),pg.wait_for_timeout(600))
+        def _ss(n):
+            if os.environ.get('SV_SHOT'): _e("()=>{ __X.big(); document.activeElement&&document.activeElement.blur(); }"); pg.wait_for_timeout(250); pg.screenshot(path='%s/bx_%s_%s_%d_%s.png'%(os.environ['SV_SHOT'],_bl,_bth,_bz*100,n))
+        KB,TA,AL=_t('Κουτί βάρκας','Boat box'),_t('Τσάντα ακτής','Shore bag'),_t('Μόνο του','On its own'); SQ=_t('Καλαμάρι','Squid'); pcs=_t(' τεμ.',' pcs')
+        # 1. ψαράς ακτής: μόνο μικρά κουτιά
+        _p('.tktabs button',_t('Κουτιά','Boxes')); r=[_x('.bxh b'),_x('.bxsm b'),_x('.bxs'),_x('.tkbag'),_x('.bxnote'),_lay()]; _ss('shore')
+        check(_g+': χωρίς μεγάλο κουτί: μόνο «Μικρά κουτιά», σύνολο 20 τεμ. και 1 χωρίς ποσότητα, κανένα αρχειοθετημένο', r[0][0]==_t('Μικρά κουτιά','Small boxes') and len(r[1])==4 and '20'+pcs in r[2][0] and _t('1 χωρίς ποσότητα','1 without quantity') in r[2][0] and not r[3] and r[4] and not r[5], r)
+        # 2. νέο μεγάλο: άδειο, φαίνεται, ίδιο όνομα απορρίπτεται
+        _p('.bxnew'); r=[_lay()]; _ss('new'); _p('.bxr',_t('Μεγάλο','Big')); pg.keyboard.type(KB); _p('.btn.pri'); r+=[_x('.bxno'),_x('h1'),_lay()]; _ss('emptybig'); _p('.tkback'); r.append(_x('.tkbag')); _p('.bxnew'); _p('.bxr',_t('Μεγάλο','Big')); pg.keyboard.type(KB.upper()); _p('.btn.pri'); r.append(_x('.err')); _p('header .iconbtn:last-child')
+        check(_g+': νέο μεγάλο κουτί: σελίδα του, «Άδεια», μένει στη λίστα· ίδιο όνομα → μήνυμα', not r[0] and r[1] and r[2]==[KB] and not r[3] and len(r[4])==1 and _t('Άδεια','Empty') in r[4][0] and r[5]==[_t('Υπάρχει ήδη κουτί με αυτό το όνομα.','A box with this name already exists.')], r)
+        # 3. πρόσθεσε μικρό σε μεγάλο, πριν / μετά, Αναίρεση
+        _e("([a,b])=>{ const t=AK.lureBags.tree().bags[0].id; AK.tkLoc.set('bag',t,'pl-boat'); AK.tkLoc.set('box','c:shore','pl-car'); window.__T=AK.lureBags.create(b).id; AK.tkLoc.set('bag',window.__T,'pl-home'); }",[KB,TA]); pg.wait_for_timeout(900); d0=_e("()=>__X.safe()")
+        _p('.tkbag',KB); r=[]
+        for k,n in (('jig','Jigging'),('squid',SQ)): _p('.bxadd'); r.append(_e("()=>document.querySelector('.sheet.on .bxgo').disabled")); _p('.bxr',n); r.append(_lay()); _p('.bxgo'); r.append(_of(k))
+        _p('.bxadd'); _p('.bxr','Shore'); pv=_x('.bxpv'); _ss('add'); _p('.bxgo'); a=[_of('c:shore'),_e("()=>AK.tkLoc.of('box','c:shore').pl")]; _undo(); a+=[_of('c:shore'),_e("()=>AK.tkLoc.of('box','c:shore').pl")]; _ss('big')
+        check(_g+': «Πρόσθεσε μικρό κουτί»: κλειστό ώσπου να διαλέξεις· μπαίνουν Jigging και Καλαμάρι', r==[True,[],KB,True,[],KB], r)
+        check(_g+': πριν / μετά γράφει θέση Αυτοκίνητο → Βάρκα· Αναίρεση γυρίζει και κουτί και θέση', (_t('Θέση: Αυτοκίνητο → Βάρκα','Place: Car → Boat') in pv[0]) and a==[KB,'pl-boat','','pl-car'], (pv,a))
+        # 4. δέντρο: βελάκι ≠ γραμμή, σύνολα
+        _p('.tkback'); r=[_x('.bxs'),_x('.tkbag'),_x('.bxk .bxsm b'),_lay()]; _ss('tree'); _p('.bxbag .bxtg'); r+=[_x('.bxk .bxsm b'),_e("()=>document.querySelector('.bxtg').getAttribute('aria-expanded')"),_x('h1')]; _p('.bxbag .bxtg'); r.append(len(_x('.bxk .bxsm')))
+        check(_g+': δέντρο: «2 μεγάλα · 4 μικρά»…, 16 τεμ. στο Κουτί βάρκας, βελάκι ανοίγει / κλείνει χωρίς να φεύγεις', _t('2 μεγάλα','2 big') in r[0][0] and any(KB in x and '16'+pcs in x for x in r[1]) and sorted(r[2])==sorted(['Jigging',SQ]) and not r[3] and r[4]==[] and r[5]=='false' and r[6]==[_t('Εξοπλισμός','Tackle')] and r[7]==2, r)
+        # 5. μετακίνηση: σε άλλο μεγάλο, μόνο του· δεδομένα ίδια
+        _p('.bxk .bxsm','Jigging'); r=[_x('h1'),_x('.bxbc')[0],_lay()]; _ss('small'); _p('.bxmv'); r.append(_e("()=>[...document.querySelectorAll('.sheet.on .bxr')].map(b=>b.disabled)")); _p('.bxr',TA); pv=_x('.bxpv'); _p('.bxgo'); r+=[_of('jig')]; _p('.bxmv'); _p('.bxr',AL); pv+=_x('.bxpv'); r.append(_lay()); _ss('move'); _p('.bxgo'); r+=[_of('jig'),_e("()=>AK.tkLoc.of('box','jig').pl"),_x('.bxr b')[0]]; _ss('alone'); _undo(); r.append(_of('jig'))
+        check(_g+': μετακίνηση Κουτί βάρκας → Τσάντα ακτής → μόνο του (θέση μένει Σπίτι), Αναίρεση', r[0]==['Jigging'] and KB in r[1] and not r[2] and r[3]==[True,False,False] and r[4]==TA and not r[5] and r[6]=='' and r[7]=='pl-home' and r[8]==AL and r[9]==TA and _t('Βάρκα → Σπίτι','Boat → Home') in pv[0] and _t('Σπίτι, μένει','Home, stays') in pv[1], (r,pv))
+        check(_g+': τεχνητά, ποσότητες και ψάρια ίδια μετά από όλες τις μετακινήσεις', _e("()=>__X.safe()")==d0)
+        # 6. παλιό κουτί σε δύο: προειδοποίηση, τίποτα μόνο του, λύνεται με επιλογή
+        _e("k=>{ const g=AK.lureBags.tree().bags.find(x=>x.n===k); AK.store.save('stock',{id:'bb-'+g.id+'-jig',t:'bb',bag:g.id,box:'jig',o:5}); }",KB); pg.wait_for_timeout(900); w=_x('.bxwarn'); _p('.tkback'); s2=_x('.bxs'); w2=_x('.bxk .bxwarn'); _ss('two'); _p('.bxk .bxsm','Jigging'); _p('.bxmv'); _p('.bxr',KB); _p('.bxr',_t('Μόνο στην ','Only in ')); _p('.bxgo'); tw=_e("()=>([...document.querySelectorAll('.toast')].pop()||{}).textContent||''")
+        check(_g+': σε δύο μεγάλα: φαίνεται και στα δύο με ⚠, μετρά μία φορά στο σύνολο (20)· βγαίνει μόνο από όποιο διάλεξες', len(w)==1 and len(w2)==2 and '20'+pcs in s2[0] and _of('jig')==TA and _t('έμεινε μόνο στην Τσάντα ακτής','is now only in Shore bag') in tw, (w,w2,s2,_of('jig'),tw))
+        # 7. μοιρασμένο απόθεμα: 5 = 3 στο Jigging + 2 στο Καλαμάρι
+        _e("()=>AK.tkStock.move(AK.store.get('tackle','A3'),'jig','squid',2)"); pg.wait_for_timeout(900); q3=lambda: _e("()=>{ const w=[...document.querySelectorAll('.tkliw')].find(x=>/Split Fall/.test(x.textContent)); return w?w.querySelector('.tkq').textContent+'|'+w.querySelector('.tksub').textContent:null; }"); r=[q3(),_x('.bxh span')]; _ss('split'); _e("()=>[...document.querySelectorAll('.tkliw')].find(x=>/Split Fall/.test(x.textContent)).querySelector('.tkm1').click()"); pg.wait_for_timeout(700); r+=[q3(),_e("()=>[AK.tkStock.byBox(AK.store.get('tackle','A3')).n,AK.store.get('tackle','A3').qty]")]; _undo(); r+=[q3()]
+        _p('.bxbc button'); _p('.bxsm',SQ); r+=[q3()]; _e("()=>[...document.querySelectorAll('.tkliw')].find(x=>/Split Fall/.test(x.textContent)).querySelector('.tkm1').click()"); pg.wait_for_timeout(700); r+=[_e("()=>[AK.tkStock.byBox(AK.store.get('tackle','A3')).n,AK.store.get('tackle','A3').qty]")]; _undo()
+        check(_g+': μοιρασμένο τεχνητό: 3 εδώ «+2 σε άλλο κουτί», 2 στο άλλο· «−1» και Αναίρεση στο σωστό κουτί, σύνολο 5 → 4 → 5', r[0].startswith('3'+pcs) and '+2'+pcs in r[0] and any('8'+pcs in x for x in r[1]) and r[2].startswith('2'+pcs) and r[3]==[{'jig':2,'squid':2},4] and r[4].startswith('3'+pcs) and r[5].startswith('2'+pcs) and r[6]==[{'jig':3,'squid':1},4] and _e("()=>AK.store.get('tackle','A3').qty")==5, r)
+        _p('.tkback'); 
+        if _x('.tkback'): _p('.tkback')
+        s3=_x('.bxs'); _p('.tktabs button',_t('Όλα','All')); _p('.tkcat.ty-lure'); r=[_x('.lbxh'),_x('.tkcnt b'),_x('.tkcnt span'),_e("()=>[...document.querySelectorAll('.tkliw')].filter(x=>/Split Fall/.test(x.textContent)).map(x=>x.querySelector('.tkq').textContent)")]; _ss('all')
+        check(_g+': «Όλα»: κάθε κουτί τα δικά του (Jigging 8, Καλαμάρι 8), το σύνολο μία φορά (7 καταχωρίσεις, 20 τεμάχια)', any('Jigging' in x and '8'+pcs in x for x in r[0]) and any(SQ in x and '8'+pcs in x for x in r[0]) and r[1][0].startswith('7 ') and r[2][0].startswith('20 ') and sorted(r[3])==['2'+pcs,'3'+pcs] and '20'+pcs in s3[0], (r,s3))
+        # 8. νέο μικρό κουτί, άδειο, μόνο του· τεχνητά μέσα· διαγραφή μεγάλου κρατά τα μικρά
+        _p('.tktabs button',_t('Κουτιά','Boxes')); _p('.bxnew'); _p('.bxr',_t('Μικρό','Small')); pg.keyboard.type('Rock'); _p('.btn.pri'); r=[_x('h1'),_x('.bxno'),_x('.bxr b')[:1]]; _p('.tkback'); r.append([x for x in _x('.bxsm') if 'Rock' in x]); _p('.bxsm','Rock'); _p('.bxlu'); _p('.bxr','Loose'); r.append(_lay()); _p('.bxgo'); r+=[_x('.tkliw .tkmd'),_x('.tkliw .tkq')]; _undo(); r.append(_x('.bxno')!=[])
+        check(_g+': νέο μικρό κουτί: άδειο, μόνο του, μένει στη λίστα· μπαίνει τεχνητό με 0 (όχι «χωρίς ποσότητα»)· Αναίρεση', r[0]==['Rock'] and r[1] and r[2]==[AL] and len(r[3])==1 and _t('Άδειο','Empty') in r[3][0] and not r[4] and r[5]==['Loose'] and r[6]==['0'+pcs] and r[7], r)
+        _p('.tkback'); _p('.tkbag',TA); _p('.tkmore'); _p('.btn.del'); r=[_of('jig'),_e("()=>AK.tkLoc.of('box','jig').pl"),len(_x('.tkbag'))]; _undo(); r+=[_of('jig'),_e("()=>AK.tkLoc.of('bag',window.__T).pl")]
+        check(_g+': διαγραφή μεγάλου: τα μικρά μένουν με τη θέση τους· Αναίρεση φέρνει πίσω κουτί, περιεχόμενα και θέση· χωρίς σφάλματα JS', r==['','pl-home',1,TA,'pl-home'] and not pg._errs, (r,pg._errs))
         c.close()
     print('# m-notif-closed: σημείωση «στόχος κλειστός / απαγορεύεται» στη γραμμή «Η καλή μου μέρα» (Μ4.23 · Dinos 24/12/2026 20:02 «Ναι»)')
     for _lg,_vw in (('el',360),('en',390)):

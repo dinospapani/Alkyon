@@ -37,9 +37,10 @@ test('m-tk-main 6: −1 on the row only where quantity is tracked, 44 px, «whic
   assert.match(V, /var m1=\(!lPick&&countable\(x\)&&x\.qty!=null\)\?h\('button',\{type:'button',class:'tkm1'/);
   assert.match(CSS, /\.tkliw \.tkm1\{flex:none;width:44px;height:44px;/);
   const mo = fnSrc(V, 'minusOne');
-  assert.match(mo, /if\(L\.length===1\)\{ lostOne\(L\[0\]\); return; \}/);
+  assert.match(mo, /if\(L\.length===1\)\{ one\(L\[0\]\); return; \}/); /* m-tk-listb (declared): one = lostOne, in the box you are looking at */
+  assert.match(mo, /one=function\(x\)\{ if\(bk\) lostOne\(x,SK\.realBox\(x,bk\)\); else lostOne\(x\); \}/);
   assert.match(mo, /T\('Ποιο;','Which one\?'\)/);
-  assert.match(V, /T\('',' left'\),8000,\{label:T\('Αναίρεση','Undo'\)/);
+  assert.match(V, /T\('',' left'\)\),8000,\{label:T\('Αναίρεση','Undo'\)/);
 });
 
 test('m-tk-main 5: a lure model in several colours is one row «×N (●1 ●1)»', () => {
