@@ -97,6 +97,9 @@ test('m-precheck: ίδια κρίση με τον Έλεγχο συστήματ�
   let [m, f] = await row({ tiles: full }); assert.equal(m.lv, 'warn'); assert.match(m.txt, /^Ο χάρτης δεν επαληθεύτηκε \(βρέθηκαν κομμάτια/); assert.equal(f.lv, 'warn'); assert.match(f.txt, /^Η πρόγνωση δεν επαληθεύτηκε/); /* η αποθήκη πρόγνωσης δεν διαβάζεται σε αυτό το περιβάλλον */
   [m, f] = await row({ ls: { 'alkyon-offl': [A1], 'alkyon-v4-planfc': pfc(FC24([23])) }, tiles: [sat(34.7, 32.4, 12)] }); assert.equal(m.lv, 'warn'); assert.match(m.txt, /βρέθηκαν 1 από \d+ κομμάτια/); assert.equal(f.lv, 'warn'); assert.match(f.txt, /^Λείπουν ώρες από την πρόγνωση της μέρας/);
   [m] = await row({ ls: { 'alkyon-offl': [A1] } }); assert.equal(m.lv, 'bad'); assert.match(m.txt, /όχι για αυτή την περιοχή/);
+  /* χαλασμένη ώρα ή θέση (NaN): ποτέ ✓ και στους δύο ελέγχους (κριτική ChatGPT) */
+  for (const bad of [{ lon: undefined }, { lat: undefined }, { lat: 'x' }, { t: 'bad' }, { t: undefined }, { t: NaN }]) { const o = { ls: { 'alkyon-offl': [A1], 'alkyon-v4-planfc': Object.assign(pfc(FC24()), bad) }, tiles: full }; [m, f] = await row(o); assert.equal(m.lv, 'ok'); assert.equal(f.lv, 'warn', JSON.stringify(bad)); assert.match(f.txt, /^Η πρόγνωση δεν επαληθεύτηκε/); assert.equal(J(await load(Object.assign({ extra: { pos } }, o)).O.ready()).lv, 'off'); }
+  for (const t of ['bad', undefined, NaN]) { const o = { ls: { 'alkyon-offl': [Object.assign({}, A1, { t })], 'alkyon-v4-planfc': pfc(FC24()) }, tiles: full }; [m, f] = await row(o); assert.equal(m.lv, 'warn'); assert.match(m.txt, /^Ο χάρτης δεν επαληθεύτηκε/); assert.equal(J(await load(Object.assign({ extra: { pos } }, o)).O.ready()).lv, 'off'); }
   [m, f] = await row({ ls: { 'alkyon-offl': [A1], 'alkyon-v4-planfc': pfc(FC24()) }, tiles: full }, 'lake'); assert.deepEqual([m.lv, f.lv], ['ok', 'ok']);
 });
 test('offline-areas: wired in Map › Layers, map download (limit), checklist, trip start, plan name; ΕΛ/EN help', () => {
