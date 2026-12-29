@@ -398,6 +398,7 @@ def load_h5(path_or_bytes):
         return h5py.File(io.BytesIO(path_or_bytes), 'r')
     return h5py.File(path_or_bytes, 'r')
 
+WHERE = {'LCA': (34.94, 33.57), 'PFO': (34.77, 32.55)}   # θέσεις από τα ίδια τα αρχεία (29/12/2026)
 def lowest(sws):
     """οι δύο χαμηλότερες σαρώσεις (αυτές που ζωγραφίζονται)"""
     sws = sorted(sws, key=lambda q: q['elangle'])
@@ -415,6 +416,8 @@ def build_frame(files, LON, LAT, debug):
                     except Exception as e: debug['files'].append({'name': name, 'error': repr(e)[:160]})   # μόνο διάγνωση: δεν βγάζει χαλασμένο ένα καλό αρχείο
         except Exception as e:
             log('h5 fail', name, repr(e)[:200]); sws = []
+        w = WHERE.get(site_of(name))
+        if w and any(abs(q['lat'] - w[0]) > 0.1 or abs(q['lon'] - w[1]) > 0.1 for q in sws): log('wrong site', name); failed.append(name); continue   # π.χ. αρχείο «PFO» με μέσα τη Λάρνακα
         # αναγνώσιμο αρχείο χωρίς ούτε μία τιμή δεν είναι «καθαρός ουρανός» (τα δύο ραντάρ πιάνουν πάντα θάλασσα ή βουνό): μετρά ως χαλασμένο
         if not any(np.isfinite(q['data']).any() for q in lowest(sws)): log('empty scan', name); failed.append(name); continue
         for sw in sws:
