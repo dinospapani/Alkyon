@@ -45,7 +45,8 @@ B.fcAdv=function(page,fc,ctx){
     /* m-fc-fish: κάθε είδος με το καλύτερο διάστημά του εκείνη τη μέρα (σήμερα από τώρα)· στο καλαμάρι και η δύση της σελήνης ως πληροφορία, χωρίς βάρος */
     var fromH=sel.di===0?nh:null, msetTxt=''; try{ var pl=ctx.place, sm=pl&&window.PF&&PF.sunMoon?PF.sunMoon(d.date,+pl.lat,+pl.lon,Number.isFinite(+fc.tz)?+fc.tz:0):null; if(sm&&sm.mset!=null) msetTxt=T('δύση σελήνης ','moonset ')+B.hm(Math.round(sm.mset)); }catch(e){}
     var spSpan=function(r){ if(r._spo!==undefined) return r._spo; r._spo=r.key&&A().spanFor?A().spanFor(D,r.key,d,fromH):null; return r._spo; };
-    var spSpanTxt=function(r){ if(r._sp!==undefined) return r._sp; var sp=spSpan(r); r._sp=sp?T('πιθανότερα ','likeliest ')+B.pad(sp.s)+'–'+B.pad((sp.e+1)%24)+(/loligo/i.test(r.key)||/Καλαμάρι|Squid/.test(r.name)?(msetTxt?' · '+msetTxt:''):''):''; return r._sp; };
+    var spSea=function(r){ var s=spSpan(r); return s&&B.fcSpRange?B.fcSpRange(d.hours,fc,s.s,s.e):null; }; /* m-sp-span: και με λέξεις, δίπλα στο διάστημα */
+    var spSpanTxt=function(r){ if(r._sp!==undefined) return r._sp; var sp=spSpan(r), sk=spSea(r); r._sp=sp?T('πιθανότερα ','likeliest ')+B.pad(sp.s)+'–'+B.pad((sp.e+1)%24)+(sk==='no'?T(' (εκτός ορίων)',' (over your limits)'):sk?T(' (άγνωστα στοιχεία)',' (data missing)'):'')+(/loligo/i.test(r.key)||/Καλαμάρι|Squid/.test(r.name)?(msetTxt?' · '+msetTxt:''):''):''; return r._sp; };
     var mx=S.species[0].p, l=h('div',{class:'spl spc'}), l0=l, rest=null;
     /* υπόμνημα: χρώμα + λέξη + άξονας της μπάρας χρόνου (κοινός για όλα τα είδη) */
     var leg=h('div',{class:'spleg','aria-hidden':'true'},h('span',{class:'k lv2',text:lvlShort(1)}),h('span',{class:'k lv1',text:lvlShort(0.5)}),h('span',{class:'k lv0',text:lvlShort(0)})), ax=h('div',{class:'spax','aria-hidden':'true'},h('i',{text:'00'}),h('i',{text:'06'}),h('i',{text:'12'}),h('i',{text:'18'}),h('i',{text:'24'}));
@@ -58,7 +59,7 @@ B.fcAdv=function(page,fc,ctx){
       /* 27/11/2026: η γραμμή τεχνικής/δολώματος/βάθους ανοίγει με πάτημα (λιγότερο κείμενο με την πρώτη ματιά)· οι προειδοποιήσεις μένουν πάντα ορατές */
       /* m-fcd-species: κάρτα ~64 px — όνομα + λέξη βαθμού · μπάρα χρόνου 00–24 (ίδιος άξονας για όλα) με «πιθανότερα HH–HH» · τεχνική σε μία γραμμή */
       var k=lvlK(r.p/mx), sp=spSpan(r), tl=h('span',{class:'sptl','aria-hidden':'true'});
-      if(sp){ var a=sp.s, b2=sp.e+1; if(b2<=a) b2+=24; [[a,Math.min(24,b2)],b2>24?[0,b2-24]:null].forEach(function(z){ if(z) tl.append(h('i',{class:'lv'+k,style:{left:(z[0]/24*100)+'%',width:Math.max(2,(z[1]-z[0])/24*100)+'%'}})); }); }
+      if(sp){ var a=sp.s, b2=sp.e+1; if(b2<=a) b2+=24; [[a,Math.min(24,b2)],b2>24?[0,b2-24]:null].forEach(function(z){ if(z) tl.append(h('i',{class:'lv'+k+(spSea(r)?' sx':''),style:{left:(z[0]/24*100)+'%',width:Math.max(2,(z[1]-z[0])/24*100)+'%'}})); }); }
       if(sel.di===0) tl.append(h('b',{class:'now',style:{left:(nh/24*100)+'%'}}));
       var tline=[tk.length?techShort(tk[0]):'',r.bait&&r.bait.length?r.bait[0]:''].filter(Boolean).join(' · ');
       var aria=r.name+', '+T('σχετική δραστηριότητα: ','relative activity: ')+lvlTxt(r.p/mx)+(spSpanTxt(r)?', '+spSpanTxt(r):'')+(tline?', '+tline:''); if(sea) aria+=T(', μόνο για το ψάρι: η θάλασσα είναι εκτός ορίων ή άγνωστη',', fish only: the sea is over your limits or unknown');

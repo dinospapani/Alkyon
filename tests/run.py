@@ -9674,18 +9674,56 @@ with sync_playwright() as p:
     check('m-sp-sea: λείπουν ριπές ή κύμα → «?» και τι λείπει, ποτέ ✓', all('g-unk' in o['cls'] and '?' in o['sea'] and '✓' not in o['sea'] and re.search('λείπ|missing|Δεν υπάρχουν αρκετά|Not enough',o['sea']) for l,o in _g('miss','mwave')), _g('miss','mwave'))
     check('m-sp-sea: μέσα στα όρια, και λίμνη χωρίς κύμα → η οθόνη όπως ήταν', all(o['sea']=='' and not o['lv'].startswith(('Ψάρι','Fish')) for l,o in _g('ok','lake')) and all(o['hot'] and all(o['hot']) for l,o in _g('ok')), _g('ok','lake'))
     check('m-sp-sea: ΕΛ / EN στα 360 px χωρίς κομμένο κείμενο, οριζόντια κύλιση ή σφάλματα', all(o['wide'] and not o['cut'] and not o['over'] and not e for l,k,o,e in _sb), [(l,k,o['wide'],o['cut'],o['over'],e) for l,k,o,e in _sb if not o['wide'] or o['cut'] or o['over'] or e])
+    # m-sp-span (review Dot 29/12): η ώρα της οθόνης (11:00) και το δίωρο 12–14 κρίνονται χωριστά. Κάθε ώρα έχει δική της τιμή· ίδια μέρα, σημείο, μέσο.
+    def _sph(vf):
+        def r(route):
+            class P:
+                request=route.request
+                def fulfill(self,json=None):
+                    for o in (json if isinstance(json,list) else [json]):
+                        H=o.get('hourly') or {}; TT=H.get('time') or []
+                        for k in H:
+                            v='wave' if k.startswith('wave_height') else 'gust' if k.startswith('wind_gusts') else 'wind' if k.startswith('wind_speed') else None
+                            if v: H[k]=[vf(v,int(str(t)[11:13])) for t in TT]
+                    route.fulfill(json=json)
+            respond(P())
+        return r
+    _base=dict(wind=5,gust=7,wave=0.3)
+    _at=lambda hrs,**m:(lambda v,hh: m[v] if v in m and hh in hrs else _base[v])
+    _lk=lambda f:(lambda v,hh: None if v=='wave' else f(v,hh))
+    _sx=[]
+    for _lg in ('el','en'):
+        for _nm,_vf,_pf in [('in-over',_at((13,),wave=2.6),'boat'),('in-miss',_at((13,),gust=None),'boat'),('in-nowave',_at((12,13),wave=None),'boat'),('over-in',_at((11,),wave=2.6),'boat'),('miss-in',_at((11,),gust=None),'boat'),('lake-in',_lk(_at(())),'lake'),('lake-over',_lk(_at((13,),wind=30,gust=40)),'lake')]:
+            c=ctx(b,lang=_lg,prof=_pf); c.unroute('**/*open-meteo.com/**'); c.route('**/*open-meteo.com/**',_sph(_vf)); _pf=='lake' and c.add_init_script("if(!sessionStorage.__lk){sessionStorage.__lk=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'k1',date:'2026-10-20',time:'07:00',species:'Κυπρίνος',kg:2,lat:34.9,lon:32.9,prof:'lake',_u:1}]));}"); import datetime as _dsx; c.clock.install(time=_dsx.datetime.now().replace(hour=10,minute=0,second=0,microsecond=0))
+            pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
+            o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), T=()=>[...document.querySelectorAll('.spc .spspan')].map(e=>e.textContent), o={}; const sw=[...document.querySelectorAll('button')].find(x=>/^(Είδη|Species)$/.test(x.textContent.trim())); if(sw){ sw.click(); await W(1500); }
+              for(let i=0;i<24&&(document.querySelector('.hrpick b')||{}).textContent!=='11:00';i++){ document.querySelectorAll('.hrpick button')[1].click(); await W(150); } await W(300); /* πάντα 11:00, όποια κι αν είναι η ζώνη ώρας του μηχανήματος */
+              o.real=T(); AK.adv.spanFor=()=>({s:12,e:13}); AK.emit('fc-redraw'); await W(900); o.hr=(document.querySelector('.hrpick b')||{}).textContent; const s=document.querySelector('.spsea'); o.sea=s?s.className:''; o.sp=T(); o.aria=[...document.querySelectorAll('.spc .spc2')].map(e=>e.getAttribute('aria-label')); o.sx=document.querySelectorAll('.spc .sptl i.sx').length;
+              o.wide=document.documentElement.scrollWidth<=innerWidth+1; o.cut=[...document.querySelectorAll('.spc .sptk,.spc .sph')].filter(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+4).length; const l=document.querySelector('.spl.spc'); if(l) l.scrollIntoView({block:'center'}); return o; }""")
+            if os.environ.get('SHOTS'): pg.screenshot(path=os.path.join(os.environ['SHOTS'],'span-%s-%s.png'%(_nm,_lg)))
+            _sx.append((_lg,_nm,o,pg._errs[:])); c.close()
+    _x=lambda *n:[(l,k,o) for l,k,o,e in _sx if k in n]
+    _lb={'over':{'el':'12–14 (εκτός ορίων)','en':'12–14 (over your limits)'},'unk':{'el':'12–14 (άγνωστα στοιχεία)','en':'12–14 (data missing)'}}
+    _has=lambda o,t: bool(o['sp']) and all(t in x for x in o['sp']) and all(t in x for x in o['aria']) and o['sx']>0
+    check('m-sp-span: ώρα οθόνης μέσα, έστω μία ώρα του δίωρου εκτός ορίων → «(εκτός ορίων)» δίπλα στο διάστημα και στο TalkBack, χωρίς προειδοποίηση για την ώρα της οθόνης', all(o['hr']=='11:00' and o['sea']=='' and _has(o,_lb['over'][l]) for l,k,o in _x('in-over','lake-over')), _x('in-over','lake-over'))
+    check('m-sp-span: ώρα οθόνης μέσα, λείπουν ριπές ή κύμα στο δίωρο → «(άγνωστα στοιχεία)»', all(o['hr']=='11:00' and o['sea']=='' and _has(o,_lb['unk'][l]) for l,k,o in _x('in-miss','in-nowave')), _x('in-miss','in-nowave'))
+    check('m-sp-span: αντίστροφα, ώρα οθόνης εκτός ή άγνωστη και δίωρο μέσα → προειδοποίηση για την ώρα, καμία ετικέτα στο δίωρο', all(o['hr']=='11:00' and o['sea'] and o['sp'] and not any('(' in x for x in o['sp']) and o['sx']==0 for l,k,o in _x('over-in','miss-in')), _x('over-in','miss-in'))
+    check('m-sp-span: λίμνη χωρίς κύμα, όλα μέσα → καμία ετικέτα', all(o['sea']=='' and o['sp'] and not any('(' in x for x in o['sp']) for l,k,o in _x('lake-in')), _x('lake-in'))
+    check('m-sp-span: το πραγματικό διάστημα της εφαρμογής δεν περιέχει ποτέ την ώρα που είναι εκτός ορίων', all(o['real'] and not any(int(m.group(1))<=13<(int(m.group(2)) or 24) for x in o['real'] for m in [re.search(r'(\d\d)–(\d\d)',x)] if m) for l,k,o in _x('in-over','lake-over')), _x('in-over','lake-over'))
+    check('m-sp-span: ΕΛ / EN 360 px χωρίς κομμένο κείμενο, οριζόντια κύλιση ή σφάλματα', all(o['wide'] and not o['cut'] and not e for l,k,o,e in _sx), [(l,k,o['wide'],o['cut'],e) for l,k,o,e in _sx if not o['wide'] or o['cut'] or e])
     _so=[]
     for _lg in ('el','en'):
-        for _nm in ('none','plan','ok'):
+        for _nm in ('none','plan','bg','ok'):
             c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
             o=pg.evaluate(r"""async(nm)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, P={lat:34.7,lon:32.4}, d=new Date(Date.now()+864e5), ds=d.getFullYear()+'-'+AK.pad(d.getMonth()+1)+'-'+AK.pad(d.getDate());
               AK.ls.set('alkyon-v4-pf','off'); AK.lastPos=()=>P; AK.trip.fix=()=>null; AK.ls.set('alkyon-offl',[]); localStorage.removeItem('alkyon-v4-planfc'); localStorage.removeItem('alkyon-v4-check'); if(nm!=='none') AK.plans.set(ds,{lat:P.lat,lon:P.lon,name:'Latchi'});
+              if(nm==='bg'){ const u=AK.prefetch.urls(P.lat,P.lon).filter(x=>/World_Imagery/.test(x)), cc=await caches.open('alkyon-tiles'); for(const x of u) await cc.put(x,new Response('x')); } /* όπως το sw.js planPrefetch: πλακίδια χωρίς εγγραφή */
               if(nm==='ok'){ const u=AK.prefetch.urls(P.lat,P.lon).filter(x=>/World_Imagery/.test(x)), cc=await caches.open('alkyon-tiles'); for(const x of u) await cc.put(x,new Response('x')); AK.ls.set('alkyon-offl',[{t:Date.now(),n:u.length,s:34.4,w:32.1,nn:35,e:32.7}]); AK.ls.set('alkyon-v4-planfc',{t:Date.now(),lat:P.lat,lon:P.lon,fc:await PF.getForecast(P.lat,P.lon,null,{days:7})}); }
               location.hash='#check'; for(let i=0;i<60;i++){ await W(250); const r=document.querySelector('.ckrow[data-ck=off]'); if(r&&!r.classList.contains('run')) break; } const r=document.querySelector('.ckrow[data-ck=off]'); o.cls=r?r.className:''; o.ic=r?r.querySelector('i').textContent:''; o.txt=r?r.querySelector('.tx').textContent:''; o.btn=!!(r&&r.querySelector('.btn')); o.wide=document.documentElement.scrollWidth<=innerWidth+1; if(r) r.scrollIntoView({block:'center'}); return o; }""",_nm)
             if os.environ.get('SHOTS'): pg.screenshot(path=os.path.join(os.environ['SHOTS'],'check-%s-%s.png'%(_nm,_lg)))
             _so.append((_lg,_nm,o,pg._errs[:])); c.close()
-    _w={'none':('off','–',True),'plan':('warn','!',True),'ok':('ok','✓',False)}
-    check('m-sys-off: κανένας χάρτης → «–» χωρίς πλάνο, «!» με πλάνο, με αιτία και κουμπί λήψης· ✓ μόνο με χάρτη και πρόγνωση για την περιοχή (ΕΛ / EN, 360 px)', all(_w[k][0] in o['cls'].split() and o['ic']==_w[k][1] and o['btn']==_w[k][2] and o['wide'] and not e and (k=='ok' or re.search('κανένας χάρτης|no map saved',o['txt'])) for l,k,o,e in _so), _so)
+    _w={'none':('off','–',True),'plan':('warn','!',True),'bg':('warn','!',True),'ok':('ok','✓',False)}
+    check('m-sys-off: κανένας χάρτης → «–» χωρίς πλάνο, «!» με πλάνο, με αιτία και κουμπί λήψης· ✓ μόνο με χάρτη και πρόγνωση για την περιοχή (ΕΛ / EN, 360 px)', all(_w[k][0] in o['cls'].split() and o['ic']==_w[k][1] and o['btn']==_w[k][2] and o['wide'] and not e and (k=='ok' or re.search('ο χάρτης δεν επαληθεύτηκε|the map was not verified' if k=='bg' else 'κανένας χάρτης|no map saved',o['txt'])) for l,k,o,e in _so), _so)
 
     # m-lure-form (Φ1, Dinos 17/12 19:08, Κ1.204): φόρμα τεχνητού με κάρτα, γραμμές «Αλλαγή ›», Κουτί (σταθερός κωδικός + όνομα), Τεχνικές, Πόσα, χρώματα πλακίδια
     print('# m-lure-form (Φ1): κάρτα Βιβλιοθήκης, Κουτί, Τεχνικές, Μέγεθος, Χαρακτηριστικά, Ψαροντούφεκο ως πλακίδιο')

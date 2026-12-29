@@ -1020,6 +1020,8 @@ B.fcaGate=function(q,fc){ return gateOf(q,fc); }; /* για τα tests */
 B.fcSpSea=function(q,fc,hr){ var miss=!q||q.hr!==hr, k=miss?'unk':gateOf(q,fc), m=miss?{hrs:true}:k==='ok'?missOf([q],fc):null; if(k==='ok'&&!m) return null;
   var c=k==='stq'?'shel':m?'unk':k, big=m?'? '+B.limMissTxt(m,true):k==='unk'?'? '+UNK1():k==='shel'?shelTxt(q,fc):k==='stq'?'! ⚡ '+stqT():'⛔ '+T('Εκτός των ορίων σου','Over your limits'), why=k==='no'&&!miss?overWhy(q):k==='unk'&&!miss?unkOpen(q,fc):'';
   return {k:m?'unk':k,el:h('div',{class:'spsea g-'+c,role:'status'},h('b',{text:B.pad(hr)+':00 · '+big}),why?h('span',{text:why}):null,h('small',{text:T('Οι πιθανότητες πιο κάτω λένε μόνο για το ψάρι, όχι αν είναι να βγεις.','The chances below are about the fish only, not whether to go out.')}))}; };
+/* m-sp-span (review Dot 29/12): το «πιθανότερα HH–HH» κρίνεται σε ΟΛΕΣ τις ώρες του, όχι στην ώρα που δείχνει η οθόνη. → 'no' έστω μία εκτός ορίων · 'unk' έστω μία άγνωστη ή χωρίς κύμα/ριπές · null όλες μέσα με στοιχεία. Μόνο εμφάνιση. */
+B.fcSpRange=function(hs,fc,s,e){ var r=null; for(var i=s;i<=e;i++){ var q=(hs||[]).filter(function(x){ return x.hr===i; })[0], k=q?gateOf(q,fc):'unk'; if(k!=='ok'&&k!=='unk') return 'no'; if(k==='unk'||missOf([q],fc)) r='unk'; } return r; };
 function okTx(q,fc){ var m=missOf([q],fc); var n=m?null:nearOf([q],fc); return m?'? '+B.limMissTxt(m):n?'! '+B.limNearTxt(n):'✓ '+T('Μέσα στα όριά σου','Within your limits'); } /* m-miss-verdict */
 function shelTxt(q,fc){ var w=wvQ(q,fc); return '⚠ '+T('Μόνο σε προφυλαγμένα νερά','Sheltered water only')+(w?T(' (ανοιχτά ',' (offshore ')+B.num(w.open,1)+' m)':''); }
 function cardA(page,hero,k0,o){

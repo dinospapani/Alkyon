@@ -1455,3 +1455,4 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .seaoff .sptl i,.seaoff .bar .bt i{background:var(--ink-3)}
 .seaoff .sptl i.lv1,.seaoff .bar.lv1 .bt i{opacity:.7}.seaoff .sptl i.lv0,.seaoff .bar.lv0 .bt i{opacity:.4}
 .seaoff .bar .bv{color:var(--ink-2)}
+.sptl i.sx{background:var(--ink-3)}
