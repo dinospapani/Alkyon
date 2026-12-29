@@ -451,13 +451,14 @@ function gsPaint(first){
   var list=all.filter(function(g){ return sel==='all'||g.type===sel; });
   /* ίδιο φίλτρο και Διάστημα με τα υπόλοιπα· άγνωστη ώρα και «χωρίς ψάρι» δεν είναι εδώ */
   var nl=Object.keys(long).filter(function(id){ var g=long[id]; return (sel==='all'||g.type===sel)&&(!gsRange||gsRange(ldate(g.t0))); }).length, longP=nl?h('p',{class:'foot gslong',text:nl===1?T('1 ριξιά πάνω από 96 ώρες δεν μετρά εδώ.','1 set over 96 hours is not counted here.'):nl+T(' ριξιές πάνω από 96 ώρες δεν μετρούν εδώ.',' sets over 96 hours are not counted here.')}):null;
-  if(!list.length){ host.append(h('div',{class:'card empty'},h('h3',{text:T('Δεν υπάρχουν ακόμα στοιχεία','No data yet')}),h('p',{text:T('Δεν υπάρχουν ακόμα ολοκληρωμένες ριξιές με ώρα ρίψης και ανεβάσματος σε αυτό το διάστημα.','No completed sets with set and haul times in this period yet.')}))); if(longP) host.append(longP); return; }
+  if(!list.length&&longP){ host.append(longP); return; } /* υπάρχουν ολοκληρωμένες ριξιές, απλώς πάνω από το όριο: όχι «δεν υπάρχουν» */
+  if(!list.length){ host.append(h('div',{class:'card empty'},h('h3',{text:T('Δεν υπάρχουν ακόμα στοιχεία','No data yet')}),h('p',{text:T('Δεν υπάρχουν ακόμα ολοκληρωμένες ριξιές με ώρα ρίψης και ανεβάσματος σε αυτό το διάστημα.','No completed sets with set and haul times in this period yet.')}))); return; }
   var sets=list.length, n=0, kg=0, hr=0; list.forEach(function(g){ n+=g.n; kg+=g.kg; hr+=g.hrs; });
   host.append(h('div',{class:'kpis k6'},[[String(sets),T('ριξιές','sets')],[String(n),T('ψάρια','catches')],[B.num(kg,1),T('κιλά','kilos')],[B.num(hr,1)+' h',T('ώρες μέσα','hours in water')],[B.num(hr/sets,1)+' h',T('μέσος χρόνος','average soak')],[hr>0?B.num(n/hr*12,1):'–',T('ψάρια ανά 12 ώρες','catches per 12 h')]].map(function(k){ return h('div',{class:'kpi'},h('b',{text:k[0]}),h('span',{text:k[1]})); })));
   if(sets<10) host.append(h('p',{class:'foot',text:T('Λίγες ριξιές (','Few sets (')+sets+T('). Δες τα ως ένδειξη και όχι ως κανόνα.','). Treat this as a hint, not a rule.')}));
   if(longP) host.append(longP);
   host.append(h('p',{class:'foot',text:T('Οι μπάρες δείχνουν ψάρια ανά 12 ώρες μέσα στο νερό. Ο χρόνος μετριέται από την ώρα ρίψης μέχρι την αρχή του ανεβάσματος.','Bars show catches per 12 hours in the water. Time runs from the set until hauling starts.')}));
-  gsSection(host,T('Ώρες μέσα στη θάλασσα','Time in the water'),gsGroup(list,function(g){ return g.hrs<6?'a':g.hrs<12?'b':'c'; },['a','b','c']),function(k){ return k==='a'?T('Κάτω από 6 ώρες','Under 6 h'):k==='b'?T('6–12 ώρες','6–12 h'):T('Πάνω από 12 ώρες','Over 12 h'); });
+  gsSection(host,T('Ώρες μέσα στη θάλασσα','Time in the water'),gsGroup(list,function(g){ return g.hrs<6?'a':g.hrs<=12?'b':'c'; },['a','b','c']),function(k){ return k==='a'?T('Κάτω από 6 ώρες','Under 6 h'):k==='b'?T('6–12 ώρες','6–12 h'):T('Πάνω από 12 ώρες','Over 12 h'); });
   gsSection(host,T('Σελήνη (στη ρίψη)','Moon (at set)'),gsGroup(list,function(g){ return moonIdx(g.t0); },[0,1,2,3,4,5,6,7]),function(k){ return MOON8[k]; });
   var wl=list.filter(function(g){ return wx[g.id]&&wx[g.id].x===1; });
   if(wl.length){ var ws=function(title,fn,lab){ gsSection(host,title,gsGroup(wl,function(g){ return fn(wx[g.id]); },['a','b','c']),function(k){ return lab[k]; }); };
