@@ -1012,6 +1012,11 @@ function noLoc(q,fc){ if(!q||FP()==='lake') return false; var w=wvQ(q,fc); retur
 function unkOpen(q,fc){ var o=offV(q,fc); return o!=null?T('Κύμα ανοιχτά ','Offshore waves ')+U.wave(o):''; }
 function unkEl(q,fc,cls){ var o=unkOpen(q,fc); return h('p',{class:cls||'fbsea g-unk',role:'status'},qIco(),h('span',null,h('b',{text:UNK1()}),o?h('small',{text:o}):null)); }
 B.fcaGate=function(q,fc){ return gateOf(q,fc); }; /* για τα tests */
+/* m-sp-sea (Dinos 29/12 19:27, ασφάλεια): η θάλασσα στα «Είδη», πάνω από τις πιθανότητες ψαριού. Ίδια πύλη και ίδια λόγια με το «Γιατί». hr = η ώρα που δείχνει η οθόνη· αν λείπει από την πρόγνωση, δεν κρίνεται με άλλη.
+   → null όταν η ώρα είναι μέσα στα όρια με όλα τα στοιχεία (η οθόνη μένει όπως ήταν), αλλιώς {k:'no'|'shel'|'stq'|'unk', el}. Μόνο εμφάνιση. */
+B.fcSpSea=function(q,fc,hr){ var miss=!q||q.hr!==hr, k=miss?'unk':gateOf(q,fc), m=miss?{hrs:true}:k==='ok'?missOf([q],fc):null; if(k==='ok'&&!m) return null;
+  var c=k==='stq'?'shel':m?'unk':k, big=m?'? '+B.limMissTxt(m,true):k==='unk'?'? '+UNK1():k==='shel'?shelTxt(q,fc):k==='stq'?'! ⚡ '+stqT():'⛔ '+T('Εκτός των ορίων σου','Over your limits'), why=k==='no'&&!miss?overWhy(q):k==='unk'&&!miss?unkOpen(q,fc):'';
+  return {k:m?'unk':k,el:h('div',{class:'spsea g-'+c,role:'status'},h('b',{text:B.pad(hr)+':00 · '+big}),why?h('span',{text:why}):null,h('small',{text:T('Οι πιθανότητες πιο κάτω λένε μόνο για το ψάρι, όχι αν είναι να βγεις.','The chances below are about the fish only, not whether to go out.')}))}; };
 function okTx(q,fc){ var m=missOf([q],fc); var n=m?null:nearOf([q],fc); return m?'? '+B.limMissTxt(m):n?'! '+B.limNearTxt(n):'✓ '+T('Μέσα στα όριά σου','Within your limits'); } /* m-miss-verdict */
 function shelTxt(q,fc){ var w=wvQ(q,fc); return '⚠ '+T('Μόνο σε προφυλαγμένα νερά','Sheltered water only')+(w?T(' (ανοιχτά ',' (offshore ')+B.num(w.open,1)+' m)':''); }
 function cardA(page,hero,k0,o){

@@ -37,6 +37,8 @@ B.fcAdv=function(page,fc,ctx){
   c.append(chips,hp);
   if(q){ var bits=[]; if(q.wind!=null) bits.push(T('άνεμος ','wind ')+U.wind(q.wind)); if(q.wave!=null&&B.prof()!=='lake') bits.push(T('κύμα ','waves ')+(B.fcWaveTxt?B.fcWaveTxt(q,false):U.wave(q.wave))); /* m-fc-fix #1: ίδιο κύμα με τις Ημέρες */ if(q.ptrend) bits.push(ptTxt(q.ptrend)); bits.push(moonTxt(d.f));
     c.append(h('p',{class:'sub',style:{margin:'10px 0 4px'},text:bits.join(', ')+'.'})); }
+  var sea=B.fcSpSea?B.fcSpSea(q,fc,sel.hr):null; if(sea){ c.append(sea.el); c.classList.add('seaoff'); } /* m-sp-sea: θάλασσα πρώτα· το «Καλές» παύει να έχει χρώμα «καλού» και γράφει «Ψάρι:» */
+  var fishW=function(w){ return sea?T('Ψάρι: ','Fish: ')+w:w; };
   var S=q?A().suggest(D,A().slot(d,q)):{species:[],tech:[]};
   if(!S.species.length) c.append(h('p',{class:'sub',text:B.prof()==='lake'?T('Για λίμνη οι προτάσεις έρχονται από τα δικά σου ψάρια. Καταγράψε μερικά για να εμφανιστούν.','For lakes the suggestions come from your own catches. Log a few to see them.'):T('Δεν υπάρχουν ακόμα προτάσεις για αυτό το προφίλ.','No suggestions for this profile yet.')}));
   else {
@@ -59,16 +61,16 @@ B.fcAdv=function(page,fc,ctx){
       if(sp){ var a=sp.s, b2=sp.e+1; if(b2<=a) b2+=24; [[a,Math.min(24,b2)],b2>24?[0,b2-24]:null].forEach(function(z){ if(z) tl.append(h('i',{class:'lv'+k,style:{left:(z[0]/24*100)+'%',width:Math.max(2,(z[1]-z[0])/24*100)+'%'}})); }); }
       if(sel.di===0) tl.append(h('b',{class:'now',style:{left:(nh/24*100)+'%'}}));
       var tline=[tk.length?techShort(tk[0]):'',r.bait&&r.bait.length?r.bait[0]:''].filter(Boolean).join(' · ');
-      var aria=r.name+', '+T('σχετική δραστηριότητα: ','relative activity: ')+lvlTxt(r.p/mx)+(spSpanTxt(r)?', '+spSpanTxt(r):'')+(tline?', '+tline:'');
+      var aria=r.name+', '+T('σχετική δραστηριότητα: ','relative activity: ')+lvlTxt(r.p/mx)+(spSpanTxt(r)?', '+spSpanTxt(r):'')+(tline?', '+tline:''); if(sea) aria+=T(', μόνο για το ψάρι: η θάλασσα είναι εκτός ορίων ή άγνωστη',', fish only: the sea is over your limits or unknown');
       l.append(h('div',{class:'sp spx spc2',role:'button',tabindex:'0','aria-expanded':'false','aria-label':aria,onclick:function(){ var o=this.classList.toggle('open'); this.setAttribute('aria-expanded',String(o)); },onkeydown:function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); } }},
-        h('div',{class:'sph'},h('b',{text:r.name}),h('span',{class:'splv lv'+k,text:lvlShort(r.p/mx)})),
+        h('div',{class:'sph'},h('b',{text:r.name}),h('span',{class:'splv lv'+k,text:fishW(lvlShort(r.p/mx))})),
         h('div',{class:'sptr'},tl),
         h('p',{class:'sptk'},h('span',{class:'spspan',text:spSpanTxt(r)||T('χωρίς σαφές διάστημα','no clear time')}),tline?' · '+tline:''),
         h('p',{class:'spd',text:det.join('. ')+(det.length?'. ':'')+(r.n?T('Από ','From ')+r.n+T(' δικά σου ψάρια.',' of your catches.'):T('Από γενική γνώση.','From general knowledge.'))}),
         r.warn?h('p',{class:'spw',text:r.warn}):null));
     });
     c.append(l0); if(rest) c.append(h('details',{class:'spmore'},h('summary',{text:T('Περισσότερα είδη (','More species (')+(S.species.length-5)+')'}),rest));
-    if(S.tech.length){ c.append(h('h3',{class:'h3',text:T('Προτεινόμενη τεχνική','Suggested technique')})); S.tech.forEach(function(t){ c.append(bar((t.name==='Άλλο'||t.name==='Other')?T('Καλαμαριέρα, σαμπίκι','Squid jig, sabiki'):techLong(t.name),t.p,S.tech[0].p,lvlShort(t.p/S.tech[0].p),'tq lv'+lvlK(t.p/S.tech[0].p)+' '+(t.p/S.tech[0].p>=0.75?'up':t.p/S.tech[0].p>=0.45?'mid':'low'))); }); } /* m-fc-fix3 D5: tq = σταθερές στήλες */
+    if(S.tech.length){ c.append(h('h3',{class:'h3',text:T('Προτεινόμενη τεχνική','Suggested technique')})); S.tech.forEach(function(t){ c.append(bar((t.name==='Άλλο'||t.name==='Other')?T('Καλαμαριέρα, σαμπίκι','Squid jig, sabiki'):techLong(t.name),t.p,S.tech[0].p,fishW(lvlShort(t.p/S.tech[0].p)),'tq lv'+lvlK(t.p/S.tech[0].p)+' '+(t.p/S.tech[0].p>=0.75?'up':t.p/S.tech[0].p>=0.45?'mid':'low'))); }); } /* m-fc-fix3 D5: tq = σταθερές στήλες */
   }
   if(B.infoAdd) B.infoAdd(c.querySelector('h2'),T('Τα είδη ταξινομημένα από το πιο πιθανό για αυτή την ώρα, από τα δικά σου ψάρια και τη γενική γνώση για κάθε είδος. Σχετική σύγκριση ανάμεσα στα είδη, όχι σίγουρο αποτέλεσμα.','Species ordered from most likely at this hour, from your own catches and general knowledge of each species. A relative comparison between species, not a certain result.'));
   page.append(c);

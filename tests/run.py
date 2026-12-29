@@ -9622,7 +9622,7 @@ with sync_playwright() as p:
     _sc=[]
     for _tl,_vp in [('el',(390,844)),('en',(360,780))]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
-        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__sc){sessionStorage.__sc=1; localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__sc){sessionStorage.__sc=1; localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); localStorage.setItem('alkyon-limits',JSON.stringify({wind:99,gust:99,wave:9})); }")  # m-sp-sea (δηλωμένη αλλαγή): εδώ ελέγχεται η όψη ΜΕΣΑ στα όρια· εκτός ορίων έχει δική της ενότητα
         import datetime as _dsc; c.clock.install(time=_dsc.datetime.now().replace(hour=10,minute=0,second=0,microsecond=0))  # m-fishctx-boats (20/12, δηλωμένη αλλαγή test): σταθερή ώρα 10:00· με το πραγματικό ρολόι η ενότητα έπεφτε κάθε βράδυ («χωρίς σαφές διάστημα», bars=0) και κοκκίνιζε το CI του main
         c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
@@ -9642,6 +9642,50 @@ with sync_playwright() as p:
     check('m-fcd-species: κάρτα ανά είδος ≤ 104 px (μακριά ονόματα σε 2 γραμμές), λέξη βαθμού σε μία γραμμή (Καλές/Μέτριες/Λίγες), μπάρα χρόνου σε κάθε κάρτα, «τώρα» σήμερα', _ss(lambda o: o.get('n',0)>=3 and o['h']<=104 and all(l[1]<=26 for l in o['lv']) and o['bars']>=1 and o['now']) and all(l[0] in ('Καλές','Μέτριες','Λίγες') for l in _sc[0][1]['lv']), [(o.get('n'),o.get('h'),o.get('lv'),o.get('bars'),o.get('now')) for _t,o,_e in _sc])
     check('m-fcd-species: υπόμνημα (3 λέξεις + άξονας 00–24), TalkBack με όνομα + πλήρη φράση, τεχνική «Πάτου» (όχι «Βυθού»)', _ss(lambda o: len(o['leg'])==3 and o['ax']==['00','06','12','18','24'] and ',' in o['aria'] and not o['bad']) and re.search('πιθανότερα',_sc[0][1]['tk']), [(o.get('leg'),o.get('ax'),o.get('aria'),o.get('tk','')[:120]) for _t,o,_e in _sc])
     check('m-fcd-species: πάτημα ανοίγει λεπτομέρειες, γράμματα ≥ 12 px, χωρίς οριζόντια κύλιση, χωρίς σφάλματα JS', _ss(lambda o: o['open']=='true' and o['det'] and o['minFont']>=12 and o['wide']) and all(not e for _t,o,e in _sc), [(o.get('open'),o.get('minFont'),o.get('wide'),e) for _t,o,e in _sc])
+
+    print('# m-batch-sp-sys (Dinos 29/12 19:27): Είδη με θάλασσα πάνω από τις πιθανότητες · Έλεγχος συστήματος χωρίς ψεύτικο ✓ για χάρτη και πρόγνωση')
+    def _spr(mut):
+        def r(route):
+            class P:
+                request=route.request
+                def fulfill(self,json=None):
+                    for o in (json if isinstance(json,list) else [json]):
+                        H=o.get('hourly') or {}
+                        for k in H:
+                            v='wave' if k.startswith('wave_height') else 'gust' if k.startswith('wind_gusts') else 'wind' if k.startswith('wind_speed') else None
+                            if v and v in mut: H[k]=[mut[v]]*len(H[k])
+                    route.fulfill(json=json)
+            respond(P())
+        return r
+    _sb=[]
+    for _lg in ('el','en'):
+        for _nm,_mut,_pf in [('ok',dict(wind=5,gust=7,wave=0.3),'boat'),('wave',dict(wind=5,gust=7,wave=2.6),'boat'),('wind',dict(wind=30,gust=40,wave=0.3),'boat'),('gust',dict(wind=5,gust=45,wave=0.3),'boat'),('miss',dict(wind=5,gust=None,wave=0.3),'boat'),('mwave',dict(wind=5,gust=7,wave=None),'boat'),('lake',dict(wind=5,gust=7,wave=None),'lake')]:
+            c=ctx(b,lang=_lg,prof=_pf); c.unroute('**/*open-meteo.com/**'); c.route('**/*open-meteo.com/**',_spr(_mut)); import datetime as _dsp; c.clock.install(time=_dsp.datetime.now().replace(hour=10,minute=0,second=0,microsecond=0))
+            pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
+            o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), q=s=>document.querySelector(s), o={}; const sw=[...document.querySelectorAll('button')].find(x=>/^(Είδη|Species)$/.test(x.textContent.trim())); if(sw){ sw.click(); await W(1500); }
+              const s=q('.spsea'), l=q('.spl.spc'), lv=q('.spc .splv.lv2'), leg=q('.spleg .k.lv2'); o.sea=s?s.textContent:''; o.cls=s?s.className:''; o.hr=(q('.hrpick b')||{}).textContent; o.first=!!(s&&l&&(s.compareDocumentPosition(l)&4)); o.lv=lv?lv.textContent:''; const p=document.createElement('i'); p.style.color='var(--idx-high)'; document.body.append(p); const hi=getComputedStyle(p).color; p.remove();
+              o.hot=[lv,leg,q('.spc .sptl i.lv2'),q('.bar.tq.lv2 .bt i')].filter(Boolean).map(e=>getComputedStyle(e).backgroundColor===hi); o.wide=document.documentElement.scrollWidth<=innerWidth+1; o.cut=[...document.querySelectorAll('.spsea,.spsea *,.spc .splv')].filter(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth>0).length; o.over=[...document.querySelectorAll('.spc .sph')].filter(e=>e.scrollWidth>e.clientWidth+4).map(e=>[e.textContent,e.scrollWidth,e.clientWidth]).slice(0,3);
+              if(s) s.scrollIntoView({block:'center'}); return o; }""")
+            if os.environ.get('SHOTS') and _nm in ('ok','wave','miss'): pg.screenshot(path=os.path.join(os.environ['SHOTS'],'species-%s-%s.png'%(_nm,_lg)))
+            _sb.append((_lg,_nm,o,pg._errs[:])); c.close()
+    _g=lambda *n:[(l,o) for l,k,o,e in _sb if k in n]
+    check('m-sp-sea: πάνω από το όριο σε κύμα, άνεμο ή ριπές → προειδοποίηση πριν από τις πιθανότητες, για την ώρα που δείχνει η οθόνη, με αιτία', all(o['first'] and 'g-no' in o['cls'] and o['sea'].startswith(o['hr']) and re.search('Εκτός των ορίων σου|Over your limits',o['sea']) for l,o in _g('wave','wind','gust')) and all(re.search('κύμα|waves',o['sea']) for l,o in _g('wave')) and all(re.search('ριπές|gusts',o['sea']) for l,o in _g('gust')), _g('wave','wind','gust'))
+    check('m-sp-sea: τότε το «Καλές» γράφει «Ψάρι:» και κανένα στοιχείο δεν έχει το χρώμα του «καλού»', all(o['lv'].startswith('Ψάρι: ' if l=='el' else 'Fish: ') and o['hot'] and not any(o['hot']) for l,o in _g('wave','wind','gust','miss','mwave')), _g('wave','miss'))
+    check('m-sp-sea: λείπουν ριπές ή κύμα → «?» και τι λείπει, ποτέ ✓', all('g-unk' in o['cls'] and '?' in o['sea'] and '✓' not in o['sea'] and re.search('λείπ|missing|Δεν υπάρχουν αρκετά|Not enough',o['sea']) for l,o in _g('miss','mwave')), _g('miss','mwave'))
+    check('m-sp-sea: μέσα στα όρια, και λίμνη χωρίς κύμα → η οθόνη όπως ήταν', all(o['sea']=='' and not o['lv'].startswith(('Ψάρι','Fish')) for l,o in _g('ok','lake')) and all(o['hot'] and all(o['hot']) for l,o in _g('ok')), _g('ok','lake'))
+    check('m-sp-sea: ΕΛ / EN στα 360 px χωρίς κομμένο κείμενο, οριζόντια κύλιση ή σφάλματα', all(o['wide'] and not o['cut'] and not o['over'] and not e for l,k,o,e in _sb), [(l,k,o['wide'],o['cut'],o['over'],e) for l,k,o,e in _sb if not o['wide'] or o['cut'] or o['over'] or e])
+    _so=[]
+    for _lg in ('el','en'):
+        for _nm in ('none','plan','ok'):
+            c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
+            o=pg.evaluate(r"""async(nm)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, P={lat:34.7,lon:32.4}, d=new Date(Date.now()+864e5), ds=d.getFullYear()+'-'+AK.pad(d.getMonth()+1)+'-'+AK.pad(d.getDate());
+              AK.ls.set('alkyon-v4-pf','off'); AK.lastPos=()=>P; AK.trip.fix=()=>null; AK.ls.set('alkyon-offl',[]); localStorage.removeItem('alkyon-v4-planfc'); localStorage.removeItem('alkyon-v4-check'); if(nm!=='none') AK.plans.set(ds,{lat:P.lat,lon:P.lon,name:'Latchi'});
+              if(nm==='ok'){ const u=AK.prefetch.urls(P.lat,P.lon).filter(x=>/World_Imagery/.test(x)), cc=await caches.open('alkyon-tiles'); for(const x of u) await cc.put(x,new Response('x')); AK.ls.set('alkyon-offl',[{t:Date.now(),n:u.length,s:34.4,w:32.1,nn:35,e:32.7}]); AK.ls.set('alkyon-v4-planfc',{t:Date.now(),lat:P.lat,lon:P.lon,fc:await PF.getForecast(P.lat,P.lon,null,{days:7})}); }
+              location.hash='#check'; for(let i=0;i<60;i++){ await W(250); const r=document.querySelector('.ckrow[data-ck=off]'); if(r&&!r.classList.contains('run')) break; } const r=document.querySelector('.ckrow[data-ck=off]'); o.cls=r?r.className:''; o.ic=r?r.querySelector('i').textContent:''; o.txt=r?r.querySelector('.tx').textContent:''; o.btn=!!(r&&r.querySelector('.btn')); o.wide=document.documentElement.scrollWidth<=innerWidth+1; if(r) r.scrollIntoView({block:'center'}); return o; }""",_nm)
+            if os.environ.get('SHOTS'): pg.screenshot(path=os.path.join(os.environ['SHOTS'],'check-%s-%s.png'%(_nm,_lg)))
+            _so.append((_lg,_nm,o,pg._errs[:])); c.close()
+    _w={'none':('off','–',True),'plan':('warn','!',True),'ok':('ok','✓',False)}
+    check('m-sys-off: κανένας χάρτης → «–» χωρίς πλάνο, «!» με πλάνο, με αιτία και κουμπί λήψης· ✓ μόνο με χάρτη και πρόγνωση για την περιοχή (ΕΛ / EN, 360 px)', all(_w[k][0] in o['cls'].split() and o['ic']==_w[k][1] and o['btn']==_w[k][2] and o['wide'] and not e and (k=='ok' or re.search('κανένας χάρτης|no map saved',o['txt'])) for l,k,o,e in _so), _so)
 
     # m-lure-form (Φ1, Dinos 17/12 19:08, Κ1.204): φόρμα τεχνητού με κάρτα, γραμμές «Αλλαγή ›», Κουτί (σταθερός κωδικός + όνομα), Τεχνικές, Πόσα, χρώματα πλακίδια
     print('# m-lure-form (Φ1): κάρτα Βιβλιοθήκης, Κουτί, Τεχνικές, Μέγεθος, Χαρακτηριστικά, Ψαροντούφεκο ως πλακίδιο')
