@@ -514,6 +514,7 @@ def main():
     for fr in old:
         if not ids(fr) & used_ and not any(fname(v[1]) in bad for v in fr['src'].values()): out_fr.append(fr); used_ |= ids(fr)
     for s_, t_, _ in scans: seen[s_] = max(seen.get(s_, t_), t_)
+    for s_ in KNOWN: seen.setdefault(s_, now)   # δεν το έχουμε δει ποτέ: τα 90′ σιωπής μετρούν από τώρα, αλλιώς ο χάρτης θα έμενε άδειος ώσπου να γυρίσει
     meta['frames'] = out_fr
     # μόνο οι τελευταίες KEEP, και όχι παλιότερες από 3 ώρες
     fr = sorted(meta['frames'], key=lambda x: x['t'])
