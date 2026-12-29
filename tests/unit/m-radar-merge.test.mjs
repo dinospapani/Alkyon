@@ -10,7 +10,7 @@ exec(s[s.index('def cy_offset'):s.index('# -------------------------------------
 U=dt.timezone.utc
 q=json.load(sys.stdin); now=dt.datetime.strptime(q['now'],'%Y%m%d%H%M%S').replace(tzinfo=U)
 S=scans_of(['https://x/radar/LONGRANGE_%s_00.h5'%x for x in q['f']],now)
-f=pair_scans(S,q.get('have') or (),q.get('full',True))
+f=pair_scans(S,q.get('have') or (),{k:dt.datetime.strptime('20261229'+v,'%Y%m%d%H%M').replace(tzinfo=U) for k,v in q.get('seen',{'LCA':'0100','PFO':'0100'}).items()})
 print(json.dumps([[frame_ts(x).strftime('%H%M'),'+'.join(k+v[0].strftime('%H%M') for k,v in sorted(x.items())),img_name(src_key(frame_src(x)))] for x in f]))`;
 const D = '20261229';
 const run = (now, f, o = {}) => { const r = spawnSync('python3', ['-c', PY], { cwd: root, input: JSON.stringify({ ...o, now: D + now, f: f.map(x => x.replace('_', '_' + D)) }), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
@@ -31,7 +31,8 @@ test('πάνω από 15 λεπτά δεν ενώνονται, και μισή �
 test('αν η Πάφος σωπαίνει πάνω από 90 λεπτά, η Λάρνακα βγαίνει μόνη της', () => {
   assert.deepEqual(pairs(run('210000', ['LCA_205500', 'LCA_203000', 'PFO_192000'])), ['LCA2055']);
   assert.deepEqual(pairs(run('210000', ['LCA_205500'])), ['LCA2055']);
-  assert.deepEqual(run('210000', ['LCA_205500'], { full: false }), [], 'μόνο από MQTT: δεν ξέρουμε αν η Πάφος ζει');
+  assert.deepEqual(run('210000', ['LCA_205500'], { seen: {} }), [], 'δεν ξέρουμε πότε έστειλε η Πάφος');
+  assert.deepEqual(run('210000', ['LCA_205500'], { seen: { PFO: '2040' } }), [], 'μισή λίστα της πηγής: η Πάφος έστελνε πριν από 20 λεπτά');
   assert.deepEqual(run('210000', ['LCA_205500', 'PFO_194500']), [], '70 λεπτά σιωπή: ακόμη περιμένει');
 });
 test('ονόματα σε ώρα Κύπρου: γυρίζουν ΟΛΑ του ραντάρ, όχι μόνο όσα είναι στο μέλλον', () => {
