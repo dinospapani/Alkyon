@@ -401,7 +401,9 @@ def build_frame(files, LON, LAT, debug):
         try:   # όλο το αρχείο μέσα στο try: χαλασμένο κομμάτι μέσα σε αρχείο που ανοίγει έριχνε όλη την εκτέλεση
             with load_h5(src) as f:
                 sws = [sw for sw in sweeps(f) if sw['lat'] is not None and sw['lon'] is not None]
-                if len(debug.setdefault('files', [])) < 2: debug['files'].append({'name': name, 'tree': dump(f)})
+                if len(debug.setdefault('files', [])) < 2:
+                    try: debug['files'].append({'name': name, 'tree': dump(f)})
+                    except Exception as e: debug['files'].append({'name': name, 'error': repr(e)[:160]})   # μόνο διάγνωση: δεν βγάζει χαλασμένο ένα καλό αρχείο
         except Exception as e:
             log('h5 fail', name, repr(e)[:200]); sws = []
         if not sws: failed.append(name); continue
@@ -449,6 +451,7 @@ def main():
     debug = {'run': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'base': BASE}
     now = NOW or dt.datetime.now(dt.timezone.utc)
 
+    T0 = time.time()   # μαζί με τα 9′ που ακούει το MQTT, αν χρειαστεί
     if local:
         now = max([t for t in map(ts_of_name, local) if t] or [now])   # δοκιμή με αρχεία από τον δίσκο: «τώρα» = το νεότερο
         scans = scans_of(local, now); full = True
@@ -473,14 +476,14 @@ def main():
         scans = scans_of(urls, now)
     fname = lambda u: u.rsplit('/', 1)[-1]
     debug['scans'] = {s_: sorted(t.strftime('%H:%M:%S') for x, t, _ in scans if x == s_) for s_ in sorted({x[0] for x in scans})}
-    new, tries, t0, again, skip = 0, 0, time.time(), True, set()
+    new, tries, again, skip = 0, 0, True, set()
     while again:   # ξανά από την αρχή μόλις βρεθεί αρχείο που δεν διαβάζεται: το ζευγάρωμα αλλάζει χωρίς αυτό
         again = False; scans = [x for x in scans if fname(x[2]) not in bad]; out_fr = []
         want = [f for f in pair_scans(scans, have, full) if (now - frame_ts(f)).total_seconds() / 60 <= MAX_AGE_MIN][:KEEP]
         for f_ in want:
             src = frame_src(f_); key = src_key(src); tkey = frame_ts(f_).strftime('%Y%m%d%H%M')
             if key in have: out_fr.append(have[key]); continue
-            if key in skip or new >= MAX_NEW or tries >= MAX_NEW + 2 or time.time() - t0 > BUDGET_S: continue
+            if key in skip or new >= MAX_NEW or tries >= MAX_NEW + 2 or time.time() - T0 > (BUDGET_S if full else 780): continue
             tries += 1; files = []
             for t_, u in f_.values():
                 if u.startswith('http'):
