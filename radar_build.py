@@ -209,7 +209,8 @@ def pair_scans(scans, have=(), seen=None):
     def whole(f):
         if len(f) > 1 or src_key(frame_src(f)) in have: return True
         if any(s not in last for s in KNOWN): return False
-        return not any(abs((t - y[0]).total_seconds()) <= ALIVE_MIN * 60 for s in last if s not in f for t in last[s] for y in f.values())
+        # μόνο σάρωση που έπεται ΠΑΝΩ από 90′ της τελευταίας του άλλου (όχι απόλυτη διαφορά: παλιότερη σάρωση δεν αποδεικνύει σιωπή)
+        return not any((y[0] - t).total_seconds() <= ALIVE_MIN * 60 for s in last if s not in f for t in last[s] for y in f.values())
     return sorted([f for f in frames if whole(f)], key=frame_ts, reverse=True)
 def frame_ts(f): return min(x[0] for x in f.values())   # η παλιότερη από τις δύο σαρώσεις: η εικόνα δεν δηλώνει ποτέ πιο φρέσκια από ό,τι είναι
 def frame_src(f): return {s: [t.strftime('%Y%m%d%H%M%S'), u] for s, (t, u) in sorted(f.items())}
@@ -397,6 +398,10 @@ def load_h5(path_or_bytes):
         return h5py.File(io.BytesIO(path_or_bytes), 'r')
     return h5py.File(path_or_bytes, 'r')
 
+def lowest(sws):
+    """οι δύο χαμηλότερες σαρώσεις (αυτές που ζωγραφίζονται)"""
+    sws = sorted(sws, key=lambda q: q['elangle'])
+    return [q for q in sws if q['elangle'] >= 0.0][:2] or sws[:1]
 def build_frame(files, LON, LAT, debug):
     """files: λίστα (όνομα, bytes|path) για την ίδια χρονική στιγμή (ένα ή περισσότερα ραντάρ/σαρώσεις)"""
     acc = np.full(LON.shape, np.nan); used = []; failed = []
@@ -411,17 +416,14 @@ def build_frame(files, LON, LAT, debug):
         except Exception as e:
             log('h5 fail', name, repr(e)[:200]); sws = []
         # αναγνώσιμο αρχείο χωρίς ούτε μία τιμή δεν είναι «καθαρός ουρανός» (τα δύο ραντάρ πιάνουν πάντα θάλασσα ή βουνό): μετρά ως χαλασμένο
-        low_ = sorted(sws, key=lambda q: q['elangle'])[:2]
-        if not any(np.isfinite(q['data']).any() for q in low_): log('empty scan', name); failed.append(name); continue
+        if not any(np.isfinite(q['data']).any() for q in lowest(sws)): log('empty scan', name); failed.append(name); continue
         for sw in sws:
-            by_site.setdefault((round(sw['lat'], 2), round(sw['lon'], 2)), []).append(sw)
-    if failed: return acc, used, failed
+            by_site.setdefault((round(sw['lat'], 2), round(sw['lon'], 2)), []).append(sw); sw['file'] = name
     for key, sws in by_site.items():
-        sws.sort(key=lambda s: s['elangle'])
-        low = [s for s in sws if s['elangle'] >= 0.0][:2] or sws[:1]   # οι δύο χαμηλότερες σαρώσεις, με το μέγιστο
-        for sw in low:
-            g = polar_to_grid(sw, LON, LAT)
-            acc = np.fmax(acc, g)
+        low = lowest(sws); one = np.full(LON.shape, np.nan)
+        for sw in low: one = np.fmax(one, polar_to_grid(sw, LON, LAT))
+        if not np.isfinite(one).any(): failed += sorted({q['file'] for q in sws}); continue   # τίποτα πάνω στο πλέγμα από αυτό το ραντάρ: όχι «ολόκληρη»
+        acc = np.fmax(acc, one)
         used.append({'site': list(key), 'elev': [s['elangle'] for s in low], 'q': low[0]['q'], 'src': low[0]['source'][:80]})
     return acc, used, failed
 
