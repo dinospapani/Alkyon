@@ -21,8 +21,8 @@ test('m-tk-main 1: one-row header ‹ Tackle · ⋯ · ＋ — 💡 and 🔔 mov
 test('m-tk-main 4: four tabs All · Boxes · Gear · Shopping (Gear only after a first set)', () => {
   assert.match(V, /var TABS=\[\['all',T\('Όλα','All'\)\],\['boxes',T\('Κουτιά','Boxes'\)\]\]\.concat\(hasGear\?\[\['gear',T\('Εργαλεία','Gear'\)\]\]:\[\]\)\.concat\(\[\['shop',T\('Αγορές','Shopping'\)\]\]\);/);
   assert.match(V, /role:'tab','aria-selected':String\(on\)/);
-  assert.match(V, /class:'tkcat ty-all'/, 'first chip «All kinds»');
-  assert.match(V, /T\('Όλα τα είδη','All kinds'\)/);
+  /* m-tk-listb (Dinos 29/12 21:32, declared): no «All kinds» chip — tapping the chosen kind again, or ✕, brings all back (tests/unit/m-tk-listb, run.py «m-tk-listb») */
+  assert.match(V, /'tkcat ty-'\+f\.c,t0\?t0\[1\]:f\.c,null,true,function\(\)\{ setCat\('all'\);/, 'chosen kind → tap again = all kinds');
   assert.match(CSS, /\.seg\.tktabs button\{min-height:44px;/);
 });
 
