@@ -11,17 +11,18 @@ const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const J = x => JSON.parse(JSON.stringify(x));
 
 function load(PF, ls = {}) {
-  const B = { T: (a) => a, pad: (n) => String(n).padStart(2, '0'), prof: () => 'boat', ls: { get: (k, d) => (k in ls ? ls[k] : d) } };
+  const B = { T: (a) => a, pad: (n) => String(n).padStart(2, '0'), prof: () => ls._prof || 'boat', ls: { get: (k, d) => (k in ls ? ls[k] : d) } };
+  const W = SRC('v4/waveat.js'); new Function('B', W.slice(W.indexOf('B.limMiss='), W.indexOf('\nB.waveDay=')))(B); /* ο αληθινός κανόνας */
   const win = { AK: B, PF, SPKB: [] };
   vm.runInContext(SRC('v4/spotbest.js'), vm.createContext({ window: win, PF, Math, Date, Promise, Object, Array, String }));
   return B.spotBest;
 }
-const H = (hr, score, safe) => ({ hr, score, safe });
+const H = (hr, score, safe, o) => Object.assign({ hr, score, safe, wave: 0.3, gust: 9 }, o); /* m-best-miss (δηλωμένη αλλαγή): οι ώρες έχουν πια κύμα και ριπές */
 
 test('spot-best-time: best window inside the chosen hours, consecutive hours ≥ best − 6, unsafe hours never', () => {
   const S = load({});
   const hours = [H(5, 95, true), H(6, 70, true), H(7, 74, true), H(8, 71, true), H(9, 60, true), H(10, 90, false), H(11, 73, true)];
-  assert.deepEqual(J(S._bestWin(hours, 6, 12)), { s: 6, e: 8, best: 74, pk: { hr: 7, score: 74, safe: true } }, '05:00 outside, 10:00 unsafe');
+  assert.deepEqual(J(S._bestWin(hours, 6, 12)), { s: 6, e: 8, best: 74, pk: H(7, 74, true) }, '05:00 outside, 10:00 unsafe');
   assert.equal(S._bestWin([H(10, 90, false)], 6, 12), null, 'no safe hour');
   /* κενό στις ώρες δεν ενώνει παράθυρο */
   assert.deepEqual(J(S._bestWin([H(6, 70), H(8, 72)], 6, 12)).s, 8);

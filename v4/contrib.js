@@ -57,7 +57,11 @@ function explain(){ return h('div',null,
     h('li',{text:T('Το κλείνεις όποτε θέλεις από Προφίλ › Ρυθμίσεις· τότε σβήνονται όλα από τον server.','Turn it off any time in Profile › Settings; everything is then deleted from the server.')}))); }
 /* 1.14.29: αν είπες «Όχι τώρα», ξαναρωτά ΜΙΑ φορά, όταν έχεις ≥ 5 ψάρια και έχει περάσει μήνας */
 function again(){ var a=ls.get(ASKED,0); if(ls.get(K,null)!==false||ls.get(ASKED+'2',0)||!(a>1)||Date.now()-a<30*864e5) return false; var n=0; try{ n=B.store.raw('bites').filter(function(b){ return !b.deleted; }).length; }catch(e){} return n>=5; }
-function ask(){ var re=again(); if(!re&&(ls.get(ASKED,0)||ls.get(K,null)!==null||!sess())) return; if(re&&!sess()) return; if(document.querySelector('.sheet.on,.sppage,.camov')||document.hidden){ setTimeout(ask,60000); return; } /* όχι πάνω σε άλλο φύλλο */ var n=0; try{ n=B.store.raw('bites').filter(function(b){ return !b.deleted; }).length; }catch(e){} if(n<1) return;
+/* m-mob-quiet (⚠ ασφάλεια): όσο υπάρχει MOB καμία ερώτηση δεν ανοίγει μόνη της πάνω του: αναζήτηση, πλοήγηση προς MOB, η μπάρα των πρώτων 10″, ή σημάδι MOB που δεν έχει σβηστεί (και χωρίς πλοήγηση), ως 24 ώρες, για να μη μπλοκάρει ένα ξεχασμένο σημάδι για πάντα */
+function mobLive(){ if(B.mobSearch&&B.mobSearch()) return true; var d=ls.get('alkyon-direct',null); if(d&&d.mob) return true; if(document.querySelector('.mobok')) return true;
+  var at=ls.get('alkyon-mobat',null); if(Array.isArray(at)&&at.some(function(t){ return Math.abs(Date.now()-t)<864e5; })) return true; /* MOB χωρίς καμία θέση GPS (trip.js) */
+  return !!(B.mobs&&B.mobs().some(function(m){ return m&&Math.abs(Date.now()-m.t)<864e5; })); }
+function ask(){ var re=again(); if(!re&&(ls.get(ASKED,0)||ls.get(K,null)!==null||!sess())) return; if(re&&!sess()) return; if(document.querySelector('.sheet.on,.sppage,.camov')||document.hidden||mobLive()){ setTimeout(ask,60000); return; } /* όχι πάνω σε άλλο φύλλο */ var n=0; try{ n=B.store.raw('bites').filter(function(b){ return !b.deleted; }).length; }catch(e){} if(n<1) return;
   if(re) ls.set(ASKED+'2',Date.now()); else ls.set(ASKED,Date.now());
   var imp=h('p',{class:'sub'}); try{ stats().then(function(S){ var a=S&&S.all; if(a&&a.n) imp.textContent=T('Τώρα ο δείκτης μαθαίνει από ','Right now the score learns from ')+a.n+T(' ψάρια',' catches')+(a.users>=3?T(' από ',' from ')+a.users+T(' ψαράδες',' anglers'):'')+T('· κάθε ψάρι σου μετρά.','; every catch of yours counts.'); }).catch(function(){}); }catch(e){}
   var sh=B.sheet({title:'🎣 '+T('Βοήθησε να γίνει πιο σωστή η πρόγνωση','Help make the forecast better'),body:h('div',{class:'bform'},explain(),imp,
@@ -70,7 +74,7 @@ B.contrib={on:on,set:set,sync:sync,ask:ask,sheet:sheet,_rowOf:rowOf};
 (function(){ var JK='alkyon-v4-joinlink'; try{ if(/[?&]join=1(&|$)/.test(location.search)){ ls.set(JK,Date.now()); history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])join=1(&|$)/,function(m,a,b){ return b?a:''; })+location.hash); } }catch(e){}
   var at=ls.get(JK,0); if(!at||Date.now()-at>864e5){ if(at) ls.set(JK,0); return; }
   var tries=0, iv=setInterval(function(){ if(++tries>400){ clearInterval(iv); return; }
-    if(document.hidden||document.querySelector('.sheet.on,.sppage,.spk,.camov,.onb,.mcdrw.open')) return;
+    if(document.hidden||mobLive()||document.querySelector('.sheet.on,.sppage,.spk,.camov,.onb,.mcdrw.open')) return;
     clearInterval(iv); ls.set(JK,0); if(on()){ B.toast(T('Συμμετέχεις ήδη στο «Βοήθησε την πρόγνωση» · ευχαριστούμε','You already take part in “Help the forecast” · thank you')); return; }
     sheet(); if(!sess()) setTimeout(function(){ B.toast(T('Για να μετρήσουν τα ψάρια σου χρειάζεται δωρεάν λογαριασμός (Προφίλ).','A free account (Profile) is needed for your catches to count.')); },900); },1500); })();
 
@@ -209,7 +213,7 @@ function nearSpot(){ var p=B.lastPos&&B.lastPos(); if(!p) return; /* 1.14.26: κ
   var R=Math.PI/180, near=pts.some(function(q){ if(!isFinite(q[0])) return false; var dx=(q[1]-p.lon)*Math.cos(p.lat*R)*111.32, dy=(q[0]-p.lat)*110.57; return dx*dx+dy*dy<1; });
   if(!near) return; var n=ls.get(NK,null)||{}, td=dstr(Date.now()); if(n.d!==td) n={d:td,t0:Date.now(),lat:p.lat,lon:p.lon}; n.t1=Date.now(); ls.set(NK,n); }
 function askNothing(){ var n=ls.get(NK,null); if(!n||n.asked||!n.d) return; var td=dstr(Date.now()), hr=new Date().getHours(); if(!(n.d<td||hr>=18)) return;
-  if(document.querySelector('.sheet.on,.sppage,.camov')||document.hidden) return;
+  if(document.querySelector('.sheet.on,.sppage,.camov')||document.hidden||mobLive()) return;
   var any=false; try{ any=B.store.raw('bites').some(function(b){ return !b.deleted&&b.date===n.d; })||B.store.raw('trips').some(function(t){ return !t.deleted&&t.date===n.d; }); }catch(e){}
   n.asked=1; ls.set(NK,n); if(any||(B.trip&&B.trip.active&&B.trip.active())) return;
   var sh=B.sheet({title:T('Ψάρεψες ','Did you fish ')+(n.d===td?T('σήμερα;','today?'):T('χθες;','yesterday?')),body:h('div',{class:'bform'},
