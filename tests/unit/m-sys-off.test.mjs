@@ -1,0 +1,43 @@
+// m-sys-off (Dinos 29/12/2026 19:27): «Χάρτης και πρόγνωση χωρίς σήμα» ποτέ ✓ χωρίς έγκυρα δεδομένα για την περιοχή. Αληθινό offline.js και limMiss, ψεύτικη αποθήκη.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { ROOT } from './harness.mjs';
+const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), DAY = 864e5, P = { lat: 34.7, lon: 32.4 };
+const iso = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, TD = iso(Date.now()), TM = iso(Date.now() + DAY);
+const tile = (la, lo, z = 12) => { const s = Math.sin(la * Math.PI / 180), n = 2 ** z; return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${Math.floor((.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n)}/${Math.floor((lo + 180) / 360 * n)}`; };
+const MAP = (o = {}) => Object.assign({ t: Date.now() - 2 * DAY, n: 9, s: 34.6, w: 32.3, nn: 34.8, e: 32.5 }, o);
+const FC = (o = {}, h = {}) => Object.assign({ t: Date.now() - 3600e3, lat: 34.7, lon: 32.4, fc: { days: [TD, TM].map(date => ({ date, hours: [Object.assign({ hr: 9, wave: 0.4, gust: 9 }, h)] })) } }, o);
+const PLAN = { date: TM, lat: 34.7, lon: 32.4, name: 'Λατσί' };
+async function run({ maps = [], fc = null, tiles = [tile(34.7, 32.4)], plan = null, pos = P, st = {}, online = true, prof = 'boat', boom = false, plans = null } = {}) {
+  const L = { 'alkyon-offl': maps, 'alkyon-v4-planfc': fc, 'alkyon-v4-plans': plans }, before = JSON.stringify(L);
+  const caches = { open: n => boom ? Promise.reject(new Error('x')) : Promise.resolve({ keys: () => Promise.resolve(n === 'alkyon-tiles' ? tiles.map(url => ({ url })) : []), match: () => Promise.resolve(undefined) }) };
+  const B = { T: a => a, EN: false, num: String, pad: n => String(n).padStart(2, '0'), h: () => ({}), prof: () => prof, ls: { get: (k, d) => L[k] != null ? L[k] : d, set: () => { throw new Error('γράφει δεδομένα'); } }, prefetch: { due: () => plan, status: () => st }, trip: { state: () => ({}), fix: () => null }, lastPos: () => pos };
+  const W = rd('v4/waveat.js'); new Function('B', W.slice(W.indexOf('B.limMiss='), W.indexOf('/* m: τι λείπει')))(B);
+  const c = vm.createContext({ window: { AK: B, caches }, caches, navigator: { onLine: online }, Math, Promise, Date, Object, Array, isFinite, JSON, String, Number }); vm.runInContext(rd('v4/offline.js'), c);
+  const r = await B.offline.ready(); assert.equal(JSON.stringify(L), before); return r;
+}
+test('✓ μόνο με χάρτη ΚΑΙ πρόγνωση για την περιοχή, με και χωρίς πλάνο', async () => {
+  let r = await run({ maps: [MAP()], fc: FC() }); assert.equal(r.lv, 'ok'); assert.match(r.txt, /Για εκεί που ήσουν τελευταία: χάρτης και πρόγνωση αποθηκευμένα/); assert.equal(r.dl, undefined);
+  r = await run({ maps: [MAP()], fc: FC(), plan: PLAN, pos: null }); assert.equal(r.lv, 'ok'); assert.match(r.txt, /«Λατσί»/);
+});
+test('κανένας χάρτης: χωρίς πλάνο «–», με πλάνο «!», αιτία και λήψη', async () => {
+  let r = await run(); assert.equal(r.lv, 'off'); assert.match(r.txt, /κανένας χάρτης αποθηκευμένος · καμία πρόγνωση αποθηκευμένη/); assert.equal(r.dl, true);
+  r = await run({ plan: PLAN }); assert.equal(r.lv, 'warn'); r = await run({ maps: [MAP()] }); assert.equal(r.lv, 'off'); assert.doesNotMatch(r.txt, /χάρτης/);
+});
+test('πλάνο που το B.plans δεν βλέπει ακόμη (δεν άνοιξε η Πρόγνωση): μετρά· παλιό ή μακρινό πλάνο όχι', async () => {
+  const r = await run({ plans: [PLAN] }); assert.equal(r.lv, 'warn'); assert.match(r.txt, /«Λατσί»/);
+  for (const date of ['2026-01-01', iso(Date.now() + 3 * DAY)]) assert.equal((await run({ plans: [Object.assign({}, PLAN, { date })] })).lv, 'off');
+});
+test('άγνωστη περιοχή: ποτέ ✓, ακόμη και με χάρτες', async () => { const r = await run({ pos: null, maps: [MAP()], fc: FC() }); assert.equal(r.lv, 'off'); assert.match(r.txt, /Δεν ξέρουμε για ποια περιοχή/); assert.ok(r.fix); assert.ok(!r.dl); });
+test('άλλη περιοχή, παλιά, μισά ή σβησμένα δεδομένα: ποτέ ✓, με την ακριβή αιτία', async () => {
+  const far = { s: 35, w: 33.9, nn: 35.1, e: 34.05 };
+  for (const [o, re] of [[{ maps: [MAP(far)], fc: FC() }, /ο χάρτης που έχεις είναι για άλλη περιοχή/], [{ maps: [MAP()], fc: FC({ lat: 35.05, lon: 34 }) }, /η πρόγνωση που έχεις είναι για άλλη περιοχή/], [{ maps: [MAP({ t: Date.now() - 40 * DAY })], fc: FC() }, /ο χάρτης είναι παλιός/],
+    [{ maps: [MAP()], fc: FC({ t: Date.now() - 2 * DAY }) }, /η πρόγνωση είναι παλιά/], [{ maps: [MAP()], fc: FC({ t: Date.now() - 9 * DAY }) }, /η πρόγνωση είναι παλιά/], [{ maps: [MAP()], fc: FC(), tiles: [] }, /δεν βρέθηκε στο κινητό/], [{ maps: [MAP()], fc: FC(), tiles: [tile(35.05, 34)] }, /δεν βρέθηκε στο κινητό/], [{ maps: [MAP()], fc: FC(), boom: true }, /δεν μπορέσαμε να ελέγξουμε/],
+    [{ maps: [MAP()], fc: FC({ fc: { days: [{ date: TD, hours: [{ hr: 9, wave: 0.4, gust: 9 }] }] } }) }, /δεν καλύπτει τη μέρα/], [{ maps: [MAP()], fc: FC({}, { wave: null }) }, /στην πρόγνωση λείπει το κύμα/], [{ maps: [MAP()], fc: FC(), st: { key: TM + '|34.700,32.400', tiles: 100, fail: 60 } }, /κατέβηκε μισός/]]) {
+    const r = await run(Object.assign({ plan: PLAN }, o)); assert.equal(r.lv, 'warn', String(re)); assert.match(r.txt, re); assert.ok(r.fix); }
+});
+test('λίμνη: δεν ζητά κύμα· χωρίς σύνδεση: λέει πότε, χωρίς κουμπί', async () => { assert.equal((await run({ maps: [MAP()], fc: FC({}, { wave: null }), prof: 'lake' })).lv, 'ok'); const r = await run({ online: false }); assert.equal(r.dl, false); assert.match(r.fix, /όταν έχεις σήμα/); });
+test('ο Έλεγχος συστήματος ρωτά μόνο το ready· το forecast.js και ο Δείκτης δεν άλλαξαν', () => { const s = rd('v4/syscheck.js'), i = s.indexOf(" ['off',T("), b = s.slice(i, s.indexOf(" ['speed'", i)); assert.match(b, /B\.offline\.ready\(\)/); assert.doesNotMatch(b, /R\('ok'/); });
