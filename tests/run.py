@@ -5469,7 +5469,7 @@ with sync_playwright() as p:
     print('# B4 1.14.118: εργαλεία Φάση 2 (μέγεθος, σύγκριση με το καλάμι)')
     _now=int(time.time()*1000); _H=3600000
     _G={'items':[{'id':'g%d'%i,'type':'ll','name':'Παραγάδι %d'%i,'state':'done','sz':100,'set':{'ta':_now-(30+i)*24*_H,'tb':_now-(30+i)*24*_H+_H,'pts':[[34.7,32.4]],'a':[34.7,32.4]},'haul':{'ta':_now-(30+i)*24*_H+8*_H,'tb':_now-(30+i)*24*_H+9*_H,'pts':[[34.7,32.4]]}} for i in range(4)],'seq':{'ll':4}}
-    _WX={('g%d'%i):{'x':1,'w':6+i,'wm':10,'v':0.4,'p':1012,'pd':-3} for i in range(4)}
+    _WX={('g%d'%i):{'x':1,'k':'%d-%d'%(_now-(30+i)*24*_H,_now-(30+i)*24*_H+8*_H),'w':6+i,'wm':10,'v':0.4,'p':1012,'pd':-3} for i in range(4)}
     _BI=[{'id':'gb%d'%i,'date':time.strftime('%Y-%m-%d',time.localtime(_now/1000-(30+i)*86400)),'time':'08:00','species':'Σαργός','gear':'g%d'%i,'gt':'ll','cnt':3,'_u':1} for i in range(4)]+[{'id':'rb%d'%i,'date':'2026-10-%02d'%(i+1),'time':'07:00','species':'Λαβράκι','wind':10+i%3,'wave':0.6,'ptrend':'rise','_u':1} for i in range(12)]
     c=ctx(b); c.add_init_script("if(!sessionStorage.__b4){sessionStorage.__b4=1;localStorage.setItem('alkyon-gear',%s);localStorage.setItem('alkyon-gearwx',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-v4-gearview',JSON.stringify('stats'));}"%(json.dumps(json.dumps(_G)),json.dumps(json.dumps(_WX)),json.dumps(json.dumps(_BI))))
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
@@ -14857,6 +14857,23 @@ with sync_playwright() as p:
                     pg.evaluate("async n=>{ location.hash='#map'; await new Promise(z=>setTimeout(z,700)); const m=[...document.querySelectorAll('.leaflet-marker-icon')].find(x=>x.title===n); m&&m.click(); await new Promise(z=>setTimeout(z,900)); }",_nm); pg.screenshot(path=os.environ['SHOTS27']+'/%s-%s-%s.png'%(_yl,'-'.join(map(str,_yd)),_nm)); pg.evaluate("AK.closeSheet()"); pg.wait_for_timeout(400)
             c.close()
 
+    print('# m-gear-soak (Dinos 29/12/2026 21:05): ίδιος χρόνος στο νερό σε λίστα και στατιστικά')
+    for _gl in ('el','en'):
+        _gh=3600000; _g0=int(time.time()*1000)//_gh*_gh-20*24*_gh; _gp=[34.7,32.4]
+        _gi=lambda i,mn,end,z: {'id':i,'type':'net','name':'N'+i,'state':'done','set':{'ta':_g0-z*24*_gh,'a':_gp,'pts':[_gp]},'haul':{'ta':_g0-z*24*_gh+mn*60000,'tb':_g0-z*24*_gh+end*60000,'a':_gp}}
+        _gG={'items':[_gi('A',480,1200,0),_gi('B',788,1568,3)],'seq':{'net':2}}
+        _gB=[{'id':'ga','gear':'A','cnt':20,'kg':2,'date':'2026-12-09','time':'08:00','species':'Σαργός','_u':1},{'id':'gb','gear':'B','cnt':8,'kg':1.6,'date':'2026-12-06','time':'08:00','species':'Σαργός','_u':1}]
+        _gT=[{'id':'gt','sid':'GT','date':'2026-12-09','startMs':_g0,'endMs':_g0+9*_gh,'manual':True,'gear':[dict(_gG['items'][0],n=20,kg=2)],'_u':1}]
+        c=ctx(b,lang=_gl); _gq=[]
+        c.add_init_script("if(!sessionStorage.__gs){sessionStorage.__gs=1;"+''.join("localStorage.setItem('%s',%s);"%(k,json.dumps(json.dumps(v))) for k,v in [('alkyon-gear',_gG),('alkyon-bites',_gB),('alkyon-trips',_gT),('alkyon-gearwx',{'A':{'x':1,'w':30,'v':3,'pd':0},'B':{'x':1,'w':30,'v':3,'pd':0}}),('alkyon-v4-logtab','gear'),('alkyon-v4-logrange','all'),('alkyon-v4-gearview','list')])+"}")
+        pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+        r=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; o.list=[...document.querySelectorAll('.triprow small')].map(e=>e.textContent); const raw0=localStorage.getItem('alkyon-gear');
+          o.ask=[]; const R=AlkyonHist.range; AlkyonHist.range=(a,b,t0,t1)=>{ o.ask.push((t1-t0)/60000); return Promise.resolve({w:4,wm:5,v:0.2,p:1015,pd:0}); };
+          AK.ls.set('alkyon-v4-gearview','stats'); AK.emit('store','alkyon-gear'); await W(300); const g=document.querySelector('.gstats'); o.old=/5\+ Bft/.test(g?g.innerText:''); await W(2000);
+          const h=document.querySelector('.gstats'); o.k=[...h.querySelectorAll('.kpi b')].map(e=>e.textContent.replace(',','.')); o.txt=h.innerText; o.same=raw0===localStorage.getItem('alkyon-gear'); o.wide=document.documentElement.scrollWidth<=innerWidth+1; AlkyonHist.range=R; return o; }""")
+        if os.environ.get('SHOTS'): pg.screenshot(path=os.path.join(os.environ['SHOTS'],'gear-%s.png'%_gl))
+        check('m-gear-soak (%s): λίστα 8:00 και 13:08, στατιστικά 2 ριξιές · 28 · 3.6 · 21.1 h · 10.6 h · 15.9, ίδιο ID της εξόδου μία φορά, οι εγγραφές ίδιες, 360 px'%_gl, any(re.search(r'8 (ώρ\.|h) 00',x) for x in r['list']) and any(re.search(r'13 (ώρ\.|h) 08',x) for x in r['list']) and r['k']==['2','28','3.6','21.1 h','10.6 h','15.9'] and re.search('μέχρι την αρχή του ανεβάσματος|until hauling starts',r['txt']) and r['same'] and r['wide'] and not pg._errs, [r,pg._errs])
+        check('m-gear-soak (%s): παλιός καιρός χωρίς διάστημα δεν δείχνεται, ζητείται ως την αρχή του ανεβάσματος'%_gl, r['old'] is False and sorted(r['ask'])==[480,788] and 'Bft' in r['txt'] and not re.search(r'5\+ Bft',r['txt']), r); c.close()
     print('# m-stat-names (Dinos 27/12/2026 08:52): ένα είδος = ένα όνομα στα Στατιστικά και στα ρεκόρ, με το νερό όπου πιάστηκε')
     for _nl,_nw,_np in [('el',320,'boat'),('el',360,'lake'),('en',390,'boat')]:
         c=b.new_context(viewport={'width':_nw,'height':760},service_workers='block',has_touch=True,is_mobile=True,device_scale_factor=2); c.add_init_script(init(lang=_nl,prof=_np))
