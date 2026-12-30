@@ -16,9 +16,10 @@ function app(o = {}) {
     ls: { get: (k, d) => k in L ? L[k] : d, set: (k, v) => { if (k === S.lsFail) return false; L[k] = JSON.parse(JSON.stringify(v)); return true; } }, plans: { set: () => 1, list: () => S.plans || [] },
     limMiss: (hs, lake) => { const w = !lake && hs.some(x => x.wave == null), q = hs.some(x => x.gust == null); return w || q ? { wave: w, gust: q } : null; }, limMissWhat: () => 'λείπει το κύμα' };
   const fetch = u => { S.fetches++; return S.net(u) ? Promise.resolve({ ok: true, headers: { get: k => S.cached && k === 'x-alk-cached' ? '1' : null } }) : Promise.reject(new Error('net')); };
-  const PF = { getForecast: async (la, lo, f) => { S.pf++; await f('wx://' + la); const r = S.fc(); if (!r) throw new Error('weather'); return r; } };
+  const PF = { getForecast: async (la, lo, f) => { S.pf++; if (S.hang) return new Promise(() => {}); await f('wx://' + la); const r = S.fc(); if (!r) throw new Error('weather'); return r; } };
+  if (S.sync) PF.getForecast = () => { S.pf++; throw new Error('sync'); };
   const win = { AK: B, caches, PF, addEventListener() {} };
-  const c = vm.createContext({ window: win, PF, caches, fetch, navigator: { onLine: true }, document: { hidden: false, addEventListener() {} }, setTimeout: (f, ms) => { timers.push([f, ms]); return 0; }, Date: D, Math, Promise, Object, Array, JSON, String, Number, isFinite, Error });
+  const c = vm.createContext({ window: win, PF, caches, fetch, navigator: { onLine: true }, document: { hidden: false, addEventListener() {}, querySelector: q => (q === '.mobok' ? S.mob : S.shown) ? {} : null }, setTimeout: (f, ms) => { const t = [f, ms]; timers.push(t); return t; }, clearTimeout: t => { if (t) t[2] = 1; }, Date: D, Math, Promise, Object, Array, JSON, String, Number, isFinite, Error });
   vm.runInContext(rd('v4/prefetch.js'), c); vm.runInContext(rd('v4/offline.js'), c);
   return { B, S, L, tiles, timers, run: (force, net) => B.prefetch.run(Object.assign({ date: iso(Date.now()) }, P, S.plan), force, net), n: B.prefetch.urls(P.lat, P.lon).length };
 }
@@ -54,3 +55,21 @@ test('αυτόματη λήψη: μήνυμα επιτυχίας μόνο ότα
   auto(); await w(); assert.deepEqual(A.S.toasts, ['Ο χάρτης αποθηκεύτηκε για Κάβο, η πρόγνωση δεν αποθηκεύτηκε. Δοκίμασε ξανά με σύνδεση.']); A.S.clock = 11 * MIN; auto(); await w(); assert.equal(A.S.toasts.length, 1); A.S.clock = 60 * MIN; A.S.fc = () => fcOf(); auto(); await w(); assert.match(A.S.toasts[1], /^Χάρτης και πρόγνωση αποθηκεύτηκαν για Κάβο/);
 });
 test('κανένα σημείο δεν κρίνει πια από o.tiles', () => { for (const f of ['v4/prefetch.js', 'v4/offline.js', 'v4/syscheck.js', 'v4/trip.js']) assert.doesNotMatch(rd(f), /\bo2?&&o2?\.tiles|!o\.tiles/, f); });
+test('ChatGPT 30/12: νέα πρόγνωση με κενό δεν σβήνει την καλή προηγούμενη· αν καμία δεν είναι πλήρης ή η παλιά έληξε, μένει η νέα', async () => {
+  const A = app(); await A.run(); const t = A.L['alkyon-v4-planfc'].t; A.S.clock = 9 * 60 * MIN; A.S.fc = () => fcOf({}, [23]); const o = await A.run(); assert.equal(o.fcs, 'full'); assert.equal(A.L['alkyon-v4-planfc'].t, t); assert.equal(A.L['alkyon-v4-planfc'].fc.days[0].hours.length, 24);
+  const E = app(); await E.run(); E.L['alkyon-v4-planfc'].t -= 2 * 864e5; E.S.clock = 9 * 60 * MIN; E.S.fc = () => fcOf({}, [23]); const z = await E.run(); assert.equal(z.fcs, 'partial'); assert.equal(E.L['alkyon-v4-planfc'].fc.days[0].hours.length, 23);
+});
+test('ChatGPT 30/12: σύγχρονη εξαίρεση ή απάντηση που δεν έρχεται ποτέ δεν κλειδώνει τη λήψη', async () => {
+  const A = app({ sync: true }), o = await A.run(); assert.deepEqual([o.map, o.fcs], ['full', 'none']); assert.ok(await A.run(true));
+  const H = app({ hang: true }), p = H.run(); await new Promise(r => setTimeout(r, 30)); H.timers.filter(t => !t[2] && t[1] === 45000).forEach(t => t[0]()); assert.equal((await p).fcs, 'none'); H.S.hang = false; assert.equal((await H.run(true)).full, true);
+});
+test('ChatGPT 30/12: εφαρμογή συνεχώς ανοιχτή → ένα χρονόμετρο για την επόμενη προσπάθεια, κανένα όταν ολοκληρωθεί', async () => {
+  const A = app({ fc: () => null, plans: [Object.assign({ date: iso(Date.now()) }, P)] }), live = () => A.timers.filter(t => !t[2] && !t[3] && t[1] >= 10 * MIN); await A.run(); assert.deepEqual(live().map(t => t[1]), [10 * MIN + 1000]);
+  A.S.clock = 11 * MIN; A.S.fc = () => fcOf(); const t = live()[0]; t[3] = 1; t[0](); await new Promise(r => setTimeout(r, 40)); assert.equal(A.L['alkyon-v4-pfst'].full, true); assert.equal(live().length, 0);
+});
+test('μήνυμα λήψης δεν σκεπάζει άλλο μήνυμα, και δεν βγαίνει αν δεν ισχύει πια (τέλος εξόδου)', () => {
+  const A = app({ shown: true }); A.B.prefetch.say('χάρτης', 4000, null, () => A.S.on !== false); assert.deepEqual(A.S.toasts, []); const w = () => A.timers.filter(t => t[1] === 2000 && !t[3])[0]; let t = w(); t[3] = 1; t[0](); assert.deepEqual(A.S.toasts, []);
+  A.S.shown = false; t = w(); t[3] = 1; t[0](); assert.deepEqual(A.S.toasts, ['χάρτης']); A.S.shown = true; A.B.prefetch.say('β', 1, null, () => A.S.on !== false); A.S.on = false; A.S.shown = false; t = w(); t[3] = 1; t[0](); assert.deepEqual(A.S.toasts, ['χάρτης']);
+  const M = app({ mob: true }); M.B.prefetch.say('γ'); assert.deepEqual(M.S.toasts, []); assert.equal(M.timers.filter(t => t[1] === 2000).length, 0);
+  assert.match(rd('v4/trip.js'), /B\.prefetch\.say\([\s\S]{0,1400}?,same\); \},4500\)/);
+});
