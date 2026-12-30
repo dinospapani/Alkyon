@@ -192,7 +192,9 @@ B.lureBags={list:bagsGet,save:function(b){ var r=bagSave(b); return r==='gone'?'
    Μετακίνηση Α → Β = νέο bb-Β, θέση, και ΤΕΛΕΥΤΑΙΟ το σβήσιμο του bb-Α. Αν κοπεί στη μέση, το κουτί φαίνεται και στα δύο (⚠), ποτέ πουθενά· η ίδια κίνηση ξανά = ίδια εγγραφή (σταθερά id).
    Δύο κινητά: κάθε εγγραφή λύνεται μόνη της (νεότερο _u), άρα η σειρά του συγχρονισμού δεν αλλάζει το αποτέλεσμα. Α → Β και Α → Γ χωρίς σύνδεση = «Σε 2 μεγάλα»,
    που το λύνει ο χρήστης· τίποτα δεν διαλέγεται σιωπηλά. Παλιές διπλές εντάξεις μένουν όπως είναι.
-   Αναίρεση = όλα ή τίποτα: μόνο αν καμία από τις εγγραφές της, ούτε το «πού ανήκει» του κουτιού, δεν άλλαξε στο μεταξύ. */
+   Α → Β στο ένα κινητό και Α → «μόνο του» στο άλλο: ΚΕΡΔΙΖΕΙ ΤΟ Β, συνειδητά. Το «μόνο του» = καμία ένταξη, δηλαδή δεν γράφει κάτι που να συγκρούεται· το Β είναι η μόνη θετική δήλωση
+   «το έβαλα εκεί», φαίνεται στην οθόνη και βγαίνει με ένα πάτημα. Θέση: του Β αν έχει, αλλιώς μένει αυτή που είχε το κουτί. Απόθεμα: καμία εγγραφή. (tests: m-tk-boxes)
+   Αναίρεση: μόνο αν καμία από τις εγγραφές της, ούτε το «πού ανήκει» του κουτιού, δεν άλλαξε στο μεταξύ. */
 function bagTree(){ migOnce(); var all=stAll(), by={}, of={}, L=[];
   all.forEach(function(x){ if(x.t==='bag') by[x.id]=1; });
   all.filter(function(x){ return x.t==='bb'&&x.bag&&x.box&&by[x.bag]; }).sort(function(a,b){ return ((+a.o||0)-(+b.o||0))||(a.box<b.box?-1:1); }).forEach(function(x){ var k=String(x.box), a=of[k]=of[k]||[]; if(a.indexOf(x.bag)<0) a.push(x.bag); });
@@ -200,14 +202,24 @@ function bagTree(){ migOnce(); var all=stAll(), by={}, of={}, L=[];
   Object.keys(of).forEach(function(k){ of[k].sort(); }); return {bags:L,of:of}; } /* και άδειες, και πάνω από τα όρια (δύο κινητά): τίποτα κρυφό */
 /* μία ομάδα εγγραφών: [{put:rec}|{del:id}] με τη σειρά· αποτυχία → ό,τι γράφτηκε γυρίζει πίσω και null */
 function uOf(id){ var r=stGet(id); if(r) return 'r'+(+r._u||0); var t=(S().tombs()||[]).filter(function(x){ return x&&x.k===STK&&x.id===id; })[0]; return t?'t'+(+t.u||0):''; }
-function putBack(c){ if(!c.prev) return stGet(c.id)?stDel(c.id):true; var r=Object.assign({},c.prev); delete r._u; delete r._su; return stPut(r); }
-function txRun(ops){ var ch=[]; for(var i=0;i<ops.length;i++){ var o=ops[i], id=o.put?o.put.id:o.del, cur=stGet(id), prev=cur?Object.assign({},cur):null; if(o.del&&!cur) continue;
-    if(!(o.put?stPut(o.put):stDel(id))){ ch.slice().reverse().forEach(putBack); return null; } ch.push({id:id,prev:prev,u:uOf(id)}); } return ch; }
-function txUndo(tk){ if(!tk||!tk.ch) return 'changed'; var T2=bagTree();
-  if(tk.ch.some(function(c){ return uOf(c.id)!==c.u; })||Object.keys(tk.after||{}).some(function(k){ return (T2.of[k]||[]).join()!==tk.after[k]; })) return 'changed';
-  if(tk.ch.some(function(c){ return c.prev&&c.prev.t==='bb'&&!stGet(c.prev.bag)&&!tk.ch.some(function(d){ return d.id===c.prev.bag&&d.prev; }); })) return 'changed'; /* το μεγάλο σβήστηκε στο μεταξύ */
-  var L=tk.ch.slice().sort(function(a,b){ return (b.prev?1:0)-(a.prev?1:0); }); /* πρώτα ό,τι ξαναγράφεται, μετά ό,τι σβήνεται: ποτέ κουτί πουθενά */
-  return L.every(putBack)?true:false; }
+function cp(r){ return r?Object.assign({},r):null; }
+function setRec(id,rec){ if(!rec) return stGet(id)?stDel(id):true; var r=cp(rec); delete r._u; delete r._su; return stPut(r); }
+/* φέρνει τις εγγραφές στο 'prev' (πριν) ή στο 'next' (μετά)· πρώτα ό,τι γράφεται, μετά ό,τι σβήνεται: ποτέ κουτί πουθενά. Το c.u ακολουθεί κάθε δική μας εγγραφή, άρα το ίδιο
+   εισιτήριο συνεχίζει από εκεί που έμεινε. true = όλα· αλλιώς όσες πρόλαβαν */
+function txTo(ch,side){ var L=ch.filter(function(c){ return c.at!==side; }).sort(function(a,b){ return (b[side]?1:0)-(a[side]?1:0); }), done=[];
+  for(var i=0;i<L.length;i++){ if(!setRec(L[i].id,L[i][side])) return done; L[i].at=side; L[i].u=uOf(L[i].id); done.push(L[i]); } return true; }
+function memb(ks){ var a={}, T2=bagTree(); ks.forEach(function(k){ a[k]=(T2.of[k]||[]).join(); }); return a; }
+/* {ch} ή, αν αποτύχει, {bad:true} = όλα γύρισαν πίσω, {bad:true,part:ch} = ούτε η επιστροφή ολοκληρώθηκε: το λέμε, και το ίδιο εισιτήριο την τελειώνει */
+function txRun(ops){ var ch=[]; for(var i=0;i<ops.length;i++){ var o=ops[i], id=o.put?o.put.id:o.del, prev=cp(stGet(id)); if(o.del&&!prev) continue;
+    if(!(o.put?stPut(o.put):stDel(id))) return txTo(ch,'prev')===true?{bad:true}:{bad:true,part:ch}; ch.push({id:id,prev:prev,next:cp(stGet(id)),u:uOf(id),at:'next'}); } return {ch:ch}; }
+function txFail(r,ks){ return r.part?{ok:false,err:'part',tk:{ch:r.part,after:memb(ks),part:1}}:{ok:false,err:'save'}; }
+/* true · 'changed' = άλλαξε στο μεταξύ, δεν αγγίξαμε τίποτα · false = δεν γράφτηκε, όλα όπως πριν από το πάτημα · 'part' = στη μέση (το κουτί φαίνεται και στα δύο).
+   Μετά από false / 'part' το ΙΔΙΟ εισιτήριο ξαναδοκιμάζεται */
+function txUndo(tk){ if(!tk||!tk.ch||!tk.ch.length||tk.end) return 'changed'; var ks=Object.keys(tk.after||{}), T2=memb(ks);
+  if(tk.ch.some(function(c){ return uOf(c.id)!==c.u; })||ks.some(function(k){ return T2[k]!==tk.after[k]; })) return 'changed';
+  if(tk.ch.some(function(c){ return c.at!=='prev'&&c.prev&&c.prev.t==='bb'&&!stGet(c.prev.bag)&&!tk.ch.some(function(d){ return d.id===c.prev.bag&&d.prev; }); })) return 'changed'; /* το μεγάλο σβήστηκε στο μεταξύ */
+  var r=txTo(tk.ch,'prev'); if(r===true){ tk.end=1; return true; }
+  var back=!r.length||txTo(r,'next')===true; tk.after=memb(ks); if(!(back&&tk.ch.every(function(c){ return c.at==='next'; }))) tk.part=1; return tk.part?'part':false; } /* tk.part: ήταν ήδη στη μέση → ποτέ «τίποτα δεν άλλαξε» */
 /* τι θα γίνει (μόνο ανάγνωση) · from / to = id μεγάλου ή null (μόνο του) · inside: κουτί που ήταν «εκτός» μπήκε στ' αλήθεια μέσα */
 function mvPlan(k,from,to,inside){ k=String(k); from=from||null; to=to||null; var T2=bagTree(), M=locMap(), cur=locOf('box',k,M), raw=stGet(locId('box',k)), of=T2.of[k]||[], rest=of.filter(function(b){ return b!==from&&b!==to; }), g=to?T2.bags.filter(function(x){ return x.id===to; })[0]:null, P={pl0:cur.pl,pl1:cur.pl,own:cur.why==='own',loc:null};
   if(to&&!g) return {err:'gone'}; if(from===to) return {err:'same'};
@@ -221,21 +233,22 @@ function mvPlan(k,from,to,inside){ k=String(k); from=from||null; to=to||null; va
   if(cur.pl){ var src=cur.why==='bag'?locR(M,'bag:'+cur.bag):raw, r=Object.assign({},raw||{},{id:locId('box',k),t:'loc',k:'box',ref:k,pl:cur.pl,at:src?+src.at||0:Date.now()}); delete r.own; delete r.ldAt; delete r.fr; delete r.le; /* κρατά τη θέση που είχε, με την ηλικία της, και το «φορτωμένο» */
     if(src&&src.ldAt&&src.ldAt===src.at){ r.ldAt=src.ldAt; if(src.fr) r.fr=src.fr; r.le=+src.le||0; } P.loc={put:r}; }
   return P; }
-function mvTok(ks,ch){ var a={}, T2=bagTree(); ks.forEach(function(k){ a[k]=(T2.of[k]||[]).join(); }); return {ch:ch,after:a}; }
+function mvTok(ks,ch){ return {ch:ch,after:memb(ks)}; }
 function mvBox(k,from,to,inside){ k=String(k); from=from||null; to=to||null; var P=mvPlan(k,from,to,inside), ops=[]; if(P.err) return P.err==='done'?{ok:true,noop:true}:{ok:false,err:P.err};
   if(to&&!stGet(bbId(to,k))){ var mx=-1; stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===to) mx=Math.max(mx,+x.o||0); }); ops.push({put:{id:bbId(to,k),t:'bb',bag:to,box:k,o:mx+1}}); }
-  if(P.loc) ops.push(P.loc); if(from) stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===from&&String(x.box)===k) ops.push({del:x.id}); });
-  var ch=txRun(ops); return ch?{ok:true,tk:mvTok([k],ch)}:{ok:false,err:'save'}; }
+  if(P.loc&&P.loc.put) ops.push(P.loc); /* η θέση που κρατάμε γράφεται ΠΡΙΝ φύγει από το παλιό, η περιττή σβήνεται ΤΕΛΕΥΤΑΙΑ: διακοπή δεν χάνει θέση */
+  if(from) stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===from&&String(x.box)===k) ops.push({del:x.id}); });
+  if(P.loc&&P.loc.del) ops.push(P.loc); var r=txRun(ops); return r.bad?txFail(r,[k]):{ok:true,tk:mvTok([k],r.ch)}; }
 function bagNew(n){ n=cleanN(n); if(!n) return {ok:false,err:'name'}; var L=bagTree().bags; if(L.some(function(g){ return g.n.trim().toLowerCase()===n.toLowerCase(); })) return {ok:false,err:'dup'}; if(L.length>=20) return {ok:false,err:'max'};
   var id='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); return stPut({id:id,t:'bag',n:n})?{ok:true,id:id}:{ok:false,err:'save'}; }
 function bagRen(id,n){ n=cleanN(n); var c=stGet(id); if(!n) return {ok:false,err:'name'}; if(!c||c.t!=='bag') return {ok:false,err:'gone'}; if(bagTree().bags.some(function(g){ return g.id!==id&&g.n.trim().toLowerCase()===n.toLowerCase(); })) return {ok:false,err:'dup'}; return stPut(Object.assign({},c,{n:n}))?{ok:true}:{ok:false,err:'save'}; }
 /* νέο μικρό κουτί, μόνο του ή κατευθείαν μέσα σε μεγάλο (to) */
 function boxNew(n,to){ n=cleanN(n); if(!n) return {ok:false,err:'name'}; var k='c:'+Date.now().toString(36), g=to?bagTree().bags.filter(function(x){ return x.id===to; })[0]:null; if(to&&!g) return {ok:false,err:'gone'}; if(g&&g.boxes.length>=12) return {ok:false,err:'max'};
-  while(stGet(bxRid(k))) k='c:'+(parseInt(k.slice(2),36)+1).toString(36); var ops=[{put:{id:bxRid(k),t:'box',k:k,n:n}}]; if(g) ops.push({put:{id:bbId(to,k),t:'bb',bag:to,box:k,o:g.boxes.length}}); return txRun(ops)?{ok:true,k:k}:{ok:false,err:'save'}; }
+  while(stGet(bxRid(k))) k='c:'+(parseInt(k.slice(2),36)+1).toString(36); var ops=[{put:{id:bxRid(k),t:'box',k:k,n:n}}]; if(g) ops.push({put:{id:bbId(to,k),t:'bb',bag:to,box:k,o:g.boxes.length}}); var r=txRun(ops); return r.bad?txFail(r,[k]):{ok:true,k:k}; }
 /* διαγραφή μεγάλου: τα μικρά μένουν μόνα τους, με τη θέση που είχαν */
 function bagDelU(id){ var g=bagTree().bags.filter(function(x){ return x.id===id; })[0], ops=[], del=[]; if(!g) return {ok:false,err:'gone'};
   g.boxes.forEach(function(k){ var P=mvPlan(k,id,null); if(P.loc) ops.push(P.loc); }); stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===id||x.t==='loc'&&x.id===locId('bag',id)) del.push({del:x.id}); });
-  var ch=txRun(ops.concat(del,[{del:id}])); return ch?{ok:true,tk:mvTok(g.boxes,ch)}:{ok:false,err:'save'}; }
+  var r=txRun(ops.concat(del,[{del:id}])); return r.bad?txFail(r,g.boxes):{ok:true,tk:mvTok(g.boxes,r.ch)}; }
 /* m-tk-stock-b (Dinos 22/12 16:11 «Ναι», σχέδιο stock v3): ΠΟΣΟΤΗΤΑ ΩΣ ΓΕΓΟΝΟΤΑ, ανά κουτί.
    Κάθε αλλαγή = νέα εγγραφή stock {t:'adj'} → δύο κινητά δεν χάνουν αλλαγές (T2).
      k:'init' {box,n,src}   αρχική ποσότητα· id = init-<κομμάτι>-<_u της εγγραφής του κομματιού> → δύο κινητά από την ίδια

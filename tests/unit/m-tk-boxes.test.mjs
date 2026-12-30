@@ -91,3 +91,48 @@ test('split stock: 3 here, 2 there, 5 in all; −1 and undo in the right box; ze
   assert.deepEqual(J(a.K.byBox({ id: 'u', type: 'lure', boxId: 'jig' }).n), { jig: null }); assert.deepEqual(J(a.K.byBox({ id: 'z', type: 'lure', qty: 0 }).n), { '~': 0 });
   const o = a.store.save('tackle', { type: 'lure', name: 'Old', box: 'Jigging', qty: 4 }), oi = () => a.store.get('tackle', o); a.K.adj(o, -1); assert.deepEqual(J(a.K.byBox(oi()).n), { jig: 3 }, 'old lure with only a box name'); assert.equal(a.K.realBox(oi(), 'jig'), '-');
 });
+
+/* ===== Dot 30/12 02:47 (NO-GO στο c10da833c): αποτυχία εγγραφής ΜΕΣΑ στην Αναίρεση και μέσα στην επιστροφή ===== */
+/* αποτυγχάνουν οι εγγραφές stock με αυτούς τους αύξοντες αριθμούς (ή όλες από έναν και μετά) */
+function failSet(d, bad) { const s0 = d.store.save, r0 = d.store.remove; let i = 0; const t = () => (i++, typeof bad === 'function' ? bad(i) : bad.includes(i)); d.store.save = (k, o, p) => (k === 'stock' && t() ? null : s0(k, o, p)); d.store.remove = (k, id, p) => (k === 'stock' && t() ? false : r0(k, id, p)); return () => { d.store.save = s0; d.store.remove = r0; return i; }; }
+const bare = d => J(d.recs('stock').map(({ _u, _su, ...x }) => x)).sort((a, b) => (a.id < b.id ? -1 : 1));
+/* κουτί «εκτός» στο Α με δική του θέση → Β: η κίνηση και η Αναίρεση έχουν 3 εγγραφές (Β, Α, θέση) */
+function setup() { const srv = new FakeServer(), a = phone(srv), A = mk(a, 'A'), B = mk(a, 'B'); a.P.set('bag', A, 'pl-boat'); a.P.set('bag', B, 'pl-home'); a.G.move('jig', null, A); a.P.set('box', 'jig', 'pl-car'); const s0 = bare(a); return { srv, a, A, B, s0 }; }
+
+test('undo: every write can fail — back to «after» with the same ticket still good, or an explicit «part»; the box is never nowhere, the place never lost', () => {
+  let parts = 0, clean = 0;
+  for (let n = 1; n <= 3; n++) for (const more of ['once', 'from here on', 'next too']) {
+    const { a, A, B, s0 } = setup(), r = a.G.move('jig', A, B, true); assert.ok(r.ok); assert.equal(r.tk.ch.length, 3); const s1 = bare(a);
+    const off = failSet(a, more === 'once' ? [n] : more === 'next too' ? [n, n + 1] : i => i >= n), u = a.G.undo(r.tk); off();
+    assert.ok(u === false || u === 'part', `${n} ${more}: ${u}`); assert.ok(inn(a, 'jig').length >= 1, 'never nowhere');
+    if (u === false) { clean++; assert.deepEqual(bare(a), s1, 'false = nothing changed'); } else { parts++; assert.notDeepEqual(bare(a), s1); }
+    assert.equal(a.G.undo(r.tk), true, 'same ticket, retry'); assert.deepEqual(bare(a), s0, 'exactly as before the move'); assert.equal(a.G.undo(r.tk), 'changed', 'used once');
+  }
+  assert.ok(parts && clean, 'both outcomes were exercised: ' + parts + '/' + clean);
+});
+
+test('undo A→B: put A succeeds, delete B fails, rollback fails (Dot\'s case): A+B is reported as «part», same ticket finishes; many failures in a row too', () => {
+  const a = phone(new FakeServer()), A = mk(a, 'A'), B = mk(a, 'B'); a.G.move('jig', null, A); const s0 = bare(a), r = a.G.move('jig', A, B);
+  for (let i = 0; i < 4; i++) { const off = failSet(a, i ? () => true : k => k >= 2); assert.equal(a.G.undo(r.tk), 'part', 'try ' + i); off(); assert.deepEqual(inn(a, 'jig'), ['A', 'B']); }
+  assert.equal(a.G.undo(r.tk), true); assert.deepEqual(bare(a), s0);
+});
+
+test('move, new box, delete big box: rollback failure is reported with a ticket that puts everything back', () => {
+  let part = 0; for (let n = 2; n <= 3; n++) { const { a, A, B, s0 } = setup(), off = failSet(a, i => i >= n), r = a.G.move('jig', A, B, true); off(); assert.equal(r.ok, false); assert.equal(r.err, 'part'); part++; assert.ok(inn(a, 'jig').length >= 1); assert.equal(a.P.of('box', 'jig').pl, 'pl-car', 'the place is deleted last'); const o2 = failSet(a, () => true); assert.equal(a.G.undo(r.tk), 'part', 'already halfway: never «nothing changed»'); o2(); assert.equal(a.G.undo(r.tk), true); assert.deepEqual(bare(a), s0); } assert.equal(part, 2);
+  for (let n = 2; n <= 5; n++) { const a = phone(new FakeServer()), A = mk(a, 'A'); a.P.set('bag', A, 'pl-car'); a.G.move('jig', null, A); const s0 = bare(a), off = failSet(a, i => i >= n), r = a.G.delU(A), c = off(); if (r.ok) { assert.ok(c < n); continue; } assert.equal(r.err, 'part'); assert.equal(a.P.of('box', 'jig').pl, 'pl-car'); assert.equal(a.G.undo(r.tk), true); assert.deepEqual(bare(a), s0); }
+  const a = phone(new FakeServer()), A = mk(a, 'A'), s0 = bare(a), off = failSet(a, i => i >= 2), r = a.G.newBox('N', A); off(); assert.equal(r.err, 'part'); assert.equal(a.G.undo(r.tk), true); assert.deepEqual(bare(a), s0);
+});
+
+for (const first of ['a', 'b']) test(`half-done undo + sync (${first} first): both phones agree; retry works after sync; an independent change is kept`, async () => {
+  let { a, b, A, B, C } = await pair(), ord = first === 'a' ? [a, b] : [b, a], r = a.G.move('jig', A, B), off = failSet(a, i => i >= 2); assert.equal(a.G.undo(r.tk), 'part'); off();
+  b.G.move('squid', null, C); b.P.set('bag', B, 'pl-car'); await settle(ord); assert.deepEqual([inn(a, 'jig'), inn(b, 'jig')], [['A', 'B'], ['A', 'B']]);
+  assert.equal(a.G.undo(r.tk), true, 'other boxes / places do not block it'); await settle(ord); assert.deepEqual([inn(b, 'jig'), inn(b, 'squid'), b.P.of('bag', B).pl], [['A'], ['C'], 'pl-car']); assert.deepEqual(st(a), st(b));
+  ({ a, b, A, B, C } = await pair()); ord = first === 'a' ? [a, b] : [b, a]; r = a.G.move('jig', A, B); await settle(ord); off = failSet(a, i => i >= 2); assert.equal(a.G.undo(r.tk), 'part'); off(); b.G.move('jig', B, C); await settle(ord);
+  const s0 = st(a), w = inn(a, 'jig'); assert.ok(w.includes('C')); assert.equal(a.G.undo(r.tk), 'changed'); assert.deepEqual(st(a), s0, 'the other phone\'s move is not reversed'); assert.deepEqual(st(a), st(b));
+});
+
+for (const first of ['a', 'b']) for (const placed of [true, false]) test(`A→B vs A→on its own (${first} first, B ${placed ? 'with' : 'without'} a place): B wins on purpose; place and stock are kept`, async () => {
+  const { a, b, A, B } = await pair(); a.P.set('bag', A, 'pl-boat'); if (placed) a.P.set('bag', B, 'pl-home'); const id = a.store.save('tackle', { type: 'lure', name: 'L', boxId: 'jig', box: 'Jigging', qty: 5 }); a.K.move(id, 'jig', 'cast', 2); await settle([a, b]); const ev = d => J(d.recs('stock').filter(x => x.t === 'adj').map(({ _su, ...x }) => x)).sort((x, y) => (x.id < y.id ? -1 : 1)), e0 = ev(a);
+  a.G.move('jig', A, B); b.G.move('jig', A, null); await settle(first === 'a' ? [a, b] : [b, a]);
+  for (const d of [a, b]) { assert.deepEqual(inn(d, 'jig'), ['B']); assert.equal(d.P.of('box', 'jig').pl, placed ? 'pl-home' : 'pl-boat'); assert.deepEqual(ev(d), e0); assert.deepEqual(J(d.K.byBox(d.store.get('tackle', id)).n), { jig: 3, cast: 2 }); } assert.deepEqual(st(a), st(b));
+});
