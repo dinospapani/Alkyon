@@ -1569,6 +1569,7 @@ function form(it,opt){
   var lcard=h('div',{class:'lcard',hidden:true},h('div',{class:'lchd'},h('span',{class:'lcph'},lcImg),h('div',{class:'lctx'},lcTop,lcTi,lcSub)),
     h('button',{type:'button',class:'linkbtn lcpick',text:T('Όχι αυτό; Διάλεξε άλλο','Not this lure? Pick another'),onclick:function(){ manual=true; libRow=null; libI=null; unAuto(); nm.value=''; br.value=''; sp.value=''; lvis(); try{ upd(); }catch(x){} try{ nm.focus(); }catch(x){} }}));
   /* κουτί */
+  var bxNew={}; /* κουτιά που φτιάχτηκαν ΣΕ ΑΥΤΗ τη φόρμα και δεν γράφτηκαν ακόμη (Dot 30/12 13:03): μόνο αυτά επιτρέπεται να λείπουν από τις εγγραφές */
   var bxPicked=e?LBX.key(e):opt.boxId||'', bxNames={}; if(!e&&opt.boxId&&opt.boxId.indexOf('c:')===0) bxNames[opt.boxId]=opt.boxN||''; if(bxPicked&&bxPicked.indexOf('c:')===0) bxNames[bxPicked]=e?e.box||'':opt.boxN||'';
   function bxCur(){ return bxPicked||(kd.value?LBX.auto(kd.value):''); }
   function bxLab(k){ if(!k) return ''; if(bxNames[k]) return bxNames[k]; var x=items().filter(function(y){ return y.type==='lure'&&LBX.key(y)===k; })[0]; return LBX.label(k,x); }
@@ -1583,18 +1584,20 @@ function form(it,opt){
         return h('div',{class:'lbxr'+(on?' on':'')},pick,more); })); }
     var add=h('button',{type:'button',class:'btn',text:'+ '+T('Νέο κουτί','New box'),onclick:function(){ var n=nmI.value.trim(); if(!n){ try{ nmI.focus(); }catch(x){} return; }
       var ex=LBX.list(lures()).filter(function(b){ return String(bxNames[b.k]||b.n).trim().toLowerCase()===n.toLowerCase(); })[0]; /* «jigging» και «Jigging» = το ίδιο κουτί (ψαράς) */
-      if(ex){ bxPicked=ex.k; } else { bxPicked='c:'+Date.now().toString(36); bxNames[bxPicked]=n.slice(0,40); } sh2.close(); lvis(); }});
+      if(ex){ bxPicked=ex.k; } else { bxPicked='c:'+Date.now().toString(36); bxNew[bxPicked]=1; bxNames[bxPicked]=n.slice(0,40); } sh2.close(); lvis(); }});
     nmI.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); add.click(); } });
     var body=h('div',{class:'bform lbx'},h('div',{class:'lbxnew'},nmI,add),h('small',{class:'sub',text:T('Σε ποιο κουτί είναι αυτό το τεχνητό. Τα κουτιά τα διαλέγεις στην έναρξη εξόδου.','Which box this lure is in. You pick boxes when you start a trip.')}),list);
     paint(); sh2=B.sheet({title:T('Κουτί','Box'),body:body,stack:true}); }
   function boxMenu(b,nmB,repaint,sh2){ var body=h('div',{class:'bform'}), sh3, inp=h('input',{type:'text',maxlength:'40',value:nmB,'aria-label':T('Όνομα κουτιού','Box name')});
     function all(){ return items().filter(function(x){ return x.type==='lure'&&LBX.key(x)===b.k; }); }
     function redo(){ repaint(); lvis(); }
+    /* σβήστηκε από άλλη συσκευή: φεύγει και από την επιλογή, αλλιώς η «Αποθήκευση» της φόρμας θα το ξανάφτιαχνε */
+    function bad(r){ if(r.err==='nobox'){ if(bxPicked===b.k) bxPicked=''; delete bxNames[b.k]; } sh3.close(); redo(); bxFail(r,redo); }
     body.append(h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),inp),
-      h('button',{type:'button',class:'btn pri full',text:T('Μετονομασία','Rename'),onclick:function(){ var n=inp.value.trim().slice(0,40), r; if(!n) return; r=B.lureBags.renameBox(b.k,n,{fresh:true}); if(r.ok) bxNames[b.k]=n; sh3.close(); redo(); if(!r.ok){ bxFail(r,redo); return; } B.toast(T('Το κουτί μετονομάστηκε.','Box renamed.')); }}),
+      h('button',{type:'button',class:'btn pri full',text:T('Μετονομασία','Rename'),onclick:function(){ var n=inp.value.trim().slice(0,40), r; if(!n) return; r=B.lureBags.renameBox(b.k,n,{fresh:!!bxNew[b.k]}); if(!r.ok){ bad(r); return; } delete bxNew[b.k]; bxNames[b.k]=n; sh3.close(); redo(); B.toast(T('Το κουτί μετονομάστηκε.','Box renamed.')); }}),
       h('button',{type:'button',class:'btn full del',text:T('Διαγραφή κουτιού','Delete box'),onclick:function(){ var L1=all(); B.ask(T('Να διαγραφεί το κουτί «','Delete the box “')+nmB+T('»; Τα ',' ”? Its ')+L1.length+T(' τεχνητά του μένουν χωρίς κουτί.',' lures will have no box.'),T('Διαγραφή','Delete'),true,true).then(function(y){ if(!y) return;
-        var r=B.lureBags.dropAll(b.k,L1.map(function(x){ return x.id; })), was=bxPicked===b.k; sh3.close(); if(!r.ok){ redo(); bxFail(r,redo); return; } /* m-tk-stock-b: η ποσότητα του κουτιού βγαίνει «Χωρίς κουτί» · m-tk-fix 11: φεύγει και από τις τσάντες */
-        if(was) bxPicked=''; delete bxNames[b.k]; redo(); B.toast(T('Το κουτί διαγράφηκε.','Box deleted.'),5000,{label:T('Αναίρεση','Undo'),fn:function(){ bxUndo(r.tk,function(u){ if(u===true&&was&&!bxPicked){ bxPicked=b.k; bxNames[b.k]=nmB; } redo(); }); }}); }); }}));
+        var nw=!!bxNew[b.k], r=B.lureBags.dropAll(b.k,L1.map(function(x){ return x.id; }),{fresh:nw}), was=bxPicked===b.k; if(!r.ok){ bad(r); return; } sh3.close(); delete bxNew[b.k]; /* m-tk-stock-b: η ποσότητα του κουτιού βγαίνει «Χωρίς κουτί» · m-tk-fix 11: φεύγει και από τις τσάντες */
+        if(was) bxPicked=''; delete bxNames[b.k]; redo(); B.toast(T('Το κουτί διαγράφηκε.','Box deleted.'),5000,{label:T('Αναίρεση','Undo'),fn:function(){ bxUndo(r.tk,function(u){ if(u===true){ if(nw) bxNew[b.k]=1; if(was&&!bxPicked){ bxPicked=b.k; bxNames[b.k]=nmB; } } redo(); }); }}); }); }}));
     sh3=B.sheet({title:nmB,body:body,stack:true}); }
   /* μέγεθος: τα αδέλφια του μοντέλου στη Βιβλιοθήκη (π.χ. Espetit Jerk SP 55 / 85 / 120) και τα βάρη του μοντέλου */
   function famOf(n){ return String(n||'').replace(/\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|g|gr|in)?\s*$/i,'').trim().toLowerCase(); }

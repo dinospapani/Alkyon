@@ -268,13 +268,13 @@ function lxOne(s){ if(s.t==='r') return txTo(s.ch,'prev')===true; if(s.t==='b') 
   /* ποσότητα: τίποτα νεότερο → αναίρεση του ίδιου γεγονότος· αλλιώς γυρίζει ό,τι είναι ΤΩΡΑ εκεί πέρα από όσα υπήρχαν πριν (−1, +5 από άλλο κινητό δεν χάνονται, κανένα αρνητικό) */
   if(lxSig(s.id)===s.sig) return !!B.tkStock.undo(s.ev); reconcileOne(c); var n=r1((ledger(stIt(s.id)).box[s.to]||0)-Math.max(0,s.p)); return !(n>0)||!!B.tkStock.move(s.id,s.to,s.from,n); }
 /* true · 'changed' = τίποτα δεν αγγίχτηκε · false = τίποτα δεν γράφτηκε · 'part' (όπως το txUndo) */
-function lxBack(tk){ var L=tk.steps.filter(function(s){ return !s.done; }).reverse(); if(tk.end||!L.length) return 'changed'; if(L.some(lxHit)) return 'changed';
+function lxBack(tk){ var L=tk.steps.filter(function(s){ return !s.done; }).reverse(); if(tk.end) return 'changed'; if(!L.length){ tk.end=1; return true; } /* νέο κουτί της φόρμας: δεν είχε γραφτεί τίποτα */ if(L.some(lxHit)) return 'changed';
   for(var i=0;i<L.length;i++){ var u=lxOne(L[i]); if(u!==true){ if(u==='part') tk.part=1; return u==='changed'?u:tk.part?'part':false; } L[i].done=1; tk.part=1; } tk.end=1; return true; }
 function lxFail(st,err){ if(!st.length) return {ok:false,err:err||'save'}; var tk={steps:st,part:1}; return lxBack(tk)===true?{ok:false,err:err||'save'}:{ok:false,err:'part',tk:tk}; }
 function lxLures(){ return S().raw('tackle').filter(function(x){ return x&&!x.deleted&&x.type==='lure'; }); }
 function lxIn(k){ return lxLures().filter(function(x){ return bxKey(x)===k; }); }
 function lxHas(k){ return k.indexOf('c:')!==0||!!stGet(bxRid(k))||stAll().some(function(x){ return x.t==='bb'&&String(x.box)===k||x.id===locId('box',k); })||lxIn(k).length>0; }
-/* μετονομασία: όνομα κουτιού και κάθε τεχνητό του, και του Αρχείου, όπως είναι ΤΩΡΑ. fresh = από τη φόρμα, το κουτί μπορεί να μη γράφτηκε ακόμη */
+/* μετονομασία: όνομα κουτιού και κάθε τεχνητό του, και του Αρχείου, όπως είναι ΤΩΡΑ. fresh = ΜΟΝΟ κουτί που φτιάχτηκε τώρα στη φόρμα και δεν γράφτηκε ακόμη· αλλιώς ό,τι λείπει σβήστηκε αλλού και δεν ανασταίνεται */
 function lxRen(k,n,o){ k=String(k); n=cleanN(n); migOnce(); if(!n) return {ok:false,err:'name'}; if(!(o&&o.fresh)&&!lxHas(k)) return {ok:false,err:'nobox'}; var st=[], c=stGet(bxRid(k)), r;
   if(k.indexOf('c:')===0&&!(c&&c.n===n)){ r=txRun([{put:Object.assign({},c||{},{id:bxRid(k),t:'box',k:k,n:n})}]); if(r.bad) return {ok:false,err:'save'}; st.push({t:'r',ch:r.ch}); }
   var L=lxIn(k).filter(function(x){ return x.boxId!==k||x.box!==n; }); for(var i=0;i<L.length;i++) if(!lxF(st,L[i].id,{boxId:k,box:n},1)) return lxFail(st); return {ok:true,tk:{steps:st}}; }
@@ -284,7 +284,7 @@ function lxPut(k,list,nm,was){ k=String(k); migOnce(); if(was&&!lxHas(k)) return
     if(c.qty==null) continue; L=ledger(stIt(id)); pz=Object.keys(L.box).filter(function(b){ return L.box[b]>0; }); src=(L.box[b0]||0)>0?b0:pz.length===1?pz[0]:null; if(L.has&&src&&src!==k&&!lxM(st,id,src,k)) return lxFail(st); } /* ίδια πηγή με το boxMoves */
   return {ok:true,tk:{steps:st}}; }
 /* διαγραφή κουτιού από τη φόρμα: ποσότητες και τεχνητά → «Χωρίς κουτί», μετά το κουτί. ids = όσα τεχνητά έγραφε η ερώτηση */
-function lxDrop(k,ids){ k=String(k); migOnce(); var L=lxIn(k), st=[], i, r; if(ids&&L.map(function(x){ return x.id; }).sort().join()!==ids.slice().sort().join()) return {ok:false,err:'stale'};
+function lxDrop(k,ids,o){ k=String(k); migOnce(); if(!(o&&o.fresh)&&!lxHas(k)) return {ok:false,err:'nobox'}; var L=lxIn(k), st=[], i, r; if(ids&&L.map(function(x){ return x.id; }).sort().join()!==ids.slice().sort().join()) return {ok:false,err:'stale'};
   var Q=lxLures().filter(function(x){ return x.qty!=null; }); for(i=0;i<Q.length;i++){ reconcileOne(stIt(Q[i].id)); if((ledger(stIt(Q[i].id)).box[k]||0)>0&&!lxM(st,Q[i].id,k,'-')) return lxFail(st); }
   for(i=0;i<L.length;i++) if(!lxF(st,L[i].id,{boxId:undefined,box:undefined})) return lxFail(st);
   r=boxDelU(k); if(r.tk) st.push({t:'b',tk:r.tk}); if(!r.ok&&r.err!=='nobox') return lxFail(st,r.err==='part'?'save':r.err); return {ok:true,tk:{steps:st}}; }

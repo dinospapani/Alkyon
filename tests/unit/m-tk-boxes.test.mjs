@@ -249,3 +249,16 @@ test('organise / select: a quantity move that fails puts everything back, or say
   for (const all of [false, true]) { const { a } = await world(), s0 = see(a), b0 = a.store.get('tackle', 'Le'), o = { ...b0, boxId: 'cast', box: 'C', techs: ['cast'] }; a.store.save('tackle', o); const s1 = see(a), off = failAny(a, () => all), r = a.G.back([[b0, o]], []); off(); assert.equal(r.err, all ? 'part' : 'save'); if (all) { assert.deepEqual(see(a), s1); assert.equal(a.G.undo(r.tk), true); } assert.deepEqual(see(a), s0); }
   const { a } = await world(), s0 = see(a), b0 = a.store.get('tackle', 'Le'), o = { ...b0, boxId: 'cast', box: 'C' }; a.store.save('tackle', o); const id = a.K.move('Le', 'jig', 'cast', 10); assert.equal(a.G.back([[b0, o]], [id]).err, 'save'); assert.deepEqual(see(a), s0);
 });
+
+for (const first of ['a', 'b']) test(`Dot 30/12 13:03 (${first} first): a box deleted on the other phone is never brought back by rename / delete / add; a genuine draft still works`, async () => {
+  const { a, b } = await world(), ord = first === 'a' ? [a, b] : [b, a], list = [a.store.get('tackle', 'Le')]; assert.ok(OPS.drop(b).ok); await settle(ord); await settle(ord); const s0 = see(a), n0 = a.recs('stock').length;
+  assert.deepEqual(J([a.G.renameBox(R, 'New'), a.G.renameBox(R, 'New', { fresh: false }), a.G.dropAll(R, []), a.G.putIn(R, list, 'Old', true)]), Array(4).fill({ ok: false, err: 'nobox' }));
+  assert.deepEqual(see(a), s0); assert.equal(a.recs('stock').length, n0); assert.equal(a.store.get('stock', 'bx-' + R), null); await settle(ord); assert.equal(b.G.exists(R), false); assert.deepEqual(see(b), s0);
+  const D = 'c:mk2draft9', d0 = a.G.dropAll(D, [], { fresh: true }); assert.ok(d0.ok); assert.equal(a.G.undo(d0.tk), true, 'nothing was written, nothing to refuse'); assert.equal(a.G.exists(D), false);
+  assert.ok(a.G.renameBox(D, 'Draft', { fresh: true }).ok); await settle(ord); assert.equal(b.G.boxName(D), 'Draft');
+});
+test('preflight: rename takes archived lures and leaves every quantity alone; delete refuses when an archived lure arrived, uses the quantity of this moment', async () => {
+  let { a, b } = await world(); const q = d => d.recs('tackle').map(x => [x.id, d.K.qty(x), J(d.K.byBox(x).n)]).sort(), q0 = q(a); assert.ok(a.G.renameBox(R, 'New').ok); assert.equal(a.store.get('tackle', 'Lc').box, 'New'); assert.deepEqual(q(a), q0);
+  ({ a, b } = await world()); lure(b, 'Lz', { boxId: R, box: 'Old', archived: true }); await settle([b, a]); const s0 = see(a); assert.equal(OPS.drop(a).err, 'stale'); assert.deepEqual(see(a), s0);
+  ({ a, b } = await world()); b.K.adj('La', -1, {}); b.K.adj('La', 5, {}); await settle([b, a]); assert.ok(OPS.drop(a).ok); assert.deepEqual(J(a.K.byBox(a.store.get('tackle', 'La')).n), { '~': 14 });
+});
