@@ -226,6 +226,9 @@ function ownCell(o,wy){ var n=o&&o.v!=null?(o.n||'≈ '+vtxt(o.v)):'', m=/^(\S+ 
   return '<span class="wcn own'+(o&&o.warn?' warn':'')+'"><i>'+T('Κύμα Alkyon','Alkyon waves')+'</i><b>'+(m?'<s>'+esc(m[1].trim())+'</s>'+esc(m[2])+(m[3]?'<u>'+esc(m[3])+'</u>':''):n?esc(n):'–')+'</b><small>'+sm+'</small></span>'; }
 function ownLine(o,wy,tp,ok,nar){ var p=tp>=1&&!(o&&(o.v==null||(nar&&(o.warn||o.hi))))?T('Περίοδος ανοιχτά ','Open sea period ')+Math.round(tp)+' s · ':''; return p+(o&&o.v==null?T('Alkyon: δεν δίνουμε αριθμό εδώ, κοίτα τα ανοιχτά','Alkyon: no number here, use the open sea'):o?T('Alkyon: δοκιμή','Alkyon: trial')+(o.warn?T(', ίσως ψηλότερο',', may be higher'):o.hi?T(', πάνω από τα ανοιχτά',', above the open sea'):ok&&!nar?T(' · όρια από τα ανοιχτά',' · limits: open sea'):''):wy==='late'?T('Alkyon: μόνο ως 72 ώρες','Alkyon: only up to 72 h'):T('Alkyon: δοκιμή','Alkyon: trial')); }
 function updTxt(W){ var u=null; try{ u=W.updAt(); }catch(e){} if(!u) return ''; var d=new Date(u), hh=pad(d.getHours())+':'+pad(d.getMinutes()); return dayStart(u)===dayStart(Date.now())?hh:htxt(u,false)+' '+d.getDate()+'/'+(d.getMonth()+1)+' '+hh; }
+/* m-wind-fresh Γ: «Χρειάζεται σύνδεση» μόνο όταν όντως λείπει. Αλλιώς τι κάνει η εφαρμογή τώρα: φορτώνει, ξαναδοκιμάζει (μετά από κάθε αποτυχία, ώσπου να πετύχει), ή περιμένει το ▶ */
+function oldTxt(W){ if(navigator.onLine===false) return '? '+T('Παλιά δεδομένα · δεν δίνεται «✓». Χρειάζεται σύνδεση.','Old data · no “✓” is given. A connection is needed.');
+  var m=null, p=false; try{ m=window.AlkyonWindMap.meta(); p=!!W.playing(); }catch(e){} return '? '+T('Παλιά δεδομένα, χωρίς «✓». ','Old data, no “✓”. ')+(p?T('Σταμάτα το ▶ για νέα.','Stop ▶ to update.'):m&&m.refresh==='fail'?T('Ξαναδοκιμάζει…','Trying again…'):T('Φορτώνει…','Loading…')); }
 function split(t){ var m=/^(\S+)\s+(.+)$/.exec(String(t)); return m?[m[1],m[2]]:[String(t),'']; }
 function st(v,l){ return v==null||!(l>0)?'':v>l?'bad':v>0.8*l?'warn':''; }
 function paintOpen(W,s,c,i,now,bl){ var U=B.wxUnc, x=null; try{ x=W.ext(); }catch(e){}
@@ -235,7 +238,7 @@ function paintOpen(W,s,c,i,now,bl){ var U=B.wxUnc, x=null; try{ x=W.ext(); }catc
   if(has&&q.lv===0){ try{ okT=okLine(s,i,AT,IND,htxt); }catch(e){} } if(has&&q.lv>0&&(q.k==='miss'||q.k===''||q.k==='obs')){ try{ why=W.why(s,i); }catch(e){} }
   try{ if(typeof um==='number'&&U&&U.at&&U.at(um,now).ind) um=null; }catch(e){}
   var v=has?verdict({past:past,lv:q.lv,k:q.k,w:s.w[i],g:s.g[i],h:s.h[i],tp:s.tp[i],L:L,until:um==='night'?'night':um!=null?htxt(um,true):'',ok:okT,why:why,ind:ind,later:ltr}):{cls:'na',txt:T('Φόρτωση…','Loading…')};
-  if(has&&!past&&isStale(W)){ if(q.lv===0||q.k==='night') v={cls:'na',txt:'? '+T('Παλιά δεδομένα · δεν δίνεται «✓». Χρειάζεται σύνδεση.','Old data · no “✓” is given. A connection is needed.')}; else if(um!=null) v=verdict({past:false,lv:q.lv,k:q.k,w:s.w[i],g:s.g[i],h:s.h[i],tp:s.tp[i],L:L,until:'',ok:'',why:why,ind:ind}); } /* παλιά δεδομένα: ούτε «✓» ούτε «μέσα στα όρια από …» */
+  if(has&&!past&&isStale(W)){ if(q.lv===0||q.k==='night') v={cls:'na',txt:oldTxt(W)}; else if(um!=null) v=verdict({past:false,lv:q.lv,k:q.k,w:s.w[i],g:s.g[i],h:s.h[i],tp:s.tp[i],L:L,until:'',ok:'',why:why,ind:ind}); } /* παλιά δεδομένα: ούτε «✓» ούτε «μέσα στα όρια από …» */
   if(has&&!past&&q.lv>0&&q.k!=='storm'&&q.k!=='sday'&&SDAY[dayStart(ms)]&&v.txt.indexOf(BOLT)<0) v={cls:v.cls,txt:v.txt+' · '+BOLT+' '+T('καταιγίδα αυτή τη μέρα','thunderstorm on this day')};
   if(has&&!past&&q.lv<0&&v.cls==='na'&&!isStale(W)&&waiting(s)) v={cls:'na',txt:T('Φορτώνει την πρόγνωση…','Loading the forecast…')};
   /* m-map-labels7: «✕» από άνεμο / κύμα ενώ λείπει ο κωδικός καιρού: δεν σημαίνει «χωρίς καταιγίδα» */
@@ -251,7 +254,10 @@ function paintOpen(W,s,c,i,now,bl){ var U=B.wxUnc, x=null; try{ x=W.ext(); }catc
   var stale=isStale(W), upd=stale?updTxt(W):'', cc=null; if(stale&&!(x&&x.obs)) badge=(past?T('ΠΕΡΑΣΕ','PAST')+' · ':'')+htxt(ms,true); /* παλιά δεδομένα: ούτε «ΤΩΡΑ» ούτε «ΠΡΟΓΝΩΣΗ», γράφεται από πότε είναι */
   try{ cc=(B.crossFrozen&&B.crossFrozen())||B.crossLL||(B.crossAt&&B.crossAt()); if(!stale&&B.atMe&&B.atMe(cc)) badge+=T(' · στη θέση μου',' · at my position'); }catch(e){}
   /* ίδιο σημείο και ώρα, ήρθαν τα υπόλοιπα μοντέλα και άλλαξε το συμπέρασμα → το λέει για 8″ */
-  if(has&&cc){ var vk=ms+'|'+cc.lat.toFixed(3)+','+cc.lng.toFixed(3); if(vWas&&vWas.k===vk&&vWas.w&&!s.wst&&vWas.c!=='na'&&vWas.c!==v.cls) updT=Date.now()+8000; else if(!vWas||vWas.k!==vk) updT=0; vWas={k:vk,w:s.wst,c:v.cls}; if(Date.now()<updT) badge+=T(' · ενημερώθηκε',' · updated'); }
+  if(has&&cc){ var vk=ms+'|'+cc.lat.toFixed(3)+','+cc.lng.toFixed(3); if(vWas&&vWas.k===vk&&vWas.w&&!s.wst&&vWas.c!=='na'&&vWas.c!==v.cls) updT=Date.now()+8000; else if(!vWas||vWas.k!==vk) updT=0;
+    /* m-wind-fresh Β9: ήρθε νεότερος άνεμος και άλλαξε το συμπέρασμα της ώρας που βλέπεις («Τώρα» → το νέο «Τώρα»). Από «?» μόνο αν ήταν από παλιά δεδομένα */
+    var ga=0, nk=(isNow?'now':ms)+vk.slice(vk.indexOf('|')); try{ ga=W.updAt()||0; }catch(e){} if(vWas&&vWas.n===nk&&vWas.g>0&&ga>vWas.g&&vWas.c!==v.cls&&(vWas.c!=='na'||vWas.o)) updT=Date.now()+8000;
+    vWas={k:vk,w:s.wst,c:v.cls,n:nk,g:ga,o:stale}; if(Date.now()<updT) badge+=T(' · ενημερώθηκε',' · updated'); }
   var cur=null; if(has&&isNow&&q.k!=='steep'){ try{ cur=cc&&B.curNear?B.curNear(cc.lat,cc.lng):null; }catch(e){} }
   var wy=null; try{ if(!own&&has&&!past&&!s.land&&!s.edge&&s.h[i]!=null&&cc&&B.waveOwnWhy) wy=B.waveOwnWhy(cc.lat,cc.lng,ms); }catch(e){}
   var rainC=!!(q.k!=='steep'&&x&&x.kind==='rain'&&x.v&&x.v.p!=null), o4=!!(own||wy)&&q.k!=='steep'&&!rainC&&!(cur&&cur.kn!=null); /* Βροχή, Ρεύμα, κοντό απότομο κύμα κρατούν την 4η στήλη· τότε η εκτίμηση μένει γραμμή */

@@ -6577,7 +6577,8 @@ with sync_playwright() as p:
     _pngp=bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082')
     _CO={'Access-Control-Allow-Origin':'*'}
     def _radj(k): return {'tz':'utc','frames':[{'t':k,'img':'radar_'+k+'.png'}],'bounds':[[33.6,30.9],[36.15,35.25]]}
-    _wst={'v':1,'N':1,'fetched_at':_dtp.datetime.now(_dtp.timezone.utc).isoformat(),'data':[{'hourly':{'time':['2026-12-19T00:00'],'wind_speed_10m_x':[5],'wind_direction_10m_x':[90]}}]}
+    # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-wind-fresh (Β12): η ηλικία βγαίνει και από την πρώτη ώρα (−18), όπως στο αληθινό αρχείο· σταθερή ημερομηνία = παλιό αρχείο
+    _wst={'v':1,'N':1,'fetched_at':_dtp.datetime.now(_dtp.timezone.utc).isoformat(),'data':[{'hourly':{'time':[(_dtp.datetime.now(_dtp.timezone.utc)-_dtp.timedelta(hours=18)).strftime('%Y-%m-%dT%H:00')],'wind_speed_10m_x':[5],'wind_direction_10m_x':[90]}}]}
     def _prot(mode):
         c=ctx(b); c.add_init_script("if(!sessionStorage.mr){sessionStorage.mr=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); hits=[]
         def r2(r):
@@ -13174,6 +13175,55 @@ with sync_playwright() as p:
         pg.evaluate("()=>{ document.body.classList.add('ontrip'); AK.wxTop.check(); AK.wxCard.sync(); }"); pg.wait_for_timeout(900); q9=pg.evaluate(_wbQ); pg.evaluate("()=>{ document.body.classList.remove('ontrip'); }")
         check('m-map-wxcard β (%s %d): σε έξοδο η κάτω κάρτα δεν φαίνεται και η πάνω κάρτα δεν κρύβεται'%(_wblg,_wbvw), q9 and not q9.get('vis') and not q9['on'], q9 and [q9.get('vis'),q9['on'],q9['top']])
         c.close()
+    print('# m-wind-fresh (Dinos 30/12 17:15 «old · updated 09:13» με 4G): παλιός άνεμος στον ανοιχτό Χάρτη ανανεώνεται μόνος του· σωστό κείμενο, ποτέ «✓» από παλιά, «· ενημερώθηκε»')
+    # δικό της ρολόι: 05:03 UTC (07:03 Κύπρου), που ο έλεγχος το πάει μπροστά 8 ώρες και 5′ (15:08, μέρα)· το χρονόμετρο των 60″ τρέχει ανά 2,5″
+    _wfS={}
+    def _wfT(h=0): return _wbUtc().replace(minute=0,second=0,microsecond=0)-_wbd.timedelta(hours=h)
+    def _wfH(t0,kn): return {'time':[(t0+_wbd.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(186)],'wind_speed_10m_ecmwf_ifs':[kn]*186,'wind_direction_10m_ecmwf_ifs':[270]*186}
+    def _wfst(route):   # το κοινό αρχείο και η κοινή μνήμη (wind-grid): όποιο ζητήσει το ζουμ της οθόνης
+        if _wfS['st']=='hang': _wfS['h'].append(route); return
+        if _wfS['st']!='ok': route.fulfill(status=502,body=''); return
+        n=_wfT()
+        if 'wind-grid' in route.request.url:
+            q=dict(_wbu.parse_qsl(_wbu.urlparse(route.request.url).query)); N=int(q['N']); L=lambda x,y:[float(q[x])+(float(q[y])-float(q[x]))*k/(N-1) for k in range(N)]
+            route.fulfill(json={'N':N,'lat':L('s','n'),'lon':L('w','e'),'cached':False,'fetched_at':_wbUtc().strftime('%Y-%m-%dT%H:%M:%SZ'),'data':[{'hourly':_wfH(n-_wbd.timedelta(hours=18),_wfS['kn'])}]*(N*N)},headers={'Access-Control-Allow-Origin':'*'}); return
+        route.fulfill(json={'v':1,'N':3,'lat':[33.0,34.7,36.4],'lon':[31.0,33.4,35.8],'fetched_at':_wbUtc().strftime('%Y-%m-%dT%H:%M:%SZ'),'data':[{'hourly':_wfH(n-_wbd.timedelta(hours=18),_wfS['kn'])} for _ in range(9)]},headers={'Access-Control-Allow-Origin':'*'})
+    def _wfom(route):
+        if 'past_hours=18&' in route.request.url: route.fulfill(status=502,body=''); return
+        _wbresp(route)
+    _wfQ="""()=>{ const $=q=>document.querySelector(q), v=$('.wcver'), c=$('.wxcard'), W=AlkyonWindMap, s=AK.wxTop.series(), i=AK.wxTop.idx(), r=v.getBoundingClientRect(), k=c.getBoundingClientRect(); return {ver:v.textContent,cls:v.className,hd:$('.wchl').textContent,days:[...c.querySelectorAll('.wcday .wcs')].map(e=>e.textContent),pill:$('.wxpill')&&!$('.wxpill').hidden?$('.wxpill').textContent:'',m:W.meta(),stale:AK.wxTop.stale(),lv:s&&s.lv[i],miss:s&&s.miss[i],w:s&&s.w[i],h:s&&s.h[i],g:s&&s.g[i],toast:($('.toast')||{}).textContent||'',fit:v.scrollWidth<=v.clientWidth+1&&r.right<=k.right+0.5&&r.left>=k.left-0.5&&c.scrollWidth<=c.clientWidth,on:navigator.onLine}; }"""
+    for _wfg,_wfw,_wfz in (('el',360,1),('en',360,1),('el',320,1.3),('en',320,1.3)):
+        _wfL=(lambda a,bb: a) if _wfg=='el' else (lambda a,bb: bb); _wfS.clear(); _wfS.update(st='ok',kn=5,h=[])
+        c=ctx(b,lang=_wfg); _wfr=_wbd.datetime.now(_wbd.timezone.utc); _wbOff[0]=(_wfr.replace(hour=5,minute=3,second=0,microsecond=0)-_wfr).total_seconds()
+        c.add_init_script("{ const D=Date, R=D.now.bind(D), O=%d; window.__adv=0; window.Date=class Date extends D{ constructor(...a){ if(a.length) super(...a); else super(R()+O+window.__adv); } static now(){ return R()+O+window.__adv; } }; const SI=window.setInterval; window.setInterval=(f,ms,...a)=>SI(f,ms===60000?2500:ms,...a); window.ALKYON_WIND_STATIC='https://wf.test/cy-wind.json'; window.ALKYON_WIND_URL='https://wf.test/wind-grid'; }"%round(_wbOff[0]*1000))
+        c.add_init_script(_wbI); c.add_init_script(_wbK); c.route('**/*open-meteo.com/**',_wfom); c.route('https://wf.test/cy-wind*',_wfst); c.route('https://wf.test/wind-grid*',_wfst); pg=page(c); pg.set_viewport_size({'width':_wfw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        if _wfz!=1: pg.evaluate("()=>{ document.documentElement.style.fontSize='130%'; }")
+        _wfs=lambda k: os.environ.get('ALK_SHOTS') and pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'wf-%s-%s%d.png'%(k,_wfg,_wfw)))
+        pg.evaluate(_wbON); pg.evaluate(_wbSEA,[34.42,32.90]); pg.evaluate("()=>{ const b=document.querySelectorAll('.wxcard .wcday')[0]; b.click(); AK.wxTop.now(); }")
+        def _wfwait(js,ms=20000):
+            try: pg.wait_for_function(js,timeout=ms); return True
+            except Exception: return False
+        _wfwait("()=>/^✓/.test((document.querySelector('.wcver')||{}).textContent||'')"); q0=pg.evaluate(_wfQ)
+        check('m-wind-fresh (%s %d ×%s): φρέσκος άνεμος → «✓»'%(_wfg,_wfw,_wfz), q0['ver'].startswith('✓') and not q0['stale'] and q0['m']['refresh']=='' and abs(q0['w']-5)<0.2, q0)
+        # 8 ώρες και 5′ μετά, ο Χάρτης έμεινε ανοιχτός και το νέο αρχείο αργεί
+        _wfS['st']='hang'; _wbOff[0]+=8*3600+300; pg.evaluate("()=>{ window.__adv=(8*3600+300)*1000; }"); _wfwait("()=>/Φορτώνει…|Loading…/.test(document.querySelector('.wcver').textContent)"); q1=pg.evaluate(_wfQ); _wfs('1load')
+        check('m-wind-fresh (%s %d ×%s): 8 ώρες μετά με σήμα → «%s», κανένα «✓» πουθενά, χωράει'%(_wfg,_wfw,_wfz,_wfL('? Παλιά δεδομένα, χωρίς «✓». Φορτώνει…','? Old data, no “✓”. Loading…')), q1['ver']==_wfL('? Παλιά δεδομένα, χωρίς «✓». Φορτώνει…','? Old data, no “✓”. Loading…') and q1['stale'] and q1['m']['refresh']=='loading' and not any('✓' in d for d in q1['days']) and '✓' not in q1['pill'] and q1['fit'], q1)
+        _wfS['st']='bad'
+        for r in _wfS['h']:
+            try: r.fulfill(status=502,body='')
+            except Exception: pass
+        _wfwait("()=>/Ξαναδοκιμάζει…|Trying again…/.test(document.querySelector('.wcver').textContent)"); q2=pg.evaluate(_wfQ); _wfs('2fail')
+        check('m-wind-fresh (%s %d ×%s): απέτυχε με σήμα → «…%s», χωρίς μήνυμα, μένει ο παλιός άνεμος'%(_wfg,_wfw,_wfz,_wfL('Ξαναδοκιμάζει…','Trying again…')), q2['ver']==_wfL('? Παλιά δεδομένα, χωρίς «✓». Ξαναδοκιμάζει…','? Old data, no “✓”. Trying again…') and q2['fit'] and abs(q2['w']-5)<0.2 and not re.search('Δεν ήρθε νεότερος|Could not refresh',q2['toast']), q2)
+        c.set_offline(True); _wfwait("()=>/σύνδεση|connection/.test(document.querySelector('.wcver').textContent)"); q3=pg.evaluate(_wfQ); _wfs('3off')
+        check('m-wind-fresh (%s %d ×%s): χωρίς σήμα → το κείμενο με τη σύνδεση, κανένα «✓»'%(_wfg,_wfw,_wfz), q3['ver']==_wfL('? Παλιά δεδομένα · δεν δίνεται «✓». Χρειάζεται σύνδεση.','? Old data · no “✓” is given. A connection is needed.') and q3['fit'] and not q3['on'], q3)
+        _wfS['st']='ok'; _wfS['kn']=6; _wbOff[0]+=20; pg.evaluate("()=>{ window.__adv+=20000; }"); c.set_offline(False); _wfwait("()=>/^✓/.test(document.querySelector('.wcver').textContent)",35000); q4=pg.evaluate(_wfQ); _wfs('4ok')
+        check('m-wind-fresh (%s %d ×%s): γύρισε το σήμα → νέος άνεμος μόνος του, ξανά «✓», «· %s»'%(_wfg,_wfw,_wfz,_wfL('ενημερώθηκε','updated')), q4['ver'].startswith('✓') and not q4['stale'] and abs(q4['w']-6)<0.2 and _wfL('· ενημερώθηκε','· updated') in q4['hd'] and _wfL('ΤΩΡΑ','NOW') in q4['hd'] and not pg._errs, [q4,pg._errs])
+        # 4,5 ώρες μετά: πιο δυνατός άνεμος → «✕», αθόρυβα
+        _wfS['kn']=20; _wbOff[0]+=4*3600+1200; pg.evaluate("()=>{ window.__adv+=(4*3600+1200)*1000; }"); _wfwait("()=>/^✕/.test(document.querySelector('.wcver').textContent)"); q5=pg.evaluate(_wfQ); _wfs('5bad')
+        check('m-wind-fresh (%s %d ×%s): 4 ώρες και 20′ μετά, χωρίς άγγιγμα → νέος άνεμος 20 kn, «✕» και «· %s»'%(_wfg,_wfw,_wfz,_wfL('ενημερώθηκε','updated')), q5['ver'].startswith('✕') and abs(q5['w']-20)<0.3 and _wfL('· ενημερώθηκε','· updated') in q5['hd'] and not pg._errs, [q5,pg._errs])
+        c.close()
+    _wbOff[0]=0.0
     print('# m-map-wxcard-c (Dinos 25/12 12:24, 12:29): ανοιχτή κάρτα καιρού: κουμπιά στην κάρτα, όρια κάτω από τους αριθμούς, ποτέ πάνω στο βάθος, η ώρα κρατιέται')
     _wcQ="""()=>{ const $=q=>document.querySelector(q), vis=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden', R=e=>e.getBoundingClientRect(), c=$('.wxcard'), w=AK.wxTop, cu=w.cur(), dp=$('.wxdep');
       const hit=[...c.querySelectorAll('.wctb')].filter(vis).map(b=>{ const r=R(b), a=getComputedStyle(b,'::after'); return [r.width-parseFloat(a.left)-parseFloat(a.right),r.height-parseFloat(a.top)-parseFloat(a.bottom)]; }), L=[...c.querySelectorAll('.wctb')].filter(vis).map(b=>R(b).left-2).concat(R($('.wchand')).left-2), Rr=[...c.querySelectorAll('.wctb')].filter(vis).map(b=>R(b).right+2);

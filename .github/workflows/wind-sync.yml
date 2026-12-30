@@ -6,14 +6,16 @@ name: Wind grid sync (Open-Meteo)
 on:
   workflow_dispatch:
   schedule:
-    - cron: "41 */3 * * *"
+    # m-wind-fresh: εφεδρεία. Κανονικά το ξεκινά ο Worker «alkyon» (cloudflare/worker.js) στις 00:45, 03:45 … UTC·
+    # εδώ 1,5 ώρα μετά, και μόνο αν το αρχείο δεν ανανεώθηκε τις τελευταίες 2 ώρες.
+    - cron: "15 2-23/3 * * *"
 
 permissions:
   contents: write
 
 concurrency:
   group: wind-sync
-  cancel-in-progress: true
+  cancel-in-progress: false   # μία μία· κάθε εκτέλεση κατεβάζει νέα στοιχεία όταν ξεκινά, άρα παλιότερο δεν γράφεται πάνω σε νεότερο
 
 jobs:
   build:
@@ -22,7 +24,20 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Χρειάζεται; (ηλικία του προηγούμενου αρχείου)
+        id: need
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # /live/health: απαντά και με 503 όταν κάτι είναι παλιό, με έγκυρο σώμα· γι' αυτό χωρίς -f
+          curl -sS -m 20 https://alkyonfishing.com/live/health -o health.json || true
+          MIN=$(python3 tools/wind_need.py age health.json)
+          echo "Ηλικία προηγούμενου αρχείου ανέμου: ${MIN} λεπτά"
+          echo "Ηλικία προηγούμενου αρχείου ανέμου: ${MIN} λεπτά (${EVENT})" >> "$GITHUB_STEP_SUMMARY"
+          echo "run=$(python3 tools/wind_need.py run "$EVENT" "$MIN")" >> "$GITHUB_OUTPUT"
+
       - name: Build cy-wind.json
+        if: steps.need.outputs.run != '0'
         env:
           WX_SRV_KEY: ${{ secrets.WX_SRV_KEY }}   # wx-proxy-srv 1.14.192: μέσω Worker «wx» (κενό → όπως πριν)
           OM_KEY: ${{ secrets.OM_KEY }}
@@ -32,6 +47,7 @@ jobs:
           ls -l out
 
       - name: Publish to branch wind-data
+        if: steps.need.outputs.run != '0'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -45,8 +61,8 @@ jobs:
           git push -fq "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" wind-data
 
       - name: Ανέβασμα στο R2 (live/wind, m-protect-data)
-        continue-on-error: true   # ό,τι κι αν γίνει, το GitHub (πάνω) έχει ήδη ενημερωθεί: η εφαρμογή γυρίζει εκεί
-        if: vars.LIVE_R2 == '1'   # ανοίγει μόνο όταν ο Dinos ορίσει τη μεταβλητή του repo LIVE_R2=1 (μετά το deploy του Worker)
+        # m-wind-fresh: χωρίς continue-on-error. Αποτυχία = κόκκινη εκτέλεση, να φαίνεται· το GitHub (πάνω) έχει ήδη ενημερωθεί
+        if: steps.need.outputs.run != '0' && vars.LIVE_R2 == '1'   # ανοίγει μόνο όταν ο Dinos ορίσει τη μεταβλητή του repo LIVE_R2=1 (μετά το deploy του Worker)
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
