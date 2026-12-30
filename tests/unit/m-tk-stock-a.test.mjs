@@ -138,7 +138,7 @@ test('tackle-view: η Αποθήκευση της φόρμας και οι με�
   assert.match(V, /if\(e&&!S\(\)\.get\('tackle',e\.id\)\)\{ err\.textContent=T\('Το κομμάτι διαγράφηκε από άλλη συσκευή\./, 'ChatGPT P1: κομμάτι που σβήστηκε αλλού δεν ξαναζωντανεύει από ανοιχτή φόρμα');
   assert.ok(V.indexOf("if(e&&!S().get('tackle',e.id))") < V.indexOf('var oM=e?B.tkMerge3'), 'ο έλεγχος πριν από την αποθήκευση');
   assert.equal((V.match(/if\(!S\(\)\.get\('tackle',r\.id\)\) B\.toast\(T\('Διαγράφηκε από άλλη συσκευή\.','Deleted on another device\.'\)\); else (if\(v&&v!==r\.name\) )?S\(\)\.save\('tackle',B\.tkMerge3\(r,/g) || []).length, 2);
-  assert.match(V, /B\.lureBags\.setBoxName\(b\.k,n\);/);
+  assert.match(V, /B\.lureBags\.renameBox\(b\.k,n,\{fresh:!!bxNew\[b\.k\]\}\)/, 'M13.35 (δηλωμένη): όνομα και τεχνητά με ελεγμένα βήματα');
   assert.match(V, /&&\(!e\|\|e\.boxId!==o\.boxId\|\|e\.box!==o\.box\)\) B\.lureBags\.setBoxName\(oM\.boxId,oM\.box\)/, 'ChatGPT P2: όνομα κουτιού μόνο όταν το άλλαξε η φόρμα');
   assert.doesNotMatch(SRC('v4/tackle-core.js'), /ls\.set\('alkyon-lure-bags'/, 'το παλιό κλειδί δεν ξαναγράφεται');
   assert.doesNotMatch(SRC('v4/store.js'), /alkyon-lure-bags|alkyon-stock-mig/, 'τίποτα στο SETS');

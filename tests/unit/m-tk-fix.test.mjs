@@ -95,8 +95,8 @@ test('m-tk-fix 8 (T3): every Undo reverts only what changed, on the current reco
   assert.doesNotMatch(V, /fn:function\(\)\{ put\(e\); draw\(\); \}/);
   /* m-tk-main (δηλωμένη αλλαγή test): + 1 ακόμα χρήση (Έκανα σέρβις / Άλλαξα νήμα στην κάρτα Προσοχής) */
   /* m-tk-stock-b (δηλωμένη αλλαγή test, ChatGPT γύρος 5): + 1 χρήση στο boxMovesOr (αποτυχία μετακίνησης ποσότητας → όλα πίσω) */
-  assert.equal((V.match(/undoDiff\(pairs\)\(\)/g) || []).length, 7, 'organise, select, delete box, service/line (m-tk-main), boxMovesOr (m-tk-stock-b), add lures to a box: failed write + Undo (m-tk-listb, declared)');
-  for (const f of ['organise(list)', 'function apply(fn,msg)', 'function boxMenu(', 'function svcDone(']) { const i = V.indexOf(f); assert.ok(i >= 0 && V.indexOf('undoDiff(pairs)()', i) > i, f); }
+  assert.equal((V.match(/undoDiff\(pairs\)\(\)/g) || []).length, 3, 'organise, select, service/line; delete box, boxMovesOr and add lures use the checked steps (M13.35 30/12, declared; run for real in m-tk-boxes)');
+  for (const f of ['organise(list)', 'function apply(fn,msg)', 'function svcDone(']) { const i = V.indexOf(f); assert.ok(i >= 0 && V.indexOf('undoDiff(pairs)()', i) > i, f); }
   assert.match(V, /undoDiff\(\[\[e,o2\]\]\)\(\)/, 'archive');
   assert.match(V, /fn:function\(\)\{ qtyAdj\(x\.id,\+1,bx\); draw\(\); \}/, '−1 long-press'); // δηλωμένη (m-tk-stock-b): η Αναίρεση επιστρέφει στο ίδιο κουτί
 });
@@ -162,7 +162,7 @@ test('m-tk-fix 11 (T4): bags keep box names; deleting a box removes it from bags
   g = B.lureBags.list()[0];
   assert.deepEqual(J([g.boxes, g.nm]), [['jig', 'c:mj1abc23', 'c:παλιό'], { 'c:mj1abc23': 'Βαθιά Λάτσι' }]);
   assert.equal(B.lureBags.dropBox('nope'), null);
-  assert.match(V, /var bagUndo=B\.lureBags\.dropBox\(b\.k\);/);
+  assert.match(V, /r=B\.lureBags\.dropAll\(b\.k,/, 'M13.35 (declared): the form deletes with checked steps'); assert.doesNotMatch(V, /lureBags\.dropBox\(/);
   /* m-tk-listb A+B (Dinos 29/12, δηλωμένη): το φύλλο με τα chips της τσάντας έγινε σελίδα μεγάλου κουτιού· «σβήστηκε αλλού», ταυτόχρονες αλλαγές και Αναίρεση τρέχουν στο tests/unit/m-tk-boxes */
   assert.match(V, /r=B\.lureBags\.move\(k,from,to,inside\)/); assert.match(V, /gone:T\('Το μεγάλο κουτί σβήστηκε από άλλη συσκευή\.'/);
   assert.match(V, /bxName\(k\)===T\('Κουτί','Box'\)&&!B\.lureBags\.boxName\(k\)\)\{ nameSheet\(/, 'the generic «Box» label is never stored as a name');

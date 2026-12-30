@@ -185,7 +185,7 @@ B.lureBags={list:bagsGet,save:function(b){ var r=bagSave(b); return r==='gone'?'
     return function(){ hit.forEach(function(x){ if(x.t==='bb'&&!stGet(x.bag)) return; if(stGet(x.id)) return; var r=Object.assign({},x); delete r._u; delete r._su; stPut(r); }); }; },
   del:function(id){ migOnce(); var ok=true; stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===id||x.t==='loc'&&x.id===locId('bag',id)) ok=stDel(x.id)&&ok; }); if(stGet(id)) ok=stDel(id)&&ok; return ok; },
   mig:bagMig, MAXB:12, MAXG:20, tree:bagTree, create:bagNew, rename:bagRen, newBox:boxNew, named:function(){ return stAll().filter(function(x){ return x.t==='box'&&x.k&&cleanN(x.n); }).map(function(x){ return {k:String(x.k),n:cleanN(x.n)}; }); },
-  plan:mvPlan, move:mvBox, delU:bagDelU, delBox:boxDelU, undo:txUndo,
+  plan:mvPlan, move:mvBox, delU:bagDelU, delBox:boxDelU, renameBox:lxRen, putIn:lxPut, dropAll:lxDrop, back:lxOf, exists:lxHas, undo:function(tk){ return tk&&tk.steps?lxBack(tk):txUndo(tk); },
   has:function(bag,lure){ return !!(bag&&lure&&bag.boxes.indexOf(bxKey(lure))>=0); }};
 /* ===== m-tk-listb A+B (Dinos 29/12/2026 «Ναι, υλοποιήστε το Α+Β») · ΜΙΚΡΟ ΚΟΥΤΙ ΜΕΣΑ ΣΕ ΜΕΓΑΛΟ, Ή ΜΟΝΟ ΤΟΥ =====
    Κανένα νέο είδος εγγραφής: μεγάλο κουτί / τσάντα = 'bag', «μέσα σε» = 'bb', όνομα μικρού = 'box', θέση = 'loc'. Τεχνητά, ποσότητες (adj) και ψάρια δεν αγγίζονται.
@@ -254,6 +254,43 @@ function bagDelU(id){ var g=bagTree().bags.filter(function(x){ return x.id===id;
 function boxFull(k){ var ix=evIndex(); return S().raw('tackle').some(function(x){ return x&&!x.deleted&&x.type==='lure'&&(bxKey(x)===k||B.tkStock.byBox(x,ix).n[k]>0); }); }
 function boxDelU(k){ k=String(k); migOnce(); if(boxFull(k)) return {ok:false,err:'full'}; var bb=[], lc=[], nm=[]; stAll().forEach(function(x){ if(x.t==='bb'&&String(x.box)===k) bb.push({del:x.id}); else if(x.t==='loc'&&x.id===locId('box',k)) lc.push({del:x.id}); else if(x.t==='box'&&x.id===bxRid(k)) nm.push({del:x.id}); });
   var ops=bb.concat(lc,nm), r, o; if(!ops.length) return {ok:false,err:'nobox'}; r=txRun(ops); if(r.part) r.part.reverse(); o=r.bad?txFail(r,[k]):{ok:true,tk:mvTok([k],r.ch.reverse())}; if(o.tk) o.tk.rev=1; return o; }
+/* ===== M13.35 (Dinos 30/12 11:08 «Ναι, Α+Β+Γ»): μετονομασία κουτιού, «Πρόσθεσε τεχνητό», διαγραφή κουτιού με τα τεχνητά του. Βήματα σε tackle ΚΑΙ stock με έλεγχο κάθε εγγραφής.
+   Βήμα: f = πεδία τεχνητού (πάνω στην ΤΡΕΧΟΥΣΑ εγγραφή) · m = μετακίνηση ποσότητας · r = όνομα κουτιού · b = το κουτί (boxDelU).
+   Αποτυχία → γυρίζουν όλα· αν ούτε αυτό γραφτεί, 'part' και το ίδιο εισιτήριο συνεχίζει από εκεί που έμεινε. Ψάρια δεν αγγίζονται ποτέ. */
+function lxSet(id,f){ var c=stIt(id), o; if(!c) return false; o=Object.assign({},c); Object.keys(f).forEach(function(k){ if(f[k]===undefined) delete o[k]; else o[k]=f[k]; }); try{ return !!S().save('tackle',o,{quiet:true}); }catch(e){ return false; } }
+function lxSig(id){ return (evIndex()[id]||[]).map(function(e){ return e.id+'@'+(+e.n||0); }).sort().join(); }
+function lxF(st,id,next,nm){ var c=stIt(id), prev={}; if(!c) return false; Object.keys(next).forEach(function(k){ prev[k]=c[k]; }); if(!lxSet(id,next)) return false; st.push({t:'f',id:id,prev:prev,next:next,nm:nm}); return true; }
+function lxM(st,id,from,to){ var L=ledger(stIt(id)), ev=B.tkStock.move(id,from,to,L.box[from]); if(!ev) return false; st.push({t:'m',id:id,ev:ev,from:from,to:to,p:L.box[to]||0,sig:lxSig(id)}); return true; }
+/* άλλο κινητό άλλαξε το ίδιο πράγμα στο μεταξύ; (ποσότητες, σημειώσεις κλπ. είναι ανεξάρτητες και μένουν) */
+function lxHit(s){ if(s.t==='r') return s.ch.some(function(c){ return uOf(c.id)!==c.u; }); if(s.t!=='f'||!('boxId' in s.next)) return false; var c=stIt(s.id); return !!c&&(bxKey(c)!==bxKey(s.next)||!!s.nm&&c.box!==s.next.box); }
+function lxOne(s){ if(s.t==='r') return txTo(s.ch,'prev')===true; if(s.t==='b') return txUndo(s.tk); var c=stIt(s.id), f={}; if(!c) return true; /* το τεχνητό σβήστηκε αλλού */
+  if(s.t==='f'){ Object.keys(s.prev).forEach(function(k){ if(k==='boxId'||k==='box'||JSON.stringify(c[k])===JSON.stringify(s.next[k])) f[k]=s.prev[k]; }); return lxSet(s.id,f); }
+  /* ποσότητα: τίποτα νεότερο → αναίρεση του ίδιου γεγονότος· αλλιώς γυρίζει ό,τι είναι ΤΩΡΑ εκεί πέρα από όσα υπήρχαν πριν (−1, +5 από άλλο κινητό δεν χάνονται, κανένα αρνητικό) */
+  if(lxSig(s.id)===s.sig) return !!B.tkStock.undo(s.ev); reconcileOne(c); var n=r1((ledger(stIt(s.id)).box[s.to]||0)-Math.max(0,s.p)); return !(n>0)||!!B.tkStock.move(s.id,s.to,s.from,n); }
+/* true · 'changed' = τίποτα δεν αγγίχτηκε · false = τίποτα δεν γράφτηκε · 'part' (όπως το txUndo) */
+function lxBack(tk){ var L=tk.steps.filter(function(s){ return !s.done; }).reverse(); if(tk.end) return 'changed'; if(!L.length){ tk.end=1; return true; } /* νέο κουτί της φόρμας: δεν είχε γραφτεί τίποτα */ if(L.some(lxHit)) return 'changed';
+  for(var i=0;i<L.length;i++){ var u=lxOne(L[i]); if(u!==true){ if(u==='part') tk.part=1; return u==='changed'?u:tk.part?'part':false; } L[i].done=1; tk.part=1; } tk.end=1; return true; }
+function lxFail(st,err){ if(!st.length) return {ok:false,err:err||'save'}; var tk={steps:st,part:1}; return lxBack(tk)===true?{ok:false,err:err||'save'}:{ok:false,err:'part',tk:tk}; }
+function lxLures(){ return S().raw('tackle').filter(function(x){ return x&&!x.deleted&&x.type==='lure'; }); }
+function lxIn(k){ return lxLures().filter(function(x){ return bxKey(x)===k; }); }
+function lxHas(k){ return k.indexOf('c:')!==0||!!stGet(bxRid(k))||stAll().some(function(x){ return x.t==='bb'&&String(x.box)===k||x.id===locId('box',k); })||lxIn(k).length>0; }
+/* μετονομασία: όνομα κουτιού και κάθε τεχνητό του, και του Αρχείου, όπως είναι ΤΩΡΑ. fresh = ΜΟΝΟ κουτί που φτιάχτηκε τώρα στη φόρμα και δεν γράφτηκε ακόμη· αλλιώς ό,τι λείπει σβήστηκε αλλού και δεν ανασταίνεται */
+function lxRen(k,n,o){ k=String(k); n=cleanN(n); migOnce(); if(!n) return {ok:false,err:'name'}; if(!(o&&o.fresh)&&!lxHas(k)) return {ok:false,err:'nobox'}; var st=[], c=stGet(bxRid(k)), r;
+  if(k.indexOf('c:')===0&&!(c&&c.n===n)){ r=txRun([{put:Object.assign({},c||{},{id:bxRid(k),t:'box',k:k,n:n})}]); if(r.bad) return {ok:false,err:'save'}; st.push({t:'r',ch:r.ch}); }
+  var L=lxIn(k).filter(function(x){ return x.boxId!==k||x.box!==n; }); for(var i=0;i<L.length;i++) if(!lxF(st,L[i].id,{boxId:k,box:n},1)) return lxFail(st); return {ok:true,tk:{steps:st}}; }
+/* βάλε υπάρχοντα τεχνητά στο κουτί. list = οι εγγραφές όπως τις έδειχνε το φύλλο· αν έστω μία σβήστηκε, αρχειοθετήθηκε ή άλλαξε κουτί στο μεταξύ → 'stale', καμία εγγραφή. was = το κουτί υπήρχε όταν άνοιξε */
+function lxPut(k,list,nm,was){ k=String(k); migOnce(); if(was&&!lxHas(k)) return {ok:false,err:'nobox'}; if(!list.length||list.some(function(x){ var c=stIt(x.id); return !c||c.type!=='lure'||!!c.archived||bxKey(c)!==bxKey(x)||bxKey(c)===k; })) return {ok:false,err:'stale'};
+  var st=[]; nm=bagBoxName(k)||nm; for(var i=0;i<list.length;i++){ var id=list[i].id, c, b0, L, pz, src; reconcileOne(stIt(id)); c=stIt(id); b0=boxOf(c); if(!lxF(st,id,(function(o){ return {boxId:o.boxId,box:o.box}; })(bxSet({},k,nm)))) return lxFail(st);
+    if(c.qty==null) continue; L=ledger(stIt(id)); pz=Object.keys(L.box).filter(function(b){ return L.box[b]>0; }); src=(L.box[b0]||0)>0?b0:pz.length===1?pz[0]:null; if(L.has&&src&&src!==k&&!lxM(st,id,src,k)) return lxFail(st); } /* ίδια πηγή με το boxMoves */
+  return {ok:true,tk:{steps:st}}; }
+/* διαγραφή κουτιού από τη φόρμα: ποσότητες και τεχνητά → «Χωρίς κουτί», μετά το κουτί. ids = όσα τεχνητά έγραφε η ερώτηση */
+function lxDrop(k,ids,o){ k=String(k); migOnce(); if(!(o&&o.fresh)&&!lxHas(k)) return {ok:false,err:'nobox'}; var L=lxIn(k), st=[], i, r; if(ids&&L.map(function(x){ return x.id; }).sort().join()!==ids.slice().sort().join()) return {ok:false,err:'stale'};
+  var Q=lxLures().filter(function(x){ return x.qty!=null; }); for(i=0;i<Q.length;i++){ reconcileOne(stIt(Q[i].id)); if((ledger(stIt(Q[i].id)).box[k]||0)>0&&!lxM(st,Q[i].id,k,'-')) return lxFail(st); }
+  for(i=0;i<L.length;i++) if(!lxF(st,L[i].id,{boxId:undefined,box:undefined})) return lxFail(st);
+  r=boxDelU(k); if(r.tk) st.push({t:'b',tk:r.tk}); if(!r.ok&&r.err!=='nobox') return lxFail(st,r.err==='part'?'save':r.err); return {ok:true,tk:{steps:st}}; }
+/* Οργάνωσε / Επιλογή: απέτυχε μετακίνηση ποσότητας → πίσω, με έλεγχο. pairs = [[πριν, μετά]], ids = όσα mv γράφτηκαν */
+function lxOf(pairs,ids){ var st=pairs.map(function(p){ var a={}, b={}; ['boxId','box','techs'].forEach(function(k){ if(JSON.stringify(p[0][k])!==JSON.stringify(p[1][k])){ a[k]=p[0][k]; b[k]=p[1][k]; } }); if('box' in a||'boxId' in a) ['boxId','box'].forEach(function(k){ a[k]=p[0][k]; b[k]=p[1][k]; }); return {t:'f',id:p[0].id,prev:a,next:b}; });
+  ids.forEach(function(i){ var e=stGet(i); if(e) st.push({t:'m',id:e.tk,ev:i,from:e.from,to:e.to,p:r1((ledger(stIt(e.tk)).box[e.to]||0)-e.n),sig:lxSig(e.tk)}); }); return lxFail(st); }
 /* m-tk-stock-b (Dinos 22/12 16:11 «Ναι», σχέδιο stock v3): ΠΟΣΟΤΗΤΑ ΩΣ ΓΕΓΟΝΟΤΑ, ανά κουτί.
    Κάθε αλλαγή = νέα εγγραφή stock {t:'adj'} → δύο κινητά δεν χάνουν αλλαγές (T2).
      k:'init' {box,n,src}   αρχική ποσότητα· id = init-<κομμάτι>-<_u της εγγραφής του κομματιού> → δύο κινητά από την ίδια
