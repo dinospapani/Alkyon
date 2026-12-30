@@ -185,7 +185,7 @@ B.lureBags={list:bagsGet,save:function(b){ var r=bagSave(b); return r==='gone'?'
     return function(){ hit.forEach(function(x){ if(x.t==='bb'&&!stGet(x.bag)) return; if(stGet(x.id)) return; var r=Object.assign({},x); delete r._u; delete r._su; stPut(r); }); }; },
   del:function(id){ migOnce(); var ok=true; stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===id||x.t==='loc'&&x.id===locId('bag',id)) ok=stDel(x.id)&&ok; }); if(stGet(id)) ok=stDel(id)&&ok; return ok; },
   mig:bagMig, MAXB:12, MAXG:20, tree:bagTree, create:bagNew, rename:bagRen, newBox:boxNew, named:function(){ return stAll().filter(function(x){ return x.t==='box'&&x.k&&cleanN(x.n); }).map(function(x){ return {k:String(x.k),n:cleanN(x.n)}; }); },
-  plan:mvPlan, move:mvBox, delU:bagDelU, undo:txUndo,
+  plan:mvPlan, move:mvBox, delU:bagDelU, delBox:boxDelU, undo:txUndo,
   has:function(bag,lure){ return !!(bag&&lure&&bag.boxes.indexOf(bxKey(lure))>=0); }};
 /* ===== m-tk-listb A+B (Dinos 29/12/2026 «Ναι, υλοποιήστε το Α+Β») · ΜΙΚΡΟ ΚΟΥΤΙ ΜΕΣΑ ΣΕ ΜΕΓΑΛΟ, Ή ΜΟΝΟ ΤΟΥ =====
    Κανένα νέο είδος εγγραφής: μεγάλο κουτί / τσάντα = 'bag', «μέσα σε» = 'bb', όνομα μικρού = 'box', θέση = 'loc'. Τεχνητά, ποσότητες (adj) και ψάρια δεν αγγίζονται.
@@ -219,7 +219,7 @@ function txUndo(tk){ if(!tk||!tk.ch||!tk.ch.length||tk.end) return 'changed'; va
   if(tk.ch.some(function(c){ return uOf(c.id)!==c.u; })||ks.some(function(k){ return T2[k]!==tk.after[k]; })) return 'changed';
   if(tk.ch.some(function(c){ return c.at!=='prev'&&c.prev&&c.prev.t==='bb'&&!stGet(c.prev.bag)&&!tk.ch.some(function(d){ return d.id===c.prev.bag&&d.prev; }); })) return 'changed'; /* το μεγάλο σβήστηκε στο μεταξύ */
   var r=txTo(tk.ch,'prev'); if(r===true){ tk.end=1; return true; }
-  var back=!r.length||txTo(r,'next')===true; tk.after=memb(ks); if(!(back&&tk.ch.every(function(c){ return c.at==='next'; }))) tk.part=1; return tk.part?'part':false; } /* tk.part: ήταν ήδη στη μέση → ποτέ «τίποτα δεν άλλαξε» */
+  var back=!r.length||txTo(tk.rev?r.slice().reverse():r,'next')===true; tk.after=memb(ks); if(!(back&&tk.ch.every(function(c){ return c.at==='next'; }))) tk.part=1; return tk.part?'part':false; } /* tk.part: ήταν ήδη στη μέση → ποτέ «τίποτα δεν άλλαξε» */
 /* τι θα γίνει (μόνο ανάγνωση) · from / to = id μεγάλου ή null (μόνο του) · inside: κουτί που ήταν «εκτός» μπήκε στ' αλήθεια μέσα */
 function mvPlan(k,from,to,inside){ k=String(k); from=from||null; to=to||null; var T2=bagTree(), M=locMap(), cur=locOf('box',k,M), raw=stGet(locId('box',k)), of=T2.of[k]||[], rest=of.filter(function(b){ return b!==from&&b!==to; }), g=to?T2.bags.filter(function(x){ return x.id===to; })[0]:null, P={pl0:cur.pl,pl1:cur.pl,own:cur.why==='own',loc:null};
   if(to&&!g) return {err:'gone'}; if(from===to) return {err:'same'};
@@ -249,6 +249,11 @@ function boxNew(n,to){ n=cleanN(n); if(!n) return {ok:false,err:'name'}; var k='
 function bagDelU(id){ var g=bagTree().bags.filter(function(x){ return x.id===id; })[0], ops=[], del=[]; if(!g) return {ok:false,err:'gone'};
   g.boxes.forEach(function(k){ var P=mvPlan(k,id,null); if(P.loc) ops.push(P.loc); }); stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===id||x.t==='loc'&&x.id===locId('bag',id)) del.push({del:x.id}); });
   var r=txRun(ops.concat(del,[{del:id}])); return r.bad?txFail(r,g.boxes):{ok:true,tk:mvTok(g.boxes,r.ch)}; }
+/* διαγραφή ΑΔΕΙΟΥ μικρού κουτιού (Dot 30/12 08:33): ό,τι και το dropBox, αλλά κάθε εγγραφή ελέγχεται. Το «άδειο» ελέγχεται ΤΩΡΑ, με το Αρχείο και το μοιρασμένο απόθεμα: το φύλλο
+   μπορεί να άνοιξε πριν από συγχρονισμό. Το όνομα σβήνεται τελευταίο και γυρίζει πρώτο (rev): όπου κι αν κοπεί, δεν μένει ένταξη ή θέση χωρίς όνομα */
+function boxFull(k){ var ix=evIndex(); return S().raw('tackle').some(function(x){ return x&&!x.deleted&&x.type==='lure'&&(bxKey(x)===k||B.tkStock.byBox(x,ix).n[k]>0); }); }
+function boxDelU(k){ k=String(k); migOnce(); if(boxFull(k)) return {ok:false,err:'full'}; var bb=[], lc=[], nm=[]; stAll().forEach(function(x){ if(x.t==='bb'&&String(x.box)===k) bb.push({del:x.id}); else if(x.t==='loc'&&x.id===locId('box',k)) lc.push({del:x.id}); else if(x.t==='box'&&x.id===bxRid(k)) nm.push({del:x.id}); });
+  var ops=bb.concat(lc,nm), r, o; if(!ops.length) return {ok:false,err:'nobox'}; r=txRun(ops); if(r.part) r.part.reverse(); o=r.bad?txFail(r,[k]):{ok:true,tk:mvTok([k],r.ch.reverse())}; if(o.tk) o.tk.rev=1; return o; }
 /* m-tk-stock-b (Dinos 22/12 16:11 «Ναι», σχέδιο stock v3): ΠΟΣΟΤΗΤΑ ΩΣ ΓΕΓΟΝΟΤΑ, ανά κουτί.
    Κάθε αλλαγή = νέα εγγραφή stock {t:'adj'} → δύο κινητά δεν χάνουν αλλαγές (T2).
      k:'init' {box,n,src}   αρχική ποσότητα· id = init-<κομμάτι>-<_u της εγγραφής του κομματιού> → δύο κινητά από την ίδια

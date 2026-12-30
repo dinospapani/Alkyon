@@ -136,3 +136,50 @@ for (const first of ['a', 'b']) for (const placed of [true, false]) test(`A→B 
   a.G.move('jig', A, B); b.G.move('jig', A, null); await settle(first === 'a' ? [a, b] : [b, a]);
   for (const d of [a, b]) { assert.deepEqual(inn(d, 'jig'), ['B']); assert.equal(d.P.of('box', 'jig').pl, placed ? 'pl-home' : 'pl-boat'); assert.deepEqual(ev(d), e0); assert.deepEqual(J(d.K.byBox(d.store.get('tackle', id)).n), { jig: 3, cast: 2 }); } assert.deepEqual(st(a), st(b));
 });
+
+/* ===== Dot 30/12 08:33: διαγραφή άδειου μικρού κουτιού ===== */
+const K = 'c:mj1abc23', L = 'loc-box-' + K, N = 'bx-' + K;
+const own = d => d.recs('stock').filter(x => x.id === L || x.id === N || (x.t === 'bb' && x.box === K));
+/* όπου κι αν κοπεί: ποτέ ένταξη ή θέση χωρίς όνομα */
+const named = (d, m) => { const o = own(d); if (o.length) assert.ok(o.some(x => x.id === N), 'name kept with the rest: ' + m); };
+/* two: παλιό κουτί σε δύο μεγάλα → 4 εγγραφές */
+function dset(two) { const srv = new FakeServer(), a = phone(srv), b = phone(srv), A = mk(a, 'A'), B = mk(a, 'B'); a.G.setBoxName(K, 'Βαθιά'); a.G.move(K, null, A); a.P.set('box', K, 'pl-car'); if (two) a.store.save('stock', { id: 'bb-' + B + '-' + K, t: 'bb', bag: B, box: K, o: 0 }); assert.equal(own(a).length, two ? 4 : 3); return { srv, a, b, A, B, s0: bare(a) }; }
+
+test('delete an empty small box: every write can fail, in the delete and in its undo; all back or an explicit «part»; same ticket finishes', () => {
+  const seen = { save: 0, dpart: 0, clean: 0, upart: 0 };
+  for (const two of [false, true]) for (let n = 1; n <= (two ? 4 : 3); n++) for (const from of [false, true]) {
+    const bad = from ? i => i >= n : [n], m = [two, n, from].join();
+    let { a, s0 } = dset(two), off = failSet(a, bad), r = a.G.delBox(K); off(); assert.equal(r.ok, false, m); named(a, m);
+    if (r.err === 'save') { seen.save++; assert.deepEqual(bare(a), s0, m); assert.ok(a.G.delBox(K).ok); assert.equal(own(a).length, 0); }
+    else { seen.dpart++; assert.equal(r.err, 'part'); for (let i = 0; i < 3; i++) { off = failSet(a, () => true); assert.equal(a.G.undo(r.tk), 'part'); off(); named(a, m); } assert.equal(a.G.undo(r.tk), true, m); assert.deepEqual(bare(a), s0, m); }
+    ({ a, s0 } = dset(two)); r = a.G.delBox(K); assert.ok(r.ok); assert.equal(own(a).length, 0); const s1 = bare(a);
+    off = failSet(a, bad); const u = a.G.undo(r.tk); off(); named(a, m);
+    if (u === false) { seen.clean++; assert.deepEqual(bare(a), s1, m); } else { seen.upart++; assert.equal(u, 'part', m); assert.notDeepEqual(bare(a), s1); }
+    assert.equal(a.G.undo(r.tk), true, 'same ticket ' + m); assert.deepEqual(bare(a), s0, m); assert.equal(a.G.undo(r.tk), 'changed', 'used once');
+  }
+  assert.ok(Object.values(seen).every(Boolean), JSON.stringify(seen));
+});
+
+test('delete is checked at the press: a lure, an archived lure or split stock that came with sync stops it, nothing is written', async () => {
+  for (const kind of ['live', 'archived', 'split', 'zero']) { const { a, b, s0 } = dset(); await settle([a, b]);
+    const id = b.store.save('tackle', { type: 'lure', name: 'L', qty: 5, ...(kind === 'split' || kind === 'zero' ? { boxId: 'jig', box: 'Jigging' } : { boxId: K, box: 'Βαθιά' }), ...(kind === 'archived' ? { archived: true } : {}) });
+    if (kind === 'split' || kind === 'zero') { b.K.move(id, 'jig', K, 2); if (kind === 'zero') b.K.move(id, K, 'jig', 2); } await settle([b, a]);
+    const s1 = bare(a), r = a.G.delBox(K); if (kind === 'zero') { assert.ok(r.ok, 'emptied again'); continue; }
+    assert.deepEqual(J(r), { ok: false, err: 'full' }, kind); assert.deepEqual(bare(a), s1); assert.equal(own(a).length, 3); assert.ok(s0); }
+  const { a } = dset(); assert.ok(a.G.delBox(K).ok); assert.equal(a.G.delBox(K).err, 'nobox');
+});
+
+for (const first of ['a', 'b']) test(`delete box + sync (${first} first): half-done delete / undo converge, independent changes stay, the same box changed elsewhere is not overwritten`, async () => {
+  const go = async () => { const x = dset(); await settle([x.a, x.b]); x.ord = first === 'a' ? [x.a, x.b] : [x.b, x.a]; return x; };
+  /* μισή διαγραφή → συγχρονισμός με ανεξάρτητη αλλαγή → ίδιο εισιτήριο */
+  let { a, b, B, ord } = await go(), off = failSet(a, i => i >= 2), r = a.G.delBox(K); off(); assert.equal(r.err, 'part'); b.G.move('squid', null, B); b.P.set('bag', B, 'pl-home'); await settle(ord);
+  assert.deepEqual(st(a), st(b)); named(b, 'half delete'); assert.equal(a.G.undo(r.tk), true); await settle(ord); for (const d of [a, b]) { assert.deepEqual([inn(d, K), inn(d, 'squid'), d.P.of('bag', B).pl, d.P.of('box', K).pl, d.G.boxName(K)], [['A'], ['B'], 'pl-home', 'pl-car', 'Βαθιά']); } assert.deepEqual(st(a), st(b));
+  /* μισή Αναίρεση → συγχρονισμός → ίδιο εισιτήριο */
+  ({ a, b, B, ord } = await go()); r = a.G.delBox(K); await settle(ord); assert.equal(own(b).length, 0); off = failSet(a, i => i >= 2); assert.equal(a.G.undo(r.tk), 'part'); off(); b.G.move('squid', null, B); await settle(ord); assert.deepEqual(st(a), st(b)); named(b, 'half undo');
+  assert.equal(a.G.undo(r.tk), true); await settle(ord); for (const d of [a, b]) assert.deepEqual([inn(d, K), inn(d, 'squid'), d.P.of('box', K).pl], [['A'], ['B'], 'pl-car']); assert.deepEqual(st(a), st(b));
+  /* το άλλο κινητό έβαλε το ίδιο κουτί αλλού μετά τη διαγραφή → η Αναίρεση δεν το πατά */
+  ({ a, b, B, ord } = await go()); r = a.G.delBox(K); await settle(ord); b.G.setBoxName(K, 'Νέο'); b.G.move(K, null, B); await settle(ord); const s0 = st(a); assert.equal(a.G.undo(r.tk), 'changed'); assert.deepEqual(st(a), s0); assert.deepEqual(inn(a, K), ['B']);
+  /* τεχνητό που μπήκε αλλού χωρίς σύνδεση, ενώ εδώ σβηνόταν: δεν χάνεται, και η Αναίρεση δουλεύει */
+  ({ a, b, ord } = await go()); r = a.G.delBox(K); const id = b.store.save('tackle', { type: 'lure', name: 'L', boxId: K, box: 'Βαθιά', qty: 2 }); await settle(ord); for (const d of [a, b]) { assert.equal(d.store.get('tackle', id).boxId, K); assert.deepEqual(J(d.K.byBox(d.store.get('tackle', id)).n), { [K]: 2 }); }
+  assert.equal(a.G.undo(r.tk), true); await settle(ord); assert.deepEqual([inn(b, K), own(b).length, b.store.get('tackle', id).qty], [['A'], 3, 2]); assert.deepEqual(st(a), st(b));
+});
