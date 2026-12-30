@@ -38,6 +38,11 @@ test('same ids in two accounts and the same trip from phone and watch count once
 test('a trip that says it has fish but none arrived is not a false zero; a real zero counts', () => {
   const g = app(); assert.equal(table(g, [trip('a', 't1', T0, 2, { sid: 's1', count: 5 })], []).t.all.h, 0); assert.equal(table(g, [trip('a', 't1', T0, 2, { sid: 's1', count: 0 })], []).t.all.h, 2);
 });
+test('no fish and no answer: still a zero, but counted apart so that the page says it; “nothing caught” is a known zero', () => {
+  const g = app(), ts = [trip('a', 't1', T0, 2, { sid: 's1' }), trip('a', 't2', T0 + 9 * H, 3, { sid: 's2', fish0: 'none' }), trip('a', 't3', T0 + 20 * H, 1, { sid: 's3' })];
+  const { J, t } = table(g, ts, [fish('a', 'b1', '05:30', { trip: 's1' })]), o = g.AK.adminCond._totals(J.trips, J.bites, g.AlkyonEffort);
+  assert.equal(t.all.h, 6); assert.equal(o.unk, 1); assert.equal(o.unkH, 1);
+});
 test('squid, cuttlefish and octopus are out of the rate, their hours count', () => {
   const g = app(), { t } = table(g, [trip('a', 't1', T0, 2, { sid: 's1' })], [fish('a', 'b1', '05:30', { trip: 's1', species: 'European squid', cnt: 9 }), fish('a', 'b2', '05:40', { trip: 's1' })]);
   assert.equal(t.all.fish, 1); assert.equal(t.all.h, 2);

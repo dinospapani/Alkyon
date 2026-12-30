@@ -58,7 +58,7 @@ function joined(ts,bs){ var byU={}, seen={}, alias={}, got={}, rec=[], old=[];
     if(+t.count>0&&!got[k]) c.fish0='unlogged'; /* γράφει ψάρια, αλλά δεν ήρθε καμία εγγραφή: όχι ψεύτικο μηδέν */ (t.sid?rec:old).push(c); }); });
   return {bites:L,trips:rec,old:old}; }
 /* σύνολα μιας ομάδας εξόδων (και χωρίς συνθήκες), και το μεγαλύτερο μερίδιο ενός tester στα ψάρια */
-function totals(ts,bs,E){ var o={trips:0,h:0,fish:0}, by={}; ts.forEach(function(t){ var x=E.info(t,bs); if(!x.ok) return; o.trips++; o.h+=x.h;
+function totals(ts,bs,E){ var o={trips:0,h:0,fish:0,unk:0,unkH:0}, by={}; ts.forEach(function(t){ var x=E.info(t,bs); if(!x.ok) return; o.trips++; o.h+=x.h; if(x.zero&&!x.ans){ o.unk++; o.unkH+=x.h; } /* χωρίς ψάρι και χωρίς απάντηση «Έπιασες κάτι;»: μετρά ως μηδέν, αλλά λέγεται */
     E.own(t,bs).forEach(function(b){ if(b.miss||b.gear||E.isCeph(b)||(B.pest&&B.pest(b))) return; var n=Math.max(1,Math.floor(+b.cnt)||1); o.fish+=n; by[t.u]=(by[t.u]||0)+n; }); });
   o.top=o.fish?Math.max.apply(null,Object.keys(by).map(function(u){ return by[u]; }))/o.fish:0; return o; }
 function cF(n){ return n+(n===1?T(' ψάρι',' fish'):T(' ψάρια',' fish')); }
@@ -72,11 +72,12 @@ function view(d,box,at){ box.replaceChildren(); var PD=window.AlkyonPdyn, RT=win
     if(!tb||!tb.all.h) c.append(h('p',{class:'sub',text:T('Δεν υπάρχουν ακόμα έξοδοι με υπολογισμένες ώρες.','No trips with computed hours yet.')}));
     else { var A=totals(J.trips.filter(function(t){ return t.hc&&RT.fresh(t,E.slots(E.info(t,J.bites))); }),J.bites,E), F=J.bites.filter(function(b){ return !b.trip&&!b.miss&&!b.gear&&keep(b)&&!(B.pest&&B.pest(b)); }).reduce(function(n,b){ return n+Math.max(1,Math.floor(+b.cnt)||1); },0);
       c.append(h('p',{class:'sub adcavg',text:T('Μέσος όρος: ','Average: ')+B.num(tb.rate||0,2)+T(' την ώρα · ',' per hour · ')+cF(tb.all.fish)+T(' σε ',' in ')+B.num(tb.all.h,1)+T(' ώρες · ',' hours · ')+cT(tb.all.trips)+'. '+T('Μόνο αριθμοί, όχι συμπέρασμα','Numbers only, not a conclusion')+(A.top>=0.3?T(': ένας tester έχει το ',': one tester has ')+Math.round(A.top*100)+T('% των ψαριών.','% of the fish.'):'.')}));
+      if(A.unk) c.append(h('p',{class:'sub adcunk',text:cT(A.unk)+' ('+B.num(A.unkH,1)+T(' ώρες) χωρίς ψάρι και χωρίς απάντηση στο «Έπιασες κάτι;» μετρούν ως μηδέν. Χωρίς αυτές: ',' hours) with no fish and no answer to “Catch anything?” count as zero. Without them: ')+B.num(tb.all.h-A.unkH>0?tb.all.fish/(tb.all.h-A.unkH):0,2)+T(' την ώρα.',' per hour.')}));
       ['press','wind','sst','cur','moon'].forEach(function(dim){ var D=tb.dims[dim], o=RT.ord[dim], sh=0, sf=0, st=0, ks=Object.keys(D).map(function(k){ return isNaN(+k)?k:+k; }).sort(function(a,b){ return o.indexOf(a)-o.indexOf(b); }); if(!ks.length) return;
         ks.forEach(function(k){ sh+=D[k].h; sf+=D[k].fish; });
         c.append(h('h3',{class:'h3',text:dim==='sst'?T('Θερμοκρασία νερού','Water temperature'):dim==='press'?T('Ατμοσφαιρική πίεση','Barometric pressure'):RT.dimN(dim)})); B.rateRows(c,ks.map(function(k){ return Object.assign({lab:RT.lab(dim,k)+(D[k].h<6?T(' · λίγες ώρες',' · few hours'):'')},D[k]); }),{plain:1});
         if(tb.all.h-sh>0.05) c.append(h('p',{class:'foot adcna',text:T('Χωρίς στοιχεία: ','No data: ')+cF(tb.all.fish-sf)+T(' σε ',' in ')+B.num(tb.all.h-sh,1)+T(' ώρες.',' hours.')})); });
-      c.append(h('p',{class:'foot',text:T('Μία έξοδος μετρά σε όσες συνθήκες είχε. ','A trip counts in every condition it had. ')+B.cephNote()+(F?' '+T('Χωρίς καμία έξοδο, άρα έξω: ','Without any trip, so left out: ')+cF(F)+'.':'')})); }
+      c.append(h('p',{class:'foot',text:T('Μία έξοδος μετρά σε όσες συνθήκες είχε. ','A trip counts in every condition it had. ')+B.cephNote()+(F?' '+cF(F)+(F===1?T(' δεν ταίριαξε με έξοδο και έμεινε έξω.',' matched no trip and was left out.'):T(' δεν ταίριαξαν με έξοδο και έμειναν έξω.',' matched no trip and were left out.')):'')})); }
     var O=totals(J.old,J.bites,E);
     if(O.trips) c.append(h('p',{class:'foot adcold',text:T('Χωριστά, εκτός μέσου όρου: ','Kept apart, not in the average: ')+cT(O.trips)+(O.trips===1?T(' που γράφτηκε εκ των υστέρων, ',' added afterwards, '):T(' που γράφτηκαν εκ των υστέρων, ',' added afterwards, '))+cF(O.fish)+T(' σε ',' in ')+B.num(O.h,1)+T(' ώρες. Οι περισσότερες φτιάχτηκαν γύρω από τα ψάρια της μέρας, άρα ο ρυθμός τους βγαίνει ψηλός.',' hours. Most were built around that day’s catches, so their rate comes out high.')})); }
   /* πίεση: καιρός ↔ καθημερινό κύμα (όπως το dashboard 6/12) */
@@ -104,5 +105,5 @@ B.adminCond={open:function(){ var box=h('div',{class:'adc'},h('p',{class:'sub',t
   function go(){ if(!alive) return; load().then(function(d){ if(alive) view(d||{},box,Date.now()); }).catch(function(e){ if(!alive) return;
       box.replaceChildren(h('p',{class:'sub',text:e&&e.message==='noadmin'?T('Μόνο για διαχειριστές.','Admins only.'):e&&e.message==='nosql'?T('Η σελίδα δεν είναι ακόμα ενεργή στον server: χρειάζεται η ενημέρωση της βάσης «admin-conditions» (μόνο ανάγνωση, μόνο για διαχειριστές).','This page is not active on the server yet: it needs the “admin-conditions” database update (read-only, admins only).'):T('Δεν φορτώθηκε. Δοκίμασε ξανά.','Could not load. Try again.')})); });
     tm=setTimeout(go,EVERY); }
-  go(); return sh; },_view:view,_problems:problems,_joined:joined,s2Publish:s2Publish};
+  go(); return sh; },_view:view,_problems:problems,_joined:joined,_totals:totals,s2Publish:s2Publish};
 })();
