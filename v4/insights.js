@@ -28,12 +28,12 @@ B.moonCard=function(trs,spSel){
   return c;
 };
 B.costCard=function(){
-  var Y={}; B.store.raw('trips').forEach(function(t){ if(t.deleted) return; var c=t.cost?(+t.cost.fuel||0)+(+t.cost.bait||0)+(+t.cost.other||0):0; if(!(c>0)) return; var y=(t.date||'').slice(0,4); if(!y) return; var o=Y[y]||(Y[y]={n:0,c:0,kg:0,fish:0}); o.n++; o.c+=c; o.kg+=+t.kg||0; o.fish+=B.tripFish?B.tripFish.count(t):+t.count||0; });
+  var Y={}; B.store.raw('trips').forEach(function(t){ if(t.deleted) return; var c=t.cost?(+t.cost.fuel||0)+(+t.cost.bait||0)+(+t.cost.other||0):0; if(!(c>0)) return; var y=(t.date||'').slice(0,4); if(!y) return; var o=Y[y]||(Y[y]={n:0,c:0,L:[],fish:0}); o.n++; o.c+=c; o.L.push(t); o.fish+=B.tripFish?B.tripFish.count(t):+t.count||0; });
   var ys=Object.keys(Y).sort().reverse(); if(!ys.length) return null;
-  var c=h('section',{class:'card'},h('h2',{text:T('Κόστος ανά σεζόν','Cost per season')})), all={n:0,c:0,kg:0,fish:0};
-  function line(lab,o){ var s=[money(o.c)+' · '+o.n+(o.n===1?T(' έξοδος',' trip'):T(' έξοδοι',' trips')),money(o.c/o.n)+T(' ανά έξοδο',' per trip')]; if(o.kg>0) s.push(money(o.c/o.kg)+T(' ανά κιλό',' per kg')); if(o.fish>0) s.push(money(o.c/o.fish)+T(' ανά ψάρι',' per fish'));
+  var c=h('section',{class:'card'},h('h2',{text:T('Κόστος ανά σεζόν','Cost per season')})), all={n:0,c:0,L:[],fish:0};
+  function line(lab,o){ var s=[money(o.c)+' · '+o.n+(o.n===1?T(' έξοδος',' trip'):T(' έξοδοι',' trips')),money(o.c/o.n)+T(' ανά έξοδο',' per trip')]; var pk=B.tripFish?B.tripFish.perKg(o.c,B.tripFish.kgSum(o.L)):null; if(pk) s.push((pk.max?T('έως ','up to '):'')+money(pk.v)+T(' ανά κιλό',' per kg')); /* m-log-qa396: κιλά από τις εγγραφές */ if(o.fish>0) s.push(money(o.c/o.fish)+T(' ανά ψάρι',' per fish'));
     c.append(h('div',{class:'cstrow'},h('b',{text:lab}),h('span',{text:s.join('  ·  ')}))); }
-  ys.forEach(function(y){ var o=Y[y]; all.n+=o.n; all.c+=o.c; all.kg+=o.kg; all.fish+=o.fish; line(y,o); }); if(ys.length>1) line(T('Σύνολο','All time'),all);
+  ys.forEach(function(y){ var o=Y[y]; all.n+=o.n; all.c+=o.c; all.L=all.L.concat(o.L); all.fish+=o.fish; line(y,o); }); if(ys.length>1) line(T('Σύνολο','All time'),all);
   c.append(h('p',{class:'foot',text:T('Μετρούν μόνο οι έξοδοι με καταγεγραμμένο κόστος.','Only trips with a recorded cost are counted.')})); return c;
 };
 var VARS=[['press',6,'hPa'],['wind',8,'kn'],['wave',0.8,'m'],['sst',3,'°C'],['temp',5,'°C']];

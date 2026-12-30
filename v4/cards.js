@@ -84,7 +84,8 @@ function fishCard(b){
 }
 function tripStats(t){
   var ms=(t.startMs&&t.endMs)?Math.max(0,t.endMs-t.startMs-(t.pauseMs||0)):0;
-  return {ms:ms,fish:+t.count||0,kg:+t.kg||0,miss:+t.miss||0,km:+t.km||0,cost:costOf(t)};
+  var F=B.tripFish, w=F?F.kg(t):null; /* m-log-qa396: ίδια ψάρια και κιλά με τη λεπτομέρεια της εξόδου */
+  return {ms:ms,fish:F&&F.known(t)?F.count(t):+t.count||0,kg:w?w.kg:+t.kg||0,miss:+t.miss||0,km:+t.km||0,cost:costOf(t)};
 }
 function tripCard(t){
   var s=tripStats(t), cv=mk(1080,1350); brand(cv,T('Η έξοδός μου','My trip'));
@@ -93,7 +94,7 @@ function tripCard(t){
   var w=296, g=26, y0=830, h=190, X=[70,70+w+g,70+2*(w+g)];
   stat(cv,X[0],y0,w,h,s.ms?fmtDur(s.ms):'–',T('Διάρκεια','Duration'));
   stat(cv,X[1],y0,w,h,String(s.fish),T('Ψάρια','Fish'));
-  stat(cv,X[2],y0,w,h,(Math.round(s.kg*10)/10)+' kg',T('Βάρος','Weight'));
+  stat(cv,X[2],y0,w,h,s.kg==null?'–':(Math.round(s.kg*10)/10)+' kg',T('Βάρος','Weight'));
   stat(cv,X[0],y0+h+g,w,h,String(s.miss),T('Χάθηκαν','Lost'));
   stat(cv,X[1],y0+h+g,w,h,s.km&&U?U.dist(s.km):'–',T('Απόσταση','Distance'));
   stat(cv,X[2],y0+h+g,w,h,(SN(t.species)||'–')+(t.spMore>0?' +'+t.spMore:''),T('Κύριο είδος','Top species'));

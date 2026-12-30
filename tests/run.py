@@ -7555,7 +7555,7 @@ with sync_playwright() as p:
           o.next=[bs.filter(x=>!x.deleted).length-n0, nb.species, nb.kg, nb.len, nb.trip||null, (nb.tk||[]).includes('L1'), !!nb.rel, !!f&&closed0, f?f.querySelector('.spwrap input').value:'x', f?f.querySelectorAll('.ncwl input')[0].value:'x', f?f.querySelectorAll('.ncwl input')[1].value:'x', f?f.querySelector('.nccn').textContent:'', f?[...f.querySelectorAll('.ncst button')][0].getAttribute('aria-checked'):''];
           o.undo=[0, '']; if(f){ const spx=f.querySelector('.spwrap input'); spx.value=EN?'Dusky grouper':'Ροφός'; spx.dispatchEvent(new Event('input',{bubbles:true})); await W(150); }
           // πρόχειρο: κλείσιμο με ✕ και ξανά άνοιγμα
-          s.querySelector('header .iconbtn:last-child').click(); await W(600); o.draft=JSON.parse(localStorage.getItem('alkyon-bf-draft')||'null');
+          s.querySelector('header .iconbtn:last-child').click(); await W(400); o.asked=!!document.querySelector('.sheet.on.tkleave'); AK.closeSheet(); await W(300); AK.closeSheet(); await W(600); /* m-log-qa396 (δηλωμένη αλλαγή): το ✕ ρωτά· το πρόχειρο μένει στα κλεισίματα από κώδικα */ o.draft=JSON.parse(localStorage.getItem('alkyon-bf-draft')||'null');
           AK.biteForm(); await W(1300); s=top(); f=s.querySelector('form.bf3'); const db=f.querySelector('.ncdraft'); o.dbox=!db.hidden;
           [...db.querySelectorAll('button')].pop().click(); await W(200); o.drest=[f.querySelector('.spwrap input').value, f.querySelectorAll('.ncwl input')[0].value];
           f.querySelector('.bfsave').click(); await W(900); { const q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save/.test(x.textContent)); if(y){ y.click(); await W(1200); } } o.closed=!document.body.contains(f);
@@ -12717,6 +12717,72 @@ with sync_playwright() as p:
         check(_g+': τεχνητό: κανένα χρώμα διαλεγμένο στην αρχή· διάλεξες → μία γραμμή· ξανά → όλα, κανένα διαλεγμένο', r==[0,[False,True],[True,0,None]], r)
         r=_oe("()=>({w:document.documentElement.scrollWidth<=innerWidth+1,h:[...__O.top().querySelectorAll('button')].filter(__O.vis).filter(b=>!b.closest('header')&&b.getBoundingClientRect().height<43.5).map(b=>b.className+':'+Math.round(b.getBoundingClientRect().height)).slice(0,6)})")
         check(_g+': τίποτα έξω από την οθόνη· κανένα σφάλμα σελίδας', r['w'] and not pg._errs, [r,pg._errs[:3]]); c.close()
+    print('# m-log-qa396')
+    # m-log-qa396 (Dinos 30/12 08:41, εύρημα Dot στην 1.14.396): (1) κιλά εξόδου ίδια σε λίστα, λεπτομέρεια, σύνοψη· (2) η φόρμα ψαριού δεν κλείνει αλλαγμένη χωρίς ερώτηση. Πραγματικά πατήματα.
+    _lqT=int(time.time()*1000)-3*86400000; _lqD=time.strftime('%Y-%m-%d',time.gmtime(_lqT/1000)); _lqH=time.strftime('%H:%M',time.gmtime(_lqT/1000+1800))
+    _lqTr=[{'id':'LQ1','sid':'SLQ1','date':_lqD,'startMs':_lqT,'endMs':_lqT+3*3600000,'tz':0,'spot':'QA squid','prof':'boat','count':20,'kg':0,'cost':{'fuel':50},'_u':1},{'id':'LQ2','date':_lqD,'startMs':_lqT-86400000,'endMs':_lqT-86400000+3*3600000,'tz':0,'spot':'QA typed','prof':'boat','manual':True,'count':7,'kg':9,'_u':1}]
+    _lqBt=[{'id':'LQB1','trip':'SLQ1','date':_lqD,'time':_lqH,'tz':0,'species':'Καλαμάρι','latin':'Loligo vulgaris','prof':'boat','cnt':20,'kg':20,'_u':1}]
+    for _lql,_lqw,_lqh in (('en',390,844),('el',360,640)):
+        E_=_lql=='en'; _g='m-log-qa396 (%s %d)'%(_lql,_lqw); c=ctx(b,lang=_lql)
+        c.add_init_script("if(!sessionStorage.__lq){sessionStorage.__lq=1;localStorage.setItem('alkyon-smart',JSON.stringify({weekly:Date.now()}));localStorage.setItem('alkyon-v4-logrange',JSON.stringify('all'));localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-trips',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-tackle',%s);}"%(json.dumps(json.dumps(_lqTr)),json.dumps(json.dumps(_lqBt)),json.dumps(json.dumps([{'id':'LQL','type':'lure','kind':'squidjig','name':'Egi QA 3.0','_u':1}]))))
+        pg=page(c); pg.set_viewport_size({'width':_lqw,'height':_lqh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200); _le=pg.evaluate
+        _dec=lambda x: x if E_ else x.replace('.',',')
+        def _lqcard(nm): return _le("n=>{const r=[...document.querySelectorAll('main .tcard')].find(x=>x.textContent.includes(n)); return r?r.querySelector('small').textContent:null}",nm)
+        def _lqdet(nm):
+            _le("n=>[...document.querySelectorAll('main .tcard')].find(x=>x.textContent.includes(n)).click()",nm); pg.wait_for_timeout(700)
+            r=_le("()=>{const s=[...document.querySelectorAll('.sheet.on')].pop(), o={}; s.querySelectorAll('.row').forEach(x=>{o[x.children[0].textContent]=x.children[1].textContent}); return o}")
+            if pg.locator('.sheet.on .tsumb').count(): pg.click('.sheet.on .tsumb'); pg.wait_for_timeout(400)
+            r['sum']=_le("()=>(([...document.querySelectorAll('.sheet.on .tsum')].pop()||{}).textContent||'')"); pg.keyboard.press('Escape'); pg.wait_for_timeout(500); return r
+        pg.get_by_role('button',name='Trips' if E_ else 'Έξοδοι',exact=True).first.click(); pg.wait_for_timeout(900)
+        K='Kilos' if E_ else 'Κιλά'; C_='Cost' if E_ else 'Κόστος'; w0=_le("()=>localStorage.getItem('alkyon-trips')"); L1=_lqcard('QA squid'); D1=_lqdet('QA squid'); L2=_lqcard('QA typed'); D2=_lqdet('QA typed')
+        check(_g+': 20 καλαμάρια / 20 kg ίδια σε λίστα, λεπτομέρεια, σύνοψη, €/kg· τίποτα δεν ξαναγράφτηκε', _dec('20.0 kg') in (L1 or '') and D1.get(K)==_dec('20.0 kg') and _dec('20.0 kg') in D1['sum'] and _dec('€2.50/kg') in D1.get(C_,'') and _le("()=>localStorage.getItem('alkyon-trips')")==w0, [L1,D1])
+        check(_g+': πληκτρολογημένη έξοδος χωρίς εγγραφές κρατά τα 9 kg', _dec('9.0 kg') in (L2 or '') and D2.get(K)==_dec('9.0 kg'), [L2,D2])
+        def _lqkg(v): _le("v=>{const S=AK.store; S.save('bites',Object.assign({},S.get('bites','LQB1'),{kg:v})); AK.emit('store','alkyon-bites')}",v); pg.wait_for_timeout(700)
+        _lqkg(12.5); L3=_lqcard('QA squid'); D3=_lqdet('QA squid'); _lqkg(None); L4=_lqcard('QA squid'); D4=_lqdet('QA squid')
+        check(_g+': αλλαγή σε 12,5 και αφαίρεση βάρους ενημερώνουν· άγνωστο = «–», όχι 0', _dec('12.5 kg') in L3 and D3.get(K)==_dec('12.5 kg') and 'kg' not in L4 and D4.get(K)=='–' and 'kg' not in D4['sum'] and '/kg' not in D4.get(C_,''), [L3,D3.get(K),L4,D4])
+        # ---- φόρμα
+        pg.get_by_role('button',name='Catches' if E_ else 'Ψάρια',exact=True).first.click(); pg.wait_for_timeout(700)
+        ST=lambda: _le("()=>{const t=[...document.querySelectorAll('.sheet.on')].pop(); return !t?'none':t.classList.contains('tkleave')?'ask':t.classList.contains('bfsheet')?'form':'other'}")
+        NB=lambda: _le("()=>AK.store.raw('bites').filter(x=>!x.deleted).length"); DR=lambda: _le("()=>JSON.parse(localStorage.getItem('alkyon-bf-draft')||'null')")
+        VAL=lambda: _le("()=>{const f=[...document.querySelectorAll('form.bf3')].pop(); return [f.querySelector('.spwrap input').value,f.querySelector('.nccn').textContent,f.querySelector('.ncwhen:not(.ncfs)').textContent]}")
+        def OPEN(): pg.locator('main .addfish').first.click(); pg.wait_for_timeout(1300)
+        def XX(): pg.locator('.sheet.on header button.iconbtn:last-child').last.click(); pg.wait_for_timeout(500)
+        def ASK(n): pg.locator('.sheet.on.tkleave .tkleaveb .btn').nth(n).click(); pg.wait_for_timeout(700)
+        def OUT(): _le("()=>{const s=[...document.querySelectorAll('.sheet.on')].pop(); s.previousElementSibling.click()}"); pg.wait_for_timeout(500)   # το σκοτεινό φόντο (η φόρμα πιάνει όλο το ύψος)
+        def FILL():
+            pg.locator('.sheet.on .spwrap input').click(); pg.keyboard.type('Cuttlefish' if E_ else 'Σουπιά'); pg.wait_for_timeout(500); pg.locator('.sheet.on header h2').click(); pg.wait_for_timeout(300)
+            pg.locator('.sheet.on .ncstp').last.click(); pg.locator('.sheet.on .nctab').nth(1).click(); pg.wait_for_timeout(400)
+            pg.locator('.sheet.on .ncgr[data-k=pick]').click(); pg.wait_for_timeout(600); pg.locator('.sheet.on .wic',has_text='Egi QA').last.click(); pg.wait_for_timeout(300); pg.locator('.sheet.on .ncgok').click(); pg.wait_for_timeout(600)
+            pg.locator('.sheet.on .nctab').nth(0).click(); pg.wait_for_timeout(300); pg.locator('.sheet.on .bfline.ncwhen:not(.ncfs)').click(); pg.wait_for_timeout(500)
+            pg.get_by_text('Yesterday' if E_ else 'Χθες',exact=True).last.click(); pg.wait_for_timeout(300); pg.locator('.sheet.on .ncnopos').click(); pg.wait_for_timeout(500)
+            if _le("()=>{const x=[...document.querySelectorAll('.sheet.on .ncnopos')].pop(); return !!(x&&x.offsetParent)}"): XX()   # το πρώτο ✕ κλείνει το «Πότε & πού»
+        n0=NB(); OPEN(); s0=ST(); XX(); s1=ST(); OPEN(); pg.locator('.sheet.on .nctab').nth(1).click(); pg.wait_for_timeout(300); pg.locator('.sheet.on .nctab').nth(0).click(); pg.wait_for_timeout(300); XX(); s2=ST()
+        check(_g+': καθαρή φόρμα (και μετά από αλλαγή καρτέλας) κλείνει χωρίς ερώτηση', [s0,s1,s2]==['form','none','none'] and not DR(), [s0,s1,s2,DR()])
+        OPEN(); FILL(); v0=VAL(); r=[]
+        XX(); r.append(ST()); ASK(1); r.append(ST()); pg.keyboard.press('Escape'); pg.wait_for_timeout(500); r.append(ST()); pg.keyboard.press('Escape'); pg.wait_for_timeout(500); r.append(ST())
+        pg.go_back(); pg.wait_for_timeout(700); r.append(ST()); ASK(1); OUT(); r.append(ST()); ASK(1); v1=VAL()
+        check(_g+': αλλαγμένη → ✕, Esc, «Πίσω» του browser και πάτημα έξω ρωτούν· «Πίσω στη φόρμα» κρατά τα πάντα', r==['ask','form','ask','form','ask','ask'] and v0==v1 and v1[1]=='2' and NB()==n0, [r,v0,v1])
+        XX(); ASK(2); r=[ST(),NB()-n0,DR()]; OPEN(); r.append(_le("()=>document.querySelector('.ncdraft').hidden")); XX(); r.append(ST())
+        check(_g+': «Κλείσε χωρίς αποθήκευση» → καμία εγγραφή, κανένα πρόχειρο', r==['none',0,None,True,'none'], r)
+        # κλείσιμο από κώδικα (αλλαγή σελίδας, MOB): χωρίς ερώτηση, μένει πρόχειρο, η «Συνέχεια» τα γυρίζει όλα
+        OPEN(); FILL(); v0=VAL(); _le("()=>AK.closeSheet()"); pg.wait_for_timeout(600); r=[ST(),NB()-n0,(DR() or {}).get('np')]; OPEN(); r.append(_le("()=>document.querySelector('.ncdraft span').textContent")); pg.locator('.ncdraft button').last.click(); pg.wait_for_timeout(600); v2=VAL()
+        check(_g+': πρόχειρο: «×2» στη λωρίδα, η «Συνέχεια» φέρνει είδος, πλήθος, χθες και «χωρίς θέση»', r[:3]==['none',0,True] and '×2' in r[3] and v2==v0, [r,v0,v2])
+        XX(); r=[ST()]; _le("()=>AK.closeSheet()"); pg.wait_for_timeout(500); r+=[ST(),(DR() or {}).get('cnt')]; OPEN(); pg.locator('.ncdraft button').last.click(); pg.wait_for_timeout(500); _le("()=>{location.hash='#map'}"); pg.wait_for_timeout(1500); r+=[ST(),(DR() or {}).get('cnt'),NB()-n0]
+        check(_g+': αλλαγή σελίδας ή κλείσιμο από κώδικα (MOB), και πάνω στην ερώτηση: η φόρμα φεύγει αμέσως, μένει πρόχειρο', r==['ask','none',2,'none',2,0], r)
+        _le("()=>{location.hash='#log'}"); pg.wait_for_timeout(1200); OPEN(); pg.locator('.ncdraft button').last.click(); pg.wait_for_timeout(600)
+        # αποτυχία αποθήκευσης: μένει η φόρμα και το πρόχειρο· μετά ΜΙΑ εγγραφή, και με διπλό πάτημα
+        _le("()=>{ const o=Storage.prototype.setItem; window.__so=o; Storage.prototype.setItem=function(k,v){ if(k==='alkyon-bites') throw new DOMException('q','QuotaExceededError'); return o.call(this,k,v); }; }")
+        XX(); r=[ST()]; ASK(0); pg.wait_for_timeout(900); r+= [ST()!='none',NB()-n0,bool(DR()),_le("()=>!!document.querySelector('form.bf3')")]
+        _le("()=>{ Storage.prototype.setItem=window.__so; }")
+        for _ in range(3):
+            if ST()=='form': break
+            XX()
+        r.append(VAL()==v0); XX(); r.append(ST()); pg.locator('.sheet.on.tkleave .tkleaveb .btn').nth(0).dblclick(); pg.wait_for_timeout(1500); nb=_le("()=>AK.store.raw('bites').filter(x=>!x.deleted&&/Σουπιά|uttlefish/.test(x.species||''))")
+        check(_g+': αποτυχία κρατά φόρμα και πρόχειρο· μετά μία μόνο εγγραφή, χωρίς θέση, και το πρόχειρο φεύγει', r==['ask',True,0,True,True,True,'ask'] and NB()-n0==1 and len(nb)==1 and nb[0]['cnt']==2 and nb[0]['lat'] is None and nb[0]['tk']==['LQL'] and not DR() and ST()=='none', [r,NB()-n0,nb,DR(),ST()])
+        # επεξεργασία
+        _le("()=>AK.biteForm(AK.store.get('bites','LQB1'))"); pg.wait_for_timeout(1300); XX(); r=[ST()]; _le("()=>AK.biteForm(AK.store.get('bites','LQB1'))"); pg.wait_for_timeout(1300); pg.locator('.sheet.on .ncstp').last.click(); pg.wait_for_timeout(150); OUT(); r.append(ST()); ASK(2); r+=[ST(),_le("()=>AK.store.get('bites','LQB1').cnt")]
+        check(_g+': επεξεργασία: αμετάβλητη κλείνει, αλλαγμένη ρωτά και με πάτημα έξω, απόρριψη δεν αλλάζει το ψάρι', r==['none','ask','none',20], r)
+        check(_g+': κανένα σφάλμα σελίδας', not pg._errs, pg._errs[:3]); c.close()
     print('# m-tk-formsafe')
     # m-tk-formsafe (Dinos 27/12 07:52 «Ναι» · audit 24/12, T15): η φόρμα δεν πετά αλλαγές χωρίς ερώτηση, και δεν ρωτά όταν δεν άλλαξες τίποτα. Πραγματικά πατήματα.
     # Δηλωμένη αλλαγή στα 15 «shut» των ενοτήτων m-tk-*: όταν κλείνουν αλλαγμένη φόρμα πατούν «Κλείσε χωρίς αποθήκευση» στη νέα ερώτηση.
