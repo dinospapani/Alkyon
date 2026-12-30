@@ -10,6 +10,7 @@
 'use strict';
 var B=window.AK, T=B.T, h=B.h, ls=B.ls, H=3600000, FIX=Date.UTC(2026,11,13), KEY='alkyon-v4-tzfix', KEEP=60*86400000, FINE=85*86400000, MAXASK=3;
 var LB=' 10zb006l1nu 11lgev96726 11xdzxozuxn 13ru4e4yeee 151iry9as42 1cqm3zfdwds 1dsdurs73pa 1dz436l8v56 1e3q2zu9swb 1ff08llqdtn 1gldq7a9egy 1h6mtuqekf3 1hbwwumxhye 1he15j9yk3i 1hoo0dexhjb 1mk8xw8kss3 1ntvxzoh3ho 1sj6onq69j4 1vezfs2oj56 1yk9grmadke 1yxn69omnnd 20d5ipfzwph 26tjzmvw5e2 27dn99bxrtb 29e1l2k22t 2aravu5v42p 2bb744cxlev 4ojq442uvc 5a9a74s5l1 5x2huhkvgl b4g5bz47gc c5to7tm90n hobuk6jppo jw3rohjf76 k9v43jj6uz msnz7xrpcs nfsv9aeawj op4f6nsmj5 pio5inqjj0 vnrg8kapao x4slxhkrhs x8o8kpk0kx z24wqieb73 ', LT=' 11i8vjplvb3 1424a60bo6m 14wcsteyfvs 185fizakoek 1ggg09pwtfe 1xb85sw8jm8 1y50km7siie 201isyr3mi5 2306l4m425x 24zdhrwow7f 2c7zluutq31 2k8qvtn03v 321n74q0hh 341m69u0xw 7zdgp9otms 8lob5n4ox9 906o3a7c83 bs480v1m3s f590xncdzi i7w3q1n0fz igapuiofp7 jlfb1798f9 mh0gm7k9cj s6xji63yuq xzp9oiaeob yhj05qnqgf zmb4jpgquo ';
+var KEEP2=['ptrend','wind'];
 var CK=['wind','wdeg','gust','wave','wavePeriod','press','ptrend','cloud','temp','sst','tide'];   /* πεδία που μένουν κενά (null) όταν δεν υπάρχουν στοιχεία */
 var FX=B.tzh.FX;
 function S(){ return B.store; }
@@ -39,10 +40,11 @@ function todoT(all){ return S().raw('trips').filter(function(t){ return okTrip(t
 function later(w){ var e=new Error('later '+w); e.later=1; return e; }
 /* καιρός από λεπτό πλέγμα που δεν δίνεται πια (> 85 μέρες): άνεμος και πίεση από τη σειρά που έχει ήδη το ψάρι (wx, βήμα 30′, −1 ώρα = 2 θέσεις πριν).
    Ό,τι δεν φτάνει η σειρά μένει κενό· ποτέ διαφορά ανάμεσα σε δύο πηγές. */
-function fine(b,ms){ var w=b.wx, c=b.cond; return !!(c&&c.src==='fcpast'&&Date.now()-ms>=FINE-6*H&&w&&w.v===1&&w.t0===ms+H&&Array.isArray(w.w)&&w.w.length===13&&num(w.w[4])!=null&&num(w.p&&w.p[4])!=null); }
+function fine(b,ms){ var w=b.wx, c=b.cond; var br=born(b.id); if(c?c.src!=='fcpast':!(br&&br-ms<FINE-5*86400000)) return false;   /* χωρίς cond: γράφτηκε μέσα στις 80 μέρες → το wx του είναι από το λεπτό πλέγμα */
+  return !!(Date.now()-ms>=FINE-6*H&&w&&w.v===1&&w.t0===ms+H&&Array.isArray(w.w)&&w.w.length===13&&num(w.w[4])!=null&&num(w.p&&w.p[4])!=null); }
 function fromWx(b,ms,o){ var w=b.wx, i=4, BW=window.AlkyonBiteWx, f=o.flat, c=o.cond, r=function(v){ return num(v)==null?null:Math.round(v); }, sh=function(a){ return [null,null].concat((a||[]).slice(0,11)); };
   var fl={wind:r(w.w[i]),wdeg:r(w.d&&w.d[i]),gust:r(w.g&&w.g[i]),press:w.p[i],wave:f.wave,wavePeriod:f.wavePeriod,sst:f.sst,tide:f.tide};
-  var cd={v:2,src:'fcpast',gv:c.gv,at:c.at,ll:b.cond.ll,wv:'open',waveM:c.waveM,waveLoc:null,wf:1,cloudPct:null,dP3h:null,tide:c.tide,pre:null,aft:null,aftSrc:null,fix:c.fix};
+  var cd={v:2,src:'fcpast',gv:c.gv,at:c.at,ll:b.cond&&b.cond.ll||c.ll,wv:'open',waveM:c.waveM,waveLoc:null,wf:1,cloudPct:null,dP3h:null,tide:c.tide,pre:null,aft:null,aftSrc:null,fix:c.fix};
   var m=BW.moonLight(ms,b.lat,b.lon,null), nw={v:1,t0:ms,la:w.la,lo:w.lo,p:sh(w.p),w:sh(w.w),g:sh(w.g),d:sh(w.d),fc:false,c:null,m:m};
   return BW.satCloud(b.lat,b.lon,ms,m).catch(function(){ return null; }).then(function(s){ nw.s=s||null; return {flat:fl,cond:cd,wx:nw}; }); }
 function calc(b,ms){ var la=b.lat, lo=b.lon, BW=window.AlkyonBiteWx, fn=fine(b,ms);
@@ -74,9 +76,11 @@ function fixBite(id,n){ var b=S().get('bites',id); if(!okBite(b)) return Promise
   return calc(b,ms).then(function(p){ return ready().then(function(){ var cur=S().get('bites',id); if(!okBite(cur)) return false;
     if(cur._u!==u){ if(n>=2) throw later('busy'); return fixBite(id,n+1); }   /* άλλαξε στο μεταξύ (σημείωση, βάρος, θέση): από την αρχή */
     var nx=build(cur,p); if(B.biteMs(nx)!==ms) throw later('ms'); if(!S().save('bites',nx,{quiet:true})) throw full(); return true; }); }); }
-function fixTrips(){ var n=0; todoT(false).forEach(function(t){ var c=t.cond0||null, nx=Object.assign({},t,{startMs:t.startMs-H,endMs:t.endMs-H});
-    nx.ms0={v:1,st:'done',at:Date.now(),s:t.startMs,e:t.endMs,f:keep(t,['hc','condH'])}; if(c) nx.ms0.c=keep(c,['ptrend','wind']);
-    delete nx.hc; delete nx.condH; if(c) nx.cond0=Object.assign({},c,{ptrend:null,wind:null});   /* η θέση μένει· οι ώρες (hc, condH) ξαναγίνονται από τις κανονικές εργασίες */
+/* τα ψάρια της, με τη σειρά τους */
+function first(t){ return S().raw('bites').filter(function(b){ if(!b||b.deleted||b.gear||!b.date||!b.time) return false; var m=oldMs(b); return m>=t.startMs&&m<=t.endMs; }).sort(function(a,b){ return oldMs(a)-oldMs(b); })[0]||{}; }
+function fixTrips(){ var n=0; todoT(false).forEach(function(t){ var c=t.cond0||null, b0=first(t), nx=Object.assign({},t,{startMs:t.startMs-H,endMs:t.endMs-H});
+    nx.ms0={v:1,st:'done',at:Date.now(),s:t.startMs,e:t.endMs,f:keep(t,['hc','condH'])}; if(c) nx.ms0.c=keep(c,KEEP2);
+    delete nx.hc; delete nx.condH; if(c) nx.cond0=Object.assign({},c,{ptrend:b0.ptrend||null,wind:num(b0.wind)});   /* όπως το tripfill.js, από το διορθωμένο πρώτο ψάρι: για εξόδους > 85 ημερών (χωρίς condH) είναι η μόνη πηγή της προσωπικής πρόγνωσης. Η θέση μένει· το hc ξαναγίνεται από το rate.js */
     if(!S().save('trips',nx,{quiet:true})) throw full(); n++; });
   return n; }
 
@@ -93,9 +97,11 @@ function run(){ if(busy) return busy; var s=sess(); if(!s) return Promise.resolv
     .then(function(){ return ready(); }).then(function(){ R.t+=fixTrips(); })   /* και όσες έμειναν από διακοπή στη μέση */
     .catch(function(e){ R.why=e&&e.message||'?'; R.full=!!(e&&e.full); })
     .then(function(){ busy=null; R.left=todoB().length; R.leftT=todoT(true).length; var st=mine(); st.z=R.b||R.t?0:(st.z||0)+1;   /* 6 φορές στη σειρά χωρίς καμία πρόοδο: σταματά να ξαναδοκιμάζει μόνο του */
-      st.st=!(R.left||R.leftT)?'done':st.z>=6?'stuck':'go'; ls.set(KEY,st); if(R.t){ try{ B.rateJob.step(); }catch(e){} } if(R.b||R.t) B.emit('store','alkyon-bites'); return R; });
+      st.st=!(R.left||R.leftT)?'done':st.z>=6?'stuck':'go'; setMine(st); if(R.t){ try{ B.rateJob.step(); }catch(e){} } if(R.b||R.t) B.emit('store','alkyon-bites'); return R; });
   return busy; }
-function mine(){ var s=sess(), st=ls.get(KEY,null); return st&&s&&st.uid===s.uid?st:{uid:s?s.uid:'',st:'',n:0}; }
+/* η απάντηση ανά λογαριασμό (κοινό κινητό) */
+function mine(){ var s=sess(), a=ls.get(KEY,null)||{}; return s&&a[s.uid]||{st:'',n:0}; }
+function setMine(st){ var s=sess(), a=ls.get(KEY,null)||{}; if(!s) return; a[s.uid]=st; ls.set(KEY,a); }
 
 /* ---------- αναίρεση ---------- */
 /* όλα τα πεδία της διόρθωσης γυρίζουν μαζί (η στιγμή αλλάζει, άρα κανένα από τα νέα δεν ισχύει πια). Αν ο ψαράς άλλαξε στο μεταξύ ημερομηνία, ώρα ή θέση
@@ -104,7 +110,7 @@ function canB(b){ var z=b&&!b.deleted&&b.tz0; return fixed(z)&&inL(LB,b.id)&&b.d
 function canT(t){ var z=t&&!t.deleted&&t.ms0; return fixed(z)&&inL(LT,t.id)&&t.startMs===z.s-H&&t.endMs===z.e-H; }
 function undo(){ var r={b:0,t:0,skip:0,full:false}, now=Date.now();
   S().raw('trips').filter(function(t){ return t&&!t.deleted&&fixed(t.ms0); }).forEach(function(t){ if(r.full) return; if(!canT(t)){ r.skip++; return; } var z=t.ms0, n=put(t,z.f,['hc','condH']); n.startMs=z.s; n.endMs=z.e;
-    if(z.c&&n.cond0) n.cond0=put(n.cond0,z.c,['ptrend','wind']); n.ms0={v:1,st:'undone',at:now}; if(S().save('trips',n,{quiet:true})) r.t++; else r.full=true; });
+    if(z.c&&n.cond0) n.cond0=put(n.cond0,z.c,KEEP2); n.ms0={v:1,st:'undone',at:now}; if(S().save('trips',n,{quiet:true})) r.t++; else r.full=true; });
   S().raw('bites').filter(function(b){ return b&&!b.deleted&&fixed(b.tz0); }).forEach(function(b){ if(r.full) return; if(!canB(b)){ r.skip++; return; }
     var n=put(b,b.tz0.f,FX); n.tz0={v:1,st:'undone',at:now}; if(S().save('bites',n,{quiet:true})) r.b++; else r.full=true; });
   return r; }
@@ -113,20 +119,24 @@ function undo(){ var r={b:0,t:0,skip:0,full:false}, now=Date.now();
 function nB(n){ return n+(n===1?T(' ψάρι',' catch'):T(' ψάρια',' catches')); }
 function nT(n){ return n+(n===1?T(' έξοδο',' trip'):T(' εξόδους',' trips')); }
 function both(b,t){ return b&&t?nB(b)+T(' και ',' and ')+nT(t):b?nB(b):nT(t); }
-function say(R){ if(!R) return;
-  if(R.full){ B.toast(T('Η διόρθωση σταμάτησε: γέμισε ο χώρος της εφαρμογής στο κινητό. Ό,τι έγινε έχει σωθεί.','The correction stopped: the app storage on your phone is full. What was done is saved.'),9000); return; }
-  var m=''; if(R.b||R.t) m=T('Διορθώσαμε ','Corrected ')+both(R.b,R.t)+T('. Αναίρεση: Ημερολόγιο.','. Undo: Logbook.');
-  if((R.left||R.leftT)&&mine().st==='go') m+=(m?' ':'')+T('Τα υπόλοιπα θα γίνουν μόνα τους αργότερα, με σύνδεση.','The rest will be done later, when online.'); if(m) B.toast(m,10000); }
+function say(R){ if(!R) return; if(!quiet()){ setTimeout(function(){ say(R); },5000); return; }   /* ποτέ πάνω σε έξοδο, MOB ή ανοιχτό φύλλο */
+  var ok=R.b||R.t, left=R.left||R.leftT, st=mine().st, m=ok?T('Διορθώσαμε ','Corrected ')+both(R.b,R.t)+T('. Αναίρεση: στο τέλος του Ημερολογίου.','. Undo: at the end of the Logbook.'):'';
+  if(R.full) m=T('Η διόρθωση σταμάτησε: γέμισε ο χώρος της εφαρμογής στο κινητό. Ό,τι έγινε έχει σωθεί.','The correction stopped: the app storage on your phone is full. What was done is saved.');
+  else if(left&&st==='stuck') m+=(m?' ':'')+T('Κάποια ψάρια δεν διορθώθηκαν και έμειναν όπως ήταν.','Some catches could not be corrected and were left as they were.');
+  else if(left&&st==='go') m+=ok?T(' Τα υπόλοιπα θα γίνουν όταν ξανανοίξεις την εφαρμογή με σύνδεση.',' The rest will be done next time you open the app online.'):T('Δεν έγινε ακόμη. Θα ξαναδοκιμάσει όταν ξανανοίξεις την εφαρμογή με σύνδεση.','Not done yet. It will try again next time you open the app online.');
+  if(m) B.toast(m,8000); }
 var shown=false;
-function ask(nb,nt){ shown=true; var st=mine(), P=function(t){ return h('p',{class:'p',text:t}); }, done=false; st.n=(st.n||0)+1; ls.set(KEY,st);
+function ask(nb,nt){ shown=true; var st=mine(), P=function(t){ return h('p',{class:'p',text:t}); }, done=false; st.n=(st.n||0)+1; setMine(st);
   var sh=B.sheet({title:T('Καιρός σε παλιά ψάρια','Weather on older catches'),body:h('div',{class:'bform tzfix'},
-    P(T('Από δικό μας λάθος, μερικά παλιά καλοκαιρινά ψάρια σου δείχνουν τον καιρό μίας ώρας αργότερα. Βρήκαμε ','Because of our mistake, some of your older summer catches show the weather of one hour later. We found ')+both(nb,nt)+'.'),
-    P(nt?T('Διορθώνουμε τον καιρό τους. Όσες εξόδους έφτιαξε αυτόματα η εφαρμογή από αυτά θα πάνε μία ώρα νωρίτερα.','We will correct their weather. Trips the app made automatically from them will move one hour earlier.'):T('Διορθώνουμε τον καιρό τους.','We will correct their weather.')),
-    P(T('Οι ώρες που έγραψες ή άλλαξες εσύ δεν αλλάζουν. Τα στατιστικά σου μπορεί να αλλάξουν λίγο. Μπορείς να το αναιρέσεις για 60 μέρες.','Times you entered or changed yourself stay the same. Your stats may change a little. You can undo this for 60 days.')),
-    h('button',{class:'btn pri full',type:'button',text:T('Διόρθωση τώρα','Correct now'),onclick:function(){ done=true; var s=mine(); s.st='go'; ls.set(KEY,s); sh.close(); B.toast(T('Η διόρθωση ξεκίνησε. Μπορείς να συνεχίσεις κανονικά.','The correction has started. You can carry on as usual.'),5000); run().then(say); }}),
-    h('button',{class:'btn full',type:'button',text:T('Όχι, άφησέ τα','No, leave them'),onclick:function(){ done=true; var s=mine(); s.st='no'; ls.set(KEY,s); sh.close(); }}))}); return sh; }
+    P(T('Από δικό μας λάθος, μερικά παλιά καλοκαιρινά ψάρια σου δείχνουν τον καιρό που έκανε μία ώρα αργότερα. Βρήκαμε ','Due to a mistake on our side, some of your older summer catches show the weather from one hour later. We found ')+both(nb,nt)+'.'),
+    P(nt?T('Διορθώνουμε τον καιρό τους και τις εξόδους που έγιναν από αυτά. Οι ώρες που βλέπεις μένουν ίδιες.','We will correct their weather and the trips made from them. The times you see stay the same.'):T('Διορθώνουμε τον καιρό τους. Οι ώρες που έγραψες δεν αλλάζουν.','We will correct their weather. The times you entered stay the same.')),
+    P(T('Αν λείπουν στοιχεία, κάποιες τιμές (π.χ. κύμα) θα μείνουν κενές. Τα στατιστικά σου μπορεί να αλλάξουν λίγο. Αναίρεση για 60 μέρες: Ημερολόγιο, στο τέλος των Ψαριών ή των Εξόδων.','If data is missing, some values (e.g. waves) will be left empty. Your stats may change a little. Undo for 60 days: Logbook, at the end of Catches or Trips.')),
+    h('button',{class:'btn pri full',type:'button',text:T('Διόρθωση τώρα','Correct now'),onclick:function(){ done=true; var s=mine(); s.st='go'; setMine(s); sh.close(); B.toast(T('Η διόρθωση ξεκίνησε. Μπορείς να συνεχίσεις κανονικά.','The correction has started. You can carry on as usual.'),5000); run().then(say); }}),
+    h('button',{class:'btn full',type:'button',text:T('Όχι, άφησέ τα','No, leave them'),onclick:function(){ done=true; var s=mine(); s.st='no'; setMine(s); sh.close(); }}))}); return sh; }
+/* μετά τις 60 μέρες φεύγει το αντίγραφο (μένει μόνο το σημάδι ότι έγινε) */
+function purge(){ var c=Date.now()-KEEP; [['bites','tz0'],['trips','ms0']].forEach(function(x){ S().raw(x[0]).filter(function(o){ return o&&!o.deleted&&fixed(o[x[1]])&&o[x[1]].at<c; }).forEach(function(o){ var n=Object.assign({},o); n[x[1]]={v:1,st:'kept',at:o[x[1]].at}; S().save(x[0],n,{quiet:true}); }); }); }
 var bt=0;
-function boot(){ clearTimeout(bt); if(shown||busy) return; if(row.has()) B.emit('store','alkyon-bites');
+function boot(){ clearTimeout(bt); if(shown||busy) return; if(sess()&&quiet()) purge(); if(row.has()) B.emit('store','alkyon-bites');
   if(!B.flagOn('tzrepair')||!sess()) return; var st=mine(); if(st.st==='no'||st.st==='stuck'||(st.st!=='go'&&(st.n||0)>=MAXASK)) return;
   var nb=todoB().length, nt=todoT(true).length; if(!nb&&!nt) return;
   if(navigator.onLine===false||!quiet()){ bt=setTimeout(boot,20000); return; }
@@ -135,9 +145,9 @@ function boot(){ clearTimeout(bt); if(shown||busy) return; if(row.has()) B.emit(
 /* γραμμή στο τέλος των Εξόδων και των Ψαριών, για 60 μέρες */
 function doneL(){ var c=Date.now()-KEEP, a=S().raw('bites').filter(canB).filter(function(b){ return b.tz0.at>c; }), t=S().raw('trips').filter(canT).filter(function(x){ return x.ms0.at>c; }); return {b:a.length,t:t.length}; }
 function row(){ if(busy) return null; var d=doneL(); if(!d.b&&!d.t) return null;
-  return h('div',{class:'tzrow'},h('p',{class:'sub',text:T('Διορθώσαμε την ώρα του καιρού σε ','We corrected the weather time for ')+both(d.b,d.t)+T('. Όπου δεν υπάρχουν στοιχεία θάλασσας, μένει κενό.','. Where there is no sea data, it stays empty.')}),h('button',{class:'linkbtn',type:'button',text:T('Αναίρεση διόρθωσης','Undo the correction'),onclick:function(){
-    B.ask(T('Να γυρίσουν όπως ήταν; Ο καιρός θα δείχνει πάλι μία ώρα αργότερα.','Put them back as they were? The weather will again be one hour late.'),[T('Αναίρεση','Undo'),T('Άκυρο','Cancel')],false,true).then(function(y){ if(!y) return; var s=mine(); s.st='no'; ls.set(KEY,s); var r=undo(); B.emit('store','alkyon-bites');
+  return h('div',{class:'tzrow'},h('p',{class:'sub',text:T('Διορθώσαμε ','We corrected ')+both(d.b,d.t)+T(' (καιρός μίας ώρας αργότερα). Όπου λείπουν στοιχεία, μένει κενό.',' (weather was one hour late). Where data is missing, it stays empty.')}),h('button',{class:'linkbtn',type:'button',text:T('Αναίρεση διόρθωσης','Undo the correction'),onclick:function(){
+    B.ask(T('Να γυρίσουν όπως ήταν; Ο καιρός θα δείχνει πάλι μία ώρα αργότερα.','Put them back as they were? The weather will again be one hour late.'),[T('Αναίρεση','Undo'),T('Άκυρο','Cancel')],false,true).then(function(y){ if(!y) return; var s=mine(); s.st='no'; setMine(s); var r=undo(); B.emit('store','alkyon-bites');
       B.toast(r.full?T('Δεν έγινε ολόκληρη: γέμισε ο χώρος της εφαρμογής.','Not completed: the app storage is full.'):T('Γύρισαν όπως ήταν: ','Put back: ')+both(r.b,r.t)+'.'+(r.skip?T(' Όσα άλλαξες εσύ στο μεταξύ έμειναν.',' What you changed in the meantime was kept.'):''),7000); }); }})); }
 row.has=function(){ var d=doneL(); return d.b+d.t>0; };
-B.tzFix={boot:boot,row:row,run:run,undo:undo,_:{rule:rule,okBite:okBite,okTrip:okTrip,todoB:todoB,todoT:todoT,calc:calc,build:build,fine:fine,fixBite:fixBite,fixTrips:fixTrips,quiet:quiet,ask:ask,say:say,set:function(o){ if(o.b) LB=' '+o.b.map(B.flagId).join(' ')+' '; if(o.t) LT=' '+o.t.map(B.flagId).join(' ')+' '; if(o.gap!=null) GAP=POLL=o.gap; },n:function(){ return [LB.trim().split(' ').length,LT.trim().split(' ').length]; }}};
+B.tzFix={boot:boot,row:row,run:run,undo:undo,_:{rule:rule,okBite:okBite,okTrip:okTrip,todoB:todoB,todoT:todoT,mine:mine,calc:calc,build:build,fine:fine,fixBite:fixBite,fixTrips:fixTrips,quiet:quiet,ask:ask,say:say,set:function(o){ if(o.b) LB=' '+o.b.map(B.flagId).join(' ')+' '; if(o.t) LT=' '+o.t.map(B.flagId).join(' ')+' '; if(o.gap!=null) GAP=POLL=o.gap; },n:function(){ return [LB.trim().split(' ').length,LT.trim().split(' ').length]; }}};
 })();

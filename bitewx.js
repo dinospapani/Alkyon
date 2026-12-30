@@ -129,7 +129,7 @@ function valid(b){ var w=b&&b.wx; return !!(w&&w.v===1&&w.t0===C.biteMs(b)&&type
 var q=[], running=false, tried={};
 function save(b,patch,ms0){
   var cur=(C.Store.get('bites')||[]).find(function(x){ return x.id===b.id; }); if(!cur) return Promise.resolve();
-  if(ms0!=null&&(C.biteMs(cur)!==ms0||cur.lat!==b.lat||cur.lon!==b.lon)) return Promise.resolve(); /* m-tz-repair: άλλαξε ώρα ή θέση όσο περιμέναμε τον καιρό */
+  if(ms0!=null&&C.biteMs(cur)!==ms0){ tried[b.id]=0; return Promise.resolve(); } /* m-tz-repair: άλλαξε η ώρα του όσο περιμέναμε → καιρός άλλης στιγμής, δεν γράφεται, ξαναζητιέται όταν ανοίξει */
   return C.Store.save('bites',Object.assign({},cur,patch));
 }
 /* τα πεδία που γράφονται στο ψάρι από το wx (κοινό με το m-tz-repair, v4/tzfix.js) */
@@ -397,7 +397,7 @@ function wbKeep(b){ try{ var ms=C.biteMs(b); if(b.gear||!(ms>Date.now()-48*HOUR)
     (function next(){
       if(i>=list.length){ bt.disabled=false; bt.textContent=T('Συμπλήρωση','Fill in'); txt(); C.toast(T('Συμπληρώθηκαν '+done+' από '+list.length+'.','Filled '+done+' of '+list.length+'.')); return; }
       var b=list[i++]; bt.textContent=i+'/'+list.length+'…';
-      fetchWx(b.lat,b.lon,C.biteMs(b)).then(function(wx){ return save(b,wx?{wx:wx,wxNA:false}:{wxNA:true}).then(function(){ if(wx) done++; }); }).catch(function(){}).then(function(){ setTimeout(next,400); });
+      var ms1=C.biteMs(b); fetchWx(b.lat,b.lon,ms1).then(function(wx){ return save(b,wx?{wx:wx,wxNA:false}:{wxNA:true},ms1).then(function(){ if(wx) done++; }); }).catch(function(){}).then(function(){ setTimeout(next,400); });
     })();
   });
   r.append(x,bt); r.dataset.k='wxfill'; return r;

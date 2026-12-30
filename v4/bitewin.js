@@ -166,7 +166,7 @@ function card(b){
     go.disabled=true; go.textContent=T('Αναζήτηση καιρού…','Looking up weather…');
     var net=navigator.onLine===false?Promise.resolve(null):fetchSeries(b.lat,b.lon,s).catch(function(){ return null; });
     net.then(function(S){ var c0=analyze(b,S,'start'), c1=analyze(b,S,'end'), cd=during(b,S); show(c0,c1,!!S,cd); go.dataset.ok=S?'1':'';
-      try{ var St=B.store, cur=St&&St.get?St.get('bites',b.id):null; if(cur&&S){ St.save('bites',Object.assign({},cur,{winx:{v:2,k:c1.map(function(c){ return c.k; }),ks:c0.map(function(c){ return c.k; }),at:Date.now()}})); } }catch(e){} })
+      try{ var St=B.store, cur=St&&St.get?St.get('bites',b.id):null; if(cur&&S&&B.biteMs(cur)===B.biteMs(b)){ St.save('bites',Object.assign({},cur,{winx:{v:2,k:c1.map(function(c){ return c.k; }),ks:c0.map(function(c){ return c.k; }),at:Date.now()}})); } }catch(e){} })
       .then(function(){ if(go.dataset.ok) go.hidden=true; else { go.disabled=false; go.textContent=T('Ξαναδοκίμασε με ίντερνετ','Try again with internet'); } }); }
   function part(title,ch,hasWx,edge){ var d=h('div',{class:'bwpart'}); d.append(h('h3',{text:title}));
     if(ch.length) d.append(h('ul',{class:'law'},ch.slice(0,6).map(function(c){ return h('li',{class:c.w>=3?'big':null,text:c.t}); })));

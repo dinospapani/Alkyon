@@ -83,7 +83,7 @@ var busy={};
 function condFill(id){ var S=B.store, b=S&&S.get('bites',id); if(!b||b.deleted||busy[id]||num(b.lat)==null) return Promise.resolve(false);
   var ms=B.biteMs?B.biteMs(b):(window.AlkyonCore&&AlkyonCore.biteMs?AlkyonCore.biteMs(b):null); if(!(ms>0)) return Promise.resolve(false);
   busy[id]=1; return condAt(b.lat,b.lon,ms).then(function(o){ delete busy[id]; if(!o) return false; var cur=S.get('bites',id); if(!cur||cur.deleted) return false;
-    if(B.biteMs(cur)!==ms||cur.lat!==b.lat||cur.lon!==b.lon) return false; /* m-tz-repair: άλλαξε ώρα ή θέση όσο περιμέναμε → καιρός άλλης στιγμής, δεν γράφεται */
+    if(B.biteMs(cur)!==ms) return condFill(id); /* m-tz-repair: άλλαξε η ώρα του όσο περιμέναμε → ο καιρός είναι άλλης στιγμής, ξαναζητιέται. Μικρή μετακίνηση (posRefine, συρτή) δεν μετρά */
     var nx=Object.assign({},cur); if(cur.cond&&cur.cond.v!==2) nx.cond1=cur.cond; /* παλιό μπλοκ (δεν σβήνεται) */
     CK.forEach(function(k){ if(o[k]!=null) nx[k]=o[k]; }); nx.cond=o.cond; delete nx.condNeed; if(o.hist) nx.hist=true;
     S.save('bites',nx); try{ B.emit('store','alkyon-bites'); }catch(e){} return true; },function(){ delete busy[id]; return false; }); }
@@ -170,7 +170,7 @@ function ocBlock(Sr,R,wa,prev,now){ var c={v:2,src:Sr.src,gv:OC_GV,at:now,ll:Sr.
 function ocCalc(lat,lon,ms,prev){ return ocSeries(lat,lon,ms).then(function(Sr){ if(!Sr) return null; var R=ocCompute(Sr,ms); return ocSpot(lat,lon,R.raw,Sr,ms).then(function(wa){ var c=ocBlock(Sr,R,wa,prev||{},Date.now()); return {flat:R.flat,cond:c,seaErr:Sr.seaErr}; }); }); }
 function ocOne(id){ var S=B.store, b=S&&S.get('bites',id); if(!ocWant(b)) return Promise.resolve(false); var ms=B.biteMs(b);
   return ocSeries(+b.lat,+b.lon,ms).then(function(Sr){ if(!Sr) return false; var R=ocCompute(Sr,ms);
-    return ocSpot(+b.lat,+b.lon,R.raw,Sr,ms).then(function(wa){ var cur=S.get('bites',id); if(!ocWant(cur)||B.biteMs(cur)!==ms||cur.lat!==b.lat||cur.lon!==b.lon) return false; var nx=Object.assign({},cur), c0=cur.cond||null, now=Date.now();
+    return ocSpot(+b.lat,+b.lon,R.raw,Sr,ms).then(function(wa){ var cur=S.get('bites',id); if(!ocWant(cur)||B.biteMs(cur)!==ms) return false; var nx=Object.assign({},cur), c0=cur.cond||null, now=Date.now();
       if(c0&&c0.v===2&&c0.src==='fc'){ nx.cond=Object.assign({},c0,{pre:R.pre,aft:R.aft,aftSrc:R.aft?'real':null,gv:OC_GV}); }
       else { var prev={}; CK.forEach(function(k){ if(cur[k]!=null) prev[k]=cur[k]; });
         if(!cur.cond1) nx.cond1=Object.assign({at:now,flat:prev},c0?{cond:c0}:{},cur.hist?{hist:true}:{});   /* οι παλιές τιμές: μία φορά, δεν σβήνονται */

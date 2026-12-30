@@ -22,7 +22,7 @@ function utcTxt(tz){ var s=tz<0?'−':'+', a=Math.abs(tz); return 'UTC'+s+Math.f
 function label(ms,tz){ if(tz==null||tz===devOff(ms)) return ''; return T(' (ώρα τόπου, ',' (local time, ')+utcTxt(tz)+')'; }
 /* m-tz-repair: πεδία που γράφει η διόρθωση (tzfix.js). Φόρμα ψαριού που άνοιξε ΠΡΙΝ από τη διόρθωση (ή την αναίρεσή της, και από άλλο κινητό)
    δεν ξαναγράφει τα παλιά: carry(e,cur) παίρνει αυτά τα πεδία από την τωρινή εγγραφή, όλα τα άλλα μένουν όπως τα έχει η φόρμα. */
-var FX=['tz','tzn','wind','wdeg','gust','wave','wavePeriod','press','ptrend','cloud','temp','sst','tide','cond','pdyn','cdyn','wx','wxNA','cloudPct','cloudLo','cloudMid','cloudHi','satCloud','satCloudPct','moonAlt','moonAz','moonIll','moonLight','moonCov','moonRay','sunAlt','lit','winx'];
+var FX=['tz','tzn','wind','wdeg','gust','wave','wavePeriod','press','ptrend','cloud','temp','sst','tide','cond','pdyn','cdyn','wx','wxNA','cloudPct','cloudLo','cloudMid','cloudHi','satCloud','satCloudPct','moonAlt','moonAz','moonIll','moonLight','moonCov','moonRay','sunAlt','lit','winx','hist','condNeed'];
 function zst(b){ var z=b&&b.tz0; return z?z.st+'|'+z.at:''; }
 function carry(e,cur){ if(!e||!cur||zst(e)===zst(cur)) return e; var o=Object.assign({},e); FX.concat(['tz0']).forEach(function(k){ if(cur[k]===undefined) delete o[k]; else o[k]=cur[k]; }); return o; }
 B.tzh={FX:FX,carry:carry,zone:zone,tripTz:tripTz,hm:hm,hour:hour,local:local,fromLocal:fromLocal,label:label,devOff:devOff};
