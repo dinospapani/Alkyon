@@ -29,8 +29,8 @@ test('Μ13.36: κλείσιμο ανάμεσα στις δύο εγγραφές 
 
 test('Μ13.36 (ChatGPT 30/12): γεμάτος χώρος ΚΑΙ κλείσιμο πριν γραφτεί το σημάδι → η διαγραφή δεν ξεχνιέται, δεν ανεβαίνει ως ζωντανή, δεν επανέρχεται', async () => {
   const srv = new FakeServer(), a = device(srv), id = a.store.save('stock', { n: 1, note: 'x'.repeat(300) }); await a.sync();
-  const s = a.ls.set, w = (k, v) => (s.call(a.ls, k, v), true); let first = true;
-  a.ls.set = (k, v) => { if (k === 'alkyon-tomb') { if (first) { first = false; return false; } throw new Error('κλείσιμο'); } return w(k, v); };
+  const s = a.ls.set, w = (k, v) => (s.call(a.ls, k, v), true);
+  a.ls.set = (k, v) => { if (k === 'alkyon-tomb') throw new Error('κλείσιμο'); return w(k, v); }; /* η λίστα γράφτηκε με το σημείωμα, η εφαρμογή κλείνει πριν από το σημάδι */
   assert.throws(() => a.store.remove('stock', id)); assert.equal(a.store.raw('stock').length, 0); assert.equal(a.store.get('stock', id), null); assert.equal(a.store.tombs().length, 1, 'το σημείωμα μετρά ως διαγραφή');
   a.ls.set = (k, v) => k === 'alkyon-tomb' ? false : w(k, v); const b = a.store.save('stock', { n: 5 }); assert.equal(a.store.tombs().length, 1, 'άλλη αποθήκευση δεν χάνει το σημείωμα'); assert.equal(a.store.raw('stock').length, 1);
   a.ls.set = s; await a.sync(); assert.equal(srv.get('u1', 'stock', id).deleted, true); assert.equal(srv.get('u1', 'stock', b).data.n, 5); assert.ok(!JSON.stringify(a.ls.get('alkyon-stock')).includes('_del')); assert.equal(a.store.get('stock', id), null);
@@ -40,6 +40,36 @@ test('Μ13.36 (ChatGPT 30/12): γεμάτος χώρος ΚΑΙ κλείσιμο
 test('Μ13.36 (ChatGPT 30/12): δεύτερη ανοιχτή καρτέλα βλέπει αμέσως τη διαγραφή που έγραψε η πρώτη σε γεμάτο χώρο', () => {
   const srv = new FakeServer(), a = device(srv), b = device(srv), id = a.store.save('stock', { n: 1, note: 'x'.repeat(200) }); b.mem.set('alkyon-stock', a.mem.get('alkyon-stock')); assert.equal(b.store.get('stock', id).n, 1);
   const un = deny(a, k => k === 'alkyon-tomb'); assert.equal(a.store.remove('stock', id), true); un(); b.mem.set('alkyon-stock', a.mem.get('alkyon-stock')); assert.equal(b.store.raw('stock').length, 0); assert.equal(b.store.tombs().length, 1);
+});
+/* ---------- Μ13.36, συμβόλαιο της remove (Dot 30/12 16:00): false = τίποτα δεν άλλαξε ΚΑΙ τίποτα δεν θα σβηστεί αργότερα · true = σβήστηκε και μένει σβησμένο ---------- */
+/* νέα εκκίνηση της εφαρμογής στο ίδιο κινητό: ίδια αποθήκη, νέος κώδικας στη μνήμη, heal() όπως στο άνοιγμα */
+const relaunch = (srv, d, tk) => { const n = device(srv); n.mem.clear(); d.mem.forEach((v, k) => n.mem.set(k, v)); if (tk) { n.load('v4/tackle-core.js'); n.G = n.ctx.AK.lureBags; } n.store.heal(); return n; };
+/* bad(i, κλειδί) → η i-οστή εγγραφή δεν γράφεται ('crash' = κλείνει εκεί η εφαρμογή). Γυρίζει την αναίρεση */
+const fault = (d, bad) => { const s = d.ls.set; let i = 0; d.ls.set = (k, v) => { const r = bad(i++, k); if (r === 'crash') throw new Error('crash'); if (r) return false; s.call(d.ls, k, v); return true; }; return () => { d.ls.set = (k, v) => (s.call(d.ls, k, v), true); return i; }; };
+for (const order of ['εκκίνηση → συγχρονισμός', 'συγχρονισμός → εκκίνηση']) for (const who of ['ab', 'ba']) test(`Μ13.36: το σημάδι γράφεται, η λίστα και η επιστροφή όχι → false και η εγγραφή μένει για πάντα (${order}, ${who})`, async () => {
+  const srv = new FakeServer(), a = device(srv), b = device(srv), id = a.store.save('stock', { n: 3, note: 'A' }); await a.sync(); await b.sync(); let t = 0;
+  const un = fault(a, (i, k) => k === 'alkyon-stock' || (k === 'alkyon-tomb' && ++t > 1)); const r = a.store.remove('stock', id, { quiet: true }); un();
+  assert.equal(r, false); assert.equal(a.store.get('stock', id).note, 'A'); assert.equal(a.store.tombs().length, 0, 'κανένα κρυφό σημάδι');
+  let c = a; if (order[0] === 'ε') c = relaunch(srv, a); for (let i = 0; i < 2; i++) for (const w of who) await (w === 'a' ? c : b).sync(); if (order[0] === 'σ') c = relaunch(srv, c);
+  await c.sync(); await b.sync(); for (const d of [c, b]) assert.equal(d.store.get('stock', id).n, 3); assert.notEqual(srv.get('u1', 'stock', id).deleted, true);
+});
+test('Μ13.36: κάθε συνδυασμός αποτυχίας στις 6 πρώτες εγγραφές, και κλείσιμο σε κάθε βήμα → η απάντηση ισχύει και μετά από εκκίνηση και συγχρονισμό', async () => {
+  const run = async (bad, crash) => { const srv = new FakeServer(), a = device(srv), b = device(srv), id = a.store.save('stock', { n: 1, note: 'κανονική εγγραφή' }), o = a.store.save('stock', { n: 9 }); await a.sync(); await b.sync(); const un = fault(a, bad); let r; try { r = a.store.remove('stock', id, { quiet: true }); } catch (e) { r = 'crash'; } un();
+    const here = !!a.store.get('stock', id); if (r !== 'crash') assert.equal(here, !r); else assert.ok(crash); const c = relaunch(srv, a); assert.equal(!!c.store.get('stock', id), here, 'μετά την εκκίνηση'); await b.sync(); await c.sync(); await b.sync(); await c.sync();
+    for (const d of [c, b]) { assert.equal(!!d.store.get('stock', id), here, 'μετά τον συγχρονισμό'); assert.equal(d.store.get('stock', o).n, 9); } assert.equal(!!srv.get('u1', 'stock', id).deleted, !here); return r; };
+  const seen = new Set(); for (let m = 0; m < 64; m++) seen.add(await run(i => !!(m >> i & 1))); assert.deepEqual([...seen].sort(), [false, true]); for (let n = 0; n < 4; n++) await run(i => i === n && 'crash', true);
+});
+/* η συναλλαγή του Εξοπλισμού πάνω στην πραγματική αποθήκη: μικρό κουτί με όνομα, μέσα σε μεγάλο */
+test('Μ13.36 + Μ13.35: διαγραφή κουτιού με αποτυχίες της αποθήκης → «δεν έγινε» = όλα όπως πριν, και μετά από εκκίνηση και συγχρονισμό· «στη μέση» = το ίδιο εισιτήριο τα φέρνει πίσω· Αναίρεση ακριβής', async () => {
+  const strip = d => JSON.stringify(d.store.raw('stock').map(({ _u, _su, ...x }) => x).sort((x, y) => (x.id < y.id ? -1 : 1))), K = 'c:k1', seen = {};
+  const one = async bad => { const srv = new FakeServer(), a = device(srv), b = device(srv); a.load('v4/tackle-core.js'); const G = a.ctx.AK.lureBags, A = G.create('A').id; assert.ok(G.setBoxName(K, 'Μικρό')); assert.ok(G.move(K, null, A).ok); await a.sync(); await b.sync(); const s0 = strip(a);
+    const un = fault(a, bad), r = G.delBox(K), n = un(), key = r.ok ? 'ok' : r.err; seen[key] = (seen[key] || 0) + 1;
+    if (key === 'part') assert.equal(G.undo(r.tk), true); if (!r.ok) { assert.equal(strip(a), s0, key); assert.equal(a.store.tombs().length, 0, key); }
+    if (r.ok) { assert.ok(!strip(a).includes('Μικρό')); if (n % 2) { assert.equal(G.undo(r.tk), true); assert.equal(strip(a), s0, 'Αναίρεση'); } }
+    const want = strip(a), c = relaunch(srv, a, true); assert.equal(strip(c), want, key + ' εκκίνηση'); await b.sync(); await c.sync(); await b.sync(); await c.sync(); assert.equal(strip(c), want, key + ' συγχρονισμός'); assert.equal(strip(b), want, key + ' δεύτερο κινητό'); return n; };
+  const n = await one(() => false); for (let i = 0; i < n + 2; i++) for (let j = i + 1; j <= n + 6; j++) await one(x => x >= i && x < j);
+  for (let from = 0; from < 3; from++) { let t = 0, l = 0; await one((i, k) => k === 'alkyon-stock' ? ++l > from : k === 'alkyon-tomb' ? ++t > from + 1 : false); }
+  assert.ok(seen.ok && seen.save, JSON.stringify(seen)); console.log('# έκβαση', JSON.stringify(seen));
 });
 /* ---------- κύμα ακτής ---------- */
 function wave(o = {}) {

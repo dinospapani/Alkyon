@@ -39,10 +39,9 @@ function save(k,obj,opt){
 }
 function remove(k,id,opt){
   var u=SM.nextU(prevU(k,id,null),Date.now());
-  /* m-tomb (Μ13.36, Dot 30/12): λίστα και σημάδι διαγραφής γράφονται και τα δύο ή τίποτα. Χωρίς το σημάδι ο συγχρονισμός ξαναφέρνει το στοιχείο.
-     Πρώτα το σημάδι (αν κλείσει η εφαρμογή ανάμεσα, το heal() τελειώνει τη διαγραφή). Γεμάτος χώρος: στη ΜΙΑ εγγραφή της λίστας το στοιχείο γίνεται μικρό σημείωμα διαγραφής (_del)· αυτό φτάνει: η διαγραφή έγινε, και το σημάδι γράφεται μόλις χωρέσει. */
-  var a0=raw(k), a1=a0.filter(function(x){ return x.id!==id; }), t0=tombs(), t1=t0.filter(function(t){ return !(t.k===k&&t.id===id); }).concat([{k:k,id:id,u:u}]);
-  var ok=putT(t1)?put(k,a1)||(putT(t0),false):put(k,a1.concat([{id:id,_u:u,deleted:true,_del:1}])); if(ok) unstub();
+  /* m-tomb (Μ13.36, Dot 30/12): ΜΙΑ εγγραφή αποφασίζει. Στη λίστα, στη θέση του στοιχείου μπαίνει μικρό σημείωμα διαγραφής (_del). Δεν γράφτηκε → false: τίποτα δεν άλλαξε και τίποτα δεν θα σβηστεί αργότερα
+     (πριν: πρώτα το σημάδι· αν αποτύγχαναν και η λίστα και η επιστροφή του, έμενε κρυφό σημάδι και το heal() έσβηνε το στοιχείο μετά). Γράφτηκε → true: ισχύει ήδη παντού (raw, tombs, συγχρονισμός), και το unstub() / heal() το μεταφέρει στα σημάδια όποτε χωρέσει. */
+  var ok=put(k,raw(k).filter(function(x){ return x.id!==id; }).concat([{id:id,_u:u,deleted:true,_del:1}])); if(ok) unstub();
   if(!ok){ failed(k,opt,function(){ return remove(k,id,opt); }); return false; }
   if(k==='bites'&&S()){ storage('DELETE','photos/'+S().uid+'/'+id+'.jpg').catch(function(){}); }
   B.emit('store',lk(k)); sched(); return true;
