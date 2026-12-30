@@ -37,26 +37,28 @@ function run(pl,force,net){
   if(busy) return force&&cur&&curKey===key?cur:Promise.resolve(null); if(!force&&!netOk()) return Promise.resolve(null);
   var s=st(), same=s.key===key, age=Date.now()-(s.at||0); if(!force&&same&&s.full!==undefined&&age>=0&&age<(net&&!s.full&&!s.space?60e3:wait(s))) return Promise.resolve(null);
   if(!('caches' in window)) return Promise.resolve(null);
-  busy=true; curKey=key; var list=urls(+pl.lat,+pl.lon), ok=0, fail=0, i=0, deny=0;
-  var tiles=caches.open('alkyon-tiles').then(function(cache){
-    function worker(){ if(i>=list.length) return Promise.resolve(); if(deny>=4){ fail+=list.length-i; i=list.length; return Promise.resolve(); } /* γεμάτη αποθήκη: δεν κατεβάζουμε MB που δεν θα μείνουν */ var u=list[i++];
-      return cache.match(u).then(function(hit){ if(hit){ ok++; return; } return limit(fetch(u,{mode:'cors',credentials:'omit'}),30000).then(function(r){ if(!r.ok) throw 0; return cache.put(u,r).then(function(){ ok++; },function(){ deny++; fail++; }); }); }).catch(function(){ fail++; }).then(worker); }
+  busy=true; curKey=key; var list=urls(+pl.lat,+pl.lon), ok=0, fail=0, i=0, deny=0, slow=0;
+  /* η ίδια κρίση με τον Έλεγχο συστήματος και τον Έλεγχο πριν βγεις· ημερομηνία που πέρασε (έναρξη μετά τα μεσάνυχτα) → σήμερα. pf = υποψήφια πρόγνωση αντί για την αποθηκευμένη */
+  var q0=Object.assign({},pl,{lat:+pl.lat,lon:+pl.lon,date:pl.date<today()?today():pl.date}), q={lat:q0.lat,lon:q0.lon,name:q0.name||'',plan:q0};
+  function judge(pf){ return limit(Promise.resolve().then(function(){ return B.offline.assess(q,!!(B.prof&&B.prof()==='lake'),pf); }),20000); }
+  var tiles=limit(caches.open('alkyon-tiles'),20000).then(function(cache){
+    function worker(){ if(i>=list.length) return Promise.resolve(); if(deny>=4||slow>=4){ fail+=list.length-i; i=list.length; return Promise.resolve(); } /* γεμάτη αποθήκη: δεν κατεβάζουμε MB που δεν θα μείνουν· δίκτυο που παγώνει: όχι 20′ αναμονή */ var u=list[i++];
+      /* το όριο καλύπτει ΚΑΙ το κατέβασμα του σώματος και την εγγραφή· μετράμε από το αποτέλεσμα, άρα κάτι που τελειώνει αργότερα δεν μετρά δύο φορές */
+      return limit(cache.match(u).then(function(hit){ return hit?1:fetch(u,{mode:'cors',credentials:'omit'}).then(function(r){ if(!r.ok) return 0; return cache.put(u,r).then(function(){ return 1; },function(){ return -1; }); }); }),30000,-2).catch(function(){ return 0; }).then(function(v){ if(v>0) ok++; else { fail++; if(v===-1) deny++; else if(v===-2) slow++; } }).then(worker); }
     return Promise.all([worker(),worker(),worker(),worker()]); }).catch(function(){ fail=list.length-ok; });
   /* η πρόγνωση περνά από τον service worker και μένει στην αποθήκη alkyon-offdata (ίδια διεύθυνση = διαθέσιμη χωρίς σήμα). Απάντηση από αποθήκη (x-alk-cached) δεν είναι νέα λήψη: δεν παίρνει τωρινή ώρα */
   var live=function(u,o){ return fetch(u,o).then(function(r){ if(r.headers&&r.headers.get&&r.headers.get('x-alk-cached')) throw new Error('cached'); return r; }); }, fcDeny=false;
-  var prev=ls.get('alkyon-v4-planfc',null), fc=limit(Promise.resolve().then(function(){ return window.PF&&PF.getForecast?PF.getForecast(+pl.lat,+pl.lon,live,{days:7}):Promise.reject(new Error('pf')); }),45000).then(function(f){ var w=ls.set('alkyon-v4-planfc',{key:key,lat:+pl.lat,lon:+pl.lon,t:Date.now(),fc:f}); fcDeny=w===false; return !fcDeny; }).catch(function(){ return false; });
+  var fc=limit(Promise.resolve().then(function(){ return window.PF&&PF.getForecast?PF.getForecast(+pl.lat,+pl.lon,live,{days:7}):Promise.reject(new Error('pf')); }),45000).then(function(f){
+    /* η νέα κρίνεται ΠΡΙΝ γραφτεί: με κενά, ενώ η αποθηκευμένη είναι πλήρης και ισχύει, δεν γράφεται ποτέ (ούτε για λίγο, αν κλείσει η εφαρμογή στη μέση) */
+    var nw={key:key,lat:+pl.lat,lon:+pl.lon,t:Date.now(),fc:f}, put=function(){ fcDeny=ls.set('alkyon-v4-planfc',nw)===false; return !fcDeny; };
+    return judge(nw).then(function(A){ return !A.fc?put():judge().then(function(P){ return !P.fc?false:put(); }); },function(){ return ls.get('alkyon-v4-planfc',null)?false:put(); }); }).catch(function(){ return false; });
   /* depth 1.14.266: και τα πακέτα βάθους της περιοχής (±35 km) */
   var dp=limit(Promise.resolve().then(function(){ return B.depthBest&&B.depthBest.offline?B.depthBest.offline({s:+pl.lat-35/111,n:+pl.lat+35/111,w:+pl.lon-35/(111*Math.cos(pl.lat*Math.PI/180)),e:+pl.lon+35/(111*Math.cos(pl.lat*Math.PI/180))}):0; }),120000,0).catch(function(){ return 0; });
   cur=Promise.all([tiles,fc,dp]).then(function(r){
     var o={key:key,date:pl.date,name:pl.name||'',at:Date.now(),tiles:ok,fail:fail,depth:r[2]||0,space:deny>0||fcDeny,tries:same&&!s.full?(s.tries||0)+1:1,full:false,fc:false,map:'unknown',fcs:'unknown'}; ls.set(SK,o);
     if(ok){ var rec=ls.get('alkyon-offl',[])||[]; rec=rec.filter(function(x){ return x.plan!==key; }); var dLat=35/111, dLon=35/(111*Math.cos(pl.lat*Math.PI/180));
       rec.push({t:Date.now(),n:ok,lay:'sat',plan:key,name:pl.name||'',s:+pl.lat-dLat,w:+pl.lon-dLon,nn:+pl.lat+dLat,e:+pl.lon+dLon}); ls.set('alkyon-offl',rec.slice(-20)); }
-    /* η ίδια κρίση με τον Έλεγχο συστήματος και τον Έλεγχο πριν βγεις· ημερομηνία που πέρασε (έναρξη μετά τα μεσάνυχτα) → σήμερα */
-    var q=Object.assign({},pl,{lat:+pl.lat,lon:+pl.lon,date:pl.date<today()?today():pl.date}); q={lat:q.lat,lon:q.lon,name:q.name||'',plan:q};
-    var judge=function(){ return B.offline&&B.offline.assess?B.offline.assess(q,!!(B.prof&&B.prof()==='lake')):Promise.reject(new Error('assess')); };
-    return judge().then(function(A){ if(!A.fc||!r[1]||!prev) return A;
-      /* η νέα πρόγνωση έχει κενά: αν η προηγούμενη ήταν πλήρης και ισχύει ακόμη, μένει εκείνη */
-      var nw=ls.get('alkyon-v4-planfc',null); if(ls.set('alkyon-v4-planfc',prev)===false) return A; return judge().then(function(A2){ if(!A2.fc) return A2; ls.set('alkyon-v4-planfc',nw); return A; },function(){ ls.set('alkyon-v4-planfc',nw); return A; }); }).then(function(A){
+    return judge().then(function(A){
       o.map=!A.map?'full':A.map.k==='err'?'unknown':ok?'partial':'none'; o.fcs=!A.fc?'full':A.fc.k==='err'?'unknown':r[1]?'partial':'none'; },function(){}).then(function(){
       o.fc=o.fcs==='full'; o.full=o.map==='full'&&o.fc; ls.set(SK,o); return o; }); }).then(function(o){ busy=false; cur=null; arm(o); return o; },function(){ busy=false; cur=null; return null; });
   return cur; }

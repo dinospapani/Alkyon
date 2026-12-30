@@ -123,7 +123,8 @@ function fcSeen(p){ if(!window.caches) return Promise.resolve(0); return caches.
 /* m-precheck (πρόταση 29/12, κλάδος για review): ΜΙΑ κρίση για «Έλεγχο συστήματος» και «Έλεγχο πριν βγεις». map / fc: null = επαληθευμένα · αλλιώς {k:'none'|'other'|'old'|'unk'|'err' (δεν διαβάστηκε η αποθήκη), t:αιτία} */
 /* ώρα αποθήκευσης: πραγματικός αριθμός, όχι στο μέλλον (ανοχή ρολογιού 1 ώρα) */
 function okT(t){ return typeof t==='number'&&isFinite(t)&&t>0&&t<=Date.now()+3600000; }
-function assess(p,lake){ return Promise.all([tilesAt(p),fcSeen(p)]).then(function(a){ var n=a[0].n, cv=mapCov(p,a[0].u), pl=p.plan, R=recs(), cov=covOf(p), pf=ls.get('alkyon-v4-planfc',null), s=B.prefetch&&B.prefetch.status?B.prefetch.status():{}, map=null, fc=null, w=function(k,t){ return {k:k,t:t}; };
+/* cand (προαιρετικό): πρόγνωση που δεν γράφτηκε ακόμη, κρίνεται στη θέση της αποθηκευμένης */
+function assess(p,lake,cand){ return Promise.all([tilesAt(p),fcSeen(p)]).then(function(a){ var n=a[0].n, cv=mapCov(p,a[0].u), pl=p.plan, R=recs(), cov=covOf(p), pf=cand||ls.get('alkyon-v4-planfc',null), s=B.prefetch&&B.prefetch.status?B.prefetch.status():{}, map=null, fc=null, w=function(k,t){ return {k:k,t:t}; };
   var key=pl?pl.date+'|'+p.lat.toFixed(3)+','+p.lon.toFixed(3):'', part=pl&&s.key===key&&s.fail>0&&s.fail>(s.tiles||0)*0.1;
   if(!cov) map=n<0?w('err',T('ο χάρτης δεν επαληθεύτηκε','the map was not verified')):a[0].z?w('unk',T('ο χάρτης δεν επαληθεύτηκε (βρέθηκαν κομμάτια του στο κινητό)','the map was not verified (parts of it are on the phone)')):R.length?w('other',T('ο χάρτης που έχεις είναι για άλλη περιοχή','the map you have is for another area')):w('none',T('κανένας χάρτης αποθηκευμένος','no map saved'));
   else if(n<0) map=w('err',T('δεν μπορέσαμε να ελέγξουμε τον χάρτη','we could not check the map')); else if(!n) map=w('none',T('ο χάρτης δεν βρέθηκε στο κινητό (ίσως σβήστηκε)','the map was not found on the phone (it may have been cleared)'));
@@ -147,7 +148,7 @@ function precheckCard(prof){ var box=h('div',{class:'prechk'},h('h3',{text:T('Έ
     var ul=h('ul',{class:'pcl'}); R.rows.forEach(function(r){ ul.append(h('li',{class:r.lv},h('i',{text:r.lv==='ok'?'✓':r.lv==='off'?'–':'⚠','aria-hidden':'true'}),h('span',{text:r.txt}))); }); box.append(ul);
     if(missing(R)){ var on=navigator.onLine!==false;
       box.append(h('button',{class:'btn full',type:'button',disabled:!on||!B.prefetch,text:on?T('Κατέβασε ό,τι λείπει (χάρτης και πρόγνωση)','Download what is missing (map and forecast)'):T('Χωρίς σήμα τώρα: κατέβασέ τα όταν έχεις σύνδεση','No signal now: download them when online'),onclick:function(ev){ var bt=ev.currentTarget; bt.disabled=true; bt.textContent=T('Κατεβαίνει…','Downloading…');
-        var pl=R.p.plan||{date:today(),lat:R.p.lat,lon:R.p.lon,name:R.p.name||''}; B.prefetch.run(pl,true).then(function(o){ B.toast(B.prefetch.msg(o)); draw(); }); }})); } }); }
+        var pl=R.p.plan||{date:today(),lat:R.p.lat,lon:R.p.lon,name:R.p.name||''}; B.prefetch.run(pl,true).then(function(o){ B.prefetch.say(B.prefetch.msg(o)); draw(); }); }})); } }); }
   draw(); return box; }
 /* μικρός σύνδεσμος για τη φόρμα έναρξης εξόδου: «Έλεγχος πριν βγεις: 4/6 ✓ ›» */
 function precheckLink(prof,opt){ opt=opt||{}; /* small2-1208: prof = συνάρτηση που δίνει τον τύπο της φόρμας έναρξης· b.refresh() όταν αλλάζει */ var b=h('button',{type:'button',class:'prelink',text:T('Έλεγχος πριν βγεις ›','Pre-departure check ›'),onclick:function(){ var sh, body=h('div',{class:'bform'},precheckCard(prof),h('button',{class:'btn pri full',type:'button',text:T('Εντάξει','OK'),onclick:function(){ sh.close(); }})); sh=B.sheet({title:T('Έλεγχος πριν βγεις','Pre-departure check'),body:body,stack:true}); }});
