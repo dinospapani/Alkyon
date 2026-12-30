@@ -115,7 +115,7 @@ function nT(n){ return n+(n===1?T(' έξοδο',' trip'):T(' εξόδους',' t
 function both(b,t){ return b&&t?nB(b)+T(' και ',' and ')+nT(t):b?nB(b):nT(t); }
 function say(R){ if(!R) return;
   if(R.full){ B.toast(T('Η διόρθωση σταμάτησε: γέμισε ο χώρος της εφαρμογής στο κινητό. Ό,τι έγινε έχει σωθεί.','The correction stopped: the app storage on your phone is full. What was done is saved.'),9000); return; }
-  var m=''; if(R.b||R.t) m=T('Διορθώσαμε ','Corrected ')+both(R.b,R.t)+T('. Όπου δεν υπάρχουν στοιχεία θάλασσας, μένει κενό. Αναίρεση: Ημερολόγιο.','. Where there is no sea data, it stays empty. Undo: Logbook.');
+  var m=''; if(R.b||R.t) m=T('Διορθώσαμε ','Corrected ')+both(R.b,R.t)+T('. Αναίρεση: Ημερολόγιο.','. Undo: Logbook.');
   if((R.left||R.leftT)&&mine().st==='go') m+=(m?' ':'')+T('Τα υπόλοιπα θα γίνουν μόνα τους αργότερα, με σύνδεση.','The rest will be done later, when online.'); if(m) B.toast(m,10000); }
 var shown=false;
 function ask(nb,nt){ shown=true; var st=mine(), P=function(t){ return h('p',{class:'p',text:t}); }, done=false; st.n=(st.n||0)+1; ls.set(KEY,st);
@@ -135,7 +135,7 @@ function boot(){ clearTimeout(bt); if(shown||busy) return; if(row.has()) B.emit(
 /* γραμμή στο τέλος των Εξόδων και των Ψαριών, για 60 μέρες */
 function doneL(){ var c=Date.now()-KEEP, a=S().raw('bites').filter(canB).filter(function(b){ return b.tz0.at>c; }), t=S().raw('trips').filter(canT).filter(function(x){ return x.ms0.at>c; }); return {b:a.length,t:t.length}; }
 function row(){ if(busy) return null; var d=doneL(); if(!d.b&&!d.t) return null;
-  return h('div',{class:'tzrow'},h('p',{class:'sub',text:T('Διορθώθηκε ο καιρός: ','Weather corrected: ')+both(d.b,d.t)+'.'}),h('button',{class:'linkbtn',type:'button',text:T('Αναίρεση διόρθωσης','Undo the correction'),onclick:function(){
+  return h('div',{class:'tzrow'},h('p',{class:'sub',text:T('Διορθώσαμε την ώρα του καιρού σε ','We corrected the weather time for ')+both(d.b,d.t)+T('. Όπου δεν υπάρχουν στοιχεία θάλασσας, μένει κενό.','. Where there is no sea data, it stays empty.')}),h('button',{class:'linkbtn',type:'button',text:T('Αναίρεση διόρθωσης','Undo the correction'),onclick:function(){
     B.ask(T('Να γυρίσουν όπως ήταν; Ο καιρός θα δείχνει πάλι μία ώρα αργότερα.','Put them back as they were? The weather will again be one hour late.'),[T('Αναίρεση','Undo'),T('Άκυρο','Cancel')],false,true).then(function(y){ if(!y) return; var s=mine(); s.st='no'; ls.set(KEY,s); var r=undo(); B.emit('store','alkyon-bites');
       B.toast(r.full?T('Δεν έγινε ολόκληρη: γέμισε ο χώρος της εφαρμογής.','Not completed: the app storage is full.'):T('Γύρισαν όπως ήταν: ','Put back: ')+both(r.b,r.t)+'.'+(r.skip?T(' Όσα άλλαξες εσύ στο μεταξύ έμειναν.',' What you changed in the meantime was kept.'):''),7000); }); }})); }
 row.has=function(){ var d=doneL(); return d.b+d.t>0; };
