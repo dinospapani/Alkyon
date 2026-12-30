@@ -73,7 +73,7 @@ function day(){ var d=null; try{ d=JSON.parse(localStorage.getItem(KD)||'null');
 function bump(){ var d=day(); d.n++; try{ localStorage.setItem(KD,JSON.stringify(d)); }catch(e){} }
 function stamp(c,sl){ c.own=1; if(c.na){ c.n=sl.length; c.t0=(sl[0]||{}).t; } return c; }
 function one(t){ var J=B.pdynJob, p=posOf(t), x=B.effort.info(t,B.store.raw('bites')); if(!J||!J._fetch||!p) return Promise.resolve(); bump();
-  return J._fetch(p[0],p[1],x.a-30*H,x.e+H).then(function(S){ var cur=B.store.get('trips',t.id); if(!cur) return; B.store.save('trips',Object.assign({},cur,{hc:stamp(hcOf(S,B.effort.slots(x),p[0],p[1]),B.effort.slots(x))})); }); }
+  return J._fetch(p[0],p[1],x.a-30*H,x.e+H).then(function(S){ if(S&&S.seaErr) return; /* m-tz-repair: πρόσκαιρη αποτυχία θάλασσας → αργότερα, όχι μισό hc */ var cur=B.store.get('trips',t.id); if(!cur) return; B.store.save('trips',Object.assign({},cur,{hc:stamp(hcOf(S,B.effort.slots(x),p[0],p[1]),B.effort.slots(x))})); }); }
 function step(){ clearTimeout(tm); if(busy||navigator.onLine===false) return; var L=todo().slice(0,PER); if(!L.length||day().n>=MAXDAY) return; busy=true; var i=0;
   (function next(){ if(i>=L.length){ busy=false; tm=setTimeout(step,10*MIN); return; } one(L[i++]).catch(function(){}).then(function(){ setTimeout(next,2500); }); })(); }
 B.rateJob={todo:todo,step:step,one:one};

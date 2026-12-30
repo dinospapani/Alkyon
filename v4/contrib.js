@@ -69,7 +69,7 @@ function ask(){ var re=again(); if(!re&&(ls.get(ASKED,0)||ls.get(K,null)!==null|
     h('button',{class:'btn full',type:'button',text:T('Όχι τώρα','Not now'),onclick:function(){ set(false); sh.close(); }}))}); }
 function sheet(){ var cb=h('input',{type:'checkbox',checked:on()}); cb.addEventListener('change',function(){ set(cb.checked); B.toast(cb.checked?T('Συμμετέχεις · ευχαριστούμε','You are taking part · thank you'):T('Σβήστηκαν τα στοιχεία σου από τον server','Your data was deleted from the server')); });
   B.sheet({title:T('Βοήθησε την πρόγνωση','Help the forecast'),body:h('div',{class:'bform'},explain(),h('label',{class:'tg',style:'padding:10px 4px'},cb,h('span',null,h('b',{text:T('Ανώνυμη συμμετοχή','Anonymous participation')}))))}); }
-B.contrib={on:on,set:set,sync:sync,ask:ask,sheet:sheet,_rowOf:rowOf};
+B.mobLive=mobLive; B.contrib={on:on,set:set,sync:sync,ask:ask,sheet:sheet,_rowOf:rowOf};
 /* 1.14.60: ο σύνδεσμος της πρόσκλησης (?join=1) ανοίγει κατευθείαν το «Βοήθησε την πρόγνωση», μόλις τελειώσει η πρώτη ρύθμιση και δεν υπάρχει άλλο φύλλο ανοιχτό */
 (function(){ var JK='alkyon-v4-joinlink'; try{ if(/[?&]join=1(&|$)/.test(location.search)){ ls.set(JK,Date.now()); history.replaceState(history.state,'',location.pathname+location.search.replace(/([?&])join=1(&|$)/,function(m,a,b){ return b?a:''; })+location.hash); } }catch(e){}
   var at=ls.get(JK,0); if(!at||Date.now()-at>864e5){ if(at) ls.set(JK,0); return; }

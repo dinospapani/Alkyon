@@ -1610,3 +1610,6 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .bxno{padding:14px 16px;font:500 14px/1.45 var(--font);color:var(--ink-2)}.bxnote{margin:10px 4px 0}.bxll{max-height:46vh;overflow-y:auto}.page .tkplbag,.page .tkplbox{margin-top:10px}
 .ltkbar .ltkf{flex-wrap:wrap;overflow:visible}.page .ltkbar{margin-top:12px}
 .top.tktop2 .tkback{margin:0}.tkgrp1 .tksub{-webkit-line-clamp:4}.tkgrp1 .tkents{white-space:normal}
+/* m-tz-repair */
+.bform.tzfix{gap:12px}.bform.tzfix>.p{margin:0}
+.tzrow{margin:18px 4px 8px;text-align:center}.tzrow .sub{margin:0}.tzrow .linkbtn{min-height:44px}

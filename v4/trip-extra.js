@@ -93,7 +93,7 @@ function condH(t){
     ts.forEach(function(x,i){ byH[Math.floor(Date.parse(x+'Z')/3600000)]={p:ps[i],w:ws[i]}; });
     var out=[]; for(var hh=Math.floor(t.startMs/3600000);hh<=Math.floor((t.endMs-1)/3600000);hh++){ var a=byH[hh], b=byH[hh-3]; if(!a||typeof a.p!=='number') continue;
       var d=b&&typeof b.p==='number'?a.p-b.p:null, pt=d==null?'stable':d<=-3?'fast':d<=-1?'slow':d>=1?'rise':'stable'; out.push([hh,pt,typeof a.w==='number'?Math.round(a.w*10)/10:null]); } /* cond-v2 Α3: ptrend πάντα λέξη (παλιές έξοδοι έχουν 0–3· το personal.js διαβάζει και τα δύο) */
-    if(!out.length) return false; patchTrip(t.id,{condH:out}); return true; });
+    if(!out.length) return false; var now=B.store.get('trips',t.id); if(!now||now.startMs!==t.startMs||now.endMs!==t.endMs) return false; /* m-tz-repair: άλλαξαν οι ώρες της όσο περιμέναμε */ patchTrip(t.id,{condH:out}); return true; });
 }
 B.on('tripend',function(e){ var id=e&&e.id; if(!id) { ls.set('alkyon-tscore',null); return; }
   if(!st().sosAt) setTimeout(function(){ snapAsk(0); },8000);   /* ποτέ μετά από έξοδο με SOS */   /* m-snaps: μετά τις ερωτήσεις του τέλους (περιμένει να κλείσουν τα φύλλα) */

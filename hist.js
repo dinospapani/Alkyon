@@ -79,7 +79,9 @@ window.AlkyonHist={fetch:fetchHist,range:fetchRange,keys:KEYS,empty:empty};
     (function next(){
       if(i>=list.length){ bt.disabled=false; bt.textContent=T('Συμπλήρωση','Fill in'); txt(); C.toast(T('Συμπληρώθηκαν '+done+' από '+list.length+'.','Filled '+done+' of '+list.length+'.')); return; }
       var b=list[i++]; bt.textContent=i+'/'+list.length+'…';
-      fetchHist(b.lat,b.lon,C.biteMs(b)).then(function(h){
+      var ms0=C.biteMs(b); fetchHist(b.lat,b.lon,ms0).then(function(h){
+        /* m-tz-repair: η τωρινή εγγραφή, όχι το αντίγραφο της λίστας (χανόταν σημείωση ή διόρθωση που έγινε στο μεταξύ)· άλλη στιγμή → δεν γράφεται */
+        b=((C.Store.raw?C.Store.raw('bites'):C.Store.get('bites'))||[]).filter(function(x){ return x.id===b.id; })[0]; if(!b||b.deleted||C.biteMs(b)!==ms0) return;
         if(h&&!empty(b)&&!suspect(b,C.biteMs(b))){ /* έχει ήδη καιρό: συμπληρώνεται μόνο η στάθμη */ var o2=Object.assign({},b), got=false; if(b.tide==null&&!b.tideNA){ if(h.tide!=null){ o2.tide=h.tide; got=true; } else o2.tideNA=true; } if(b.wdeg==null&&!b.wdegNA){ if(h.wdeg!=null){ o2.wdeg=h.wdeg; got=true; } else o2.wdegNA=true; } return C.Store.save('bites',o2).then(function(){ if(got) done++; }); }
         if(h){ var o=Object.assign({},b); var sus=suspect(b,C.biteMs(b)); KEYS.forEach(function(k){ if(h[k]!=null||sus) o[k]=h[k]==null?null:h[k]; }); if(h.wavePeriod!=null) o.wavePeriod=h.wavePeriod; o.hist=true; return C.Store.save('bites',o).then(function(){ done++; }); }
       }).catch(function(){}).then(function(){ setTimeout(next,350); });
