@@ -89,6 +89,7 @@ function LBL(dim,k){ k=+k===+k&&dim!=='press'?+k:k; var PD=G.AlkyonPdyn; switch(
   case 'mup': return [T('φεγγάρι κάτω από τον ορίζοντα','moon below the horizon'),T('φεγγάρι πάνω από τον ορίζοντα','moon above the horizon')][k]; } return String(k); }
 var DIMN={press:['Πίεση καιρού','Weather pressure'],wind:['Άνεμος','Wind'],wshift:['Γύρισμα ανέμου','Wind shift'],sst:['Νερό','Water'],cur:['Ρεύμα','Current'],moon:['Φεγγάρι','Moon'],mup:['Φεγγάρι στον ουρανό','Moon in the sky']};
 var ORD={press:['fallPeak','riseLow','fall','rise','steady'],wind:[0,1,2],wshift:[0,1],sst:[0,1,2],cur:[0,1,2],moon:[0,1,2,3],mup:[1,0]};
+API.lab=LBL; API.dimN=function(d){ return T(DIMN[d][0],DIMN[d][1]); }; API.ord=ORD;   /* m-admin-cond: ίδιες λέξεις και σειρά στη σελίδα των διαχειριστών */
 var st={dim:'press',sp:null};
 /* ---------- m-log-stats (Dinos 25/12 08:45): κοινές γραμμές «συνθήκη → ψάρια ανά ώρα» (Σελήνη, Πότε πιάνεις, Ψάρια ανά ώρα ψαρέματος).
    Τιμή = σκέτη διαίρεση, ποτέ εξομαλυμένη. Μπάρα και «Ένδειξη» μόνο στις συνθήκες με 3 εξόδους ΚΑΙ 6 ώρες ΚΑΙ 10 ψάρια, και μόνο όταν είναι 2+.
@@ -98,13 +99,13 @@ function nT(n){ return n+(n===1?T(' έξοδος',' trip'):T(' έξοδοι',' t
 function nH(v,up){ var x=up?Math.ceil(v*10-1e-9)/10:v; return B.num(x,1)+(Math.round(x*10)===10?T(' ώρα',' hour'):T(' ώρες',' hours')); }
 B.cephNote=function(){ return T('Χωρίς καλαμάρια, θράψαλα, σουπιές, χταπόδια· οι ώρες τους μετρούν.','Without squid, cuttlefish and octopus; the hours spent on them count.'); };
 B.rateLead=function(rows){ var E=B.effort, L=rows.filter(E.enough).sort(function(a,b){ return b.fish/b.h-a.fish/a.h; }); return L.length>1?L:null; };
-B.rateRows=function(host,rows,opt){ opt=opt||{}; var E=B.effort, L=B.rateLead(rows), mx=L?L[0].fish/L[0].h:0, more=[];
+B.rateRows=function(host,rows,opt){ opt=opt||{}; var E=B.effort, L=opt.plain?null:B.rateLead(rows) /* plain: μόνο αριθμοί, χωρίς μπάρες και «Ένδειξη» (admin-cond.js) */, mx=L?L[0].fish/L[0].h:0, more=[];
   rows.forEach(function(x,i){ var v=x.h?x.fish/x.h:null, bar=!!L&&E.enough(x), hid=opt.max&&i>=opt.max;
     var row=h('div',{class:'rrow'+(bar?' rbar':'')},h('span',{class:'bl',text:x.lab}),h('b',{class:'bv',text:v==null?'–':rnum(v)+T(' την ώρα',' per hour')}),bar?h('span',{class:'bt'},h('i',{style:{width:Math.max(3,Math.round(v/mx*100))+'%'}})):null,
       h('small',{text:nF(x.fish)+T(' σε ',' in ')+nH(x.h)+' · '+nT(x.trips)})); if(hid){ row.hidden=true; more.push(row); } host.append(row); });
   if(more.length){ var mb=h('button',{type:'button',class:'btn sm rmore',text:opt.more+' ('+rows.length+') ›',onclick:function(){ more.forEach(function(m){ m.hidden=false; }); mb.remove(); }}); host.append(mb); }
   if(L){ var a=L[0], z=L[L.length-1]; host.append(h('p',{class:'rhint',text:T('Ένδειξη: ','Hint: ')+rnum(a.fish/a.h)+T(' την ώρα με «',' per hour with “')+a.lab+T('», ','”, ')+rnum(z.fish/z.h)+T(' με «',' with “')+z.lab+T('».','”.')})); }
-  else if(rows.length){ var C=rows.filter(function(x){ return !E.enough(x); }).map(function(x){ var k=E.lack(x); return {x:x,k:k,s:k.trips/E.LIM.trips+k.h/E.LIM.h+k.fish/E.LIM.fish}; }).sort(function(p,q){ return p.s-q.s; })[0], P=[];
+  else if(rows.length&&!opt.plain){ var C=rows.filter(function(x){ return !E.enough(x); }).map(function(x){ var k=E.lack(x); return {x:x,k:k,s:k.trips/E.LIM.trips+k.h/E.LIM.h+k.fish/E.LIM.fish}; }).sort(function(p,q){ return p.s-q.s; })[0], P=[];
     if(C){ if(C.k.fish) P.push(nF(C.k.fish)); if(C.k.trips) P.push(nT(C.k.trips)); if(C.k.h>1e-9) P.push(nH(C.k.h,true)); }
     var txt=P.length>1?P.slice(0,-1).join(', ')+T(' και ',' and ')+P[P.length-1]:P[0], one=P.length===1&&/^1(,0|\.0)? /.test(P[0]||'');
     host.append(h('p',{class:'fewmsg',text:C?T('Λίγα στοιχεία ακόμη για σύγκριση. Πιο κοντά είναι «'+C.x.lab+'»: '+(one?'λείπει ':'λείπουν ')+txt+'.','Not enough data to compare yet. Closest is “'+C.x.lab+'”: needs '+txt.replace(/^([\d.,]+) /,'$1 more ')+'.'):T('Λίγα στοιχεία ακόμη: για σύγκριση χρειάζεται και δεύτερη συνθήκη.','Not enough data yet: a comparison needs a second condition.')})); }
