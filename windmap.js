@@ -247,7 +247,7 @@ function coarse(g){ var b=map.getBounds(); return !g.st&&b.getNorth()-b.getSouth
 /* τα 3 τελευταία πλέγματα. Προτιμάται το νεότερο που καλύπτει την οθόνη. Χοντρό πλέγμα (μεγάλης περιοχής, μετά από ζουμ) υποχωρεί μόνο σε πιο λεπτό ως 4,5 ωρών· ποτέ σε αργοπορημένο αρχείο.
    pref: ποιο κερδίζει στην ίδια ώρα */
 var kept=[];
-function step(g){ return (g.lat[g.lat.length-1]-g.lat[0])/(g.lat.length-1); }
+function step(g){ var n=g.lat.length-1, m=g.lon.length-1; return Math.max((g.lat[n]-g.lat[0])/n,(g.lon[m]-g.lon[0])/m*Math.cos(g.lat[0]*Math.PI/180)); } /* η αραιότερη από τις δύο διαστάσεις */
 function best(b,pref){ var c=kept.filter(function(g){ return cov(g,b); }), nw=function(a){ return a.reduce(function(m,g){ return !m||gv(g)>gv(m)||(gv(g)===gv(m)&&g===pref)?g:m; },null); }, m=nw(c);
   return m&&coarse(m)&&nw(c.filter(function(g){ return !coarse(g)&&ageOf(g)<=A45&&step(g)<step(m); }))||m; }
 function same(x,g){ return x.st===g.st&&gv(x)===gv(g)&&x.N===g.N&&x.lat[0]===g.lat[0]&&x.lon[0]===g.lon[0]&&x.lat[x.N-1]===g.lat[g.N-1]&&x.lon[x.N-1]===g.lon[g.N-1]; }
@@ -286,7 +286,7 @@ function slowOff(){ clearTimeout(slowT); slowT=null; }
 function build(mf,lat,lon,NN,src,at,st,full){
   var arr=mf.arr, names=mf.names; if(arr.length<NN*NN) throw new Error('short');
   var T0=arr[0].hourly.time, H=T0.length;
-  if(arr.some(function(p){ var t=p&&p.hourly&&p.hourly.time; return t&&(t.length!==H||t[0]!==T0[0]||t[H-1]!==T0[H-1]); })) throw new Error('short'); /* σημεία με άλλες ώρες από το πρώτο: ο άνεμός τους θα έπαιρνε λάθος ώρα (το κοινό αρχείο γράφει τις ώρες μόνο στο πρώτο, τις ελέγχει το wind_build.py) */
+  if(arr.some(function(p){ var t=p&&p.hourly&&p.hourly.time; return t&&t!==T0&&(t.length!==H||t.some(function(x,i){ return x!==T0[i]; })); })) throw new Error('short'); /* σημεία με άλλες ώρες από το πρώτο: ο άνεμός τους θα έπαιρνε λάθος ώρα (το κοινό αρχείο γράφει τις ώρες μόνο στο πρώτο, τις ελέγχει το wind_build.py) */
   if(names.some(function(nm){ return arr.some(function(p){ var h=p&&p.hourly, a=h&&h['wind_speed_10m'+nm.sfx], d=h&&h['wind_direction_10m'+nm.sfx]; return !a||!d||(full&&(a.length!==H||d.length!==H)); }); })) throw new Error('short');
   var ms=names.map(function(nm){
     var U=[],V=[]; for(var h=0;h<H;h++){ var uu=new Float32Array(NN*NN), vv=new Float32Array(NN*NN);
@@ -351,7 +351,7 @@ async function load(o){
     if(grid&&!cv0&&!lim&&N<=7){ retryIn(Math.min(300e3,15e3*Math.pow(2,back++)),function(){ if(on&&!document.hidden) load({moved:1}); }); seed(); if(!raf) loop(0); return; }
     if(grid&&cv0){ coolUntil=Date.now()+(lim?180000:60000); seed(); if(!raf) loop(0); label(); drawPanel();
       if(window.AK&&window.AK.toast) window.AK.toast(T('Δεν ήρθε νεότερος άνεμος για εδώ. Δείχνω τον προηγούμενο.','Could not refresh the wind here. Showing the previous one.'));
-      retryIn(lim?180000:60000,function(){ coolUntil=0; if(on) load(); }); return; }
+      retryIn(lim?180000:60000,function(){ coolUntil=0; if(on&&!document.hidden) load(); }); return; }
     if(N>7&&!lim&&!net&&!(err&&err.message==='nodata')){ N=7; grid=null; return load(o); } /* 1.14.113: όχι για σφάλμα δικτύου (θα διπλασίαζε την αναμονή) */
     if(net){ grid=null; window.AlkyonWindErr='offline'; fire(); drawPanel(T('Χωρίς σύνδεση. Ο άνεμος θα φορτώσει μόλις έρθει σήμα.','No connection. The wind will load as soon as there is signal.')); clear();
       retryIn(45000,function(){ if(on&&!grid&&!document.hidden) load(); }); return; }
