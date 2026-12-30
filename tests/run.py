@@ -117,6 +117,10 @@ def ctx(b, sw=False, touch=False, **kw):
     return c
 def page(c):
     pg=c.new_page(); pg._errs=[]; pg.on('pageerror',lambda e: pg._errs.append(str(e)[:200])); return _goto_wrap(pg)
+# Μ13.37: χωρίς σήμα δοκιμάζουμε μόνο αφού ο service worker έχει ΠΡΑΓΜΑΤΙΚΑ γράψει κάθε αρχείο του SHELL (πριν: σταθερή αναμονή, έπεφτε σε φορτωμένο μηχάνημα). Γυρίζει όσα λείπουν
+def sw_cached(pg, ms=60000):
+    return pg.evaluate("""async(ms)=>{ const src=await (await fetch('sw.js')).text(), V=/const V = '([^']+)'/.exec(src)[1], L=Function('const PACKS='+/const PACKS = (\\[[^\\]]*\\])/.exec(src)[1]+'; return ['+/const SHELL = \\[([^\\]]*)\\]/.exec(src)[1]+'].concat(PACKS)')(), t0=Date.now(); let miss=L;
+      await navigator.serviceWorker.ready; while(Date.now()-t0<ms){ const c=await caches.open(V), m=[]; for(const u of L) if(!(await c.match(new URL(u,location.href.split('#')[0]).href))) m.push(u); miss=m; if(!m.length) break; await new Promise(z=>setTimeout(z,250)); } return miss; }""",ms)
 def state(pg):
     return pg.evaluate("""()=>{const m=document.getElementById('main');
       return {n:m?m.querySelectorAll('*').length:0, fail:!!(m&&/Δεν φορτώθηκε|Could not load/.test(m.textContent)), loading:!!(m&&m.querySelector('.lzload')),
@@ -2426,7 +2430,7 @@ with sync_playwright() as p:
     check('Ώρες που τσιμπούσαν: βρίσκει και τι άλλαξε όταν άρχισαν (έπεσε/γύρισε ο άνεμος, γύρισε η παλίρροια) (1.11.8)', r==[True,True,True], r)
     check('1.11.6: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# offline')
-    c=ctx(b,sw=True); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(6000); pg.reload(); pg.wait_for_timeout(3000)
+    c=ctx(b,sw=True); pg=page(c); pg.goto(BASE+'/v4/#forecast'); _swm=sw_cached(pg); check('offline: ο service worker έγραψε όλα τα αρχεία πριν κοπεί το σήμα', _swm==[], _swm[:20]); pg.reload(); pg.wait_for_function("()=>navigator.serviceWorker.controller",timeout=20000); pg.wait_for_timeout(int(os.environ.get('ALK_OFFW','3000')))
     c.set_offline(True)
     for r in ['map','help','friends','check','boat','tackle','guide','log','forecast']:
         s=go(pg,'#'+r,2200); check('offline #'+r, not s['fail'] and not s['loading'], s)
@@ -6523,8 +6527,10 @@ with sync_playwright() as p:
         if not _el: check('m-start-c (en): κανένα ελληνικό κείμενο στη ζώνη', r and not __import__('re').search('[α-ωΑ-Ω]',r['txt'].replace('CAPTAIN SOU','')), r and r['txt'])
         check('m-start-c ('+_lg+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# m-gear-pick: Νέα ρίψη → «Ποιο ρίχνεις;» από τα δικά σου εργαλεία (tackle net/ll/trap), tkg + tkgs στη ρίψη, ένα εργαλείο όχι δύο φορές στο νερό, B.gearStart')
+    # Μ13.37: ο headless Chrome δεν ανανεώνει τη θέση, άρα 10″ μετά το here() (maximumAge 10″) δεν έπαιρνε απάντηση. Εδώ κάθε αίτημα παίρνει φρέσκια θέση, όπως σε κινητό με σήμα
+    _gpF="navigator.geolocation.getCurrentPosition=(ok)=>setTimeout(()=>ok({coords:{latitude:35.0,longitude:33.3,accuracy:5,speed:null,heading:null,altitude:null},timestamp:Date.now()}),30);"
     for _lg in ('el','en'):
-        c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        c=ctx(b,lang=_lg); c.add_init_script(_gpF); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), G=()=>JSON.parse(localStorage.getItem('alkyon-gear')||'{"items":[]}').items;
           const newSet=async(i)=>{ AK.closeSheet&&AK.closeSheet(); await W(300); AK.gearPanel(); await W(500); const hs=[...top().querySelectorAll('h3')].find(x=>/Νέα ρίψη|New set/.test(x.textContent)); hs.nextElementSibling.querySelectorAll('button')[i].click(); await W(700); };
           /* χωρίς καταχωρισμένα εργαλεία: όπως πριν, κατευθείαν ρίψη */
@@ -6538,7 +6544,7 @@ with sync_playwright() as p:
           s.querySelector('.gpknone').click(); for(let k=0;k<12&&G().length<1;k++) await W(400); o.none=[G().length, G()[0]&&G()[0].tkg===undefined, G()[0]&&G()[0].name];
           localStorage.setItem('alkyon-gear',JSON.stringify({items:[],seq:{}})); o.ids=[id1,id2,iNet];
           return o; }""")
-        _e1=list(pg._errs); c.close(); c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        _e1=list(pg._errs); c.close(); c=ctx(b,lang=_lg); c.add_init_script(_gpF); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
         r2=pg.evaluate("""async(ids)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), G=()=>JSON.parse(localStorage.getItem('alkyon-gear')||'{"items":[]}').items, iNet=ids[2];
           AK.store.save('tackle',{type:'net',name:'Μανωμένο 250',len:250,mesh:28,ht:1.5,nk:'tram',star:true}); AK.store.save('tackle',{type:'net',name:'Απλάδι',len:100,mesh:22}); const id1=AK.store.raw('tackle').find(x=>x.name==='Μανωμένο 250').id, id2=AK.store.raw('tackle').find(x=>x.name==='Απλάδι').id;
           const openNew=async()=>{ AK.closeSheet&&AK.closeSheet(); await W(300); AK.gearPanel(); await W(500); const hs=[...top().querySelectorAll('h3')].find(x=>/Νέα ρίψη|New set/.test(x.textContent)); hs.nextElementSibling.querySelectorAll('button')[iNet].click(); await W(700); return top(); };

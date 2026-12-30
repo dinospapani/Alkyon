@@ -80,3 +80,7 @@ test('Μ13.26 (ChatGPT 30/12): στα Είδη η επιλεγμένη ημερ�
   const fc = n => ({ nowLocal: n, days: ['2026-12-30', '2026-12-31', '2027-01-01'].map(date => ({ date })) }); B.fcAdvSet(fc('2026-12-30T23:59'), { d: '2026-12-31', h: 9 });
   assert.deepEqual({ ...B.fcAdvSel(fc('2026-12-31T00:01')) }, { d: '2026-12-31', h: 9 }); assert.equal(B.fcAdvSel(fc('2027-01-01T00:01')), null);
 });
+test('Μ13.37: κάθε αρχείο που φορτώνει ο Χάρτης είναι στο SHELL του v4/sw.js· έστω ένα να λείπει, χωρίς σήμα δεν ανοίγει', () => {
+  const list = (f, re) => [...re.exec(SRC(f))[1].matchAll(/'([^']+)'/g)].map(m => m[1]), sh = list('v4/sw.js', /const SHELL = \[([^\]]*)\]/), map = list('v4/lazy.js', /var MAP=\[([^\]]*)\]/);
+  assert.ok(map.length > 20); assert.deepEqual(map.filter(x => !sh.includes(x)), []);
+});
