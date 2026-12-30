@@ -15,9 +15,14 @@ var DATA4=['spots','trips','bites','tackle'];
 function lk(k){ return k==='gear'?'alkyon-gearrec':'alkyon-'+k; }
 
 /* ---------- εγγραφές ---------- */
-function raw(k){ var a=ls.get(lk(k),[]); return Array.isArray(a)?a:[]; }
-function put(k,a){ return ls.set(lk(k),a)!==false; }
-function tombs(){ var a=ls.get('alkyon-tomb',[]); return Array.isArray(a)?a:[]; }
+/* m-tomb (Μ13.36): σε γεμάτο χώρο η διαγραφή γράφεται μέσα στη λίστα ως μικρό σημείωμα {_del}. Εδώ και μόνο εδώ φαίνεται: raw() δεν το δίνει ποτέ, put() δεν το χάνει, tombs() το μετρά ως σημάδι διαγραφής, heal() το μεταφέρει στα σημάδια */
+var stubOn=true;
+function raw0(k){ var a=ls.get(lk(k),[]); return Array.isArray(a)?a:[]; }
+function raw(k){ var a=raw0(k); return stubOn?a.filter(function(x){ return !(x&&x._del); }):a; }
+function stubs(k){ return stubOn?raw0(k).filter(function(x){ return x&&x._del; }):[]; }
+function withS(k,a){ var s=stubs(k); return s.length?a.concat(s.filter(function(x){ return !a.some(function(y){ return y&&y.id===x.id; }); })):a; }
+function put(k,a){ return ls.set(lk(k),withS(k,a))!==false; }
+function tombs(){ var a=ls.get('alkyon-tomb',[]); a=Array.isArray(a)?a:[]; if(stubOn) KINDS.forEach(function(k){ stubs(k).forEach(function(x){ var u=+x._u||0, has=a.some(function(t){ return t&&t.k===k&&t.id===x.id&&(+t.u||0)>=u; }); if(!has) a=a.filter(function(t){ return !(t&&t.k===k&&t.id===x.id); }).concat([{k:k,id:x.id,u:u}]); }); }); return a; }
 function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 /* 1.14.83: v4/syncmerge.js. Αν για οποιονδήποτε λόγο δεν φορτώθηκε, η αποθήκευση δουλεύει κανονικά και ο συγχρονισμός περιμένει (δεν χάνεται τίποτα). */
 var SM=window.AKSync||{nextU:function(p,n){ return Math.max(+n||0,(+p||0)+1); },strip:function(o){ var c=Object.assign({},o); delete c._su; return c; },missing:true};
@@ -36,17 +41,17 @@ function save(k,obj,opt){
 function remove(k,id,opt){
   var u=SM.nextU(prevU(k,id,null),Date.now());
   /* m-tomb (Μ13.36, Dot 30/12): λίστα και σημάδι διαγραφής γράφονται και τα δύο ή τίποτα. Χωρίς το σημάδι ο συγχρονισμός ξαναφέρνει το στοιχείο.
-     Πρώτα το σημάδι (αν κλείσει η εφαρμογή ανάμεσα, το heal() τελειώνει τη διαγραφή). Γεμάτος χώρος: στη ΜΙΑ εγγραφή της λίστας το στοιχείο γίνεται μικρό σημείωμα διαγραφής (_del), που ελευθερώνει χώρο και επιζεί από κλείσιμο. */
+     Πρώτα το σημάδι (αν κλείσει η εφαρμογή ανάμεσα, το heal() τελειώνει τη διαγραφή). Γεμάτος χώρος: στη ΜΙΑ εγγραφή της λίστας το στοιχείο γίνεται μικρό σημείωμα διαγραφής (_del)· αυτό φτάνει: η διαγραφή έγινε, και το σημάδι γράφεται μόλις χωρέσει. */
   var a0=raw(k), a1=a0.filter(function(x){ return x.id!==id; }), t0=tombs(), t1=t0.filter(function(t){ return !(t.k===k&&t.id===id); }).concat([{k:k,id:id,u:u}]);
-  var ok=putT(t1)?put(k,a1)||(putT(t0),false):put(k,a1.concat([{id:id,_u:u,deleted:true,_del:1}]))?putT(t1)?(put(k,a1),true):(put(k,a0),false):false;
+  var ok=putT(t1)?put(k,a1)||(putT(t0),false):put(k,a1.concat([{id:id,_u:u,deleted:true,_del:1}])); if(ok&&!stubOn){ stubOn=true; } if(ok) unstub();
   if(!ok){ failed(k,opt,function(){ return remove(k,id,opt); }); return false; }
   if(k==='bites'&&S()){ storage('DELETE','photos/'+S().uid+'/'+id+'.jpg').catch(function(){}); }
   B.emit('store',lk(k)); sched(); return true;
 }
 function putT(a){ return ls.set('alkyon-tomb',a)!==false; }
 /* μισή δουλειά από κλείσιμο ή αποτυχία εγγραφής: το ίδιο στοιχείο και στη λίστα και στα σημάδια → μένει η νεότερη από τις δύο. Στο άνοιγμα και πριν από κάθε συγχρονισμό */
-function heal(){ var T0=tombs(), drop={}, n=0, st=[]; KINDS.forEach(function(k){ raw(k).forEach(function(x){ if(x&&x._del) st.push({k:k,id:x.id,u:+x._u||0}); }); });
-  if(st.length){ var T1=T0.filter(function(t){ return !st.some(function(s){ return t&&s.k===t.k&&s.id===t.id&&s.u>=(+t.u||0); }); }).concat(st.filter(function(s){ return !T0.some(function(t){ return t&&s.k===t.k&&s.id===t.id&&(+t.u||0)>s.u; }); })); if(putT(T1)) T0=T1; }
+function unstub(){ if(!stubOn) return true; var L=KINDS.filter(function(k){ return stubs(k).length; }); if(!L.length){ stubOn=false; return true; } if(!putT(tombs())) return false; L.forEach(function(k){ ls.set(lk(k),raw(k)); }); return true; }
+function heal(){ stubOn=true; unstub(); var T0=tombs(), drop={}, n=0;
   T0.forEach(function(t){ if(!t||KINDS.indexOf(t.k)<0) return; var a=raw(t.k), r=a.filter(function(x){ return x&&x.id===t.id; })[0]; if(!r) return;
     if((+r._u||0)>(+t.u||0)) drop[t.k+'|'+t.id]=1; else if(put(t.k,a.filter(function(x){ return x!==r; }))) n++; });
   if(Object.keys(drop).length&&putT(T0.filter(function(t){ return !drop[t.k+'|'+t.id]; }))) n++; return n; }
@@ -296,7 +301,7 @@ function sched(){ if(!S()) return; clearTimeout(timer); timer=setTimeout(functio
 function loadSt(){ var st={cache:{},tombs:tombs()}; KINDS.forEach(function(k){ st.cache[k]=raw(k); }); return st; }
 /* γράψιμο που ΔΕΝ «καταπίνει» σφάλμα (π.χ. γεμάτος χώρος): αν αποτύχει, ο δείκτης του συγχρονισμού δεν προχωρά και η σελίδα ξαναέρχεται */
 function strictSet(k,v){ localStorage.setItem(k,JSON.stringify(v)); }
-function storeSt(st){ KINDS.forEach(function(k){ strictSet(lk(k),st.cache[k]); }); strictSet('alkyon-tomb',st.tombs); }
+function storeSt(st){ KINDS.forEach(function(k){ strictSet(lk(k),withS(k,st.cache[k])); }); strictSet('alkyon-tomb',st.tombs); }
 function withSt(fn){ var st=loadSt(), r=fn(st); if(r&&r.changed) storeSt(st); return r; }
 var retryN=0, retryT=0;
 /* 1.14.83: η σταδιακή λήψη χρειάζεται τον trigger records_touch στον server (updated_at από το ρολόι του server).

@@ -44,7 +44,8 @@ function backoff(n){ return Math.min(15*60000,60000*Math.pow(2,Math.max(0,n-1)))
 var KEEP='alkyon-v4-wraw', KEEPH=24*HOUR;
 function kept(k){ var a=B.ls?B.ls.get(KEEP,[]):[], r=(Array.isArray(a)?a:[]).filter(function(x){ return x&&x.k===k; })[0], n=Date.now(); return r&&typeof r.t==='number'&&r.t<=n+HOUR&&n-r.t<=KEEPH&&r.w&&Array.isArray(r.w.time)&&r.m&&Array.isArray(r.m.time)?{t:r.t,tw:r.tw,tm:r.tm,w:r.w,m:r.m,mll:r.mll||null,partial:false,kept:true}:null; }
 /* έχει πραγματικές τιμές ανέμου και κύματος για τις επόμενες ώρες· «{time:[]}» ή όλο κενά δεν είναι πλήρης απάντηση */
-function good(r){ var n=Date.now()-HOUR, c=function(h,v){ return h&&Array.isArray(h.time)&&Array.isArray(h[v])?h.time.filter(function(t,i){ return Date.parse(t+'Z')>=n&&typeof h[v][i]==='number'&&isFinite(h[v][i]); }).length:0; }; return !!r&&!r.partial&&c(r.w,'wind_speed_10m')>=12&&c(r.m,'wave_height')>=12; }
+function good(r){ if(!r||r.partial||!r.w||!r.m||!Array.isArray(r.w.time)||!Array.isArray(r.m.time)) return false; var n=Date.now()-HOUR, W={}; r.w.time.forEach(function(t,i){ if(at(r.w.wind_speed_10m,i)!=null&&at(r.w.wind_direction_10m,i)!=null) W[t]=1; }); /* στις ΙΔΙΕΣ ώρες */
+  return r.m.time.filter(function(t,i){ return W[t]&&Date.parse(t+'Z')>=n&&at(r.m.wave_height,i)!=null&&at(r.m.swell_wave_height,i)!=null; }).length>=12; }
 function dark(k){ return navigator.onLine===false||!!fail[k]; }
 function maxAge(k){ return raw[k]&&!raw[k].partial&&dark(k)?KEEPH:3*HOUR; }
 /* γράφει ό,τι ισχύει για το σημείο → 'full' γράφτηκε · 'none' δεν χρειάζεται (όχι ακτή) · 'fail' */
