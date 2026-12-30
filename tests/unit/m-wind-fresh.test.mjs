@@ -68,6 +68,13 @@ test('Β13: ώρα χωρίς τιμή = κενό, ποτέ άπνοια· πρ�
   x.W.goto(20); assert.equal(x.W.sample(34.6, 33), null); assert.equal(x.W.sampleNear(34.6, 33), null); assert.equal(x.W.sampleAll(34.6, 33).length, 0); x.W.goto(23); assert.equal(x.W.sampleAll(34.6, 33).length, 1, 'το ICON χωρίς τιμή δεν μετρά ως 0');
   assert.ok(!/\?su\/c:0|a\[z\]=0/.test(WM)); });
 
+test('P0 της κριτικής: σημεία με άλλες ώρες από το πρώτο → η απάντηση δεν μπαίνει, ούτε στην πρώτη φόρτωση· το ίδιο και στο κύμα, κάθε κομμάτι στη δική του ώρα', async () => {
+  const mix = (n, N) => { const a = points(N * N, n, 5), b = points(N * N, n - 6 * HR, 22); return a.map((p, i) => i ? b[i] : p); };
+  const x = await start({ net: { st: () => stat(T00, 22) } }); x.net.st = () => 502; x.net.px = u => Object.assign(x.px(5)(u), { data: mix(x.now(), 11) }); await x.go(7 * HR); assert.equal(x.sp(), 22); assert.equal(x.at(), '12:00');
+  const y = await start({ net: { direct: (u, n) => mix(n, 11).slice(0, 121) } }); assert.equal(y.sp(), null); assert.match(rd('wind_build.py'), /sys\.exit\('bad answer: different hours'\)/);
+  const src = SS.slice(SS.indexOf('get=function(p,b)'), SS.indexOf('/* m-wind-fresh: κομμάτι από αποθήκη')), get = new Function('tl', 'nul', 'col', 'var ' + src + 'return get;')(['a', 'b', 'c'], [null, null, null], (p, b) => p.hourly[b]);
+  assert.deepEqual(get({ hourly: { time: ['a', 'b', 'c'], h: [1, 2, 3] } }, 'h'), [1, 2, 3]); assert.deepEqual(get({ hourly: { time: ['z', 'a', 'b'], h: [9, 1, 2] } }, 'h'), [1, 2, null]); assert.deepEqual(get(null, 'h'), [null, null, null]); });
+
 /* ---------- Β. Πότε ζητά ---------- */
 test('Β4: ως 4 ώρες κανένα αίτημα· 4,1 ώρες → ένα, όχι δεύτερο πριν τα 30′', async () => {
   const x = await start({ net: { st: () => stat(T00, 10) } }); x.calls.length = 0; await x.go(4 * HR - 2 * M); assert.deepEqual(x.calls, []);
@@ -122,6 +129,13 @@ test('Β5: η κίνηση του χάρτη ακυρώνει την αθόρυ�
   const x = await start({ net: { st: () => stat(T00, 10) } }); let rel; x.net.px = u => new Promise(r => { rel = () => r(x.px(14)(u)); }); await x.go(4.6 * HR); assert.equal(x.W.meta().refresh === 'loading' || x.W.meta().refresh === 'fail', true); const r0 = rel; x.net.px = x.px(18); x.move([36.6, 37.1, 28, 28.6]); await x.go(1500); assert.equal(+x.W.sample(36.8, 28.3).sp.toFixed(1), 18); r0(); await x.flush(); assert.equal(+x.W.sample(36.8, 28.3).sp.toFixed(1), 18); assert.equal(x.W.meta().refresh, '');
   /* παλιός άνεμος, δύο κινήσεις στη σειρά: η δεύτερη ακυρώνει την πρώτη, και όσο φορτώνει η δεύτερη ούτε το σήμα ούτε η επιστροφή ξεκινούν άλλη */
   const y = await start({ net: { st: () => stat(T00 - 5 * HR, 10) } }); y.net.px = () => new Promise(() => {}); y.move([36.6, 37.1, 28, 28.6]); await y.go(600); y.move([40, 40.5, 5, 5.6]); await y.go(600); const c = y.calls.length; assert.ok(c >= 3); await y.go(20e3); y.ev('online'); y.dev('visibilitychange'); await y.flush(); assert.equal(y.calls.length, c, 'φορτώνει ήδη: καμία δεύτερη'); });
+test('P1 της κριτικής: έξω από το πλέγμα και οι πηγές πέφτουν → πιο αραιές δοκιμές, καμία με κρυμμένη εφαρμογή, συνεχίζει στην επιστροφή', async () => {
+  const x = await start({ net: { st: () => stat(T00, 10) } }); const t = []; x.net.px = () => { t.push(x.now()); return 500; }; x.net.direct = () => 500; x.move([36.6, 37.1, 28, 28.6]); await x.go(1000); assert.equal(x.W.sample(36.8, 28.3), null); x.move([34.4, 34.9, 32.7, 33.4]); await x.go(1000); assert.equal(x.sp(), 10, 'πίσω στην Κύπρο: το πλέγμα κρατήθηκε'); x.move([36.6, 37.1, 28, 28.6]); await x.go(1000); t.length = 0; await x.go(HR); const runs = t.filter((v, i) => !i || v - t[i - 1] > 5e3); assert.ok(runs.length <= 20 && runs.length >= 5, String(runs.length)); assert.ok(runs.at(-1) - runs.at(-2) >= 295e3);
+  x.doc.hidden = true; const n = t.length; await x.go(HR); assert.equal(t.length, n); x.net.px = x.px(12); x.doc.hidden = false; x.dev('visibilitychange'); await x.flush(); assert.equal(+x.W.sample(36.8, 28.3).sp.toFixed(1), 12); });
+test('P2 της κριτικής: ώρα που διάλεξες μένει και όταν το ρολόι τη φτάσει και την περάσει· το πάτημα στο «Τώρα» την αφήνει', async () => {
+  const x = await start({ net: { st: () => stat(T00, 10) } }); x.W.goto(20); const h = x.W.hour(); assert.equal(h, '2026-12-30T14:00'); await x.go(2.1 * HR); assert.equal(x.W.idx(), x.W.nowIdx()); await x.go(HR); assert.equal(x.W.hour(), h); assert.equal(x.W.hours()[x.W.nowIdx()], '2026-12-30T15:00');
+  x.W.goto(x.W.nowIdx()); await x.go(HR); assert.equal(x.W.hour(), '2026-12-30T16:00'); x.W.goto(24); await x.go(2.1 * HR); x.W.pick(true); await x.go(HR); assert.equal(x.W.hour(), x.W.hours()[x.W.nowIdx()]); });
+test('φρέσκο κοινό αρχείο δεν παίρνει τη θέση νεότερου και πιο λεπτού πλέγματος', () => { assert.match(WM, /!coarse\(g\)&&ageOf\(g\)<=A45&&step\(g\)<step\(m\)/); });
 test('Β7: «Τώρα» → το νέο «Τώρα»· διαλεγμένη ώρα μένει· αν λείπει, η πλησιέστερη χωρίς κρίση ώσπου να διαλέξεις· το ▶ δεν πειράζεται', async () => {
   let x = await start({ net: { st: () => stat(T00, 10) } }); assert.equal(x.W.hour(), '2026-12-30T12:00'); x.net.px = x.px(14); await x.go(4.6 * HR); assert.equal(x.W.hour(), '2026-12-30T16:00'); assert.equal(x.W.idx(), x.W.nowIdx());
   x = await start({ net: { st: () => stat(T00, 10) } }); x.net.px = x.px(14); x.W.goto(40); const h = x.W.hour(); await x.go(4.6 * HR); assert.equal(x.sp(), 14); assert.equal(x.W.hour(), h); assert.equal(x.W.meta().ask, false);

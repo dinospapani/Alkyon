@@ -73,7 +73,7 @@ function loadRegion(bounds){
       if(lastErr) R.fail[name]=1; if(!okN){ R.err[name]=lastErr||'—'; if(/429/.test(lastErr)) R.retry=true; return; }
       var first=all.filter(function(p){ return p&&p.hourly&&p.hourly.time; })[0]; if(!first){ R.err[name]=T('χωρίς δεδομένα','no data'); return; }
       var any=all.some(function(p){ return p&&col(p,'wave_height').some(function(x){ return x!=null; }); }); if(!any){ R.err[name]=T('χωρίς δεδομένα','no data'); return; }
-      var tl=first.hourly.time, nul=tl.map(function(){ return null; }), get=function(p,b){ var v=p?col(p,b):null; return v&&v.length?v:nul; };
+      var tl=first.hourly.time, nul=tl.map(function(){ return null; }), get=function(p,b){ var v=p?col(p,b):null, t=p&&p.hourly&&p.hourly.time; if(!v||!v.length) return nul; return !t||t[0]===tl[0]?v:tl.map(function(x){ var k=t.indexOf(x); return k<0||v[k]===undefined?null:v[k]; }); }; /* m-wind-fresh: κομμάτι από αποθήκη με άλλη πρώτη ώρα μπαίνει στη σωστή ώρα, όχι στη σειρά */
       R.waves.push({id:model||'best',name:name,L:WP,t:tl,h:all.map(function(p){ return get(p,'wave_height'); }),tp:all.map(function(p){ return get(p,'wave_period'); }),wd:all.map(function(p){ return get(p,'wave_direction'); }),sh:all.map(function(p){ return get(p,'swell_wave_height'); }),sd:all.map(function(p){ return get(p,'swell_wave_direction'); }),st:all.map(function(p){ return get(p,'swell_wave_period'); }),
         /* m-coastwave-2 */ vh:all.map(function(p){ return get(p,'wind_wave_height'); }),vd:all.map(function(p){ return get(p,'wind_wave_direction'); }),vt:all.map(function(p){ return get(p,'wind_wave_period'); })});
       if(lastErr) R.err[name]=T('μερικά: ','partial: ')+lastErr;

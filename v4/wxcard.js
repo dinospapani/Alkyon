@@ -13,7 +13,7 @@
 'use strict';
 var B=window.AK; if(!B) return; var T=B.T, EN=B.EN, HR=3600000;
 var SEG=[[7,10],[10,14],[14,17]], EXT=[5,6,17,18,19,20], ALLH=[0,1,2,3,4,5,6,17,18,19,20,21,22,23], VIS=24, PTR=1/3, BOLT='⚡\uFE0E'; /* \uFE0E: το ⚡ ως γράμμα (παίρνει το χρώμα του κειμένου), όχι κίτρινο emoji */
-var el=null, ptB=null, vWas=null, updT=0, hand=null, winL=null, gapC=null, gapCB=null, staleEl=null, openEl=null, hdL=null, infoB=null, ver=null, nums=null, zone=null, cv=null, scaleEl=null, pb=null, nowB=null, daysEl=null, dayB=[];
+var el=null, ptB=null, vWas=null, vSet=null, updT=0, hand=null, winL=null, gapC=null, gapCB=null, staleEl=null, openEl=null, hdL=null, infoB=null, ver=null, nums=null, zone=null, cv=null, scaleEl=null, pb=null, nowB=null, daysEl=null, dayB=[];
 var on=false, open=false, raf=0, D=[], drag=null, rowKey='', openKey='', lastH=-1, tapK=-1, sdKey='', tb={}, footEl=null, un=0, keepMs=null, pend=null, pendT=0, pendN=0, keepT=0, fitKey='', hxEl=null;
 function bc(c){ return document.body.classList.contains(c); }
 function Wt(){ return B.wxTop; }
@@ -256,8 +256,9 @@ function paintOpen(W,s,c,i,now,bl){ var U=B.wxUnc, x=null; try{ x=W.ext(); }catc
   /* ίδιο σημείο και ώρα, ήρθαν τα υπόλοιπα μοντέλα και άλλαξε το συμπέρασμα → το λέει για 8″ */
   if(has&&cc){ var vk=ms+'|'+cc.lat.toFixed(3)+','+cc.lng.toFixed(3); if(vWas&&vWas.k===vk&&vWas.w&&!s.wst&&vWas.c!=='na'&&vWas.c!==v.cls) updT=Date.now()+8000; else if(!vWas||vWas.k!==vk) updT=0;
     /* m-wind-fresh Β9: ήρθε νεότερος άνεμος και άλλαξε το συμπέρασμα της ώρας που βλέπεις («Τώρα» → το νέο «Τώρα»). Από «?» μόνο αν ήταν από παλιά δεδομένα */
-    var ga=0, nk=(isNow?'now':ms)+vk.slice(vk.indexOf('|')); try{ ga=W.updAt()||0; }catch(e){} if(vWas&&vWas.n===nk&&vWas.g>0&&ga>vWas.g&&vWas.c!==v.cls&&(vWas.c!=='na'||vWas.o)) updT=Date.now()+8000;
-    vWas={k:vk,w:s.wst,c:v.cls,n:nk,g:ga,o:stale}; if(Date.now()<updT) badge+=T(' · ενημερώθηκε',' · updated'); }
+    var ga=0, nk=(isNow?'now':ms)+vk.slice(vk.indexOf('|')); try{ ga=W.updAt()||0; }catch(e){} var ld=v.cls==='na'&&!stale&&(s.wst==='load'||waiting(s)); /* όσο φορτώνει το κύμα ή οι ριπές μένει για σύγκριση το προηγούμενο συμπέρασμα */
+    if(!ld){ if(vSet&&vSet.n===nk&&vSet.g>0&&ga>vSet.g&&vSet.c!==v.cls&&(vSet.c!=='na'||vSet.o)) updT=Date.now()+8000; vSet={n:nk,g:ga,c:v.cls,o:stale}; }
+    vWas={k:vk,w:s.wst,c:v.cls}; if(Date.now()<updT) badge+=T(' · ενημερώθηκε',' · updated'); }
   var cur=null; if(has&&isNow&&q.k!=='steep'){ try{ cur=cc&&B.curNear?B.curNear(cc.lat,cc.lng):null; }catch(e){} }
   var wy=null; try{ if(!own&&has&&!past&&!s.land&&!s.edge&&s.h[i]!=null&&cc&&B.waveOwnWhy) wy=B.waveOwnWhy(cc.lat,cc.lng,ms); }catch(e){}
   var rainC=!!(q.k!=='steep'&&x&&x.kind==='rain'&&x.v&&x.v.p!=null), o4=!!(own||wy)&&q.k!=='steep'&&!rainC&&!(cur&&cur.kn!=null); /* Βροχή, Ρεύμα, κοντό απότομο κύμα κρατούν την 4η στήλη· τότε η εκτίμηση μένει γραμμή */

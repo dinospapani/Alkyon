@@ -56,6 +56,9 @@ if data is None:
 arr = data if isinstance(data, list) else [data]
 if len(arr) != N * N or 'hourly' not in arr[0]:
     sys.exit('bad answer: %d points' % len(arr))
+# m-wind-fresh: το αρχείο γράφει τις ώρες μία φορά (στο πρώτο σημείο), άρα πρέπει να είναι ίδιες σε όλα
+if any((p.get('hourly') or {}).get('time') != arr[0]['hourly']['time'] for p in arr):
+    sys.exit('bad answer: different hours')
 
 def r1(x):
     return None if x is None else round(x, 1)

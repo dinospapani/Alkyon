@@ -254,8 +254,8 @@ function apply(i,buzz){ if(!A||!A.st.length) return false; i=Math.max(0,Math.min
   var w=W(); if(A.wh.length&&w&&w.goto){ var k=wOf(s); if(k!==w.idx()) w.goto(k); }
   if(A.x&&B.tlShow){ try{ B.tlShow(s.ms,s.obs); }catch(e){} }
   if(ch&&buzz){ try{ navigator.vibrate&&navigator.vibrate(4); }catch(e){} } return ch; }
-function picked(){ var w=W(); if(w&&w.pick) w.pick(); }
-function goNow(){ stopPlay(); picked(); A=axis(); var i=nowStop(); atNow=true; if(i>=0){ apply(i); pms=cur.ms; } paint(); }
+function picked(now){ var w=W(); if(w&&w.pick) w.pick(now); }
+function goNow(){ stopPlay(); picked(true); A=axis(); var i=nowStop(); atNow=true; if(i>=0){ apply(i); pms=cur.ms; } paint(); }
 function vis(){ return A&&A.obs.length?14:VIS; } /* με εικόνες ραντάρ/δορυφόρου η ταινία δείχνει 14 ώρες, ώστε τα 10′ να ξεχωρίζουν */
 /* ▶: με βροχή/σύννεφα παίζει η ταινία (εικόνες και μετά ώρες)· μόνο με άνεμο/κύμα παίζει ο άνεμος όπως πριν */
 function playing(){ var w=W(); return !!tlT||!!(w&&w.playing&&w.playing()); }
