@@ -36,16 +36,18 @@ function save(k,obj,opt){
 function remove(k,id,opt){
   var u=SM.nextU(prevU(k,id,null),Date.now());
   /* m-tomb (Μ13.36, Dot 30/12): λίστα και σημάδι διαγραφής γράφονται και τα δύο ή τίποτα. Χωρίς το σημάδι ο συγχρονισμός ξαναφέρνει το στοιχείο.
-     Πρώτα το σημάδι (αν κλείσει η εφαρμογή ανάμεσα, το heal() τελειώνει τη διαγραφή). Γεμάτος χώρος: πρώτα μικραίνει η λίστα, ώστε να χωρέσει. */
+     Πρώτα το σημάδι (αν κλείσει η εφαρμογή ανάμεσα, το heal() τελειώνει τη διαγραφή). Γεμάτος χώρος: στη ΜΙΑ εγγραφή της λίστας το στοιχείο γίνεται μικρό σημείωμα διαγραφής (_del), που ελευθερώνει χώρο και επιζεί από κλείσιμο. */
   var a0=raw(k), a1=a0.filter(function(x){ return x.id!==id; }), t0=tombs(), t1=t0.filter(function(t){ return !(t.k===k&&t.id===id); }).concat([{k:k,id:id,u:u}]);
-  var ok=putT(t1)?put(k,a1)||(putT(t0),false):put(k,a1)?putT(t1)||(put(k,a0),false):false;
+  var ok=putT(t1)?put(k,a1)||(putT(t0),false):put(k,a1.concat([{id:id,_u:u,deleted:true,_del:1}]))?putT(t1)?(put(k,a1),true):(put(k,a0),false):false;
   if(!ok){ failed(k,opt,function(){ return remove(k,id,opt); }); return false; }
   if(k==='bites'&&S()){ storage('DELETE','photos/'+S().uid+'/'+id+'.jpg').catch(function(){}); }
   B.emit('store',lk(k)); sched(); return true;
 }
 function putT(a){ return ls.set('alkyon-tomb',a)!==false; }
 /* μισή δουλειά από κλείσιμο ή αποτυχία εγγραφής: το ίδιο στοιχείο και στη λίστα και στα σημάδια → μένει η νεότερη από τις δύο. Στο άνοιγμα και πριν από κάθε συγχρονισμό */
-function heal(){ var T0=tombs(), drop={}, n=0; T0.forEach(function(t){ if(!t||KINDS.indexOf(t.k)<0) return; var a=raw(t.k), r=a.filter(function(x){ return x&&x.id===t.id; })[0]; if(!r) return;
+function heal(){ var T0=tombs(), drop={}, n=0, st=[]; KINDS.forEach(function(k){ raw(k).forEach(function(x){ if(x&&x._del) st.push({k:k,id:x.id,u:+x._u||0}); }); });
+  if(st.length){ var T1=T0.filter(function(t){ return !st.some(function(s){ return t&&s.k===t.k&&s.id===t.id&&s.u>=(+t.u||0); }); }).concat(st.filter(function(s){ return !T0.some(function(t){ return t&&s.k===t.k&&s.id===t.id&&(+t.u||0)>s.u; }); })); if(putT(T1)) T0=T1; }
+  T0.forEach(function(t){ if(!t||KINDS.indexOf(t.k)<0) return; var a=raw(t.k), r=a.filter(function(x){ return x&&x.id===t.id; })[0]; if(!r) return;
     if((+r._u||0)>(+t.u||0)) drop[t.k+'|'+t.id]=1; else if(put(t.k,a.filter(function(x){ return x!==r; }))) n++; });
   if(Object.keys(drop).length&&putT(T0.filter(function(t){ return !drop[t.k+'|'+t.id]; }))) n++; return n; }
 function get(k,id){ return raw(k).filter(function(x){ return x.id===id; })[0]||null; }

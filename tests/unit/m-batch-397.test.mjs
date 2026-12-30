@@ -16,7 +16,7 @@ test('Μ13.36: το σημάδι διαγραφής δεν γράφεται πο
   assert.equal(a.store.remove('stock', id), true); await a.sync(); assert.equal(srv.get('u1', 'stock', id).deleted, true); assert.equal(a.store.get('stock', id), null);
 });
 test('Μ13.36: γεμάτος χώρος, η διαγραφή ελευθερώνει → γράφονται και τα δύο· αποτυχία λίστας → τίποτα δεν αλλάζει', async () => {
-  const srv = new FakeServer(), a = device(srv), id = a.store.save('stock', { n: 1 }), b = a.store.save('stock', { n: 2 });
+  const srv = new FakeServer(), a = device(srv), id = a.store.save('stock', { n: 1, note: 'σημείωση με κανονικό μέγεθος εγγραφής, 60+ χαρακτήρες' }), b = a.store.save('stock', { n: 2 });
   let shrunk = false, un; const len = JSON.stringify(a.ls.get('alkyon-stock')).length;
   un = deny(a, (k, v) => { if (k === 'alkyon-stock' && v.length < len) shrunk = true; return k === 'alkyon-tomb' && !shrunk; }); assert.equal(a.store.remove('stock', id), true); un(); assert.equal(a.store.tombs().length, 1); assert.equal(a.store.get('stock', id), null);
   un = deny(a, k => k === 'alkyon-stock'); assert.equal(a.store.remove('stock', b, { quiet: true }), false); un(); assert.equal(a.store.get('stock', b).n, 2); assert.equal(a.store.tombs().length, 1);
@@ -27,11 +27,17 @@ test('Μ13.36: κλείσιμο ανάμεσα στις δύο εγγραφές 
   assert.equal(a.store.get('stock', id), null); assert.equal(srv.get('u1', 'stock', id).deleted, true); assert.equal(a.store.get('stock', id2).n, 2); assert.notEqual(srv.get('u1', 'stock', id2).deleted, true); assert.equal(a.store.heal(), 0);
 });
 
+test('Μ13.36 (ChatGPT 30/12): γεμάτος χώρος ΚΑΙ κλείσιμο πριν γραφτεί το σημάδι → η διαγραφή δεν ξεχνιέται, δεν ανεβαίνει ως ζωντανή, δεν επανέρχεται', async () => {
+  const srv = new FakeServer(), a = device(srv), id = a.store.save('stock', { n: 1, note: 'x'.repeat(300) }); await a.sync();
+  let first = true; const s = a.ls.set, un = () => { a.ls.set = s; }; a.ls.set = (k, v) => { if (k === 'alkyon-tomb') { if (first) { first = false; return false; } throw new Error('κλείσιμο'); } return s.call(a.ls, k, v), true; };
+  assert.throws(() => a.store.remove('stock', id)); assert.equal(a.store.tombs().length, 0); a.ls.set = (k, v) => k === 'alkyon-tomb' ? false : (s.call(a.ls, k, v), true); await a.sync(); assert.equal(srv.get('u1', 'stock', id).data.n, 1, 'όσο δεν γράφεται, ο server δεν αλλάζει');
+  un(); await a.sync(); assert.equal(a.store.raw('stock').length, 0); assert.equal(srv.get('u1', 'stock', id).deleted, true); assert.equal(a.store.get('stock', id), null);
+});
 /* ---------- κύμα ακτής ---------- */
 function wave(o = {}) {
   const S = Object.assign({ on: true, net: true, clock: 0, calls: 0 }, o), L = o.L || {}, now0 = Math.floor(Date.now() / HOUR) * HOUR; class D extends Date { constructor(...a) { a.length ? super(...a) : super(Date.now() + S.clock); } static now() { return Date.now() + S.clock; } }
   const SC = { ALG: 'w2a', tkey: (a, b) => a + '/' + b, hasTile: () => true, tileAt: () => ({}), tileState: () => 'ok', cellAt: () => ({ t: { lat1: 1, lon0: 1 }, k: 7 }), cellLoad: () => Promise.resolve({ t: { lat1: 1, lon0: 1 }, k: 7 }), spot: () => ({ spot: 0.3, lo: 0.2, hi: 0.5, hiRaw: 0.5, spotRaw: 0.3, breaking: false, depthQ: 'emodnet', distKm: 1, near: 1 }), conservative: () => 0.5 };
-  const fetch = u => { S.calls++; if (!S.net || (S.windFail && /v1\/forecast/.test(u))) return Promise.reject(new Error('net')); const t0 = Math.floor(D.now() / HOUR) * HOUR, time = Array.from({ length: 97 }, (_, i) => new Date(t0 + (i - 24) * HOUR).toISOString().slice(0, 16)), v = x => time.map(() => x); return Promise.resolve({ ok: true, json: () => Promise.resolve({ latitude: 34.7, longitude: 32.4, hourly: { time, wind_speed_10m: v(8), wind_direction_10m: v(270), wave_height: v(0.8), wave_period: v(5), wave_direction: v(270), swell_wave_height: v(0.4), swell_wave_direction: v(270), swell_wave_period: v(6), wind_wave_height: v(0.3), wind_wave_direction: v(270), wind_wave_period: v(3) } }) }); };
+  const fetch = u => { S.calls++; if (!S.net || (S.windFail && /v1\/forecast/.test(u))) return Promise.reject(new Error('net')); const t0 = Math.floor(D.now() / HOUR) * HOUR, time = Array.from({ length: 97 }, (_, i) => new Date(t0 + (i - 24) * HOUR).toISOString().slice(0, 16)), v = x => time.map(() => x); return Promise.resolve({ ok: true, json: () => Promise.resolve(S.empty && /marine/.test(u) ? { hourly: { time: [] } } : { latitude: 34.7, longitude: 32.4, hourly: { time, wind_speed_10m: v(8), wind_direction_10m: v(270), wave_height: v(0.8), wave_period: v(5), wave_direction: v(270), swell_wave_height: v(0.4), swell_wave_direction: v(270), swell_wave_period: v(6), wind_wave_height: v(0.3), wind_wave_direction: v(270), wind_wave_period: v(3) } }) }); };
   const B = { T: a => a, num: String, ls: { get: (k, d) => k in L ? JSON.parse(L[k]) : d, set: (k, x) => { if (S.full) return false; L[k] = JSON.stringify(x); return true; } } }, nav = { get onLine() { return S.on; } }, win = { AK: B, AlkyonSeaCore: SC };
   vm.runInContext(SRC('v4/waveat.js'), vm.createContext({ window: win, AK: B, navigator: nav, fetch, Date: D, Math, Object, Array, JSON, Promise, String, Number, isFinite, Infinity, Error })); return { B, S, L, t: now0 }; }
 test('Μ13.31: τα στοιχεία της ακτής μένουν στο κινητό· μετά από επανεκκίνηση χωρίς σήμα η Πρόγνωση τα διαβάζει ως 24 ώρες, με τη δική τους ώρα· ο Χάρτης κρατά τις 3 ώρες', async () => {
@@ -43,7 +49,8 @@ test('Μ13.31: τα στοιχεία της ακτής μένουν στο κι�
 });
 test('Μ13.31: με σήμα που δεν φέρνει απάντηση, ή φέρνει τη μισή, τα πλήρη που έχουμε δεν χάνονται· γεμάτος χώρος το λέει', async () => {
   const a = wave(); await a.B.waveKeep(34.7, 32.4);
-  for (const o of [{ net: false }, { windFail: true }]) { const b = wave(Object.assign({ L: a.L, clock: 5 * HOUR }, o)); assert.ok(await b.B.waveDay(34.7, 32.4)); assert.ok(b.S.calls > 0, 'προσπαθεί'); assert.equal(b.B.waveNow(34.7, 32.4, b.t + 6 * HOUR, true).spot, 0.3); }
+  for (const o of [{ net: false }, { windFail: true }, { empty: true }]) { const b = wave(Object.assign({ L: a.L, clock: 5 * HOUR }, o)); assert.ok(await b.B.waveDay(34.7, 32.4)); assert.ok(b.S.calls > 0, 'προσπαθεί'); assert.equal(b.B.waveNow(34.7, 32.4, b.t + 6 * HOUR, true).spot, 0.3); }
+  const e = wave({ empty: true, L: Object.assign({}, a.L), clock: 5 * HOUR }); await e.B.waveKeep(34.7, 32.4); assert.equal(JSON.parse(e.L['alkyon-v4-wraw'])[0].m.time.length, 97);
   const f = wave(); f.S.full = true; assert.equal(await f.B.waveKeep(34.7, 32.4), 'fail'); const n = wave({ net: false }); assert.equal(await n.B.waveKeep(34.7, 32.4), 'fail');
   const d = wave({ L: a.L, clock: 5 * HOUR }); await d.B.waveDay(34.7, 32.4); assert.equal(d.B.waveOld(34.7, 32.4), 0, 'με σήμα έρχεται νέα');
 });
@@ -59,4 +66,9 @@ test('Μ13.30β: χωρίς σήμα καμία απομακρυσμένη γρ�
     vm.runInContext(body, vm.createContext({ window: { AK: B }, navigator: { onLine: on }, fetch, AbortController, setTimeout, clearTimeout, Date, Promise, Object, String, Math, location: { href: 'http://x/v4/' }, document: {}, URL, console })); api = B.sysCheck; for (const c of api._c) if (api._rem[c[0]]) await api._one(c); return api.results(); };
   const off = await run(false); assert.ok(Object.keys(off).length >= 9); for (const k in off) { assert.equal(off[k].lv, 'off', k); assert.match(off[k].txt, /Δεν ελέγχθηκε, χωρίς σήμα/); }
   const ca = await run(true, true); assert.equal(ca.wx.lv, 'off'); assert.equal(ca.sea.lv, 'off'); const on = await run(true, false); assert.equal(on.wx.lv, 'ok'); assert.equal(on.sea.lv, 'ok');
+});
+test('Μ13.26 (ChatGPT 30/12): στα Είδη η επιλεγμένη ημερομηνία μένει ίδια όταν αλλάζει η μέρα', () => {
+  const B = { T: a => a, ls: { get: (k, d) => d } }, c = vm.createContext({ window: { AK: B }, Date, Math, JSON, Object, Array, String, Number, isFinite, document: {}, console }); vm.runInContext(SRC('v4/forecast-more.js'), c);
+  const fc = n => ({ nowLocal: n, days: ['2026-12-30', '2026-12-31', '2027-01-01'].map(date => ({ date })) }); B.fcAdvSet(fc('2026-12-30T23:59'), { d: '2026-12-31', h: 9 });
+  assert.deepEqual({ ...B.fcAdvSel(fc('2026-12-31T00:01')) }, { d: '2026-12-31', h: 9 }); assert.equal(B.fcAdvSel(fc('2027-01-01T00:01')), null);
 });

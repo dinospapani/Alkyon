@@ -6,8 +6,10 @@ var A=function(){ return B.adv; };
 var sel={di:0,hr:null};
 /* m-sel (Μ13.26): ίδια μέρα και ώρα με τις «Ημέρες» (forecast-view.js viewTo) */
 function advDays(fc){ var td=String(fc&&fc.nowLocal||'').slice(0,10), a=(fc&&fc.days||[]); return td?a.filter(function(x){ return x.date>=td; }):a; } /* μετά τα μεσάνυχτα η χθεσινή δεν είναι «Σήμερα» */
-B.fcAdvSet=function(fc,s){ sel={di:0,hr:null}; if(!fc||!s) return; var i=advDays(fc).findIndex(function(x){ return x.date===s.d; }); if(i>=0) sel={di:i,hr:s.h}; };
-B.fcAdvSel=function(fc){ var d=advDays(fc)[sel.di]; return d&&sel.hr!=null?{d:d.date,h:sel.hr}:null; };
+B.fcAdvSet=function(fc,s){ sel={di:0,hr:null}; if(!fc||!s) return; var i=advDays(fc).findIndex(function(x){ return x.date===s.d; }); if(i>=0) sel={di:i,hr:s.h,d:s.d}; };
+/* η επιλογή είναι ΗΜΕΡΟΜΗΝΙΑ, όχι θέση στη λίστα: στα μεσάνυχτα η λίστα μετακινείται */
+function selFix(days){ if(sel.d){ var k=days.findIndex(function(x){ return x.date===sel.d; }); if(k<0) sel={di:0,hr:null}; else sel.di=k; } if(sel.di>=days.length) sel.di=0; sel.d=days[sel.di]&&days[sel.di].date; }
+B.fcAdvSel=function(fc){ var L=advDays(fc); selFix(L); var d=L[sel.di]; return d&&sel.hr!=null?{d:d.date,h:sel.hr}:null; };
 
 function bar(label,v,max,right,cls){ return h('div',{class:'bar'+(cls?' '+cls:'')},h('span',{class:'bl',text:label}),h('span',{class:'bt'},h('i',{style:{width:Math.max(2,Math.min(100,Math.round(v/(max||1)*100)))+'%'}})),h('span',{class:'bv',text:right})); }
 /* 1.14.37: η επεξήγηση κάθε κάρτας ανοίγει με το (i) δίπλα στον τίτλο */
@@ -27,7 +29,7 @@ function ptTxt(t){ return {fast:T('πίεση πέφτει απότομα','pres
 /* ---------- Τι ψαρεύω ---------- */
 B.fcAdv=function(page,fc,ctx){
   var D=A().collect(), days=advDays(fc); if(!days.length) return;
-  if(sel.di>=days.length) sel.di=0;
+  selFix(days);
   var d=days[sel.di], nh=+fc.nowLocal.slice(11,13);
   if(sel.hr==null) sel.hr=sel.di===0?Math.min(23,nh+1):(d.win?d.win.s:17);
   var q=(d.hours||[]).filter(function(x){ return x.hr===sel.hr; })[0]||d.hours[0];
@@ -35,7 +37,7 @@ B.fcAdv=function(page,fc,ctx){
   var c=card(T('Τι να ψαρέψω','What to fish for'));
   /* επιλογή ημέρας και ώρας */
   var chips=h('div',{class:'chips spdays',role:'group','aria-label':T('Ημέρα','Day')});
-  days.forEach(function(x,i){ chips.append(h('button',{type:'button',class:'chip','aria-pressed':String(i===sel.di),text:B.dayName(x.date,ctx.today),onclick:function(){ sel.di=i; sel.hr=null; rerender(); }})); });
+  days.forEach(function(x,i){ chips.append(h('button',{type:'button',class:'chip','aria-pressed':String(i===sel.di),text:B.dayName(x.date,ctx.today),onclick:function(){ sel={di:i,hr:null,d:x.date}; rerender(); }})); });
   var step=function(dv){ return function(){ sel.hr=(sel.hr+dv+24)%24; rerender(); }; };
   var hp=h('div',{class:'hrpick'},h('button',{type:'button',class:'iconbtn sm','aria-label':T('Μία ώρα νωρίτερα','One hour earlier'),text:'−',onclick:step(-1)}),h('b',{'aria-live':'polite',text:B.pad(sel.hr)+':00'}),h('button',{type:'button',class:'iconbtn sm','aria-label':T('Μία ώρα αργότερα','One hour later'),text:'+',onclick:step(1)}));
   c.append(chips,hp);

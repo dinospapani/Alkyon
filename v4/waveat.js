@@ -43,10 +43,12 @@ function backoff(n){ return Math.min(15*60000,60000*Math.pow(2,Math.max(0,n-1)))
    Διαβάζονται όταν δεν υπάρχουν στη μνήμη. Μετρούν ως 24 ώρες (όσο και η αποθηκευμένη πρόγνωση) ΜΟΝΟ όταν δεν γίνεται νέα λήψη· με σήμα ισχύουν τα όρια που ίσχυαν (1 / 3 ώρες). */
 var KEEP='alkyon-v4-wraw', KEEPH=24*HOUR;
 function kept(k){ var a=B.ls?B.ls.get(KEEP,[]):[], r=(Array.isArray(a)?a:[]).filter(function(x){ return x&&x.k===k; })[0], n=Date.now(); return r&&typeof r.t==='number'&&r.t<=n+HOUR&&n-r.t<=KEEPH&&r.w&&Array.isArray(r.w.time)&&r.m&&Array.isArray(r.m.time)?{t:r.t,tw:r.tw,tm:r.tm,w:r.w,m:r.m,mll:r.mll||null,partial:false,kept:true}:null; }
+/* έχει πραγματικές τιμές ανέμου και κύματος για τις επόμενες ώρες· «{time:[]}» ή όλο κενά δεν είναι πλήρης απάντηση */
+function good(r){ var n=Date.now()-HOUR, c=function(h,v){ return h&&Array.isArray(h.time)&&Array.isArray(h[v])?h.time.filter(function(t,i){ return Date.parse(t+'Z')>=n&&typeof h[v][i]==='number'&&isFinite(h[v][i]); }).length:0; }; return !!r&&!r.partial&&c(r.w,'wind_speed_10m')>=12&&c(r.m,'wave_height')>=12; }
 function dark(k){ return navigator.onLine===false||!!fail[k]; }
 function maxAge(k){ return raw[k]&&!raw[k].partial&&dark(k)?KEEPH:3*HOUR; }
 /* γράφει ό,τι ισχύει για το σημείο → 'full' γράφτηκε · 'none' δεν χρειάζεται (όχι ακτή) · 'fail' */
-function waveKeep(lat,lon){ var k=rkey(lat,lon), SC=window.AlkyonSeaCore; return waveDay(lat,lon).then(function(m){ if(m&&!m.coast&&!(SC&&SC.tileState&&SC.tileState(SC.tkey(Math.floor(lat),Math.floor(lon)))==='error')) return 'none'; var R=raw[k]; if(!m||!R||R.partial||!B.ls) return 'fail'; var a=B.ls.get(KEEP,[]); a=(Array.isArray(a)?a:[]).filter(function(x){ return x&&x.k!==k; }); a.push({k:k,t:R.t,tw:R.tw,tm:R.tm,w:R.w,m:R.m,mll:R.mll});
+function waveKeep(lat,lon){ var k=rkey(lat,lon), SC=window.AlkyonSeaCore; return waveDay(lat,lon).then(function(m){ if(m&&!m.coast&&!(SC&&SC.tileState&&SC.tileState(SC.tkey(Math.floor(lat),Math.floor(lon)))==='error')) return 'none'; var R=raw[k]; if(!m||!good(R)||!B.ls) return 'fail'; var a=B.ls.get(KEEP,[]); a=(Array.isArray(a)?a:[]).filter(function(x){ return x&&x.k!==k; }); a.push({k:k,t:R.t,tw:R.tw,tm:R.tm,w:R.w,m:R.m,mll:R.mll});
     return B.ls.set(KEEP,a.slice(-4))===false?'fail':'full'; }).catch(function(){ return 'fail'; }); }
 function getRaw(lat,lon){ var k=rkey(lat,lon), m=raw[k], f=fail[k], now=Date.now();
   if(!m||m.partial){ var kp=kept(k); if(kp) m=raw[k]=kp; }
@@ -62,7 +64,7 @@ function getRaw(lat,lon){ var k=rkey(lat,lon), m=raw[k], f=fail[k], now=Date.now
     var w=r[0]&&r[0].hourly&&Array.isArray(r[0].hourly.time)?r[0].hourly:null, mh=r[1]&&r[1].hourly&&Array.isArray(r[1].hourly.time)?r[1].hourly:null;
     var tn=Date.now(), tw=w?(keepW?(m.tw||m.t):tn):null, tm=mh?(keepM?(m.tm||m.t):tn):null;
     var o={t:Math.min(tw!=null?tw:tn,tm!=null?tm:tn),tw:tw,tm:tm,w:w,m:mh,mll:r[1]&&r[1].latitude!=null?[r[1].latitude,r[1].longitude]:null,partial:!w||!mh};
-    if(o.partial&&m&&!m.partial&&m.w&&m.m&&Date.now()-m.t<=KEEPH){ var n1=(f?f.n:0)+1; fail[k]={n:n1,next:Date.now()+backoff(n1),what:!w&&!mh?'all':!w?'wind':'sea'}; return m; } /* m-wave-keep: μισή ή καμία απάντηση δεν σβήνει τα πλήρη που έχουμε */
+    if(!good(o)&&good(m)&&Date.now()-m.t<=KEEPH){ var n1=(f?f.n:0)+1; fail[k]={n:n1,next:Date.now()+backoff(n1),what:!w&&!mh?'all':!w?'wind':'sea'}; return m; } /* m-wave-keep: μισή ή καμία απάντηση δεν σβήνει τα πλήρη που έχουμε */
     if(o.partial){ var n=(f?f.n:0)+1; fail[k]={n:n,next:Date.now()+backoff(n),what:!w&&!mh?'all':!w?'wind':'sea'}; } else delete fail[k];
     if(!mh){ if(w){ raw[k]=o; prune(raw); } return null; } raw[k]=o; prune(raw); return o; },function(){ delete rfly[k]; return null; });
   return rfly[k]; }

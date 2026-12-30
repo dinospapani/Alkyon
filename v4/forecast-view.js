@@ -126,7 +126,7 @@ B.fcOffNear=offNear; /* για τα tests */
 function load(force){
   var p=current(); st.place=p; st.err=''; st.note=''; busy={}; /* m-fcpin: απάντηση για προηγούμενο σημείο δεν αλλάζει πια τη σελίδα, ούτε όταν το νέο έχει φρέσκια πρόγνωση */
   if(p.gps&&p.lat==null){ st.fc=null; st.loading=true; draw(); var gl=busy; B.locate().then(function(pos){ if(busy!==gl) return; /* διάλεξες άλλο σημείο στο μεταξύ */ if(pos) load(force); else { st.loading=false; st.err='nopos'; draw(); } }); return; }
-  var sp=spCfg(p), spk=spk0(), dmp=!!DM(p), cache=ls.get('alkyon-fc7',null); st.near=null; if(cache&&p.gps&&cache.la!=null&&kmTo([p.lat,p.lon],[cache.la,cache.lo])>25) cache=null; /* «Η θέση μου» από άλλη περιοχή δεν δείχνεται σαν εδώ */
+  var sp=spCfg(p), spk=spk0(), dmp=!!DM(p), cache=ls.get('alkyon-fc7',null); st.near=null; if(cache&&p.gps&&cache.la!=null&&kmTo([p.lat,p.lon],[cache.la,cache.lo])>3) cache=null; /* «Η θέση μου» από άλλο σημείο δεν δείχνεται σαν εδώ· χωρίς σήμα την ανοίγει το offNear, με απόσταση και ώρα */
   var fresh=cache&&cache.id===p.id&&(cache.sp||'')===spk&&cache.fc&&limOk(cache)&&damOk(cache,p)&&Date.now()-cache.t<3600e3;
   /* m-fc-fix3 A1: όχι αποθηκευμένη πρόγνωση άλλου είδους (έδειχνε «60 όλα τα ψάρια» μετά από αλλαγή είδους) → κατάσταση φόρτωσης */
   if(cache&&cache.id===p.id&&cache.fc&&(cache.sp||'')===spk&&damOk(cache,p)){ st.fc=cache.fc; st.fc._sp=dmp?'':spk; st.t=cache.t; } else { st.fc=null; }

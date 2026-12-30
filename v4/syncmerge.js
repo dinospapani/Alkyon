@@ -77,7 +77,7 @@ function mergePage(st,rows,opt){
 function collectOut(st,iso){
   iso=iso||function(ms){ return new Date(ms).toISOString(); };
   var out=[];
-  KINDS.forEach(function(k){ (st.cache[k]||[]).forEach(function(o){ if(o&&o.id!=null&&dirtyRec(o)) out.push({kind:k,id:o.id,data:strip(o),deleted:false,updated_at:iso(num(o._u)||Date.now()),_pu:num(o._u)}); }); });
+  KINDS.forEach(function(k){ (st.cache[k]||[]).forEach(function(o){ if(o&&o.id!=null&&!o._del&&dirtyRec(o)) out.push({kind:k,id:o.id,data:strip(o),deleted:false,updated_at:iso(num(o._u)||Date.now()),_pu:num(o._u)}); }); });
   st.tombs.forEach(function(t){ if(dirtyTomb(t)&&t.k&&t.id!=null) out.push({kind:t.k,id:t.id,data:{_u:num(t.u)},deleted:true,updated_at:iso(num(t.u)||Date.now()),_pu:num(t.u)}); });
   return out;
 }
