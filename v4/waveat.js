@@ -39,7 +39,17 @@ function adiff(a,b){ var d=Math.abs(a-b)%360; return d>180?360-d:d; }
    - ΠΛΗΡΗΣ ΑΠΟΤΥΧΙΑ: ίδια αναμονή· το fail[k] λέει στην Πρόγνωση «σφάλμα» (όχι «χωρίς κάλυψη»). */
 var FH='&past_hours=24&forecast_hours=73&timezone=GMT', HMAX=72*HOUR;
 function backoff(n){ return Math.min(15*60000,60000*Math.pow(2,Math.max(0,n-1))); }
+/* m-wave-keep (Μ13.31, κινητό Dinos 30/12: χωρίς σήμα χάνονταν οι πρώτες ~72 ώρες): τα στοιχεία της εκτίμησης ακτής μένουν στο κινητό ανά σημείο, με τη ΔΙΚΗ τους ώρα λήψης (ως 4 σημεία, μόνο πλήρη).
+   Διαβάζονται όταν δεν υπάρχουν στη μνήμη. Μετρούν ως 24 ώρες (όσο και η αποθηκευμένη πρόγνωση) ΜΟΝΟ όταν δεν γίνεται νέα λήψη· με σήμα ισχύουν τα όρια που ίσχυαν (1 / 3 ώρες). */
+var KEEP='alkyon-v4-wraw', KEEPH=24*HOUR;
+function kept(k){ var a=B.ls?B.ls.get(KEEP,[]):[], r=(Array.isArray(a)?a:[]).filter(function(x){ return x&&x.k===k; })[0], n=Date.now(); return r&&typeof r.t==='number'&&r.t<=n+HOUR&&n-r.t<=KEEPH&&r.w&&Array.isArray(r.w.time)&&r.m&&Array.isArray(r.m.time)?{t:r.t,tw:r.tw,tm:r.tm,w:r.w,m:r.m,mll:r.mll||null,partial:false,kept:true}:null; }
+function dark(k){ return navigator.onLine===false||!!fail[k]; }
+function maxAge(k){ return raw[k]&&!raw[k].partial&&dark(k)?KEEPH:3*HOUR; }
+/* γράφει ό,τι ισχύει για το σημείο → 'full' γράφτηκε · 'none' δεν χρειάζεται (όχι ακτή) · 'fail' */
+function waveKeep(lat,lon){ var k=rkey(lat,lon), SC=window.AlkyonSeaCore; return waveDay(lat,lon).then(function(m){ if(m&&!m.coast&&!(SC&&SC.tileState&&SC.tileState(SC.tkey(Math.floor(lat),Math.floor(lon)))==='error')) return 'none'; var R=raw[k]; if(!m||!R||R.partial||!B.ls) return 'fail'; var a=B.ls.get(KEEP,[]); a=(Array.isArray(a)?a:[]).filter(function(x){ return x&&x.k!==k; }); a.push({k:k,t:R.t,tw:R.tw,tm:R.tm,w:R.w,m:R.m,mll:R.mll});
+    return B.ls.set(KEEP,a.slice(-4))===false?'fail':'full'; }).catch(function(){ return 'fail'; }); }
 function getRaw(lat,lon){ var k=rkey(lat,lon), m=raw[k], f=fail[k], now=Date.now();
+  if(!m||m.partial){ var kp=kept(k); if(kp) m=raw[k]=kp; }
   if(m&&!m.partial&&now-m.t<HOUR) return Promise.resolve(m);
   if(rfly[k]) return rfly[k]; if(navigator.onLine===false) return Promise.resolve(m||null);
   if(f&&now<f.next) return Promise.resolve(m||null); /* μέσα στην αναμονή: ό,τι έχουμε (μερικό ή τίποτα) */
@@ -52,6 +62,7 @@ function getRaw(lat,lon){ var k=rkey(lat,lon), m=raw[k], f=fail[k], now=Date.now
     var w=r[0]&&r[0].hourly&&Array.isArray(r[0].hourly.time)?r[0].hourly:null, mh=r[1]&&r[1].hourly&&Array.isArray(r[1].hourly.time)?r[1].hourly:null;
     var tn=Date.now(), tw=w?(keepW?(m.tw||m.t):tn):null, tm=mh?(keepM?(m.tm||m.t):tn):null;
     var o={t:Math.min(tw!=null?tw:tn,tm!=null?tm:tn),tw:tw,tm:tm,w:w,m:mh,mll:r[1]&&r[1].latitude!=null?[r[1].latitude,r[1].longitude]:null,partial:!w||!mh};
+    if(o.partial&&m&&!m.partial&&m.w&&m.m&&Date.now()-m.t<=KEEPH){ var n1=(f?f.n:0)+1; fail[k]={n:n1,next:Date.now()+backoff(n1),what:!w&&!mh?'all':!w?'wind':'sea'}; return m; } /* m-wave-keep: μισή ή καμία απάντηση δεν σβήνει τα πλήρη που έχουμε */
     if(o.partial){ var n=(f?f.n:0)+1; fail[k]={n:n,next:Date.now()+backoff(n),what:!w&&!mh?'all':!w?'wind':'sea'}; } else delete fail[k];
     if(!mh){ if(w){ raw[k]=o; prune(raw); } return null; } raw[k]=o; prune(raw); return o; },function(){ delete rfly[k]; return null; });
   return rfly[k]; }
@@ -94,8 +105,8 @@ function waveDay(lat,lon){ lat=num(lat); lon=num(lon); if(lat==null||lon==null) 
     var res={t:R.t,rt:R.t,ct:Date.now(),k:k,lat:lat,lon:lon,coast:!!cl,cell:cid(SC,cl),partial:!!R.partial,h:compute(R,cl,SC)}; mem[k]=res; prune(mem); return res; }); }
 function pick(m,ms){ if(!m) return null; var o=m.h[hk(ms)]; return o||null; }
 function waveAt(lat,lon,ms){ return waveDay(lat,lon).then(function(m){ return pick(m,ms||Date.now()); }); }
-function waveNow(lat,lon,ms){ lat=num(lat); lon=num(lon); if(lat==null||lon==null) return null; var SC=window.AlkyonSeaCore, cl=cellSync(SC,lat,lon); if(cl===undefined) return null;
-  var m=mem[mkey(lat,lon,SC,cl)]; return m&&Date.now()-m.rt<3*HOUR?pick(m,ms||Date.now()):null; } /* m-wave-1a #3: φρεσκάδα από τον χρόνο λήψης */
+function waveNow(lat,lon,ms,held){ /* held: μόνο η σελίδα της Πρόγνωσης, που γράφει και από πότε είναι· Χάρτης και έξοδος κρατούν το όριο των 3 ωρών */ lat=num(lat); lon=num(lon); if(lat==null||lon==null) return null; var SC=window.AlkyonSeaCore, cl=cellSync(SC,lat,lon); if(cl===undefined) return null;
+  var m=mem[mkey(lat,lon,SC,cl)]; return m&&Date.now()-m.rt<(held?maxAge(rkey(lat,lon)):3*HOUR)?pick(m,ms||Date.now()):null; } /* m-wave-1a #3: φρεσκάδα από τον χρόνο λήψης */
 /* m-wave-1a #5 (review ChatGPT 0e63501): κατάσταση τοπικής εκτίμησης για ένα σημείο, ώστε η Πρόγνωση να μη μπερδεύει «άγνωστη κάλυψη» με «χωρίς κάλυψη».
    'none' = χωρίς πλακίδιο ή σημείο χωρίς κελί θάλασσας (κρίνει το μοντέλο) · 'loading' = φορτώνει · 'ok' = υπάρχει φρέσκια, πλήρης εκτίμηση ·
    'error' = απέτυχε κάτι (πλακίδιο, άνεμος ή θάλασσα) · 'stale' = έληξε. need = πρέπει να ξαναζητηθεί τώρα (δεν είμαστε μέσα σε αναμονή). */
@@ -105,12 +116,18 @@ function waveHeld(lat,lon,ms,maxT){ var SC=window.AlkyonSeaCore, cl=cellSync(SC,
   if(!best) return null; var o=compute(best,cl,SC)[hk(ms)]; if(!o) return null; var i=(best.m.time||[]).findIndex(function(t){ return Date.parse(t+'Z')===hk(ms); }), j=(best.w.time||[]).findIndex(function(t){ return Date.parse(t+'Z')===hk(ms); }), M=best.m, W=best.w;
   o.rt=bt; o.mll=best.mll; o.inp={windKn:at(W.wind_speed_10m,j),windDir:at(W.wind_direction_10m,j),dur:o.dur||0,open:at(M.wave_height,i),per:at(M.wave_period,i),wvDir:at(M.wave_direction,i),swH:at(M.swell_wave_height,i),swDir:at(M.swell_wave_direction,i),swPer:at(M.swell_wave_period,i)||0,wwH:at(M.wind_wave_height,i),wwDir:at(M.wind_wave_direction,i),wwPer:at(M.wind_wave_period,i)};
   return o; }
+/* ως ποια ώρα φτάνει η εκτίμηση που κρατάμε (πέρα από εκεί κρίνει το μοντέλο ανοιχτής θάλασσας, όπως πάντα μετά τις 72 ώρες) και από πότε είναι, όταν είναι παλιά */
+function heldOf(lat,lon){ var SC=window.AlkyonSeaCore, cl=cellSync(SC,+lat,+lon), m=cl?mem[mkey(+lat,+lon,SC,cl)]:null; return m&&dark(rkey(+lat,+lon))&&Date.now()-m.rt<KEEPH?m:null; }
+B.waveLim=function(lat,lon){ var m=heldOf(lat,lon); return (m?hk(m.rt):Date.now())+HMAX; };
+B.waveOld=function(lat,lon){ var m=heldOf(lat,lon); return m&&Date.now()-m.rt>=3*HOUR?m.rt:0; };
+B.waveKeep=waveKeep;
 function waveCov(lat,lon){ lat=num(lat); lon=num(lon); var SC=window.AlkyonSeaCore; if(lat==null||lon==null||!SC||!SC.tileState) return {st:'none',need:false};
   var k=rkey(lat,lon), f=fail[k], due=!f||Date.now()>=f.next, ts=SC.tileState(SC.tkey(Math.floor(lat),Math.floor(lon)));
   if(ts==='none') return {st:'none',need:false}; if(ts==='error') return {st:'error',need:due,what:'tile'}; if(ts==='loading') return {st:'loading',need:!rfly[k]};
   var cl=SC.cellAt(lat,lon); if(!cl) return {st:'none',need:false}; /* ξηρά ή έξω από τη ζώνη ακτής */
   var m=mem[mkey(lat,lon,SC,cl)];
   if(rfly[k]) return {st:'loading',need:false};
+  var hold=m&&!m.partial&&dark(k)&&Date.now()-m.rt<KEEPH; if(hold) return {st:'ok',need:navigator.onLine!==false&&due}; /* m-wave-keep */
   if(f) return {st:'error',need:due,what:f.what};
   if(!m) return {st:'loading',need:true};
   if(Date.now()-m.rt>=3*HOUR) return {st:'stale',need:true};

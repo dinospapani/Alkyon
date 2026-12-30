@@ -128,7 +128,14 @@ function leaflet(){ zones(); if(window.L) return Promise.resolve(window.L); if(l
 B.leaflet=leaflet; /* v31z532: και για τον μικρό χάρτη επιλογής σημείου (coordpick) */
 function icon(cls,html){ return L.divIcon({className:'mk '+cls,html:html||'',iconSize:null}); }
 /* 1.7.7: πίσω στο σίγουρο (η 1.7.6 με blankTile=false έδειξε μαύρο χάρτη στο κινητό) */
-function drawBase(){ setTimeout(function(){ try{ if(window.AlkyonDense&&AlkyonDense.on()) AlkyonDense.update(); }catch(e){} },60); if(base) map.removeLayer(base); /* 1.14.1: τη νύχτα σκούρος χάρτης (θάλασσα σκούρα, στεριά πιο ανοιχτή, καθαρή ακτογραμμή) αντί για δορυφόρο που γίνεται «θόρυβος» στο κόκκινο */ var NB=document.documentElement.classList.contains('night'); base=L.tileLayer(NB?TILES.night:TILES[cfg.base],{maxZoom:19,maxNativeZoom:NB?16:cfg.base==='sat'?18:19,attribution:NB||cfg.base==='sat'?'Esri':'© OpenStreetMap',className:NB?'nighttile':''}).addTo(map); base.bringToBack(); drawBase.night=NB;
+/* m-up-tile (Μ13.33, κινητό Dinos 30/12 02:26): χωρίς σήμα σε κοντινό ζουμ ο χάρτης έμενε άδειος. Όταν δεν έρχεται το πλακίδιο, μένει μεγεθυμένη η πιο κοντινή εικόνα που έχουμε κατεβάσει (ως 6 ζουμ πιο πάνω) και το λέει μία φορά */
+var upSaid=0, upMiss=0;
+function upSay(ok){ var n=Date.now(); if(n-(ok?upSaid:upMiss)<120e3||document.body.classList.contains('ontrip')) return; if(ok) upSaid=n; else upMiss=n; var t=ok?T('Δεν υπάρχει πιο κοντινή εικόνα χωρίς σήμα.','No closer image without signal.'):T('Δεν υπάρχει αποθηκευμένη εικόνα εδώ.','No saved image here.'); if(B.prefetch&&B.prefetch.say) B.prefetch.say(t,3500,null,function(){ return /^#map/.test(location.hash||''); }); else B.toast(t,3500); }
+function upTile(e){ var im=e.tile, c=e.coords; if(!im||im._up||!window.caches||!c) return; im._up=1; var z=c.z; caches.open('alkyon-tiles').then(function(C){ var k=1;
+    return (function next(){ if(k>6||z-k<1) return null; var s=Math.pow(2,k), x=Math.floor(c.x/s), y=Math.floor(c.y/s); return C.match(TILES.sat.replace('{z}',z-k).replace('{x}',x).replace('{y}',y),{ignoreVary:true}).then(function(r){ if(!r){ k++; return next(); } return r.blob().then(function(b){ return createImageBitmap(b); }).then(function(bm){
+        var w=bm.width/s, hh=bm.height/s, cv=document.createElement('canvas'); cv.width=cv.height=256; cv.getContext('2d').drawImage(bm,(c.x-x*s)*w,(c.y-y*s)*hh,w,hh,0,0,256,256); return cv.toDataURL('image/jpeg',.8); }); }); })(); }).then(function(u){ if(u){ im.src=u; im.classList.add('uptile'); if(navigator.onLine===false) upSay(true); } else if(navigator.onLine===false) upSay(false); }).catch(function(){}); }
+B._upTile=upTile; /* για τα tests */
+function drawBase(){ setTimeout(function(){ try{ if(window.AlkyonDense&&AlkyonDense.on()) AlkyonDense.update(); }catch(e){} },60); if(base) map.removeLayer(base); /* 1.14.1: τη νύχτα σκούρος χάρτης (θάλασσα σκούρα, στεριά πιο ανοιχτή, καθαρή ακτογραμμή) αντί για δορυφόρο που γίνεται «θόρυβος» στο κόκκινο */ var NB=document.documentElement.classList.contains('night'); base=L.tileLayer(NB?TILES.night:TILES[cfg.base],{maxZoom:19,maxNativeZoom:NB?16:cfg.base==='sat'?18:19,attribution:NB||cfg.base==='sat'?'Esri':'© OpenStreetMap',className:NB?'nighttile':''}); if(!NB&&cfg.base==='sat') base.on('tileerror',upTile); base.addTo(map); base.bringToBack(); drawBase.night=NB;
   /* fix-1214 1 (Dinos 14/12): ο νυχτερινός χάρτης δεν είχε ονόματα → ονόματα πόλεων/περιοχών από το ίδιο Esri (Dark Gray Reference) πάνω από τη βάση */
   if(nref){ map.removeLayer(nref); nref=null; } if(NB) nref=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,className:'nightref',attribution:'Esri'}).addTo(map);
   /* seamarks-info (Dinos 3/12/2026, «δεν φαίνεται όταν είναι σε satellite»): τα σύμβολα και τα ονόματα του OpenSeaMap είναι μαύρα· σε δορυφόρο/νύχτα
@@ -2370,8 +2377,12 @@ function revShow(lab,trip){ if(revChip) revChip.remove();
     trip?h('button',{type:'button',class:'rvp','aria-label':T('Επανάληψη εξόδου','Replay trip'),text:'▶',onclick:function(){ replay(trip); }}):null,
     h('button',{type:'button',class:'rvx','aria-label':T('Απόκρυψη από τον χάρτη','Hide from the map'),text:'✕',onclick:function(){ var b=revBack; revBack=null; revClear(); if(b&&/^#map/.test(location.hash||'')){ if(B.goBack) B.goBack(b,true); else location.hash=b; } }}));
   document.body.append(revChip); }
+/* m-sel (Μ13.26): ώρα που ήρθε μαζί με το σημείο (πρόταση, Πρόγνωση). Μπαίνει μόλις φορτώσουν οι ώρες του Χάρτη, μία φορά· όχι σε έξοδο, όχι ώρα που πέρασε, όχι έξω από την πρόγνωση */
+var hmT=0; function hmOff(){ clearInterval(hmT); hmT=0; } function holdMs(ms){ hmOff(); if(ms==null||ms<Date.now()-3600e3) return; var n=0; hmT=setInterval(function(){ var W=B.wxTop, a; if(++n>80||document.body.classList.contains('ontrip')||(n>4&&!/^#map/.test(location.hash||''))) return hmOff();
+    try{ if(!W||!W.active()||!W.series()) return; a=W.axis().st; if(!a.length) return; hmOff(); if(a[a.length-1].ms<ms-1800e3) return; W.to(ms); if(B.wxCard&&B.wxCard.sync) B.wxCard.sync(); }catch(e){} },300); }
+document.addEventListener('click',function(e){ if(hmT&&e.isTrusted&&e.target.closest&&e.target.closest('.wxtop,.wxcard')) hmOff(); },true); /* διάλεξε ώρα μόνος του */
 function applyPend(){ if(!pend||!map) return false; var q=pend; pend=null;
-  revClear(); revBack=q.back||null;
+  revClear(); revBack=q.back||null; holdMs(q.ms);
   if(q.replay&&q.tr&&q.tr.length>1){ setTimeout(function(){ replay(q.replay); },300); }
   if(q.tr&&q.tr.length>1){ gRev=L.layerGroup([L.polyline(q.tr.map(function(p){ return [p[0],p[1]]; }),{color:'#ff8a50',weight:5,opacity:.95}),L.circleMarker(q.tr[0],{radius:7,color:'#fff',weight:3,fillColor:'#3ddc97',fillOpacity:1}),L.circleMarker(q.tr[q.tr.length-1],{radius:7,color:'#fff',weight:3,fillColor:'#ff4d4d',fillOpacity:1})]).addTo(map); /* 1.9.5: δεν γυρνά στη θέση σου όσο βλέπεις τη διαδρομή (το κουμπί θέσης την ξανανοίγει) */ try{ setFollow(false); }catch(e){} map.fitBounds(L.latLngBounds(q.tr.map(function(p){ return [p[0],p[1]]; })),{padding:[40,40]}); revShow(q.lab||T('Διαδρομή εξόδου','Trip route'),q.trip||q.replay||null); }
   else { var lab=q.lab||T('Σημείο από το Ημερολόγιο','Point from the logbook');
@@ -2452,7 +2463,7 @@ var dcT=null; function declutterSoon(){ clearTimeout(dcT); dcT=setTimeout(declut
 /* 1.2.2: πάντα μεταφέρει στον Χάρτη (πριν, αν ο χάρτης είχε ανοίξει μία φορά, μετακινούνταν μόνο ο κρυφός χάρτης και έμενες στην ίδια σελίδα) */
 /* 1.10.6: το ✕ του σημείου/διαδρομής γυρίζει εκεί που ήσουν (Ειδοποιήσεις, Ημερολόγιο…) */
 function from(){ var hs=location.hash||''; return /^#map/.test(hs)?null:(hs||null); }
-B.mapGo=function(lat,lon,z,tr,o){ o=o||{}; pend={lat:lat,lon:lon,z:z,tr:tr,lab:o.lab||null,sea:!!o.sea,back:o.back||from()}; if(!/^#map/.test(location.hash||'')) location.hash='#map'; else if(map&&root) applyPend(); };
+B.mapGo=function(lat,lon,z,tr,o){ o=o||{}; pend={lat:lat,lon:lon,z:z,tr:tr,lab:o.lab||null,sea:!!o.sea,ms:o.ms!=null&&isFinite(o.ms)?+o.ms:null,back:o.back||from()}; if(!/^#map/.test(location.hash||'')) location.hash='#map'; else if(map&&root) applyPend(); };
 
 B.view('map',{title:T('Χάρτης','Map'),mount:mount,unmount:unmount,resume:function(){ if(map&&root){ map.invalidateSize(); drawData(); damDrawAll(); applyPend(); pickUI(); drawFcp(); fcpCenter(); fcpWant('resume'); } }});
 var ddF=0; B.on('store',function(k){ if(map&&/^alkyon-(bites|spots|gear)$/.test(k)&&!ddF) ddF=requestAnimationFrame(function(){ ddF=0; if(map) drawData(); }); });

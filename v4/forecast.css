@@ -677,6 +677,7 @@ details.spmore>summary::-webkit-details-marker{display:none}
 .fcadet{min-height:44px;border:0;background:none;color:var(--accent);font:800 15px var(--font);white-space:nowrap;padding:0 4px}
 .fcaact{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fcaact .btn{min-height:48px;font-size:15px}
+.fcaact .btn.wide{grid-column:1/-1}   /* Μ13.27: μόνο του στη σειρά */
 .fcarem.on{border-color:var(--good);color:var(--good-ink)}
 .fcpage .ftop .place .fcamode,.place .fcamode{flex:none;white-space:nowrap;font:600 15px var(--font);color:var(--ink-2)}
 .dtile.fcasame{outline:2px dashed var(--ink-2);outline-offset:-3px}

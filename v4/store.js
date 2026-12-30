@@ -35,11 +35,19 @@ function save(k,obj,opt){
 }
 function remove(k,id,opt){
   var u=SM.nextU(prevU(k,id,null),Date.now());
-  if(!put(k,raw(k).filter(function(x){ return x.id!==id; }))){ failed(k,opt,function(){ return remove(k,id,opt); }); return false; }
-  ls.set('alkyon-tomb',tombs().filter(function(t){ return !(t.k===k&&t.id===id); }).concat([{k:k,id:id,u:u}]));
+  /* m-tomb (Μ13.36, Dot 30/12): λίστα και σημάδι διαγραφής γράφονται και τα δύο ή τίποτα. Χωρίς το σημάδι ο συγχρονισμός ξαναφέρνει το στοιχείο.
+     Πρώτα το σημάδι (αν κλείσει η εφαρμογή ανάμεσα, το heal() τελειώνει τη διαγραφή). Γεμάτος χώρος: πρώτα μικραίνει η λίστα, ώστε να χωρέσει. */
+  var a0=raw(k), a1=a0.filter(function(x){ return x.id!==id; }), t0=tombs(), t1=t0.filter(function(t){ return !(t.k===k&&t.id===id); }).concat([{k:k,id:id,u:u}]);
+  var ok=putT(t1)?put(k,a1)||(putT(t0),false):put(k,a1)?putT(t1)||(put(k,a0),false):false;
+  if(!ok){ failed(k,opt,function(){ return remove(k,id,opt); }); return false; }
   if(k==='bites'&&S()){ storage('DELETE','photos/'+S().uid+'/'+id+'.jpg').catch(function(){}); }
-  B.emit('store',lk(k)); sched();
+  B.emit('store',lk(k)); sched(); return true;
 }
+function putT(a){ return ls.set('alkyon-tomb',a)!==false; }
+/* μισή δουλειά από κλείσιμο ή αποτυχία εγγραφής: το ίδιο στοιχείο και στη λίστα και στα σημάδια → μένει η νεότερη από τις δύο. Στο άνοιγμα και πριν από κάθε συγχρονισμό */
+function heal(){ var T0=tombs(), drop={}, n=0; T0.forEach(function(t){ if(!t||KINDS.indexOf(t.k)<0) return; var a=raw(t.k), r=a.filter(function(x){ return x&&x.id===t.id; })[0]; if(!r) return;
+    if((+r._u||0)>(+t.u||0)) drop[t.k+'|'+t.id]=1; else if(put(t.k,a.filter(function(x){ return x!==r; }))) n++; });
+  if(Object.keys(drop).length&&putT(T0.filter(function(t){ return !drop[t.k+'|'+t.id]; }))) n++; return n; }
 function get(k,id){ return raw(k).filter(function(x){ return x.id===id; })[0]||null; }
 /* m-store-guard: μία ορατή ειδοποίηση όταν δεν γράφτηκε κάτι. opt.retry = τι κάνει το «Δοκίμασε ξανά» (π.χ. ξανά «Αποθήκευση» της φόρμας)· αλλιώς ξανά η ίδια εγγραφή.
    opt.quiet = ο καλών δείχνει δικό του μήνυμα. Ένα φύλλο τη φορά. */
@@ -307,6 +315,7 @@ function retryLater(){ clearTimeout(retryT); var ms=Math.min(5*60000,30000*Math.
 function sync(manual){
   if(!S()) return Promise.resolve();
   if(busy){ again=true; return busy; }
+  try{ heal(); }catch(e){}
   if(navigator.onLine===false){ state.msg=T('Χωρίς σύνδεση. Θα γίνει όταν συνδεθείς.','Offline. It will run when you are online.'); B.emit('sync',state); return Promise.resolve(); }
   if(ownerCheck(S())==='ask'){ var ow=owner(); state.ask=true; state.err=true; state.msg=T('Ο συγχρονισμός περιμένει: στο κινητό υπάρχουν δεδομένα του λογαριασμού ','Sync is waiting: this phone has data from the account ')+((ow&&ow.email)||T('άλλου λογαριασμού','another account'))+'.'; B.emit('sync',state); B.emit('owner-ask',ow); return Promise.resolve(); }
   if(SM.missing){ state.err=true; state.msg=T('Ο συγχρονισμός θα γίνει μετά την επόμενη ενημέρωση της εφαρμογής.','Sync will run after the next app update.'); B.emit('sync',state); return Promise.resolve(); }
@@ -442,7 +451,8 @@ function lsUsed(){ var n=0; try{ for(var i=0;i<localStorage.length;i++){ var k=l
 B.lsUsed=lsUsed;
 /* m-store-guard: ζητά από το κινητό να μη σβήσει τα δεδομένα της εφαρμογής όταν γεμίσει (μία φορά ανά εκκίνηση, μόνο αν δεν είναι ήδη προστατευμένα) */
 setTimeout(function(){ try{ var S0=navigator.storage; if(S0&&S0.persisted&&S0.persist) S0.persisted().then(function(p){ if(!p) return S0.persist(); }).catch(function(){}); }catch(e){} },4000);
-B.store={newId:newId,lk:lk,KINDS:KINDS.slice(),shrinkOld:function(){ return shrinkOld(); },recountTrip:recountTrip,setsSync:setsSync,raw:raw,get:get,save:save,remove:remove,restoreRec:restoreRec,tombs:tombs,Photos:Photos,phKeys:phKeys,phIds:phIds,phHave:phHave,resize:resize,
+try{ heal(); }catch(e){}
+B.store={heal:heal,newId:newId,lk:lk,KINDS:KINDS.slice(),shrinkOld:function(){ return shrinkOld(); },recountTrip:recountTrip,setsSync:setsSync,raw:raw,get:get,save:save,remove:remove,restoreRec:restoreRec,tombs:tombs,Photos:Photos,phKeys:phKeys,phIds:phIds,phHave:phHave,resize:resize,
 
   /* v31z542: τα ψάρια χωρίς τους λαγοκέφαλους· αυτοί χωριστά στο pests() */
   bites:function(){ return raw('bites').filter(function(b){ return !b.miss&&!B.pest(b); }); }, misses:function(){ return raw('bites').filter(function(b){ return b.miss&&!B.pest(b); }); },

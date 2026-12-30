@@ -19,6 +19,7 @@ function urls(lat,lon){ var tp=B.tileTpl||{sat:'https://server.arcgisonline.com/
 /* δίκτυο: «wifi» μόνο αν ο browser λέει ότι είναι WiFi/ethernet· αν δεν το ξέρει (π.χ. iPhone), το επιτρέπει */
 function netOk(){ if(navigator.onLine===false) return false; var m=mode(); if(m==='off') return false; var c=navigator.connection; if(c&&c.saveData&&m!=='all') return false;
   if(m==='wifi'&&c&&c.type&&!/wifi|ethernet|wimax/.test(c.type)) return false; return true; }
+function lims(){ try{ return JSON.stringify(PF.lims()); }catch(e){ return ''; } }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
 function tomorrow(){ var d=new Date(Date.now()+864e5); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
 /* m-prefetch-true (review Dot 30/12 04:46): «αποθηκεύτηκε» μόνο ό,τι επιβεβαιώθηκε. Μετράμε ένα πλακίδιο αφού το cache.put πετύχει, και στο τέλος η κρίση βγαίνει από το κοινό assess (offline.js).
@@ -50,21 +51,24 @@ function run(pl,force,net){
   var live=function(u,o){ return fetch(u,o).then(function(r){ if(r.headers&&r.headers.get&&r.headers.get('x-alk-cached')) throw new Error('cached'); return r; }); }, fcDeny=false;
   var fc=limit(Promise.resolve().then(function(){ return window.PF&&PF.getForecast?PF.getForecast(+pl.lat,+pl.lon,live,{days:7}):Promise.reject(new Error('pf')); }),45000).then(function(f){
     /* η νέα κρίνεται ΠΡΙΝ γραφτεί: με κενά, ενώ η αποθηκευμένη είναι πλήρης και ισχύει, δεν γράφεται ποτέ (ούτε για λίγο, αν κλείσει η εφαρμογή στη μέση) */
-    var nw={key:key,lat:+pl.lat,lon:+pl.lon,t:Date.now(),fc:f}, put=function(){ fcDeny=ls.set('alkyon-v4-planfc',nw)===false; return !fcDeny; };
+    var nw={key:key,lat:+pl.lat,lon:+pl.lon,t:Date.now(),sp:ls.get('alkyon-advsp','')||'',lm:lims(),fc:f}, put=function(){ fcDeny=ls.set('alkyon-v4-planfc',nw)===false; return !fcDeny; };
     return judge(nw).then(function(A){ return !A.fc?put():judge().then(function(P){ return !P.fc?false:put(); }); },function(){ return ls.get('alkyon-v4-planfc',null)?false:put(); }); }).catch(function(){ return false; });
   /* depth 1.14.266: και τα πακέτα βάθους της περιοχής (±35 km) */
   var dp=limit(Promise.resolve().then(function(){ return B.depthBest&&B.depthBest.offline?B.depthBest.offline({s:+pl.lat-35/111,n:+pl.lat+35/111,w:+pl.lon-35/(111*Math.cos(pl.lat*Math.PI/180)),e:+pl.lon+35/(111*Math.cos(pl.lat*Math.PI/180))}):0; }),120000,0).catch(function(){ return 0; });
-  cur=Promise.all([tiles,fc,dp]).then(function(r){
-    var o={key:key,date:pl.date,name:pl.name||'',at:Date.now(),tiles:ok,fail:fail,depth:r[2]||0,space:deny>0||fcDeny,tries:same&&!s.full?(s.tries||0)+1:1,full:false,fc:false,map:'unknown',fcs:'unknown'}; ls.set(SK,o);
+  /* m-wave-keep: και τα στοιχεία του κύματος ακτής του σημείου */
+  var wk=limit(Promise.resolve().then(function(){ return B.waveKeep&&!(B.prof&&B.prof()==='lake')?B.waveKeep(+pl.lat,+pl.lon):'none'; }),45000,'fail').catch(function(){ return 'fail'; });
+  cur=Promise.all([tiles,fc,dp,wk]).then(function(r){
+    var o={key:key,date:pl.date,name:pl.name||'',at:Date.now(),tiles:ok,fail:fail,depth:r[2]||0,space:deny>0||fcDeny,tries:same&&!s.full?(s.tries||0)+1:1,full:false,fc:false,map:'unknown',fcs:'unknown',wv:r[3]}; ls.set(SK,o);
     if(ok){ var rec=ls.get('alkyon-offl',[])||[]; rec=rec.filter(function(x){ return x.plan!==key; }); var dLat=35/111, dLon=35/(111*Math.cos(pl.lat*Math.PI/180));
       rec.push({t:Date.now(),n:ok,lay:'sat',plan:key,name:pl.name||'',s:+pl.lat-dLat,w:+pl.lon-dLon,nn:+pl.lat+dLat,e:+pl.lon+dLon}); ls.set('alkyon-offl',rec.slice(-20)); }
     return judge().then(function(A){
       o.map=!A.map?'full':A.map.k==='err'?'unknown':ok?'partial':'none'; o.fcs=!A.fc?'full':A.fc.k==='err'?'unknown':r[1]?'partial':'none'; },function(){}).then(function(){
-      o.fc=o.fcs==='full'; o.full=o.map==='full'&&o.fc; ls.set(SK,o); return o; }); }).then(function(o){ busy=false; cur=null; arm(o); return o; },function(){ busy=false; cur=null; return null; });
+      o.fc=o.fcs==='full'; o.full=o.map==='full'&&o.fc&&o.wv!=='fail'; ls.set(SK,o); return o; }); }).then(function(o){ busy=false; cur=null; arm(o); return o; },function(){ busy=false; cur=null; return null; });
   return cur; }
 /* ένα μήνυμα για κάθε σημείο που κατεβάζει: λέει ακριβώς τι αποθηκεύτηκε */
 function msg(o,name){ var nm=name?T(' για ',' for ')+name:''; if(!o) return T('Δεν κατέβηκαν. Δοκίμασε ξανά με σύνδεση.','Not downloaded. Try again when online.');
   if(o.full) return T('Χάρτης και πρόγνωση αποθηκεύτηκαν','Map and forecast saved')+nm+T(' για χρήση χωρίς σήμα.',' for use without signal.');
+  if(o.map==='full'&&o.fcs==='full'&&o.wv==='fail') return T('Χάρτης και πρόγνωση αποθηκεύτηκαν','Map and forecast saved')+nm+T(', όχι όμως το κύμα κοντά στην ακτή. Δοκίμασε ξανά με σύνδεση.',', but not the waves near the shore. Try again when online.');
   if(o.map==='unknown'||o.fcs==='unknown') return T('Δεν μπορέσαμε να επαληθεύσουμε τι αποθηκεύτηκε','We could not verify what was saved')+nm+T('. Δες τον Έλεγχο συστήματος.','. See System check.');
   var M={full:T('Ο χάρτης αποθηκεύτηκε','The map was saved'),partial:T('Ο χάρτης αποθηκεύτηκε μισός','The map was only partly saved'),none:T('Ο χάρτης δεν αποθηκεύτηκε','The map was not saved')}, F={full:T('η πρόγνωση αποθηκεύτηκε','the forecast was saved'),partial:T('η πρόγνωση έχει κενά','the forecast has gaps'),none:T('η πρόγνωση δεν αποθηκεύτηκε','the forecast was not saved')};
   return M[o.map]+nm+', '+F[o.fcs]+'. '+(o.space?T('Ίσως δεν υπάρχει χώρος στο κινητό.','The phone may be out of space.'):T('Δοκίμασε ξανά με σύνδεση.','Try again when online.')); }
