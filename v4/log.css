@@ -1563,3 +1563,5 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 .bpage .batr{flex-wrap:wrap}.bpage .batx{flex:1 1 140px}.bpage .batr .btn.sm.xprn{margin-left:auto;flex:none;min-height:46px;padding:0 12px;font-size:14px}
 .bpage .batx{min-height:44px;justify-content:center}.bpage .batx b{overflow-wrap:anywhere}.bpage .batr .batx small{font-size:13.5px;color:var(--fair-ink)}.bpage .batr.bad .batx small{color:var(--gate-no-ink)}
 .bpage .bati{color:var(--fair-ink);background:var(--fair-bg)}.bpage .batr.bad .bati{color:var(--gate-no-ink);background:var(--poor-bg)}
+/* m-tz-repair */
+.tzrow{margin:18px 4px 8px;text-align:center}.tzrow .sub{margin:0}.tzrow .linkbtn{min-height:44px}

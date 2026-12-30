@@ -127,21 +127,25 @@ function valid(b){ var w=b&&b.wx; return !!(w&&w.v===1&&w.t0===C.biteMs(b)&&type
 
 /* ---------- ουρά φόρτωσης ---------- */
 var q=[], running=false, tried={};
-function save(b,patch){
+function save(b,patch,ms0){
   var cur=(C.Store.get('bites')||[]).find(function(x){ return x.id===b.id; }); if(!cur) return Promise.resolve();
+  if(ms0!=null&&(C.biteMs(cur)!==ms0||cur.lat!==b.lat||cur.lon!==b.lon)) return Promise.resolve(); /* m-tz-repair: άλλαξε ώρα ή θέση όσο περιμέναμε τον καιρό */
   return C.Store.save('bites',Object.assign({},cur,patch));
 }
-function pump(){
-  if(running||!q.length) return; running=true; var b=q.shift();
-  fetchWx(b.lat,b.lon,C.biteMs(b)).then(function(wx){
-    if(wx){ var pt={wx:wx,wxNA:false}; /* 1.14.66: και στα πεδία του ψαριού, για στατιστικά και εξαγωγή */
+/* τα πεδία που γράφονται στο ψάρι από το wx (κοινό με το m-tz-repair, v4/tzfix.js) */
+function wxPatch(b,wx){
+  var pt={wx:wx,wxNA:false}; /* 1.14.66: και στα πεδία του ψαριού, για στατιστικά και εξαγωγή */
       if(wx.c){ if(typeof wx.c.t==='number'){ pt.cloudPct=Math.round(wx.c.t); pt.cloud=wx.c.t<20?'clear':wx.c.t<70?'part':'over'; } else pt.cloud=wx.c.t; /* cond-v2 Α3: cloud πάντα λέξη, ο αριθμός στο cloudPct */ if(wx.c.lo!=null){ pt.cloudLo=wx.c.lo; pt.cloudMid=wx.c.mi; pt.cloudHi=wx.c.hi; } }
       if(wx.s){ pt.satCloud=wx.s.pt; pt.satCloudPct=wx.s.f; if(wx.s.ray!=null) pt.moonRay=wx.s.ray; }
       if(wx.m){ pt.moonAlt=wx.m.alt; pt.moonAz=wx.m.az; pt.moonIll=wx.m.ill; pt.sunAlt=wx.m.sun; if(wx.m.light!=null) pt.moonLight=wx.m.sun>-6?0:wx.m.light; if(wx.m.cov!=null) pt.moonCov=wx.m.cov; }
       /* Φάση 1 τεχνητών: φως στο βάθος, υπολογισμένο μία φορά και κρατημένο με το ψάρι (όχι για δίχτυα/παραγάδια) */
       try{ var AKx=window.AK; if(AKx&&AKx.lureLit&&!b.gear){ var lt=AKx.lureLit(Object.assign({},b,pt)); if(lt) pt.lit=lt; } }catch(e){}
-      return save(b,pt); }
-    return save(b,{wxNA:true});
+  return pt; }
+function pump(){
+  if(running||!q.length) return; running=true; var b=q.shift();
+  var ms0=C.biteMs(b); fetchWx(b.lat,b.lon,ms0).then(function(wx){
+    if(wx) return save(b,wxPatch(b,wx),ms0);
+    return save(b,{wxNA:true},ms0);
   }).then(function(){ refresh(b.id); }).catch(function(){ tried[b.id]=0; refresh(b.id); }).then(function(){ running=false; setTimeout(pump,350); });
 }
 function enqueue(b,force){
@@ -399,5 +403,5 @@ function wbKeep(b){ try{ var ms=C.biteMs(b); if(b.gear||!(ms>Date.now()-48*HOUR)
   r.append(x,bt); r.dataset.k='wxfill'; return r;
 });
 
-window.AlkyonBiteWx={layerChips:layerChips,windShifts:windShifts,moonLight:moonLight,satCloud:satCloud,applySat:applySat,slot:slot,ensure:ensure,fetch:fetchWx,moon:moonAt,wbAround:wbAround,wbModelOk:wbModelOk,wbKeep:wbKeep,pbAround:pbAround,pbKeep:pbKeep,pdynBox:pdynBox,chart:fullChart};   /* chart: ίδιο γράφημα στη σελίδα Admin (admin-conditions) */
+window.AlkyonBiteWx={wxPatch:wxPatch,valid:valid,layerChips:layerChips,windShifts:windShifts,moonLight:moonLight,satCloud:satCloud,applySat:applySat,slot:slot,ensure:ensure,fetch:fetchWx,moon:moonAt,wbAround:wbAround,wbModelOk:wbModelOk,wbKeep:wbKeep,pbAround:pbAround,pbKeep:pbKeep,pdynBox:pdynBox,chart:fullChart};   /* chart: ίδιο γράφημα στη σελίδα Admin (admin-conditions) */
 })();

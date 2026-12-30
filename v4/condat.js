@@ -83,6 +83,7 @@ var busy={};
 function condFill(id){ var S=B.store, b=S&&S.get('bites',id); if(!b||b.deleted||busy[id]||num(b.lat)==null) return Promise.resolve(false);
   var ms=B.biteMs?B.biteMs(b):(window.AlkyonCore&&AlkyonCore.biteMs?AlkyonCore.biteMs(b):null); if(!(ms>0)) return Promise.resolve(false);
   busy[id]=1; return condAt(b.lat,b.lon,ms).then(function(o){ delete busy[id]; if(!o) return false; var cur=S.get('bites',id); if(!cur||cur.deleted) return false;
+    if(B.biteMs(cur)!==ms||cur.lat!==b.lat||cur.lon!==b.lon) return false; /* m-tz-repair: άλλαξε ώρα ή θέση όσο περιμέναμε → καιρός άλλης στιγμής, δεν γράφεται */
     var nx=Object.assign({},cur); if(cur.cond&&cur.cond.v!==2) nx.cond1=cur.cond; /* παλιό μπλοκ (δεν σβήνεται) */
     CK.forEach(function(k){ if(o[k]!=null) nx[k]=o[k]; }); nx.cond=o.cond; delete nx.condNeed; if(o.hist) nx.hist=true;
     S.save('bites',nx); try{ B.emit('store','alkyon-bites'); }catch(e){} return true; },function(){ delete busy[id]; return false; }); }
@@ -114,15 +115,17 @@ function ocMean(a){ return a.length?a.reduce(function(s,x){ return s+x; },0)/a.l
 function r1(v){ return v==null?null:Math.round(v*10)/10; }
 /* κοινή κλήση ανά κελί 0,05° και διάστημα ημερών (πολλά ψάρια της ίδιας μέρας/περιοχής → μία κλήση) */
 var ocMem={};
+/* m-tz-repair: true = πρόσκαιρη αποτυχία (δίκτυο, 429, 5xx)· false = ο πάροχος δεν έχει στοιχεία για εκείνη την ημερομηνία (4xx) */
+function netErr(e){ var c=parseInt(e&&e.message,10); return !(c>=400&&c<500&&c!==429); }
 function ocJ(u){ if(ocMem[u]) return ocMem[u]; var p=fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); ocMem[u]=p; p.catch(function(){ delete ocMem[u]; }); return p; }
 function ocSeries(lat,lon,ms){ var la=grid(lat).toFixed(2), lo=grid(lon).toFixed(2), age=ocAge(ms), fp=age<85*DAY, pos='latitude='+la+'&longitude='+lo+'&timezone=GMT';
   var d=function(x){ return new Date(x).toISOString().slice(0,10); }, d1=d(ms-DAY), d2=d(Math.min(Date.now()-HOUR,ms+DAY)), past=Math.min(92,Math.ceil(age/DAY)+2);
   var wv='pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,temperature_2m,precipitation,weather_code', mv='wave_height,wave_period,sea_surface_temperature,sea_level_height_msl,swell_wave_height,swell_wave_direction,swell_wave_period,wave_direction,wind_wave_height,wind_wave_direction,wind_wave_period';
   var wu=fp?'https://api.open-meteo.com/v1/forecast?'+pos+'&hourly='+wv+'&past_days='+past+'&forecast_days=1&wind_speed_unit=kn':'https://archive-api.open-meteo.com/v1/archive?'+pos+'&hourly='+wv+'&start_date='+d1+'&end_date='+d2+'&wind_speed_unit=kn';
   var mu='https://marine-api.open-meteo.com/v1/marine?'+pos+'&hourly='+mv+'&cell_selection=sea'+(fp?'&past_days='+past+'&forecast_days=1':'&start_date='+d1+'&end_date='+d2);
-  return Promise.all([ocJ(wu),ocJ(mu).catch(function(){ return null; })]).then(function(r){ var w=r[0]&&r[0].hourly, m=r[1]&&r[1].hourly; if(!w||!w.time) return null;
+  return Promise.all([ocJ(wu),ocJ(mu).catch(function(e){ return {err:netErr(e)}; })]).then(function(r){ var w=r[0]&&r[0].hourly, m=r[1]&&r[1].hourly; if(!w||!w.time) return null;
     var T=function(a){ return (a||[]).map(function(t){ return Date.parse(t+'Z'); }); };
-    return {src:fp?'fcpast':'era5',ll:[+la,+lo],w:w,wt:T(w.time),m:m,mt:m?T(m.time):[]}; }); }
+    return {seaErr:!!(r[1]&&r[1].err),src:fp?'fcpast':'era5',ll:[+la,+lo],w:w,wt:T(w.time),m:m,mt:m?T(m.time):[]}; }); }
 /* τιμές στη στιγμή ms + pre/aft από τις ωριαίες σειρές */
 function ocCompute(S,ms){ var w=S.w, wt=S.wt, m=S.m, mt=S.mt, L=function(k,t){ return ocLerp(wt,w[k]||[],t); }, LM=function(k,t){ return m?ocLerp(mt,m[k]||[],t):null; };
   var LD=function(k){ return m?ocLerpDir(mt,m[k]||[],ms):null; }; /* m-coastwave-2: διευθύνσεις κύματος κυκλικά (350° → 10° = 0°, όχι 180°) */
@@ -157,17 +160,22 @@ function ocWant(b){ if(!b||b.deleted||num(b.lat)==null||num(b.lon)==null||b.prof
   return true; }
 function ocList(){ var S=B.store; if(!S) return []; var L=(S.raw('bites')||[]).filter(ocWant).map(function(b){ return {id:b.id,ms:B.biteMs(b)}; });
   L.sort(function(a,b){ var A=ocAge(a.ms), Bb=ocAge(b.ms), fa=A<85*DAY, fb=Bb<85*DAY; if(fa!==fb) return fa?-1:1; return fa?Bb-A:A-Bb; }); return L; }
+/* το μπλοκ cond από μια ιστορική σειρά (κοινό με το m-tz-repair, tzfix.js) */
+function ocBlock(Sr,R,wa,prev,now){ var c={v:2,src:Sr.src,gv:OC_GV,at:now,ll:Sr.ll,wv:'open',waveM:R.raw.open!=null?Math.round(R.raw.open*100)/100:null,waveLoc:wa&&wa.src==='coast'?wa.spot:null,wf:1,
+    cloudPct:null,dP3h:R.pre.dP3,tide:R.flat.tide||null,pre:R.pre,aft:R.aft,aftSrc:R.aft?'real':null,
+    fix:{at:now,prev:{wave:prev.wave!=null?prev.wave:null,wind:prev.wind!=null?prev.wind:null,press:prev.press!=null?prev.press:null}}};
+  if(wa){ c.waveSpot=wa.spot; c.waveOpen=wa.open; c.waveSrc=wa.src; if(wa.alg) c.walg=wa.alg; if(wa.nolocal) c.waveNoLocal=true; if(wa.durQ) c.waveDurQ=wa.durQ; if(wa.breaking!=null) c.waveBreaking=!!wa.breaking; if(wa.depthQ) c.waveDepthQ=wa.depthQ; if(wa.distKm!=null) c.distKm=wa.distKm; }
+  return c; }
+/* υπολογισμός για συγκεκριμένη στιγμή, χωρίς να γράφει τίποτα → {flat, cond} ή null */
+function ocCalc(lat,lon,ms,prev){ return ocSeries(lat,lon,ms).then(function(Sr){ if(!Sr) return null; var R=ocCompute(Sr,ms); return ocSpot(lat,lon,R.raw,Sr,ms).then(function(wa){ var c=ocBlock(Sr,R,wa,prev||{},Date.now()); return {flat:R.flat,cond:c,seaErr:Sr.seaErr}; }); }); }
 function ocOne(id){ var S=B.store, b=S&&S.get('bites',id); if(!ocWant(b)) return Promise.resolve(false); var ms=B.biteMs(b);
   return ocSeries(+b.lat,+b.lon,ms).then(function(Sr){ if(!Sr) return false; var R=ocCompute(Sr,ms);
-    return ocSpot(+b.lat,+b.lon,R.raw,Sr,ms).then(function(wa){ var cur=S.get('bites',id); if(!ocWant(cur)) return false; var nx=Object.assign({},cur), c0=cur.cond||null, now=Date.now();
+    return ocSpot(+b.lat,+b.lon,R.raw,Sr,ms).then(function(wa){ var cur=S.get('bites',id); if(!ocWant(cur)||B.biteMs(cur)!==ms||cur.lat!==b.lat||cur.lon!==b.lon) return false; var nx=Object.assign({},cur), c0=cur.cond||null, now=Date.now();
       if(c0&&c0.v===2&&c0.src==='fc'){ nx.cond=Object.assign({},c0,{pre:R.pre,aft:R.aft,aftSrc:R.aft?'real':null,gv:OC_GV}); }
       else { var prev={}; CK.forEach(function(k){ if(cur[k]!=null) prev[k]=cur[k]; });
         if(!cur.cond1) nx.cond1=Object.assign({at:now,flat:prev},c0?{cond:c0}:{},cur.hist?{hist:true}:{});   /* οι παλιές τιμές: μία φορά, δεν σβήνονται */
         CK.forEach(function(k){ if(R.flat[k]!=null) nx[k]=R.flat[k]; });
-        nx.cond={v:2,src:Sr.src,gv:OC_GV,at:now,ll:Sr.ll,wv:'open',waveM:R.raw.open!=null?Math.round(R.raw.open*100)/100:null,waveLoc:wa&&wa.src==='coast'?wa.spot:null,wf:1,
-          cloudPct:null,dP3h:R.pre.dP3,tide:R.flat.tide||null,pre:R.pre,aft:R.aft,aftSrc:R.aft?'real':null,
-          fix:{at:now,prev:{wave:prev.wave!=null?prev.wave:null,wind:prev.wind!=null?prev.wind:null,press:prev.press!=null?prev.press:null}}};
-        if(wa){ nx.cond.waveSpot=wa.spot; nx.cond.waveOpen=wa.open; nx.cond.waveSrc=wa.src; if(wa.alg) nx.cond.walg=wa.alg; if(wa.nolocal) nx.cond.waveNoLocal=true; if(wa.durQ) nx.cond.waveDurQ=wa.durQ; if(wa.breaking!=null) nx.cond.waveBreaking=!!wa.breaking; if(wa.depthQ) nx.cond.waveDepthQ=wa.depthQ; if(wa.distKm!=null) nx.cond.distKm=wa.distKm; }
+        nx.cond=ocBlock(Sr,R,wa,prev,now);
         nx.cond.fp=fp(nx); nx.hist=true; delete nx.condNeed; }
       /* seaObs (δική σου απάντηση), pbaro/wbaro (μετρήσεις) μένουν όπως είναι: η αντιγραφή κράτησε τα πεδία */
       S.save('bites',nx); return true; }); }).catch(function(){ return false; }); }
@@ -187,7 +195,7 @@ function ocRun(max){ if((B.flag&&!B.flag('oldcond'))||ocBusy||navigator.onLine==
 setTimeout(function(){ ocRun(); },25000);
 try{ window.addEventListener('online',function(){ setTimeout(function(){ ocRun(); },8000); }); }catch(e){}
 setInterval(function(){ if(!document.hidden) ocRun(); },30*60000);   /* νέα ψάρια: τα «μετά» όταν περάσουν οι 6 ώρες */
-B.oldCond={list:ocList,one:ocOne,run:ocRun,compute:ocCompute,lerp:ocLerp,lerpDir:ocLerpDir,want:ocWant,GV:OC_GV};
+B.oldCond={netErr:netErr,calc:ocCalc,fp:fp,list:ocList,one:ocOne,run:ocRun,compute:ocCompute,lerp:ocLerp,lerpDir:ocLerpDir,want:ocWant,GV:OC_GV};
 
 /* m-wave-1a #2: ΚΟΙΝΗ αξιολόγηση ποιότητας του κύματος ενός ψαριού, για κάθε μελλοντική μάθηση/αξιολόγηση κύματος (καμία δεν το διαβάζει ακόμα):
    'ok' = εκτίμηση ακτής με έκδοση αλγορίθμου · 'potential_cache_conflict' = waveSpot χωρίς walg (1.14.283 ως το m-wave-1a) · 'no_local' = ελλιπή τοπικά δεδομένα ·

@@ -59,6 +59,7 @@ function draw(){
     function upd(){ ls.set('alkyon-v4-logcr',{a:ia.value||null,b:ib.value||null}); draw(); } ia.addEventListener('change',upd); ib.addEventListener('change',upd);
     page.append(h('div',{class:'g2 crange'},h('label',{class:'fld'},h('span',{text:T('Από','From')}),ia),h('label',{class:'fld'},h('span',{text:T('Έως','To')}),ib))); }
   if(st.tab==='fish') fish(page); else if(st.tab==='trips') trips(page); else if(st.tab==='spots') spots(page); else if(st.tab==='gear'&&B.gearLog) B.gearLog(page,inRange); else stats(page);
+  if((st.tab==='trips'||st.tab==='fish')&&B.tzFix){ var tzr=B.tzFix.row(); if(tzr) page.append(tzr); } /* m-tz-repair: «Αναίρεση» */
   root.replaceChildren(page);
 }
 function syncBtn(){

@@ -274,7 +274,7 @@ function fetchH(lat,lon,t0,t1){ var age=Date.now()-t0, recent=age<80*DAY, past=M
   var mu=MV.length?'https://marine-api.open-meteo.com/v1/marine?'+pos+'&hourly='+MV.join(',')+'&cell_selection=sea'+(recent?'&past_days='+past+'&forecast_days=1':'&start_date='+iso(t0)+'&end_date='+iso(t1)):null;
   var out={t:[]}, add=function(j,keys){ var hh=j&&j.hourly; if(!hh||!hh.time) return; hh.time.forEach(function(ts,i){ var ms=Date.parse(ts+'Z'); if(ms<t0-H||ms>t1+H) return; var k=out.t.indexOf(ms); if(k<0){ out.t.push(ms); k=out.t.length-1; } keys.forEach(function(x){ (out[x]=out[x]||[])[k]=num(hh[x]&&hh[x][i]); }); }); };
   return getJson(u).then(function(j){ add(j,HV); if(!out.t.length) return null;
-    return (mu?getJson(mu).then(function(m){ add(m,MV); },function(){}):Promise.resolve()).then(function(){ return out; }); }); }
+    return (mu?getJson(mu).then(function(m){ add(m,MV); },function(e){ var c=parseInt(e&&e.message,10); if(!(c>=400&&c<500&&c!==429)) out.seaErr=1; }):Promise.resolve()).then(function(){ return out; }); }); }
 B.pdynVars=function(a,m){ (a||[]).forEach(function(k){ if(HV.indexOf(k)<0) HV.push(k); }); (m||[]).forEach(function(k){ if(MV.indexOf(k)<0) MV.push(k); }); };   /* cond-turns */
 var hooks=[];   /* cond-turns: function(b,S,ms) → patch */
 B.pdynHook=function(f){ hooks.push(f); };
@@ -283,12 +283,16 @@ function groups(list){ var g={}; list.forEach(function(b){ var ms=biteMs(b), k=i
 function dayCount(){ var d=null; try{ d=JSON.parse(localStorage.getItem(KDAY)||'null'); }catch(e){} var td=iso(Date.now()); return d&&d.d===td?d:{d:td,n:0}; }
 function bump(){ var d=dayCount(); d.n++; try{ localStorage.setItem(KDAY,JSON.stringify(d)); }catch(e){} }
 var MAXDAY=80, PER=4;
-function runGroup(gb){ var ms=gb.map(biteMs), t0=Math.min.apply(null,ms)-30*H, t1=Math.max.apply(null,ms)+H, la=gb[0].lat, lo=gb[0].lon;
-  bump(); return fetchH(la,lo,t0,t1).then(function(Sr){ gb.forEach(function(b0){ var cur=all().filter(function(x){ return x.id===b0.id; })[0]; if(!cur) return; var m=biteMs(cur), p={};
+function patchOf(cur,Sr,m){ var p={};
       if(Sr){ var ser=[]; Sr.t.forEach(function(t,i){ var v=Sr.pressure_msl&&Sr.pressure_msl[i]; if(v!=null) ser.push([t,v]); });
         var pd=pdynOf(cur,ser,m); if(!pd.model) pd.na=1; p.pdyn=pd; var pt=ptmOf(cur,m); if(pt) p.ptm=pt;
         hooks.forEach(function(f){ try{ var x=f(cur,Sr,m); if(x) Object.assign(p,x); }catch(e){} }); }
       else { p.pdyn={v:V,model:null,meas:null,na:1,at:Date.now()}; hooks.forEach(function(f){ try{ var x=f(cur,null,m); if(x) Object.assign(p,x); }catch(e){} }); }
+  return p; }
+/* m-tz-repair: υπολογισμός για συγκεκριμένη στιγμή, χωρίς να γράφει τίποτα */
+function calcAt(b,m){ return fetchH(+b.lat,+b.lon,m-30*H,m+H).then(function(Sr){ return Sr?Object.assign(patchOf(b,Sr,m),{seaErr:!!Sr.seaErr}):null; }); }
+function runGroup(gb){ var ms=gb.map(biteMs), t0=Math.min.apply(null,ms)-30*H, t1=Math.max.apply(null,ms)+H, la=gb[0].lat, lo=gb[0].lon;
+  bump(); return fetchH(la,lo,t0,t1).then(function(Sr){ gb.forEach(function(b0){ var cur=all().filter(function(x){ return x.id===b0.id; })[0]; if(!cur) return; var m=biteMs(cur), p=patchOf(cur,Sr,m);
       S().save('bites',Object.assign({},cur,p)); }); }); }
 function step(){ clearTimeout(timer); if(busy||navigator.onLine===false) return; var list=todo(); if(!list.length) return;
   if(dayCount().n>=MAXDAY) return; busy=true; var gs=groups(list).slice(0,PER), i=0;
@@ -303,7 +307,7 @@ function wFix(){ var n=0; try{ all().forEach(function(b){ var w=b.wbaro, bad=w&&
       S().save('bites',Object.assign(nb,p)); n++; }); }catch(e){} return n; }
 B.pdynWFix=wFix;
 setTimeout(wFix,navigator.webdriver?500:8000); if(B.on) B.on('sync',function(){ setTimeout(wFix,1500); });
-B.pdynJob={todo:todo,progress:progress,step:step,start:start,run:runGroup,_groups:groups,_fetch:fetchH};
+B.pdynJob={calc:calcAt,todo:todo,progress:progress,step:step,start:start,run:runGroup,_groups:groups,_fetch:fetchH};
 /* στους αυτόματους ελέγχους (navigator.webdriver) δεν ξεκινά μόνο του· το test το καλεί με B.pdynJob.step() */
 if(!G.__pdynNoJob&&!navigator.webdriver) start();
 })(typeof window!=='undefined'?window:globalThis);

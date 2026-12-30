@@ -15138,6 +15138,41 @@ with sync_playwright() as p:
         check('m-dam-fc (%s %d): ⚠ σημείο στη θάλασσα δίπλα στον Πωμό: Βάρκα, είδη και κύμα όπως πριν'%(_dl,_dw), _t('Βάρκα','Offshore') in o['sea'][0] and o['sea'][1] and _t('Κύμα','ave') in o['sea'][2] and not o['sea'][3], o['sea'])
         check('m-dam-fc (%s %d): τίποτα κομμένο, χωρίς σφάλματα JS'%(_dl,_dw), o['cut'] and not pg._errs, pg._errs); c.close()
 
+    print('# m-tz-repair (Dinos 30/12): καιρός 1 ώρα αργότερα σε παλιά ψάρια · κλειστός διακόπτης = τίποτα · με διακόπτη: μήνυμα, πραγματικός υπολογισμός καιρού, έξοδος −1 ώρα, αναίρεση')
+    def _tzr(r):   # άνεμος = ώρα UTC, πίεση = 1000 + ώρα UTC, κύμα = ώρα/10: φαίνεται αμέσως ποια ώρα διαβάστηκε
+        import datetime as _dt, urllib.parse as _up
+        q=_up.parse_qs(_up.urlparse(r.request.url).query); hv=(q.get('hourly') or [''])[0].split(',')
+        if 'start_date' not in q: return respond(r)
+        d0=_dt.datetime.fromisoformat(q['start_date'][0]); n=((_dt.datetime.fromisoformat(q['end_date'][0])-d0).days+1)*24; tm=[d0+_dt.timedelta(hours=i) for i in range(n)]
+        f=lambda k,t: t.hour if k=='wind_speed_10m' else 1000+t.hour if k=='pressure_msl' else t.hour/10 if k=='wave_height' else 20
+        r.fulfill(status=200,content_type='application/json',headers={'access-control-allow-origin':'*'},body=json.dumps({'hourly':dict([('time',[t.strftime('%Y-%m-%dT%H:%M') for t in tm])]+[(k,[f(k,t) for t in tm]) for k in hv])}))
+    for _zl,_zw,_zh in (('el',390,844),('en',320,640)):
+        c=b.new_context(viewport={'width':_zw,'height':_zh},service_workers='block',timezone_id='Asia/Nicosia'); c.add_init_script(init(lang=_zl)); c.route('**/*open-meteo.com/**',_tzr); c.route(NOT_LOCAL, lambda r: r.abort()); pg=page(c)
+        pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), Q=q=>document.querySelector(q), S=AK.store, o={}, H=36e5, J=x=>JSON.parse(JSON.stringify(x)); window.__W=W;
+          const id=n=>Date.UTC(2026,10,20,10,n).toString(36)+'tz'+n, t0=Date.UTC(2025,7,10,7), F=n=>({id:id(n),date:'2025-08-10',time:'09:00',tz:120,species:'Σαργός',kg:1.5,notes:'δική μου',lat:34.7,lon:32.4,prof:'shore',src:'v4',wind:7,press:1007,wave:0.7,cond:{v:2,src:'era5',gv:1},hist:true});
+          S.save('bites',F(1)); S.save('trips',{id:'tzt1',date:'2025-08-10',fromCatches:true,startMs:t0-H,endMs:t0+H,count:1,lat:34.7,lon:32.4,cond0:{lat:34.7,lon:32.4,ptrend:'rise',wind:7},species:'Σαργός'}); window.__f0=J(S.get('bites',id(1))); window.__t0=J(S.get('trips','tzt1')); window.__id=id(1);
+          await W(300); o.lazy=!!AK.tzFix; o.flag=AK.flagOn('tzrepair');
+          /* ψεύτικος λογαριασμός και συγχρονισμός· ο διακόπτης ανοίγει μόνο εδώ */
+          AK.cloud.session=()=>({uid:'u1',access_token:'x'}); AK.ls.set('alkyon-sess',{uid:'u1',access_token:'x',exp:Date.now()+9e9}); AK.cloud.sync=()=>{ AK.ls.set('alkyon-sync-full',{uid:'u1',t:Date.now()}); return Promise.resolve(); }; AK.cloud.state=()=>({err:false});
+          await AK.loadScripts(['tzfix.js']); const X=AK.tzFix._; X.set({b:[id(1)],t:['tzt1'],gap:50}); AK.tzFix.boot(); await W(300); o.closed=!Q('.tzfix'); AK.flags._on({tzrepair:{who:[AK.flagId('u1')]}}); AK.tzFix.boot(); await W(600);
+          const s=Q('.sheet.on .tzfix'); o.msg=s&&s.innerText; o.fit=s&&[...s.querySelectorAll('button,p')].every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth); return o; }""")
+        try: os.makedirs('/tmp/shots',exist_ok=True); pg.screenshot(path='/tmp/shots/tzfix-%s.png'%_zl)
+        except Exception: pass
+        check('m-tz-repair (%s %d): με κλειστό διακόπτη το αρχείο δεν φορτώνει και δεν ρωτά'%(_zl,_zw), not o['lazy'] and not o['flag'] and o['closed'], o)
+        check('m-tz-repair (%s %d): το μήνυμα γράφει πόσα, τίποτα κομμένο'%(_zl,_zw), o['msg'] and ('1 ψάρι και 1 έξοδο.' if _zl=='el' else '1 catch and 1 trip.') in o['msg'] and o['fit'], o)
+        pg.evaluate("document.querySelector('.sheet.on .tzfix .btn.pri').click()"); poll(pg,"!!(AK.store.get('trips','tzt1')||{}).ms0",lambda r:r,20000); pg.wait_for_timeout(900)
+        o=pg.evaluate("""async()=>{ const S=AK.store, b=S.get('bites',__id), t=S.get('trips','tzt1'), o={b:[b.tz,b.tzn,b.time,b.wind,b.press,b.wave,b.notes,b.kg], cond:[b.cond.src,b.cond.waveM,b.cond.gv], wx:[b.wx&&b.wx.t0===AK.biteMs(b),b.wx&&b.wx.w[6],AlkyonBiteWx.valid(b)], pd:!!(b.pdyn&&b.pdyn.model), cd:!!(b.cdyn&&b.cdyn.v), sun:typeof b.sunAlt, t:[(t.startMs-__t0.startMs)/6e4,(t.endMs-__t0.endMs)/6e4,'condH' in t,t.cond0.lat]}; await __W(400); const r=document.querySelector('.tzrow'); o.row=r&&r.innerText; if(r) r.scrollIntoView({block:'center'}); await __W(300); return o; }""")
+        try: pg.screenshot(path='/tmp/shots/tzrow-%s.png'%_zl)
+        except Exception: pass
+        check('m-tz-repair (%s %d): 09:00 μένει 09:00 και ο καιρός είναι των 06:00 UTC, όχι των 07:00'%(_zl,_zw), o['b']==[180,'Asia/Nicosia','09:00',6,1006,0.6,'δική μου',1.5] and o['cond']==['era5',0.6,1], o)
+        check('m-tz-repair (%s %d): γράφημα, μορφή πίεσης, ρεύμα και ήλιος για την ίδια στιγμή'%(_zl,_zw), o['wx']==[True,6,True] and o['pd'] and o['cd'] and o['sun']=='number', o)
+        check('m-tz-repair (%s %d): η έξοδος −60′ και η θέση της μένει'%(_zl,_zw), o['t']==[-60,-60,False,34.7], o)
+        o['u']=pg.evaluate("""async()=>{ const r=document.querySelector('.tzrow button'); if(!r) return null; r.click(); await __W(600); const y=[...document.querySelectorAll('.sheet.on button')].filter(b=>/^(Αναίρεση|Undo)$/.test(b.textContent.trim())).pop(); if(!y) return 'no ask'; y.click(); await __W(900);
+          const C=(o,...k)=>{ o=Object.assign({},o); k.concat('_u','_su').forEach(x=>delete o[x]); return JSON.stringify(Object.keys(o).sort().map(x=>[x,o[x]])); }; return [C(AK.store.get('bites',__id),'tz0')===C(__f0), C(AK.store.get('trips','tzt1'),'ms0')===C(__t0), !document.querySelector('.tzrow'), AK.tzFix._.todoB().length]; }""")
+        check('m-tz-repair (%s %d): «Αναίρεση διόρθωσης» → ακριβώς όπως πριν, και δεν ξαναπροτείνεται'%(_zl,_zw), o['row'] and o['u']==[True,True,True,0], o)
+        check('m-tz-repair (%s %d): χωρίς σφάλματα JS'%(_zl,_zw), not pg._errs, pg._errs); c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

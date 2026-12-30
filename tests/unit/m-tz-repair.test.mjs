@@ -1,0 +1,93 @@
+/* m-tz-repair (Dinos 30/12/2026): 43 παλιά ψάρια με tz 120 αντί 180 και 27 έξοδοι ±60′ γύρω τους. Τρέχουν τα πραγματικά flags.js, tzh.js, syncmerge.js, store.js,
+   sea-tools.js (biteMs), tzfix.js· ο καιρός είναι ψεύτικος. Ολόκληρη η ροή με τον πραγματικό υπολογισμό καιρού: tests/run.py «m-tz-repair». */
+process.env.TZ = 'Asia/Nicosia';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { ROOT } from './harness.mjs';
+const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), H = 3600000, J = x => JSON.parse(JSON.stringify(x));
+const ID = n => Date.UTC(2026, 10, 20, 10, n).toString(36) + 'ab' + n;   /* γράφτηκε 20/11, χειμερινή ώρα */
+const fish = (n, x) => Object.assign({ id: ID(n), date: '2025-08-10', time: '09:00', tz: 120, lat: 34.7, lon: 32.5, species: 'Σαργός', kg: 1.2, notes: 'σημ', prof: 'shore', src: 'v4', wind: 9, wdeg: 200, gust: 12, press: 1010, ptrend: 'rise', wave: 0.4, sst: 26, tide: 'up', cloud: 'part', temp: 28,
+  cond: { v: 2, src: 'era5', gv: 1 }, cond1: { at: 1 }, pdyn: { v: 1, model: {} }, cdyn: { v: 1 }, wx: { v: 1, t0: 5 }, wxNA: false, sunAlt: 20, satCloud: 1, seaObs: { cat: 'oil' }, win: { a: '08:30', b: '09:30' }, winx: { v: 2, k: ['x'] }, pb: { hpa: 1011 }, hist: true, _u: 1000 }, x || {});
+const OLD = Date.UTC(2025, 7, 10, 7), NEW = OLD - H;
+const trip = (id, x) => Object.assign({ id, date: '2025-08-10', fromCatches: true, startMs: OLD - H, endMs: OLD + H, count: 1, lat: 34.7, lon: 32.5, cond0: { ptrend: 'rise', wind: 9, lat: 34.7, lon: 32.5 }, hc: { v: 1, h: [{ t: 1 }] }, condH: [[1, 'rise', 9]], notes: 'n', _u: 900 }, x || {});
+function app({ bites = [], trips = [], listB, listT, on = { who: ['*'] }, wx, uid = 'u1', quota } = {}) {
+  const mem = new Map([['alkyon-bites', JSON.stringify(bites)], ['alkyon-trips', JSON.stringify(trips)]]), subs = {}, toasts = [], sheets = [], calls = [], flags = {};
+  const ls = { get: (k, d) => mem.has(k) ? JSON.parse(mem.get(k)) : d, set: (k, v) => { if (quota && quota(k, v)) return false; mem.set(k, JSON.stringify(v)); return true; } };
+  const h = (tag, a, ...k) => ({ tag, a: a || {}, k: k.flat().filter(Boolean) });
+  const AK = { T: el => el, EN: false, ls, h, pad: n => String(n).padStart(2, '0'), prof: () => 'boat', pest: () => false, views: {}, on: (n, f) => (subs[n] = subs[n] || []).push(f), emit: (n, d) => (subs[n] || []).forEach(f => f(d)), toast: m => toasts.push(m), sheet: o => { sheets.push(o); return { close() {} }; }, ask: () => Promise.resolve(true) };
+  const doc = { addEventListener() {}, hidden: false, open: false, querySelector() { return doc.open ? {} : null; } }, nav = { onLine: true, webdriver: true };
+  const w = { AK, addEventListener() {}, document: doc, navigator: nav, localStorage: { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k), key: () => null, length: 0 }, setTimeout: (f, ms) => ms < 50 ? setTimeout(f, ms) : 0, clearTimeout() {}, setInterval: () => 0, location: { href: 'https://x/', hash: '' }, fetch: () => Promise.reject(new Error('net')), console, URL, Promise, JSON, Math };
+  w.window = w; vm.createContext(w); mem.set('alkyon-sess', JSON.stringify({ access_token: 'a', uid }));
+  for (const f of ['flags', 'tzh', 'syncmerge', 'store']) vm.runInContext(SRC('v4/' + f + '.js'), w);
+  vm.runInContext('(function(){var B=window.AK;' + SRC('v4/sea-tools.js').match(/^function biteMs\(b\)\{.*$/m)[0] + ' B.biteMs=biteMs;})()', w);
+  const val = ms => ({ flat: { wind: 7, wdeg: 190, gust: 10, press: 1009.5, ptrend: 'stable', cloud: 'clear', temp: 27 }, cond: { v: 2, src: 'era5', gv: 1, at: 1, ms } });
+  AK.oldCond = { fp: () => 'fp', calc: (la, lo, ms) => { calls.push(ms); return Promise.resolve(wx ? wx(ms, calls.length) : val(ms)); } };
+  AK.pdynJob = { calc: (b, ms) => Promise.resolve({ pdyn: { v: 1, ms }, cdyn: { v: 1, ms } }) }; AK.rateJob = { step() {} };
+  w.AlkyonBiteWx = { fetch: (la, lo, ms) => Promise.resolve({ v: 1, t0: ms }), wxPatch: (b, x) => ({ wx: x, wxNA: false, sunAlt: 10 }), moonLight: () => ({ alt: 1 }), satCloud: () => Promise.resolve(null) };
+  AK.cloud.sync = () => { ls.set('alkyon-sync-full', { uid, t: Date.now() }); flags.synced = (flags.synced || 0) + 1; return Promise.resolve(); }; AK.cloud.state = () => ({ err: !!flags.syncErr });
+  AK.flags._on(on ? { tzrepair: on } : {});
+  vm.runInContext(SRC('v4/tzfix.js'), w); const Z = AK.tzFix; Z._.set({ b: listB || bites.map(b => b.id), t: listT || trips.map(t => t.id), gap: 1 });
+  return { AK, Z, X: Z._, S: AK.store, doc, nav, toasts, sheets, calls, flags, mem, val, b: i => AK.store.get('bites', bites[i].id), t: i => AK.store.get('trips', trips[i].id) };
+}
+const FX = app().AK.tzh.FX, drop = (o, ...k) => { o = J(o); k.flat().forEach(x => delete o[x]); return o; };
+
+test('κλειστή λίστα: 43 ψάρια, 27 έξοδοι, και κανένα ωμό id στο δημόσιο αρχείο', () => { const s = SRC('v4/tzfix.js'); const m = vm.runInNewContext('[' + s.match(/var LB='([^']*)'/)[0].slice(7) + ',' + s.match(/LT='([^']*)'/)[0].slice(3) + ']'); assert.deepEqual([...m].map(x => new Set(x.trim().split(' ')).size), [43, 27]); assert.ok(!/m[a-z0-9]{7}[a-z0-9]{4}\b(?=['"])/.test(m.join('')) ); });
+test('διακόπτης: κλειστός χωρίς αρχείο, χωρίς who, σε άλλον λογαριασμό, σε παλιότερη έκδοση, ή με off· ανοιχτός μόνο στον λογαριασμό που γράφει', () => {
+  const a = app({ on: null }), F = a.AK; assert.equal(F.flagOn('tzrepair'), false); F.flags._on({ tzrepair: {} }); assert.equal(F.flagOn('tzrepair'), false);
+  F.flags._on({ tzrepair: { who: [F.flagId('άλλος')] } }); assert.equal(F.flagOn('tzrepair'), false); F.flags._on({ tzrepair: { who: [F.flagId('u1')] } }); assert.equal(F.flagOn('tzrepair'), true);
+  F.flags._on({ tzrepair: { who: ['*'], from: '9.0.0' } }); assert.equal(F.flagOn('tzrepair'), false, 'χωρίς γνωστή έκδοση → κλειστό');
+  F.flags._on({ tzrepair: { who: ['*'] } }); F.flags._set({ tzrepair: {} }); assert.equal(F.flagOn('tzrepair'), false); assert.deepEqual(JSON.parse(SRC('flags.json')), { v: 1, off: {} });
+});
+test('κανόνας: τι ΔΕΝ πιάνει', () => {
+  const { X } = app(), no = (n, x) => assert.equal(X.rule(fish(1, x)), false, n); assert.equal(X.rule(fish(1)), true);
+  no('χειμερινό', { date: '2025-12-10' }); no('ζώνη γνωστή', { tzn: 'Asia/Nicosia' }); no('σωστό tz', { tz: 180 }); no('ρολόι', { src: 'watch' }); no('εργαλείο', { gear: 'g' }); no('χωρίς ώρα', { time: '' }); no('χωρίς θέση', { lat: null }); no('Ιταλία', { lat: 40, lon: 14 });
+  no('άλλη ζώνη', { tz: -480 }); no('ήδη διορθώθηκε', { tz0: { st: 'done' } }); no('αναιρέθηκε', { tz0: { st: 'undone' } }); no('γράφτηκε μετά τη διόρθωση της φόρμας', { id: Date.UTC(2026, 11, 14).toString(36) + 'abcd' }); no('γράφτηκε καλοκαίρι', { id: Date.UTC(2026, 6, 14).toString(36) + 'abcd' });
+  /* αλλαγή ώρας: 26/10/2025 04:00 → 03:00 */ no('μέρα αλλαγής, μετά', { date: '2025-10-26', time: '09:00' }); assert.equal(X.rule(fish(1, { date: '2025-10-25' })), true);
+});
+test('χωρίς τη λίστα ο κανόνας δεν αρκεί, και αντίστροφα', async () => { const a = app({ bites: [fish(1), fish(2, { tzn: 'x' })], listB: [ID(2)] }); assert.equal(a.X.todoB().length, 0); const r = await a.Z.run(); assert.deepEqual([r.b, r.t], [0, 0]); });
+test('ψάρι: 09:00 μένει 09:00, στιγμή −1 ώρα, όλα τα πεδία καιρού νέα ή κενά, ό,τι έγραψε ο ψαράς ίδιο· αντίγραφο πλήρες', async () => {
+  const o = fish(1), a = app({ bites: [o] }), r = await a.Z.run(), n = J(a.b(0)); assert.deepEqual([r.b, r.left], [1, 0]); assert.equal(a.calls[0], NEW); assert.equal(a.AK.biteMs(n), NEW);
+  assert.deepEqual(drop(n, FX, 'tz0', '_u'), drop(o, FX, '_u'), 'κανένα άλλο πεδίο'); assert.deepEqual([n.date, n.time, n.tz, n.tzn], ['2025-08-10', '09:00', 180, 'Asia/Nicosia']);
+  assert.deepEqual([n.wind, n.press, n.wave, n.sst, n.tide], [7, 1009.5, null, null, null], 'θάλασσα χωρίς στοιχεία = κενή, όχι η παλιά'); assert.deepEqual([n.wx.t0, n.pdyn.ms, n.cond.ms], [NEW, NEW, NEW]);
+  for (const k of ['winx', 'satCloud']) assert.equal(k in n, false, k); assert.deepEqual(n.tz0.f, J(Object.fromEntries(FX.filter(k => o[k] !== undefined).map(k => [k, o[k]])))); assert.ok(n._u > o._u);
+});
+test('δεύτερη εκτέλεση: καμία αλλαγή, καμία κλήση', async () => { const a = app({ bites: [fish(1)], trips: [trip('t1')] }); await a.Z.run(); const s = a.mem.get('alkyon-bites') + a.mem.get('alkyon-trips'), c = a.calls.length; const r = await a.Z.run(); assert.deepEqual([r.b, r.t], [0, 0]); assert.equal(a.mem.get('alkyon-bites') + a.mem.get('alkyon-trips'), s); assert.equal(a.calls.length, c); });
+test('χωρίς άνεμο, χωρίς πίεση, ή με πρόσκαιρη αποτυχία θάλασσας: καμία αλλαγή, ξαναδοκιμάζει αργότερα', async () => {
+  for (const bad of [v => { delete v.flat.wind; }, v => { delete v.flat.press; }, v => { v.seaErr = true; }]) { let a; a = app({ bites: [fish(1)], trips: [trip('t1')], wx: ms => { const v = a.val(ms); bad(v); return v; } }); const s = a.mem.get('alkyon-bites'); const r = await a.Z.run(); assert.deepEqual([r.b, r.t, r.left], [0, 0, 1]); assert.equal(a.mem.get('alkyon-bites'), s); assert.equal(a.AK.ls.get('alkyon-v4-tzfix').st, 'go'); }
+});
+test('ο συγχρονισμός απέτυχε → δεν ξεκινά', async () => { const a = app({ bites: [fish(1)] }); a.flags.syncErr = true; const r = await a.Z.run(); assert.equal(r.b, 0); assert.match(r.why, /sync/); assert.equal(a.calls.length, 0); });
+test('ο ψαράς γράφει σημείωση όσο έρχεται ο καιρός: δεν χάνεται, το ψάρι ξαναρχίζει· αλλαγή ώρας στη μέση κερδίζει', async () => {
+  let a; a = app({ bites: [fish(1)], wx: (ms, n) => { if (n === 1) a.S.save('bites', Object.assign({}, a.b(0), { notes: 'νέα', kg: 3 })); return a.val(ms); } }); await a.Z.run(); assert.deepEqual([a.b(0).notes, a.b(0).kg, a.b(0).tz, a.calls.length], ['νέα', 3, 180, 2]);
+  let c; c = app({ bites: [fish(1)], wx: ms => { c.S.save('bites', Object.assign({}, c.b(0), { time: '11:00', tz: 180, tzn: 'Asia/Nicosia' })); return c.val(ms); } }); await c.Z.run(); assert.deepEqual([c.b(0).time, c.b(0).tz, c.b(0).wind, c.b(0).tz0], ['11:00', 180, 9, undefined]);
+});
+test('ανοιχτό φύλλο: περιμένει, γράφει μόλις κλείσει', async () => { const a = app({ bites: [fish(1)] }); a.doc.open = true; const p = a.Z.run(); await new Promise(r => setTimeout(r, 30)); assert.equal(a.b(0).tz, 120); a.doc.open = false; await p; assert.equal(a.b(0).tz, 180); });
+test('ο διακόπτης κλείνει ή αλλάζει λογαριασμός στη μέση → σταματά', async () => { let a; a = app({ bites: [fish(1), fish(2)], wx: (ms, n) => { if (n === 2) a.AK.flags._on({}); return a.val(ms); } }); const r = await a.Z.run(); assert.deepEqual([r.b, a.b(1).tz], [1, 120]);
+  let c; c = app({ bites: [fish(1)], wx: ms => { c.AK.ls.set('alkyon-sess', { access_token: 'b', uid: 'u2' }); return c.val(ms); } }); await c.Z.run(); assert.equal(c.b(0).tz, 120); });
+test('έξοδος: −1 ώρα από το αντίγραφο, η θέση μένει, condH και hc διαγράφονται (όχι κενή λίστα)', async () => { const a = app({ bites: [fish(1)], trips: [trip('t1')] }); const r = await a.Z.run(), t = J(a.t(0)); assert.equal(r.t, 1); assert.deepEqual([t.startMs, t.endMs], [OLD - 2 * H, OLD]); assert.deepEqual(t.cond0, { ptrend: null, wind: null, lat: 34.7, lon: 32.5 }); assert.ok(!('condH' in t) && !('hc' in t)); assert.deepEqual([t.date, t.notes, t.count], ['2025-08-10', 'n', 1]); });
+test('έξοδοι που ΔΕΝ αγγίζονται: ώρες αλλαγμένες με το χέρι, sid, όχι από ψάρια, εκτός λίστας, ξένο ψάρι μέσα', async () => {
+  for (const [x, o] of [[{ startMs: OLD - H - 60000 }], [{ sid: 's' }], [{ fromCatches: false }], [{}, { listT: ['z'] }], [{}, { more: fish(3, { time: '08:30', tzn: 'Asia/Nicosia' }) }]]) { const bs = [fish(1)].concat(o && o.more || []), a = app(Object.assign({ bites: bs, trips: [trip('t1', x)] }, o)); const s = a.mem.get('alkyon-trips'); await a.Z.run(); assert.equal(a.mem.get('alkyon-trips'), s, JSON.stringify(x)); }
+});
+test('2 από 3 ψάρια της εξόδου: δεν κινείται· στην επόμενη εκτέλεση, αφού γίνει και το τρίτο, ακριβώς −1 ώρα μία φορά', async () => {
+  let a, bad = true; const F = [fish(1), fish(2, { time: '10:00' }), fish(3, { time: '11:00' })]; a = app({ bites: F, trips: [trip('t1', { endMs: OLD + 3 * H })], wx: ms => { const v = a.val(ms); if (bad && ms === NEW + H) delete v.flat.wind; return v; } });
+  let r = await a.Z.run(); assert.deepEqual([r.b, r.t, r.left, r.leftT], [2, 0, 1, 1]); assert.equal(a.t(0).startMs, OLD - H); bad = false; r = await a.Z.run(); assert.deepEqual([r.b, r.t], [1, 1]); assert.deepEqual([a.t(0).startMs, a.t(0).endMs], [OLD - 2 * H, OLD + 2 * H]); });
+test('κλείσιμο μετά το ψάρι και πριν την έξοδο: συνεχίζει μόνο με την έξοδο', async () => { const a = app({ bites: [fish(1)] }); await a.Z.run(); const b = app({ bites: [J(a.b(0))], trips: [trip('t1')] }); const r = await b.Z.run(); assert.deepEqual([r.b, r.t, b.t(0).startMs], [0, 1, OLD - 2 * H]); });
+test('γεμάτος χώρος: τίποτα μισό, σταματά με μήνυμα', async () => { let full = false; const a = app({ bites: [fish(1)], quota: (k) => full && k === 'alkyon-bites' }); full = true; const s = a.mem.get('alkyon-bites'), r = await a.Z.run(); assert.ok(r.full); assert.equal(a.mem.get('alkyon-bites'), s); a.X.say(r); assert.match(a.toasts.pop(), /γέμισε ο χώρος/); });
+test('αναίρεση = ακριβώς οι παλιές τιμές, και δεν ξαναπροτείνεται ούτε σε άλλο κινητό', async () => {
+  const o = fish(1), t = trip('t1'), a = app({ bites: [o], trips: [t] }); await a.Z.run(); a.S.save('trips', Object.assign({}, a.t(0), { hc: { v: 1, h: [] }, rate: 2 })); /* η εργασία στο παρασκήνιο και μια βαθμολογία του χρήστη */ const r = a.Z.undo(); assert.deepEqual([r.b, r.t, r.skip], [1, 1, 0]);
+  assert.deepEqual(drop(a.b(0), 'tz0', '_u'), drop(o, '_u')); assert.deepEqual(drop(a.t(0), 'ms0', '_u', 'rate'), drop(t, '_u')); assert.equal(a.t(0).rate, 2);
+  const b = app({ bites: [J(a.b(0))], trips: [J(a.t(0))] }); assert.deepEqual([b.X.todoB().length, b.X.todoT(true).length], [0, 0]); });
+test('αναίρεση: ψάρι που ο ψαράς του άλλαξε ώρα, και έξοδος που διόρθωσε, μένουν όπως τα έκανε', async () => { const a = app({ bites: [fish(1)], trips: [trip('t1')] }); await a.Z.run(); a.S.save('bites', Object.assign({}, a.b(0), { time: '08:00' })); a.S.save('trips', Object.assign({}, a.t(0), { startMs: 5 })); const r = a.Z.undo(); assert.deepEqual([r.b, r.t, r.skip], [0, 0, 2]); assert.deepEqual([a.b(0).time, a.b(0).tz, a.t(0).startMs], ['08:00', 180, 5]); });
+test('δύο κινητά μαζί: όποια έκδοση κι αν κερδίσει στον συγχρονισμό, −1 ώρα μία φορά', async () => { const mk = () => app({ bites: [fish(1)], trips: [trip('t1')] }), a = mk(), b = mk(); await a.Z.run(); await b.Z.run(); for (const x of [a, b]) { const c = app({ bites: [J(x.b(0))], trips: [J((x === a ? b : a).t(0))] }); const r = await c.Z.run(); assert.deepEqual([r.b, r.t, c.t(0).startMs, c.AK.biteMs(c.b(0))], [0, 0, OLD - 2 * H, NEW]); } });
+test('φόρμα που άνοιξε πριν: δεν ξαναγράφει την παλιά ζώνη και τον παλιό καιρό, κρατά ό,τι άλλαξε ο χρήστης', async () => { const o = fish(1), a = app({ bites: [o] }); await a.Z.run(); const e = a.AK.tzh.carry(Object.assign({}, o, { notes: 'στη φόρμα' }), a.b(0)); assert.deepEqual([e.tz, e.wind, e.notes, e.tz0.st], [180, 7, 'στη φόρμα', 'done']); assert.ok(!('winx' in e)); const s = {}; assert.equal(a.AK.tzh.carry(s, { tz: 1 }), s); assert.match(SRC('v4/bite-form.js'), /if\(e&&e\.id&&B\.tzh&&B\.tzh\.carry\) e=B\.tzh\.carry\(e,S\.get\('bites',e\.id\)\)/); });
+test('λεπτό πλέγμα που δεν δίνεται πια: άνεμος και πίεση από τη σειρά του ψαριού μία ώρα πριν, τάση και «πριν / μετά» κενά', async () => {
+  const w = [...Array(13).keys()], o = fish(1, { cond: { v: 2, src: 'fcpast', gv: 1, ll: [34.7, 32.5], pre: { dP3: 1 } }, wx: { v: 1, t0: OLD, la: 34.7, lo: 32.5, w, p: w.map(i => 1000 + i), g: w.map(i => i + 5), d: w } }), a = app({ bites: [o] }); await a.Z.run(); const n = J(a.b(0));
+  assert.deepEqual([n.wind, n.press, n.gust, n.wdeg, n.ptrend, n.temp, n.cloud], [4, 1004, 9, 4, null, null, null]); assert.deepEqual([n.cond.src, n.cond.pre, n.cond.aft], ['fcpast', null, null]); assert.deepEqual([n.wx.t0, n.wx.w[6], n.wx.w[0], n.wx.w.length], [NEW, 4, null, 13]); });
+test('οθόνη: ρωτά μία φορά, «Όχι» → ποτέ ξανά· χωρίς υποψήφια, κλειστός διακόπτης ή έξοδος σε εξέλιξη → τίποτα', () => {
+  const a = app({ bites: [fish(1)], trips: [trip('t1')] }); a.Z.boot(); a.Z.boot(); assert.equal(a.sheets.length, 1); const k = a.sheets[0].body.k, tx = k.map(x => x.a.text).join(' '); assert.match(tx, /1 ψάρι και 1 έξοδο\./); assert.equal(a.calls.length, 0, 'πριν το «ναι» δεν ζητά τίποτα'); k[4].a.onclick(); assert.equal(a.AK.ls.get('alkyon-v4-tzfix').st, 'no');
+  for (const o of [{ bites: [fish(1, { tz: 180 })] }, { bites: [fish(1)], on: null }]) { const b = app(o); b.Z.boot(); assert.equal(b.sheets.length, 0); }
+  const c = app({ bites: [fish(1)] }); c.AK.trip = { active: () => true }; c.Z.boot(); assert.equal(c.sheets.length, 0); const d = app({ bites: [fish(1)] }); d.AK.mobLive = () => true; d.Z.boot(); assert.equal(d.sheets.length, 0);
+});
+test('συνδέσεις: φορτώνει μόνο κατ’ απαίτηση, στο SHELL, και οι παλιές εργασίες δεν γράφουν καιρό άλλης στιγμής', () => { assert.ok(!/tzfix/.test(SRC('v4/index.html'))); assert.match(SRC('v4/lazy.js'), /B\.flagOn&&B\.flagOn\('tzrepair'\)/); assert.match(SRC('v4/sw.js'), /'tzfix\.js'/); assert.match(SRC('bitewx.js'), /C\.biteMs\(cur\)!==ms0/); assert.equal((SRC('v4/condat.js').match(/B\.biteMs\(cur\)!==ms/g) || []).length, 2); });

@@ -66,6 +66,9 @@ function idle(f,ms){ setTimeout(function(){ (window.requestIdleCallback||functio
 idle(function(){ var seen=null; try{ seen=JSON.parse(localStorage.getItem('alkyon-v4-news')); }catch(e){}
   if(seen!==window.ALKYON_VERSION) B.loadScripts(['help.js']).catch(function(){}); },1500);
 idle(function(){ if(B.prof&&B.prof()==='boat') B.loadScripts(['boat-view.js']).catch(function(){}); },2500);
+/* m-tz-repair: διόρθωση ώρας καιρού σε παλιά ψάρια. Κλειστή: φορτώνεται μόνο αν ανοίξει ο διακόπτης για αυτόν τον λογαριασμό, ή αν έχει ήδη γίνει (για την «Αναίρεση») */
+(function(){ function go(){ try{ var S=B.store; if((B.flagOn&&B.flagOn('tzrepair'))||S.raw('bites').some(function(b){ return b&&b.tz0&&b.tz0.st==='done'; })||S.raw('trips').some(function(t){ return t&&t.ms0&&t.ms0.st==='done'; })) B.loadScripts(['tzfix.js']).then(function(){ B.tzFix.boot(); }).catch(function(){}); }catch(e){} }
+  idle(go,9000); if(B.on) B.on('flags',go); })();
 /* ο χάρτης φορτώνεται και μόνος του λίγο μετά το άνοιγμα, όταν η εφαρμογή δεν κάνει τίποτα άλλο: έτσι ανοίγει αμέσως όταν τον πατήσεις,
    χωρίς να καθυστερεί την πρώτη οθόνη. Σε αργή σύνδεση (2g / εξοικονόμηση δεδομένων) περιμένει να τον ανοίξεις. */
 idle(function(){ var cn=navigator.connection||{}; if(cn.saveData||/2g/.test(cn.effectiveType||'')) return; loadMap().catch(function(){}); },5000);
