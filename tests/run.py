@@ -6744,10 +6744,11 @@ with sync_playwright() as p:
             u=route.request.url
             if 'rpc/admin_conditions' in u:
                 if status!=200: return route.fulfill(status=status, json={'code':'PGRST202'})
-                now=int(time.time()*1000); d=time.strftime('%Y-%m-%d',time.localtime(time.time()-3600*3)); hh=time.strftime('%H:%M',time.localtime(time.time()-3600*3))
+                now=int(time.time()*1000); h0=now//3600000*3600000-5*3600000; d=time.strftime('%Y-%m-%d',time.localtime(time.time()-3600*3)); hh=time.strftime('%H:%M',time.localtime(time.time()-3600*3))
                 bs=[{'u':'a1b2c3','id':'x%d'%i,'date':d,'time':hh,'lat':35.0,'lon':33.3,'species':'Σαργός','trip':'t1','pdyn':{'v':1,'model':{'form':'fallPeak','di':{'ph':'rise','amp':0.6}}},'ptm':{'v':'slow','d3':-1.2,'src':'phone'}} for i in range(3)]
+                bs+=[{'u':'a1b2c3','id':'sq','date':d,'time':hh,'lat':35.0,'lon':33.3,'species':'Καλαμάρι','cnt':7,'trip':'t1'}]   # m-admin-cond: κεφαλόποδα έξω από τον ρυθμό
                 bs+=[{'u':'a1b2c3','id':'y1','date':d,'time':hh,'lat':35.0,'lon':-33.3,'species':'Λυθρίνι'},{'u':'d4e5f6','id':'y2','date':'2099-01-01','time':'07:00','species':'Σφυρίδα'}]
-                return route.fulfill(json={'at':'x','users':2,'bites':bs,'trips':[{'u':'a1b2c3','id':'tr1','sid':'t1','date':d,'startMs':now-5*3600000,'endMs':now-3600000,'hc':{'v':1,'h':[{'t':now-5*3600000+k*3600000,'dh':1,'f':'fallPeak','w':6} for k in range(4)]}}]})
+                return route.fulfill(json={'at':'x','users':2,'bites':bs,'trips':[{'u':'a1b2c3','id':'tr1','sid':'t1','date':d,'startMs':h0,'endMs':h0+4*3600000,'hc':{'v':1,'h':[{'t':h0+k*3600000,'dh':1,'f':'fallPeak','w':6} for k in range(4)]}}]})   # m-admin-cond: ώρες από την αρχή της ώρας, όπως τις γράφει το effort.slots (αλλιώς η έξοδος δεν μετρά)
             return route.fulfill(json=[])
         return rt
     c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _adc(200)); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
@@ -6759,6 +6760,9 @@ with sync_playwright() as p:
           r and '2 testers' in r['sum'] and all(x in r['h2'] for x in ['Ψάρια ανά ώρα ψαρέματος (όλοι)','Πίεση: καιρός και καθημερινό κύμα','Μετρημένη τάση (κινητό / Garmin)','Προβλήματα δεδομένων','Τελευταίες καταγραφές (γράφημα)']), r)
     check('admin-conditions: προβλήματα: 1 στο μέλλον, 1 με πιθανό λάθος πρόσημο, 1 χωρίς θέση', r and any(x.startswith('Ημερομηνία στο μέλλον1') for x in r['prob']) and any(x.startswith('Πιθανό λάθος πρόσημο συντεταγμένων1') for x in r['prob']) and any(x.startswith('Χωρίς θέση1') for x in r['prob']), r)
     check('admin-conditions: πάτημα σε καταγραφή → το ίδιο γράφημα ψαριού με κουμπιά στρώσεων και τα ψάρια της εξόδου του tester', r and r['chart'] and r['ev']>=1, r)
+    r=pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), c=s.querySelector('.ratecard'); return {rows:[...c.querySelectorAll('.rrow')].map(x=>x.textContent), out:(c.querySelector('.adcavg')||{}).textContent||'', hint:!!c.querySelector('.rhint,.fewmsg,.bt'), w:[document.documentElement.scrollWidth,innerWidth], bars:c.querySelectorAll('.bar').length}; }""")
+    check('m-admin-cond: λέξεις αντί για 0/1, σκέτη διαίρεση (4 ψάρια σε 4 ώρες = 1,00· το λυθρίνι χωρίς έξοδο δένει με την ώρα), το καλαμάρι ×7 έξω, καμία εξομαλυμένη μπάρα, χωρίς οριζόντια κύλιση',
+          any('ήπιος' in x and '1,00' in x and '4 ψάρια σε 4,0 ώρες' in x for x in r['rows']) and r['bars']==0 and '4 ψάρια σε 4,0 ώρες · 1 έξοδος' in r['out'] and not r['hint'] and r['w'][0]<=r['w'][1], r)
     check('admin-conditions: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _adc(404)); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
     r=pg.evaluate("async()=>{ await AK.loadScripts(['admin-cond.js']); AK.adminCond.open(); await new Promise(z=>setTimeout(z,1200)); const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?s.textContent:''; }")
