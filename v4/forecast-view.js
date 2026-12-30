@@ -1262,7 +1262,7 @@ function cardA(page,hero,k0,o){
   card.append(h('button',{type:'button',class:'fcawhere','aria-label':T('Πού να πάω','Where to go'),title:T('Πού να πάω','Where to go'),onclick:whereGo},ik('pin')));
   if(why) card.setAttribute('aria-description',why);
   /* --- ενέργειες --- */
-  var acts=h('div',{class:'fcaact'});
+  var acts=h('div',{class:'fcaact'}), planE=null;
   /* m-fcd-days (απόφαση Dinos 15/12 22:44: σχέδιο Β + τα 2 κουμπιά του Α): «Υπενθύμιση» (outline) + «Ανάλυση ›»· το «Πού να πάω» στη γραμμή «Βοηθούν» */
   if(stay&&S.nx){ var nd=S.nx; acts.append(h('button',{type:'button',class:'btn',onclick:function(){ openDay(nd.date); }},'→ '+B.dayName(nd.date,td))); }
   /* m-fc-fix #10: το κουμπί γράφει την ώρα που ΑΡΧΙΖΕΙ το παράθυρο (η ειδοποίηση έρχεται 1 ώρα πριν)· όχι όταν το παράθυρο έχει ήδη αρχίσει */
@@ -1271,9 +1271,9 @@ function cardA(page,hero,k0,o){
     acts.append(h('button',{type:'button',class:'btn fcarem'+(pl?' on':''),title:T('Η ειδοποίηση έρχεται 1 ώρα πριν','The notification comes 1 hour before'),onclick:function(){ var pb=planBtn(D); pb.click(); }},pl?'✓ '+T('Υπενθύμιση ','Reminder ')+rmTxt:'🔔 '+T('Υπενθύμιση ','Reminder ')+rmTxt)); }
   if(det) acts.append(h('button',{type:'button',class:'btn pri fcadet',text:T('Ανάλυση ›','Analysis ›'),onclick:function(e){ openD(e.currentTarget.dataset.tab||null); e.currentTarget.dataset.tab=''; }}));
   /* m-plan-cta (Μ13.27): το Σχέδιο εξόδου είχε μείνει στο κρυμμένο κομμάτι της παλιάς προβολής. Κρατά σημείο, μέρα και ώρα· τίποτα δεν ξεκινά ούτε ειδοποιεί επαφή πριν από την Έναρξη */
-  if(D.date>=td&&B.planSheet&&B.plans&&!CL){ var hasP=B.plans.get(D.date), pe=h('button',{type:'button',class:'btn fcaplan',text:hasP&&hasP.dep?T('Σχέδιο εξόδου ›','Trip plan ›'):T('Ετοίμασε έξοδο ›','Plan a trip ›'),onclick:function(){ var p0=st.place||current(), nv=st.nav&&st.shown&&st.shown.d===D.date?st.shown.h:null; B.planSheet(D.date,{place:p0&&p0.lat!=null?{id:p0.id,name:p0.gps?T('Η θέση μου','My location'):p0.name,lat:p0.lat,lon:p0.lon}:null,hr:nv!=null?nv:W?W.s:isT?Math.min(23,nowHr()+1):null,onSave:draw}); }}); if(acts.children.length%2===0) pe.classList.add('wide'); acts.append(pe); }
+  if(D.date>=td&&B.planSheet&&B.plans&&!CL){ var hasP=B.plans.get(D.date), pe=h('button',{type:'button',class:'btn fcaplan',text:hasP&&hasP.dep?T('Σχέδιο εξόδου ›','Trip plan ›'):T('Ετοίμασε έξοδο ›','Plan a trip ›'),onclick:function(){ var p0=st.place||current(), nv=st.nav&&st.shown&&st.shown.d===D.date?st.shown.h:null; B.planSheet(D.date,{place:p0&&p0.lat!=null?{id:p0.id,name:p0.gps?T('Η θέση μου','My location'):p0.name,lat:p0.lat,lon:p0.lon}:null,hr:nv!=null?nv:W?W.s:isT?Math.min(23,nowHr()+1):null,onSave:draw}); }}); if(acts.children.length===1) acts.append(pe); else planE=pe; } /* με Υπενθύμιση + Ανάλυση μπαίνει από κάτω: τα δύο μένουν πάνω από την κάτω μπάρα (απόφαση 15/12) */
   if(acts.children.length===1) acts.classList.add('one');
-  card.append(acts);
+  card.append(acts); if(planE) card.append(planE);
   /* η παλιά προβολή ολόκληρη κάτω από τις «Λεπτομέρειες» (ως το κομμάτι Β) */
   if(det){ var sm=det.querySelector('summary .fdt b'), ss=det.querySelector('summary .fdt small'); if(sm) sm.textContent=T('Λεπτομέρειες','Details'); if(ss) ss.textContent=T('γιατί, ανά ώρα, γραφήματα, ήλιος και σελήνη, ακτή','why, by hour, charts, sun and moon, coast');
     var sum=det.querySelector('summary'); if(sum) sum.after(hero); else det.prepend(hero); hero.classList.add('fcaold'); det.hidden=true; det.classList.add('fcbhold'); } /* forecast-b: η παλιά προβολή κρυφή· τα κομμάτια της μπαίνουν στις καρτέλες του φύλλου */
