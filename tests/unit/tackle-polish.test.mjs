@@ -8,7 +8,8 @@ const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 test('tackle-polish: top category boxes use the 3D kind images (k-*.webp) where they exist, line icon otherwise', () => {
   const V = SRC('v4/tackle-view.js');
-  assert.match(V, /var k3=B\.tkKindArt\?B\.tkKindArt\(t\[0\]\):null; return h\('span',\{class:'tkci'\+\(k3\?' k3':''\),html:k3\|\|tkIco\(t\[0\]\)\}\);/);
+/* m-tk-listb (Dinos 29/12 21:32, δηλωμένη αλλαγή): τα κουμπιά κατηγορίας είναι μόνο κείμενο, ώστε να χωρούν όλα χωρίς οριζόντια κύλιση· οι εικόνες μένουν στις γραμμές και στο «Είδος» της φόρμας */
+  assert.match(V, /'tkcat ty-'\+t\[0\],t\[1\],cnt\(\{c:t\[0\]\}\)/);
   for (const k of ['set', 'rod', 'reel', 'line', 'leader', 'hook', 'lure']) assert.ok(fs.existsSync(path.join(ROOT, 'img/tk3/k-' + k + '.webp')), 'k-' + k + '.webp');
   const HAS = SRC('v4/tackle-art.js').match(/\/\*@@T3LIST\*\/B\.tkArt\.HAS3D=(\{[^}]*\})/); const has = JSON.parse(HAS[1]);
   for (const k of ['set', 'rod', 'reel', 'line', 'leader', 'hook', 'lure']) assert.equal(has['k-' + k], 1, 'HAS3D k-' + k);

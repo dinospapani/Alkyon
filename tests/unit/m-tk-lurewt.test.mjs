@@ -58,7 +58,7 @@ test('duplicates, old records, colour change keeps the weight', () => {
   assert.match(V, /T\('Θέλω χωριστό','I want a separate one'\)/);
   assert.match(V, /T\(' βάρη μαζί, κοινή ποσότητα',' weights share one quantity'\)/);
   assert.match(V, /var wsf=\(t\.match\(LW_SUF\)\|\|\[''\]\)\[0\]; return base\+\(curCo\(\)\?' · '\+curCo\(\):''\)\+wsf;/, 'agent P0');
-  assert.match(V, /u\.length\+T\(' παραλλαγές',' variants'\)/, 'group label: variants, not colours (ChatGPT P2)');
+  assert.match(V, /u\.length\+T\(' καταχωρίσεις',' entries'\)/, 'group label: entries, not colours (ChatGPT P2 · m-tk-listb, Dinos 29/12: same word as the counter)');
 });
 
 test('sheet «＋ Another colour»: rows from the pressed weights, weight from a list, duplicates merged', () => {

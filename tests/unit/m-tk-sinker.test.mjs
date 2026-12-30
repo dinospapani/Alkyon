@@ -30,7 +30,7 @@ test('list search finds weights written any common way, and the accessory kind n
   const h = fx.tkHay({ type: 'acc', kind: 'sinker', w: [40, 7.5] }).toLowerCase();
   ['40g', '40 g', '40γρ', '40 γρ', '40gr', '7,5g', '7.5 g', 'βαρίδι'].forEach((q) => assert.ok(h.includes(q), q));
   assert.ok(!fx.tkHay({ type: 'acc', kind: 'swivel' }).includes('g'), 'no weights → nothing added');
-  assert.match(V, /\(\[x\.name,x\.brand,x\.spec,x\.notes,x\.color,x\.box\]\.join\(' '\)\+' '\+tkHay\(x\)\)\.toLowerCase\(\)\.indexOf\(ql\)>=0/);
+  assert.match(V, /\(\[x\.name,x\.brand,x\.spec,x\.notes,x\.color,x\.box\]\.join\(' '\)\+' '\+tkHay\(x\)\)\.toLowerCase\(\)\.indexOf\(v\.toLowerCase\(\)\)>=0/);
 });
 
 test('σαλαγκιά: a treble hook is found as «σαλαγκιά / σαλαγκια» and labelled in Greek only', () => {

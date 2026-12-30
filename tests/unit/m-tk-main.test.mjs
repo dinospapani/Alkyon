@@ -21,8 +21,8 @@ test('m-tk-main 1: one-row header ‹ Tackle · ⋯ · ＋ — 💡 and 🔔 mov
 test('m-tk-main 4: four tabs All · Boxes · Gear · Shopping (Gear only after a first set)', () => {
   assert.match(V, /var TABS=\[\['all',T\('Όλα','All'\)\],\['boxes',T\('Κουτιά','Boxes'\)\]\]\.concat\(hasGear\?\[\['gear',T\('Εργαλεία','Gear'\)\]\]:\[\]\)\.concat\(\[\['shop',T\('Αγορές','Shopping'\)\]\]\);/);
   assert.match(V, /role:'tab','aria-selected':String\(on\)/);
-  assert.match(V, /class:'tkcat ty-all'/, 'first chip «All kinds»');
-  assert.match(V, /T\('Όλα τα είδη','All kinds'\)/);
+  /* m-tk-listb (Dinos 29/12 21:32, declared): no «All kinds» chip — tapping the chosen kind again, or ✕, brings all back (tests/unit/m-tk-listb, run.py «m-tk-listb») */
+  assert.match(V, /'tkcat ty-'\+f\.c,t0\?t0\[1\]:f\.c,null,true,function\(\)\{ setCat\('all'\);/, 'chosen kind → tap again = all kinds');
   assert.match(CSS, /\.seg\.tktabs button\{min-height:44px;/);
 });
 
@@ -37,9 +37,10 @@ test('m-tk-main 6: −1 on the row only where quantity is tracked, 44 px, «whic
   assert.match(V, /var m1=\(!lPick&&countable\(x\)&&x\.qty!=null\)\?h\('button',\{type:'button',class:'tkm1'/);
   assert.match(CSS, /\.tkliw \.tkm1\{flex:none;width:44px;height:44px;/);
   const mo = fnSrc(V, 'minusOne');
-  assert.match(mo, /if\(L\.length===1\)\{ lostOne\(L\[0\]\); return; \}/);
+  assert.match(mo, /if\(L\.length===1\)\{ one\(L\[0\]\); return; \}/); /* m-tk-listb (declared): one = lostOne, in the box you are looking at */
+  assert.match(mo, /one=function\(x\)\{ if\(bk\) lostOne\(x,SK\.realBox\(x,bk\)\); else lostOne\(x\); \}/);
   assert.match(mo, /T\('Ποιο;','Which one\?'\)/);
-  assert.match(V, /T\('',' left'\),8000,\{label:T\('Αναίρεση','Undo'\)/);
+  assert.match(V, /T\('',' left'\)\),8000,\{label:T\('Αναίρεση','Undo'\)/);
 });
 
 test('m-tk-main 5: a lure model in several colours is one row «×N (●1 ●1)»', () => {
