@@ -75,3 +75,9 @@ test('μήνυμα λήψης δεν σκεπάζει άλλο μήνυμα, κ�
   for (const f of ['v4/trip.js', 'v4/offline.js', 'v4/syscheck.js']) assert.doesNotMatch(rd(f), /prefetch\.run\([^\n]*?\.then\(function\(o2?\)\{ (?:if\([^)]*\) )?B\.toast/, f);
   assert.match(rd('v4/trip.js'), /B\.prefetch\.say\([\s\S]{0,1400}?,same\); \},4500\)/);
 });
+test('ChatGPT 30/12: λήψη που περνά τα μεσάνυχτα κρίνεται για τη ΝΕΑ ημέρα, όπως ο Έλεγχος συστήματος', async () => {
+  const mid = new Date(); mid.setHours(24, 0, 0, 0); const c0 = mid.getTime() - Date.now() - 10e3, gap = () => { const f = fcOf(); f.days[1].hours = f.days[1].hours.filter(x => x.hr !== 8); return f; };
+  const A = app({ clock: c0, fc: gap }); assert.equal((await A.run()).full, true, 'πριν τα μεσάνυχτα η σημερινή είναι πλήρης');
+  const Z = app({ clock: c0, fc: gap }); let n = 0; Z.S.put = () => { if (++n === Z.n) Z.S.clock = c0 + 20e3; return true; };
+  const o = await Z.run(); assert.deepEqual([o.map, o.fcs, o.full], ['full', 'partial', false]); assert.doesNotMatch(Z.B.prefetch.msg(o), CLAIM); assert.notEqual((await Z.B.offline.ready()).lv, 'ok');
+});
