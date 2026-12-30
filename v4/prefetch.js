@@ -39,8 +39,8 @@ function run(pl,force,net){
   if(!('caches' in window)) return Promise.resolve(null);
   busy=true; curKey=key; var list=urls(+pl.lat,+pl.lon), ok=0, fail=0, i=0, deny=0, slow=0;
   /* η ίδια κρίση με τον Έλεγχο συστήματος και τον Έλεγχο πριν βγεις· ημερομηνία που πέρασε (έναρξη μετά τα μεσάνυχτα) → σήμερα. pf = υποψήφια πρόγνωση αντί για την αποθηκευμένη */
-  function judge(pf){ var td=today(), q0=Object.assign({},pl,{lat:+pl.lat,lon:+pl.lon,date:pl.date<td?td:pl.date}), q={lat:q0.lat,lon:q0.lon,name:q0.name||'',plan:q0}; /* η ημέρα διαβάζεται σε ΚΑΘΕ κρίση: η λήψη μπορεί να περάσει τα μεσάνυχτα */
-    return limit(Promise.resolve().then(function(){ return B.offline.assess(q,!!(B.prof&&B.prof()==='lake'),pf); }),20000); }
+  function judge(pf,again){ var td=today(), q0=Object.assign({},pl,{lat:+pl.lat,lon:+pl.lon,date:pl.date<td?td:pl.date}), q={lat:q0.lat,lon:q0.lon,name:q0.name||'',plan:q0}; /* η ημέρα διαβάζεται σε ΚΑΘΕ κρίση: η λήψη μπορεί να περάσει τα μεσάνυχτα, ακόμη και μέσα στην ίδια την κρίση (τότε κρίνουμε ξανά, μία φορά) */
+    return limit(Promise.resolve().then(function(){ return B.offline.assess(q,!!(B.prof&&B.prof()==='lake'),pf); }),20000).then(function(A){ return again||today()===td?A:judge(pf,true); }); }
   var tiles=limit(caches.open('alkyon-tiles'),20000).then(function(cache){
     function worker(){ if(i>=list.length) return Promise.resolve(); if(deny>=4||slow>=4){ fail+=list.length-i; i=list.length; return Promise.resolve(); } /* γεμάτη αποθήκη: δεν κατεβάζουμε MB που δεν θα μείνουν· δίκτυο που παγώνει: όχι 20′ αναμονή */ var u=list[i++];
       /* το όριο καλύπτει ΚΑΙ το κατέβασμα του σώματος και την εγγραφή· μετράμε από το αποτέλεσμα, άρα κάτι που τελειώνει αργότερα δεν μετρά δύο φορές */

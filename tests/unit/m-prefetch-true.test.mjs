@@ -80,4 +80,6 @@ test('ChatGPT 30/12: λήψη που περνά τα μεσάνυχτα κρίν
   const A = app({ clock: c0, fc: gap }); assert.equal((await A.run()).full, true, 'πριν τα μεσάνυχτα η σημερινή είναι πλήρης');
   const Z = app({ clock: c0, fc: gap }); let n = 0; Z.S.put = () => { if (++n === Z.n) Z.S.clock = c0 + 20e3; return true; };
   const o = await Z.run(); assert.deepEqual([o.map, o.fcs, o.full], ['full', 'partial', false]); assert.doesNotMatch(Z.B.prefetch.msg(o), CLAIM); assert.notEqual((await Z.B.offline.ready()).lv, 'ok');
+  const Y = app({ clock: c0, fc: gap }), as = Y.B.offline.assess; let calls = 0; Y.B.offline.assess = (...a) => as(...a).then(v => { if (++calls === 2) Y.S.clock = c0 + 20e3; return v; }); /* 1η κρίση = νέα πρόγνωση, 2η = τελική */
+  const y = await Y.run(); assert.equal(calls, 3); assert.deepEqual([y.fcs, y.full], ['partial', false], 'η ημέρα άλλαξε μέσα στην τελική κρίση');
 });
