@@ -15,6 +15,10 @@ function ty(lat, z) { const s = Math.sin(lat * Math.PI / 180); return Math.floor
 const sat = (lat, lon, z) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty(lat, z)}/${tx(lon, z)}`;
 const sea = (lat, lon, z) => `https://tiles.openseamap.org/seamark/${z}/${tx(lon, z)}/${ty(lat, z)}.png`;
 
+/* m-precheck (δηλωμένη αλλαγή test): το ✓ θέλει τα πραγματικά αναμενόμενα πλακίδια (urls() του prefetch.js) και όλες τις ώρες της μέρας */
+const PJ = SRC('v4/prefetch.js'), URLS = new Function('B', PJ.slice(PJ.indexOf('var ZR='), PJ.indexOf('/* δίκτυο:')) + 'return urls;')({});
+const iso = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const FC24 = (skip = []) => ({ days: [{ date: iso(Date.now()), hours: Array.from({ length: 24 }, (_, hr) => ({ hr, wave: 0.4, gust: 9 })).filter(q => !skip.includes(q.hr)) }] });
 function load({ ls = {}, tiles = [], extra = {}, size = 20480, online = true, answer = true } = {}) {
   const store = new Map(tiles.map(u => [u, size])), other = new Map(Object.entries(extra.shallow || {}));
   const caches = { open: (n) => Promise.resolve(n === 'alkyon-tiles' ? {
@@ -26,7 +30,7 @@ function load({ ls = {}, tiles = [], extra = {}, size = 20480, online = true, an
   const B = { T: (a) => a, EN: false, num: (v, d) => String(+(+v).toFixed(d || 0)), pad: (n) => String(n).padStart(2, '0'), h: () => ({}),
     ls: { get: (k, d) => (k in L ? L[k] : d), set: (k, v) => { L[k] = v; } },
     ask: (q) => { asked.push(q); return Promise.resolve(answer); },
-    prefetch: { due: () => extra.plan || null }, trip: { state: () => extra.trip || {}, fix: () => null }, lastPos: () => extra.pos || null };
+    prefetch: { due: () => extra.plan || null, urls: URLS }, trip: { state: () => extra.trip || {}, fix: () => null }, lastPos: () => extra.pos || null };
   const nav = { onLine: online, serviceWorker: extra.sw ? { controller: {} } : undefined, getBattery: extra.batt ? () => Promise.resolve(extra.batt) : undefined };
   const ctx = vm.createContext({ window: { AK: B, caches }, caches, navigator: nav, Math, Promise, Date, Object, Array, isFinite, JSON, String, Number });
   ctx.window.window = ctx.window;
@@ -67,7 +71,7 @@ test('offline-areas: space limit (default 500 MB) — asks before a download tha
 
 test('offline-areas: pre-departure check — all present', async () => {
   const now = Date.now();
-  const { O } = load({ ls: { 'alkyon-offl': [A1], 'alkyon-v4-planfc': { t: now - 3600e3, lat: 34.7, lon: 32.4, fc: {} } },
+  const { O } = load({ ls: { 'alkyon-offl': [A1], 'alkyon-v4-planfc': { t: now - 3600e3, lat: 34.7, lon: 32.4, fc: FC24() } }, tiles: URLS(34.7, 32.4),
     extra: { pos: { lat: 34.7, lon: 32.4 }, shallow: { ['/__sh/' + Math.floor(32.4 / 0.25) + '_' + Math.floor(34.7 / 0.25)]: 1 }, sw: true, trip: { phone: '99', name: 'Μαρία' }, batt: { level: 0.8, charging: false } } });
   const R = J(await O.precheck());
   assert.deepEqual(R.rows.map(r => [r.k, r.lv]), [['map', 'ok'], ['fc', 'ok'], ['depth', 'ok'], ['rules', 'ok'], ['contact', 'ok'], ['batt', 'ok']]);
@@ -76,7 +80,7 @@ test('offline-areas: pre-departure check — all present', async () => {
 });
 
 test('offline-areas: pre-departure check — missing/old things are flagged, «download what is missing» offered', async () => {
-  const { O } = load({ ls: { 'alkyon-offl': [A2], 'alkyon-v4-planfc': { t: Date.now() - 3 * DAY, lat: 35.05, lon: 34.0 } },
+  const { O } = load({ ls: { 'alkyon-offl': [A2], 'alkyon-v4-planfc': { t: Date.now() - 3 * DAY, lat: 35.05, lon: 34.0 } }, tiles: URLS(35.05, 34.0),
     extra: { plan: { date: '2026-12-04', lat: 35.05, lon: 34.0, name: 'Πρωταράς' }, batt: { level: 0.15, charging: false } } });
   const R = J(await O.precheck());
   const lv = Object.fromEntries(R.rows.map(r => [r.k, r.lv]));
@@ -88,6 +92,17 @@ test('offline-areas: pre-departure check — missing/old things are flagged, «d
   assert.equal(R2.rows.find(r => r.k === 'map').lv, 'bad'); assert.equal(R2.rows.find(r => r.k === 'batt').lv, 'off');
 });
 
+test('m-precheck: ίδια κρίση με τον Έλεγχο συστήματος — ανεπαλήθευτα «!» με αιτία, ποτέ ✓ και ποτέ «όχι για αυτή την περιοχή»', async () => {
+  const pos = { lat: 34.7, lon: 32.4 }, pfc = fc => ({ t: Date.now() - 3600e3, lat: 34.7, lon: 32.4, fc }), full = URLS(34.7, 32.4), row = async (o, prof) => { const R = J(await load(Object.assign({ extra: { pos } }, o)).O.precheck(prof)); return ['map', 'fc'].map(k => R.rows.find(r => r.k === k)); };
+  let [m, f] = await row({ tiles: full }); assert.equal(m.lv, 'warn'); assert.match(m.txt, /^Ο χάρτης δεν επαληθεύτηκε \(βρέθηκαν κομμάτια/); assert.equal(f.lv, 'warn'); assert.match(f.txt, /^Η πρόγνωση δεν επαληθεύτηκε/); /* η αποθήκη πρόγνωσης δεν διαβάζεται σε αυτό το περιβάλλον */
+  [m, f] = await row({ ls: { 'alkyon-offl': [A1], 'alkyon-v4-planfc': pfc(FC24([23])) }, tiles: [sat(34.7, 32.4, 12)] }); assert.equal(m.lv, 'warn'); assert.match(m.txt, /βρέθηκαν 1 από \d+ κομμάτια/); assert.equal(f.lv, 'warn'); assert.match(f.txt, /^Λείπουν ώρες από την πρόγνωση της μέρας/);
+  [m] = await row({ ls: { 'alkyon-offl': [A1] } }); assert.equal(m.lv, 'bad'); assert.match(m.txt, /όχι για αυτή την περιοχή/);
+  /* χαλασμένη ώρα ή θέση (NaN): ποτέ ✓ και στους δύο ελέγχους (κριτική ChatGPT) */
+  for (const bad of [{ lon: undefined }, { lat: undefined }, { lat: 'x' }, { t: 'bad' }, { t: undefined }, { t: NaN }, { t: Date.now() + 30 * DAY }]) { const o = { ls: { 'alkyon-offl': [A1], 'alkyon-v4-planfc': Object.assign(pfc(FC24()), bad) }, tiles: full }; [m, f] = await row(o); assert.equal(m.lv, 'ok'); assert.equal(f.lv, 'warn', JSON.stringify(bad)); assert.match(f.txt, /^Η πρόγνωση δεν επαληθεύτηκε/); assert.equal(J(await load(Object.assign({ extra: { pos } }, o)).O.ready()).lv, 'off'); }
+  for (const t of ['bad', undefined, NaN, Date.now() + 30 * DAY]) { const o = { ls: { 'alkyon-offl': [Object.assign({}, A1, { t })], 'alkyon-v4-planfc': pfc(FC24()) }, tiles: full }; [m, f] = await row(o); assert.equal(m.lv, 'warn'); assert.match(m.txt, /^Ο χάρτης δεν επαληθεύτηκε/); assert.equal(J(await load(Object.assign({ extra: { pos } }, o)).O.ready()).lv, 'off'); }
+  { const t = Date.now() + 600e3; [m, f] = await row({ ls: { 'alkyon-offl': [Object.assign({}, A1, { t })], 'alkyon-v4-planfc': Object.assign(pfc(FC24()), { t }) }, tiles: full }); assert.deepEqual([m.lv, f.lv], ['ok', 'ok']); } /* μικρή απόκλιση ρολογιού */
+  [m, f] = await row({ ls: { 'alkyon-offl': [A1], 'alkyon-v4-planfc': pfc(FC24()) }, tiles: full }, 'lake'); assert.deepEqual([m.lv, f.lv], ['ok', 'ok']);
+});
 test('offline-areas: wired in Map › Layers, map download (limit), checklist, trip start, plan name; ΕΛ/EN help', () => {
   const m = SRC('v4/map-view.js'), sm = SRC('v4/smart.js'), tr = SRC('v4/trip.js'), pf = SRC('v4/prefetch.js'), ix = SRC('v4/index.html'), sw = SRC('v4/sw.js'), hp = SRC('v4/help.js');
   assert.match(m, /\(B\.offline\?B\.offline\.capCheck\(list\.length\):Promise\.resolve\(true\)\)\.then\(function\(go\)\{ if\(!go\) return;/);

@@ -6,7 +6,8 @@
 
 Τι κάνει σε κάθε εκτέλεση (GitHub Action κάθε 10′):
   1. διαβάζει τη λίστα αρχείων (και υποφακέλους, έως 3 επίπεδα), κρατά τα HDF5 των τελευταίων ~2 ωρών
-  2. για κάθε χρονική στιγμή που δεν έχει ήδη εικόνα: παίρνει από κάθε ραντάρ τη χαμηλότερη σάρωση ανακλαστικότητας (DBZH/TH),
+  2. ζευγαρώνει τη σάρωση της Πάφου με την πιο κοντινή της Λάρνακας (ως 15′, m-radar-merge 29/12/2026) και, για κάθε ζευγάρι
+     που δεν έχει ήδη εικόνα, παίρνει από κάθε ραντάρ τη χαμηλότερη σάρωση ανακλαστικότητας (DBZH/TH),
      τη μετατρέπει από πολικές συντεταγμένες σε πλέγμα πάνω από την Κύπρο (Web Mercator, ώστε να κάθεται σωστά στον χάρτη),
      ενώνει τα δύο ραντάρ με το μέγιστο και τη ζωγραφίζει με τα συνηθισμένα χρώματα βροχής (διάφανο κάτω από 10 dBZ)
   3. γράφει out/radar.json (λίστα εικόνων, όρια, ώρες) και out/radar-debug.json (δομή του τελευταίου αρχείου, για έλεγχο)
@@ -14,7 +15,7 @@
 
 Χρήση: python3 radar_build.py out [--prev DIR] [--local FILE.h5 ...]
 """
-import sys, os, re, io, json, math, time, glob, shutil, datetime as dt, urllib.request, urllib.parse
+import sys, os, re, io, json, hashlib, math, time, glob, shutil, datetime as dt, urllib.request, urllib.parse
 import numpy as np
 
 BASE = os.environ.get('DOM_RADAR_URL', 'https://www.dom.org.cy/RADAR_DATA/')
@@ -24,6 +25,9 @@ W_PX = 720                                   # πλάτος εικόνας· τ�
 KEEP = 12                                    # εικόνες (≈2 ώρες ανά 10′)
 MAX_NEW = 4                                  # το πολύ τόσες νέες χρονικές στιγμές ανά εκτέλεση
 MAX_AGE_MIN = 150
+BUDGET_S = 480                               # μετά από τόσα δευτερόλεπτα δεν ξεκινά νέα λήψη (το job κόβεται στα 16′ και τότε δεν σώζεται τίποτα)
+PAIR_MIN = 15                                # τα δύο ραντάρ ενώνονται σε μία εικόνα όταν απέχουν ως τόσα λεπτά
+ALIVE_MIN = 90                               # εικόνα με ένα μόνο ραντάρ βγαίνει μόνο αν το άλλο σωπαίνει πάνω από τόσα λεπτά
 UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 Alkyon-radar/1.1',
       'Accept': 'text/html,application/xhtml+xml,application/octet-stream,*/*;q=0.8'}
 # WIS2: όταν η λίστα του φακέλου δεν επιτρέπεται (403), οι διευθύνσεις των αρχείων έρχονται από τις ειδοποιήσεις MQTT των παγκόσμιων brokers
@@ -32,7 +36,9 @@ TOPICS = ['cache/a/wis2/cy-dom/data/core/weather/experimental/surface-based-obse
           'cache/a/wis2/cy-dom/data/core/weather/experimental/surface-based-observations/radar',
           'origin/a/wis2/cy-dom/data/core/weather/experimental/surface-based-observations/radar/#',
           'origin/a/wis2/cy-dom/data/core/weather/experimental/surface-based-observations/radar']
-LISTEN_S = int(os.environ.get('RADAR_LISTEN_S', '540'))   # 9′: το ραντάρ Πάφου στέλνει περίπου κάθε 20–40′
+LISTEN_S = int(os.environ.get('RADAR_LISTEN_S', '540'))   # 9′: κάθε ραντάρ στέλνει περίπου κάθε 9–10′, με ~9′ καθυστέρηση (μέτρηση 29/12/2026)
+
+NOW = None   # μόνο για τα tests
 
 def log(*a): print(*a, flush=True)
 
@@ -91,7 +97,7 @@ def mqtt_links(seconds, debug):
             while time.time() - t0 < seconds:
                 time.sleep(2)
                 # αρκεί μία στιγμή και από τα δύο ραντάρ
-                if len({h.rsplit('/', 1)[-1] for r, h, _ in got if r == 'canonical' and 'dom.org.cy' not in h}) >= 2 and time.time() - t0 > 30: break
+                if len({site_of(h) for r, h, _ in got if r == 'canonical' and 'dom.org.cy' not in h}) >= 2 and time.time() - t0 > 30: break
             c.loop_stop(); c.disconnect()
             break
         except Exception as e:
@@ -152,6 +158,67 @@ def ts_of_name(name):
             try: return dt.datetime(int(g[0]), int(g[1]), int(g[2]), int(g[3]), int(g[4]), tzinfo=dt.timezone.utc)
             except ValueError: pass
     return None
+
+# ---------------------------------------------------------------- ζευγάρωμα των ραντάρ (m-radar-merge, 29/12/2026)
+# Πριν: ομάδες ανά πεντάλεπτο του ρολογιού, άρα 20:24 (Λάρνακα) και 20:25 (Πάφος) έβγαιναν χωριστά και η τελευταία εικόνα
+# έδειχνε καθαρή την Πάφο ενώ έβρεχε. Και η ώρα έβγαινε από τη σάρωση, που η Λάρνακα τη γράφει σε ώρα Κύπρου: αρχείο 2 ωρών
+# περνούσε για το πιο καινούργιο. Τώρα η ώρα έρχεται από το όνομα του αρχείου (UTC).
+KNOWN = ('LCA', 'PFO')   # τα δύο ραντάρ του ΤΜ: χωρίς γνωστή τελευταία ώρα και για τα δύο δεν βγαίνει νέα μισή εικόνα
+SITE_RE = re.compile(r'_([A-Za-z]{3})_20\d{10}')
+def site_of(name):
+    b = name.split('?')[0].rsplit('/', 1)[-1]; m = SITE_RE.search(b)
+    return m.group(1).upper() if m else (re.sub(r'_?20\d{6}.*$', '', b) or '?')
+def scans_of(urls, now):
+    """διευθύνσεις → [(ραντάρ, ώρα UTC, διεύθυνση)], μία ανά ραντάρ και ώρα. Αν κάποιο ραντάρ γράφει ονόματα σε ώρα Κύπρου
+    (τρία ονόματα στο μέλλον, ή όλα αν είναι λιγότερα), γυρίζουν σε UTC ΟΛΑ τα ονόματά του, όχι μόνο όσα πέφτουν στο μέλλον.
+    Κρατά και σαρώσεις παλιότερες από MAX_AGE_MIN: χρειάζονται για να φανεί ότι το άλλο ραντάρ ζούσε."""
+    by = {}
+    for u in urls:
+        t = ts_of_name(u)
+        if t: by.setdefault(site_of(u), []).append((t, u))
+    out = []
+    for s, l in by.items():
+        lr = [x for x in l if 'LONGRANGE' in x[1].rsplit('/', 1)[-1]]; l = lr or l
+        fut = sum(t > now + dt.timedelta(minutes=10) for t, _ in l)
+        off = cy_offset(now) if fut and fut >= min(3, len(l)) else dt.timedelta(0)
+        seen = {}
+        for t, u in l: seen.setdefault(t - off, u)
+        out += [(s, t, u) for t, u in seen.items() if -10 <= (now - t).total_seconds() / 60 <= MAX_AGE_MIN + ALIVE_MIN]
+    return out
+def pair_scans(scans, have=(), seen=None):
+    """[(ραντάρ, ώρα, διεύθυνση)] → εικόνες [{ραντάρ: (ώρα, διεύθυνση)}], νεότερη πρώτη. Κάθε σάρωση μπαίνει σε μία εικόνα, με
+    την πιο κοντινή του άλλου ραντάρ. Μισή εικόνα δεν βγαίνει όσο το άλλο ραντάρ στέλνει: περιμένει το ζευγάρι της. have = εικόνες που έχουν ήδη βγει (μισή που βγήκε σωστά
+    δεν σβήνεται όταν γυρίσει το άλλο ραντάρ)· seen = πότε έστειλε τελευταία φορά κάθε ραντάρ, και από προηγούμενες εκτελέσεις: μια μισή λίστα
+    (βλάβη της πηγής, MQTT) δεν σημαίνει ότι το ραντάρ σώπασε."""
+    last = {s: [t] for s, t in (seen or {}).items()}
+    for s, t, _ in scans: last.setdefault(s, []).append(t)
+    sites = {}
+    for s, t, u in scans: sites.setdefault(s, []).append((t, u))
+    frames = []
+    for s in sorted(sites):
+        cand = []
+        for i, (t, _) in enumerate(sites[s]):
+            for j, f in enumerate(frames):
+                d = max(abs((t - x[0]).total_seconds()) for x in f.values())
+                if d <= PAIR_MIN * 60: cand.append((d, -t.timestamp(), i, j))
+        ui, uj = set(), set()
+        for d, _, i, j in sorted(cand):
+            if i in ui or j in uj: continue
+            ui.add(i); uj.add(j); frames[j][s] = sites[s][i]
+        frames += [{s: x} for i, x in enumerate(sites[s]) if i not in ui]
+    def whole(f):
+        if len(f) > 1 or src_key(frame_src(f)) in have: return True
+        if any(s not in last for s in KNOWN): return False
+        # μόνο σάρωση που έπεται ΠΑΝΩ από 90′ της τελευταίας του άλλου (όχι απόλυτη διαφορά: παλιότερη σάρωση δεν αποδεικνύει σιωπή)
+        return not any((y[0] - t).total_seconds() <= ALIVE_MIN * 60 for s in last if s not in f for t in last[s] for y in f.values())
+    return sorted([f for f in frames if whole(f)], key=frame_ts, reverse=True)
+def frame_ts(f): return min(x[0] for x in f.values())   # η παλιότερη από τις δύο σαρώσεις: η εικόνα δεν δηλώνει ποτέ πιο φρέσκια από ό,τι είναι
+def frame_src(f): return {s: [t.strftime('%Y%m%d%H%M%S'), u] for s, (t, u) in sorted(f.items())}
+def img_name(key):
+    """12 ψηφία από το ζευγάρι, ΟΧΙ η ώρα: το cloudflare/depth/worker.js δέχεται μόνο radar_<12 ψηφία>.png και το δίνει «immutable»,
+    άρα άλλο ζευγάρι = άλλο όνομα. Την ώρα την έχει το `t` του radar.json."""
+    return 'radar_%012d.png' % (int(hashlib.sha1(key.encode()).hexdigest(), 16) % 10**12)
+def src_key(src): return '|'.join(f'{s}{v[0]}' for s, v in sorted((src or {}).items()))
 
 # ---------------------------------------------------------------- ODIM
 def attrs(obj):
@@ -331,31 +398,37 @@ def load_h5(path_or_bytes):
         return h5py.File(io.BytesIO(path_or_bytes), 'r')
     return h5py.File(path_or_bytes, 'r')
 
+WHERE = {'LCA': (34.94, 33.57), 'PFO': (34.77, 32.55)}   # θέσεις από τα ίδια τα αρχεία (29/12/2026)
+def lowest(sws):
+    """οι δύο χαμηλότερες σαρώσεις (αυτές που ζωγραφίζονται)"""
+    sws = sorted(sws, key=lambda q: q['elangle'])
+    return [q for q in sws if q['elangle'] >= 0.0][:2] or sws[:1]
 def build_frame(files, LON, LAT, debug):
     """files: λίστα (όνομα, bytes|path) για την ίδια χρονική στιγμή (ένα ή περισσότερα ραντάρ/σαρώσεις)"""
-    acc = np.full(LON.shape, np.nan); used = []; ts = None
+    acc = np.full(LON.shape, np.nan); used = []; failed = []
     by_site = {}
     for name, src in files:
-        try:
-            f = load_h5(src)
+        try:   # όλο το αρχείο μέσα στο try: χαλασμένο κομμάτι μέσα σε αρχείο που ανοίγει έριχνε όλη την εκτέλεση
+            with load_h5(src) as f:
+                sws = [sw for sw in sweeps(f) if sw['lat'] is not None and sw['lon'] is not None]
+                if len(debug.setdefault('files', [])) < 2:
+                    try: debug['files'].append({'name': name, 'tree': dump(f)})
+                    except Exception as e: debug['files'].append({'name': name, 'error': repr(e)[:160]})   # μόνο διάγνωση: δεν βγάζει χαλασμένο ένα καλό αρχείο
         except Exception as e:
-            log('h5 open fail', name, e); continue
-        with f:
-            if not debug.get('files'): debug['files'] = []
-            if len(debug['files']) < 2: debug['files'].append({'name': name, 'tree': dump(f)})
-            for sw in sweeps(f):
-                if sw['lat'] is None or sw['lon'] is None: continue
-                key = (round(sw['lat'], 2), round(sw['lon'], 2))
-                by_site.setdefault(key, []).append(sw)
-                ts = ts or sw['ts']
+            log('h5 fail', name, repr(e)[:200]); sws = []
+        w = WHERE.get(site_of(name))
+        if w and any(abs(q['lat'] - w[0]) > 0.1 or abs(q['lon'] - w[1]) > 0.1 for q in sws): log('wrong site', name); failed.append(name); continue   # π.χ. αρχείο «PFO» με μέσα τη Λάρνακα
+        # αναγνώσιμο αρχείο χωρίς ούτε μία τιμή δεν είναι «καθαρός ουρανός» (τα δύο ραντάρ πιάνουν πάντα θάλασσα ή βουνό): μετρά ως χαλασμένο
+        if not any(np.isfinite(q['data']).any() for q in lowest(sws)): log('empty scan', name); failed.append(name); continue
+        for sw in sws:
+            by_site.setdefault((round(sw['lat'], 2), round(sw['lon'], 2)), []).append(sw); sw['file'] = name
     for key, sws in by_site.items():
-        sws.sort(key=lambda s: s['elangle'])
-        low = [s for s in sws if s['elangle'] >= 0.0][:2] or sws[:1]   # οι δύο χαμηλότερες σαρώσεις, με το μέγιστο
-        for sw in low:
-            g = polar_to_grid(sw, LON, LAT)
-            acc = np.fmax(acc, g)
+        low = lowest(sws); one = np.full(LON.shape, np.nan)
+        for sw in low: one = np.fmax(one, polar_to_grid(sw, LON, LAT))
+        if not np.isfinite(one).any(): failed += sorted({q['file'] for q in sws}); continue   # τίποτα πάνω στο πλέγμα από αυτό το ραντάρ: όχι «ολόκληρη»
+        acc = np.fmax(acc, one)
         used.append({'site': list(key), 'elev': [s['elangle'] for s in low], 'q': low[0]['q'], 'src': low[0]['source'][:80]})
-    return acc, used, ts
+    return acc, used, failed
 
 def main():
     global BASE
@@ -383,20 +456,20 @@ def main():
             try: fr['t'] = (dt.datetime.strptime(fr['t'], '%Y%m%d%H%M').replace(tzinfo=dt.timezone.utc) - cy_offset(_n0)).strftime('%Y%m%d%H%M')
             except Exception: pass
         meta['tz'] = 'utc'
-    have = {fr['t'] for fr in meta.get('frames', [])}
+    old = [fr for fr in meta.get('frames', []) if fr.get('src') and os.path.exists(os.path.join(out, fr['img']))]   # οι εικόνες πριν από το m-radar-merge (μισές ή με λάθος ώρα) δεν κρατιούνται
+    have = {src_key(fr['src']): fr for fr in old}
+    bad = [b for b in meta.get('bad', []) if isinstance(b, str)][-60:]   # αρχεία που κατέβηκαν αλλά δεν διαβάζονται: δεν ξανακατεβαίνουν και δεν μετρούν ως «το ραντάρ ζει»
     debug = {'run': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'base': BASE}
-    now = dt.datetime.now(dt.timezone.utc)
+    now = NOW or dt.datetime.now(dt.timezone.utc)
 
-    # ομάδες ανά χρονική στιγμή (στρογγυλεμένη στα 5′)
-    groups = {}
+    seen = {}
+    for s_, v in (meta.get('seen') or {}).items():
+        try: seen[s_] = dt.datetime.strptime(v, '%Y%m%d%H%M').replace(tzinfo=dt.timezone.utc)
+        except Exception: pass
+    T0 = time.time()   # μαζί με τα 9′ που ακούει το MQTT, αν χρειαστεί
     if local:
-        for p in local:
-            try:
-                with load_h5(p) as f: sw = sweeps(f); ts = next((s['ts'] for s in sw if s['ts']), None)
-            except Exception as e: log('local fail', p, e); continue
-            ts = ts or ts_of_name(p) or now
-            k = ts.replace(minute=ts.minute - ts.minute % 5, second=0, microsecond=0)
-            groups.setdefault(k, []).append((os.path.basename(p), p))
+        now = max([t for t in map(ts_of_name, local) if t] or [now])   # δοκιμή με αρχεία από τον δίσκο: «τώρα» = το νεότερο
+        scans = scans_of(local, now); seen = {s_: now - dt.timedelta(days=1) for s_ in KNOWN}
     else:
         urls = listing(BASE)
         if not urls:   # δεύτερη πηγή: ο φάκελος που δείχνουν οι ειδοποιήσεις
@@ -406,44 +479,48 @@ def main():
         debug['listed'] = len(urls); debug['sample'] = urls[-8:]; debug['pages'] = LISTLOG
         if not urls:
             s3 = s3_links(debug); now_ = dt.datetime.now(dt.timezone.utc)
-            urls = [u for u in s3 if ts_of_name(u) and (now_ - ts_of_name(u)).total_seconds() / 60 <= MAX_AGE_MIN]
+            urls = [u for u in s3 if ts_of_name(u) and (now_ - ts_of_name(u)).total_seconds() / 60 <= MAX_AGE_MIN + ALIVE_MIN]
             if urls: log('from S3', len(urls))
+        listen = not urls
         if not urls and LISTEN_S > 0:
             urls = mqtt_links(LISTEN_S, debug)
             if urls: log('from WIS2', urls)
-        dated = []
-        for u in urls:
-            t = ts_of_name(u)
-            if t and (now - t).total_seconds() / 60 <= MAX_AGE_MIN: dated.append((t, u))
-        if not dated and urls:  # χωρίς ημερομηνία στο όνομα: τα τελευταία αρχεία της λίστας
-            dated = [(None, u) for u in urls[-6:]]
-        for t, u in dated:
-            k = t.replace(minute=t.minute - t.minute % 5, second=0, microsecond=0) if t else None
-            groups.setdefault(k, []).append((u, u))
-    keys = sorted([k for k in groups if k is not None], reverse=True)
-    if None in groups: keys = [None] + keys
-    new = 0
-    for k in keys:
-        tkey = k.strftime('%Y%m%d%H%M') if k else None
-        if tkey and tkey in have: continue
-        if new >= MAX_NEW: break
-        files = []
-        for name, src in groups[k]:
-            if isinstance(src, str) and src.startswith('http'):
-                try: files.append((name, fetch(src, 120)))
-                except Exception as e: log('get fail', src, e); debug.setdefault('get_errors', []).append(src[-90:] + ' → ' + repr(e)[:160])
-            else: files.append((name, src))
-        z, used, ts = build_frame(files, LON, LAT, debug)
-        if not used: log('no reflectivity in', [n for n, _ in files]); continue
-        ts = fix_local(ts or k or now, now)
-        tkey = ts.strftime('%Y%m%d%H%M')
-        if tkey in have: continue
-        img = colorize(despeckle(z))
-        name = f'radar_{tkey}.png'
-        Image.fromarray(img, 'RGBA').save(os.path.join(out, name), optimize=True)
-        meta['frames'].append({'t': tkey, 'img': name, 'sites': used, 'max': None if np.all(np.isnan(z)) else round(float(np.nanmax(z)), 1)})
-        have.add(tkey); new += 1
-        log('frame', tkey, used)
+        # και όσα ξέρουμε από πριν: αν σήμερα απάντησε μόνο το MQTT με ένα αρχείο, το ζευγάρι του μπορεί να είναι ήδη γνωστό
+        names = {u.rsplit('/', 1)[-1] for u in urls}
+        urls = urls + [v[1] for fr in old for v in fr['src'].values() if v[1].rsplit('/', 1)[-1] not in names]
+        scans = scans_of(urls, now)
+    fname = lambda u: u.rsplit('/', 1)[-1]
+    debug['scans'] = {s_: sorted(t.strftime('%H:%M:%S') for x, t, _ in scans if x == s_) for s_ in sorted({x[0] for x in scans})}
+    new, tries, again, skip = 0, 0, True, set()
+    while again:   # ξανά από την αρχή μόλις βρεθεί αρχείο που δεν διαβάζεται: το ζευγάρωμα αλλάζει χωρίς αυτό
+        again = False; scans = [x for x in scans if fname(x[2]) not in bad]; out_fr = []
+        want = [f for f in pair_scans(scans, have, seen) if (now - frame_ts(f)).total_seconds() / 60 <= MAX_AGE_MIN][:KEEP]
+        for f_ in want:
+            src = frame_src(f_); key = src_key(src); tkey = frame_ts(f_).strftime('%Y%m%d%H%M')
+            if key in have: out_fr.append(have[key]); continue
+            if key in skip or new >= MAX_NEW or tries >= MAX_NEW + 2 or time.time() - T0 > (780 if not local and listen else BUDGET_S): continue
+            tries += 1; files = []
+            for t_, u in f_.values():
+                if u.startswith('http'):
+                    try: files.append((u, fetch(u, 120)))
+                    except Exception as e: log('get fail', u, e); debug.setdefault('get_errors', []).append(u[-90:] + ' → ' + repr(e)[:160]); break
+                else: files.append((u, u))
+            if len(files) < len(f_): skip.add(key); continue   # δεν κατέβηκε το ένα ραντάρ: καμία μισή εικόνα, ξαναδοκιμάζει στην επόμενη εκτέλεση
+            z, used, failed = build_frame(files, LON, LAT, debug)
+            if failed: bad += [fname(u) for u in failed]; again = True; break
+            img = colorize(despeckle(z))
+            name = img_name(key)
+            Image.fromarray(img, 'RGBA').save(os.path.join(out, name), optimize=True)
+            have[key] = {'t': tkey, 'img': name, 'sites': used, 'src': src, 'max': None if np.all(np.isnan(z)) else round(float(np.nanmax(z)), 1)}
+            out_fr.append(have[key]); new += 1; log('frame', tkey, key)
+    # ό,τι ήταν ήδη βγαλμένο και το νέο του ζευγάρι δεν φτιάχτηκε ακόμη (αποτυχία λήψης, όριο χρόνου) μένει ώσπου να αντικατασταθεί
+    ids = lambda fr: {(s_, v[0]) for s_, v in fr['src'].items()}
+    used_ = set().union(*[ids(fr) for fr in out_fr]) if out_fr else set()
+    for fr in old:
+        if not ids(fr) & used_ and not any(fname(v[1]) in bad for v in fr['src'].values()): out_fr.append(fr); used_ |= ids(fr)
+    for s_, t_, _ in scans: seen[s_] = max(seen.get(s_, t_), t_)
+    for s_ in KNOWN: seen.setdefault(s_, now)   # δεν το έχουμε δει ποτέ: τα 90′ σιωπής μετρούν από τώρα, αλλιώς ο χάρτης θα έμενε άδειος ώσπου να γυρίσει
+    meta['frames'] = out_fr
     # μόνο οι τελευταίες KEEP, και όχι παλιότερες από 3 ώρες
     fr = sorted(meta['frames'], key=lambda x: x['t'])
     cutoff = (now - dt.timedelta(hours=3)).strftime('%Y%m%d%H%M') if not local else '0'
@@ -453,7 +530,8 @@ def main():
         if os.path.basename(p) not in keep: os.remove(p)
     w, s, e, n = BOX
     meta = {'tz': 'utc', 'frames': fr, 'bounds': [[s, w], [n, e]], 'updated': now.isoformat(timespec='seconds'),
-            'source': 'Τμήμα Μετεωρολογίας Κύπρου (dom.org.cy) · WIS2', 'legend': [[t, list(c)] for t, c in PAL], 'proj': 'webmercator', 'new': new}
+            'source': 'Τμήμα Μετεωρολογίας Κύπρου (dom.org.cy) · WIS2', 'legend': [[t, list(c)] for t, c in PAL], 'proj': 'webmercator', 'new': new, 'bad': bad[-60:],
+            'seen': {s_: t_.strftime('%Y%m%d%H%M') for s_, t_ in seen.items()}}
     json.dump(meta, open(os.path.join(out, 'radar.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     json.dump(debug, open(os.path.join(out, 'radar-debug.json'), 'w'), ensure_ascii=False, indent=1, default=str)
     log('frames', len(fr), 'new', new)
