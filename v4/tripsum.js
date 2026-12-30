@@ -38,13 +38,13 @@ function facts(t,evs){
   evs=(evs||[]).map(function(b){ return {b:b,ms:msOf(b)}; }).filter(function(x){ return x.ms!=null; }).sort(function(a,b){ return a.ms-b.ms; });
   var rod=evs.filter(function(x){ return !x.b.gear&&!isPest(x.b); }), fish=rod.filter(function(x){ return !x.b.miss; }), lost=rod.filter(function(x){ return x.b.miss; });
   var gear=evs.filter(function(x){ return x.b.gear&&!x.b.miss&&!isPest(x.b); }).reduce(function(s,x){ return s+cnt(x.b); },0);
-  var W={n:0,kg:0,sp:{},hr:{},place:{},tech:{},bait:{},lure:{},wind:[],wave:[],depth:[],moon:{}};
-  fish.forEach(function(x){ var b=x.b, n=cnt(b); W.n+=n; W.kg+=b.rel?0:(+b.kg||0); inc(W.sp,b.species?DN(b.species):'',n); inc(W.hr,hrOf(x.ms),n);
+  var W={n:0,kg:0,nokg:0,sp:{},hr:{},place:{},tech:{},bait:{},lure:{},wind:[],wave:[],depth:[],moon:{}};
+  fish.forEach(function(x){ var b=x.b, n=cnt(b); W.n+=n; W.kg+=b.rel?0:(+b.kg||0); if(!b.rel&&!(+b.kg>0)) W.nokg+=n; inc(W.sp,b.species?DN(b.species):'',n); inc(W.hr,hrOf(x.ms),n);
     inc(W.place,(b.place||'').trim(),n); inc(W.tech,techOf(b)?DN(techOf(b)):'',n); inc(W.bait,(b.bait||'').trim()?BN(window.baitBase?window.baitBase(b.bait.trim()):b.bait.trim()):'',n); inc(W.lure,b.lure&&b.lure.tk?lureName(b.lure.tk):'',n);
     if(b.wind!=null&&b.wind!==''&&!isNaN(+b.wind)) W.wind.push(+b.wind); if(b.wave!=null&&b.wave!==''&&!isNaN(+b.wave)) W.wave.push(+b.wave); if(b.depth!=null&&b.depth!==''&&!isNaN(+b.depth)) W.depth.push(+b.depth);
     try{ if(window.PF&&PF.moonPhase){ var f=PF.moonPhase(x.ms).f; inc(W.moon,Math.round(f*8)%8,n); } }catch(e){} });
   var hb=top(W.hr,1)[0], rng=function(a){ return a.length?[Math.min.apply(null,a),Math.max.apply(null,a)]:null; };
-  var worked=W.n?{n:W.n,kg:Math.round(W.kg*10)/10,species:top(W.sp,3),first:fish[0].ms,last:fish[fish.length-1].ms,bestHour:hb?{h:+hb[0],n:hb[1]}:null,
+  var worked=W.n?{n:W.n,kg:Math.round(W.kg*10)/10,nokg:W.nokg,species:top(W.sp,3),first:fish[0].ms,last:fish[fish.length-1].ms,bestHour:hb?{h:+hb[0],n:hb[1]}:null,
     places:top(W.place,2),tech:top(W.tech,2),bait:top(W.bait,2),lures:top(W.lure,2),wind:rng(W.wind),wave:rng(W.wave),depth:rng(W.depth),moon:top(W.moon,1).map(function(x){ return +x[0]; })[0]}:null;
   if(worked&&worked.moon==null) delete worked.moon;
   /* διαστήματα χωρίς κανένα τσίμπημα (ψάρι ή χαμένο), από την αρχή ως το τέλος */
@@ -118,7 +118,7 @@ function card(t,opt){ try{
   var F=facts(t,opt.events||eventsOf(t)), W=F.worked, sc=scoreOf(t), c=h('section',{class:'card tsum'},h('h2',{text:T('Σύνοψη εξόδου','Trip summary')}));
   /* Τι δούλεψε */
   var wl=[];
-  if(W){ wl.push(row(T('Ψάρια','Catches'),W.n+(W.kg?' · '+num(W.kg,1)+' kg':'')+(W.species.length?' · '+list(W.species):'')));
+  if(W){ wl.push(row(T('Ψάρια','Catches'),W.n+(W.kg?' · '+num(W.kg,1)+' kg'+(W.nokg?' + '+W.nokg+T(' χωρίς βάρος',' without a weight'):''):'')+(W.species.length?' · '+list(W.species):'')));
     wl.push(row(T('Ώρα','Time'),(W.first===W.last?hmOf(W.first):hmOf(W.first)+'–'+hmOf(W.last))+(W.bestHour&&W.n>1?' · '+T('τα περισσότερα ','most ')+pad(W.bestHour.h)+':00–'+pad((W.bestHour.h+1)%24)+':00 ('+W.bestHour.n+')':'')));
     if(W.places.length) wl.push(row(T('Σημείο','Spot'),list(W.places))); else if(t.spot) wl.push(row(T('Σημείο','Spot'),t.spot));
     if(W.tech.length) wl.push(row(T('Τεχνική','Technique'),list(W.tech)));

@@ -68,8 +68,29 @@ function count(t){ var n=sumOf(fishOf(t)), c=Math.max(0,+t.count||0); return typ
 /* η ίδια έξοδος μέσα στον χάρτη (όχι αντίγραφο)· με ίδιο sid σε κινητό και ρολόι μετρά μόνο η μία */
 function t2(t){ var x=ix().sid[t.sid]; return x&&x.id===t.id?x:null; }
 function total(L){ var seen={}, n=0; L.forEach(function(t){ var f=fishOf(t); n+=count(t)-sumOf(f); f.forEach(function(b){ if(!seen[b.id]){ seen[b.id]=1; n+=pcs(b); } }); }); return n; }
+/* m-log-qa396 (30/12/2026): ΕΝΑΣ κανόνας και για τα κιλά της εξόδου, με τα ίδια ψάρια που μετρά το count(). Μόνο διαβάζει, δεν γράφει τίποτα.
+   kg = όσα κράτησες και ζύγισες (null = δεν ξέρουμε, ποτέ 0) · nokg = κρατημένα ψάρια χωρίς βάρος · rel = κιλά που άφησες.
+   Χαμένα και λαγοκέφαλοι έξω. Εγγραφή «×20» με 20 kg = 20 kg σύνολο. Αποθηκευμένα κιλά (t.kg) ισχύουν μόνο όπου ισχύει και το αποθηκευμένο πλήθος:
+   πληκτρολογημένη έξοδος (το μεγαλύτερο, ποτέ άθροισμα) ή έξοδος που οι εγγραφές της δεν ήρθαν ακόμη από το ρολόι. */
+function r2(x){ return Math.round(x*100)/100; }
+function wOf(L){ var o={kg:0,nokg:0,rel:0}; L.forEach(function(b){ var k=+b.kg>0?+b.kg:0; if(b.rel) o.rel+=k; else if(k) o.kg+=k; else o.nokg+=pcs(b); }); return o; }
+function none(t){ return !!t.nothing||t.fish0==='none'; }   /* «Δεν έπιασα τίποτα»: αληθινό μηδέν */
+function kgOf(t){ var f=fishOf(t), o=wOf(f), n=sumOf(f), c=count(t), s=+t.kg>0?+t.kg:0;
+  if(typed(t)){ if(s>=o.kg&&s>0){ o.kg=s; o.nokg=0; } else o.nokg+=Math.max(0,c-n); }
+  else if(!n){ if(c>0){ if(s) o.kg=s; else o.nokg=c; } else if(!ix().by[t.id]&&s) o.kg=s; /* έξοδος που δεν είναι στο κινητό */ }
+  return {kg:o.kg>0?r2(o.kg):(!c&&none(t)?0:null),nokg:o.nokg,rel:r2(o.rel),unk:!c&&(t.fish0==='unlogged'||t.fish0==='log')}; }   /* unk: «έπιασα, δεν τα έγραψα» */
+/* σύνολο πολλών εξόδων: ψάρι που φαίνεται σε δύο (παλιό, χωρίς b.trip) ζυγίζεται μία φορά */
+function kgSum(L){ var seen={}, unk=false, o={kg:0,nokg:0,rel:0}; L.forEach(function(t){ var f=fishOf(t), w=wOf(f), k=kgOf(t), d=wOf(f.filter(function(b){ var x=!seen[b.id]; seen[b.id]=1; return x; }));
+    if(k.unk) unk=true;
+    ['kg','nokg','rel'].forEach(function(q){ o[q]+=(k[q]||0)-w[q]+d[q]; }); });
+  return {kg:o.kg>0.001?r2(o.kg):null,nokg:Math.max(0,o.nokg),rel:r2(Math.max(0,o.rel)),unk:unk}; }
+function kgNum(x){ return B.num(x,x>0&&x<0.1?2:1)+' kg'; }
+/* «20,0 kg» · «12,5 kg + 3 χωρίς βάρος» (στη λίστα, που κόβεται στα στενά: «≥ 12,5 kg») · '' όταν δεν ξέρουμε κανένα */
+function kgTx(o,short){ return o.kg==null?'':o.kg===0?'0 kg':short?(o.nokg?'≥ ':'')+kgNum(o.kg):kgNum(o.kg)+(o.nokg?' + '+o.nokg+T(' χωρίς βάρος',' without a weight'):''); }
+/* κόστος ανά κιλό: με ψάρια χωρίς βάρος τα πραγματικά κιλά είναι περισσότερα, άρα ο αριθμός είναι «έως» */
+function perKg(c,o){ return o.kg>0?{v:c/o.kg,max:o.nokg>0||!!o.unk}:null; }
 var KEEP={};   /* έξοδοι που έχασαν το τελευταίο τους ψάρι σε αυτή τη συνεδρία: μένουν στη θέση τους (μόνο στη μνήμη) */
-B.tripFish={of:of,live:function(b){ return !!b.trip&&b.trip===ix().live&&!(ix().own[b.id]||[]).length; } /* ψάρι της εξόδου που τρέχει τώρα */,known:function(t){ return !!(t&&ix().by[t.id]); } /* m-log-stats: έξοδος του κινητού, όχι άλλου χρήστη (admin-cond.js) */,fish:fishOf,count:count,total:total,key:tkey,has:function(t,b){ return of(t).some(function(x){ return x.id===b.id; }); },
+B.tripFish={of:of,live:function(b){ return !!b.trip&&b.trip===ix().live&&!(ix().own[b.id]||[]).length; } /* ψάρι της εξόδου που τρέχει τώρα */,known:function(t){ return !!(t&&ix().by[t.id]); } /* m-log-stats: έξοδος του κινητού, όχι άλλου χρήστη (admin-cond.js) */,fish:fishOf,count:count,total:total,kg:kgOf,kgSum:kgSum,kgTx:kgTx,kgNum:kgNum,perKg:perKg,key:tkey,has:function(t,b){ return of(t).some(function(x){ return x.id===b.id; }); },
   trips:function(b){ return (ix().own[b.id]||[]).slice(); },find:function(k){ return k?(ix().sid[k]||ix().id[k]||null):null; },
   typed:typed,kept:function(t){ return !!KEEP[tkey(t)]; }};
 /* διαγραφή ψαριού από όλες τις οθόνες: ίδιο μήνυμα, ίδια μεταχείριση της εξόδου. del(μήνυμα) κάνει την ίδια τη διαγραφή (με ή χωρίς «Αναίρεση»). */
