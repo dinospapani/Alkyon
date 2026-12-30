@@ -263,13 +263,12 @@ test('agent συγχρονισμού P2: επαναφορά αντιγράφου
 test('agent P1β/P2: put() δεν γράφει την ποσότητα της οθόνης· διαγραφή κουτιού βγάζει την ποσότητά του «Χωρίς κουτί»', () => {
   const v = SRC('v4/tackle-view.js');
   assert.match(v, /function put\(o,opt\)\{ var SK=[^\n]*o\.qtyT===c\.qtyT&&\+o\.qty===\+o\.qtyV/);
-  assert.match(v, /B\.tkStock\.move\(x,b\.k,'-',Lb\.box\[b\.k\]\)/);
-  assert.match(v, /fn:function\(\)\{ undoDiff\(pairs\)\(\); undoMoves\(mvU\);/);
+  /* M13.35 (30/12, δηλωμένη αλλαγή): έγινε dropAll με ελεγμένα βήματα· ποσότητες → «Χωρίς κουτί», αποτυχίες και Αναίρεση τρέχουν στο m-tk-boxes */
+  assert.match(v, /r=B\.lureBags\.dropAll\(b\.k,/); assert.match(SRC('v4/tackle-core.js'), /lxM\(st,Q\[i\]\.id,k,'-'\)/);
 });
 
 test('ChatGPT γύρος 4: διαγραφή κουτιού σταματά αν αποτύχει μετακίνηση· εισαγωγή αρχείου γράφει μέτρηση· Οργάνωσε / Επιλογή → boxMoves', () => {
   const v = SRC('v4/tackle-view.js');
-  assert.match(v, /if\(mvF\)\{ undoMoves\(mvU\); sh3\.close\(\);/);
   assert.match(v, /if\(put\(it\)&&dif\) importCount\(it\.id,\+it\.qty\)/);
   assert.equal((v.match(/var mvI=boxMovesOr\(pairs\)/g) || []).length, 2);
   assert.match(v, /qOff=skOn&&String\(qt\.value\)\.trim\(\)===''/);

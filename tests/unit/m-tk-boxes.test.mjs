@@ -183,3 +183,69 @@ for (const first of ['a', 'b']) test(`delete box + sync (${first} first): half-d
   ({ a, b, ord } = await go()); r = a.G.delBox(K); const id = b.store.save('tackle', { type: 'lure', name: 'L', boxId: K, box: 'Βαθιά', qty: 2 }); await settle(ord); for (const d of [a, b]) { assert.equal(d.store.get('tackle', id).boxId, K); assert.deepEqual(J(d.K.byBox(d.store.get('tackle', id)).n), { [K]: 2 }); }
   assert.equal(a.G.undo(r.tk), true); await settle(ord); assert.deepEqual([inn(b, K), own(b).length, b.store.get('tackle', id).qty], [['A'], 3, 2]); assert.deepEqual(st(a), st(b));
 });
+
+/* ===== M13.35 (Dinos 30/12 11:08 «Ναι, Α+Β+Γ»): μετονομασία, «Πρόσθεσε τεχνητό», διαγραφή κουτιού με τεχνητά (φόρμα) ===== */
+/* αποτυχία εγγραφών tackle ΚΑΙ stock, με κοινό αύξοντα αριθμό· onlyMirror: το qty-αντίγραφο δεν μετρά (η αλήθεια είναι τα γεγονότα) */
+function failAny(d, bad) { const s0 = d.store.save, r0 = d.store.remove; let i = 0; const t = k => (k === 'stock' || k === 'tackle') && bad(++i); d.store.save = (k, o, p) => (t(k) ? null : s0(k, o, p)); d.store.remove = (k, id, p) => (t(k) ? false : r0(k, id, p)); return () => { d.store.save = s0; d.store.remove = r0; return i; }; }
+const R = 'c:mj1abc23';
+/* ό,τι βλέπει ο χρήστης: κουτί, όνομα, απόθεμα ανά κουτί, σύνολο, εντάξεις, θέση, ψάρια */
+const see = d => J({ t: d.recs('tackle').map(x => [x.id, x.boxId || null, x.box || null, x.techs || null, x.note || null, !!x.archived, d.K.byBox(x).n, d.K.qty(x)]).sort(), s: d.recs('stock').filter(x => x.t !== 'adj').map(({ _u, _su, ...x }) => x).sort((a, b) => (a.id < b.id ? -1 : 1)), b: d.recs('bites').map(({ _u, _su, ...x }) => x) });
+const lure = (d, id, o) => d.store.save('tackle', { id, type: 'lure', kind: 'jig', name: id, techs: ['jig'], ...o });
+/* Α 10 και Β 5 στο κουτί, Γ (Αρχείο, χωρίς ποσότητα) στο κουτί, Δ στο Jigging με 2 από τα 6 μέσα στο κουτί, Ε 10 στο Jigging, ψάρι με το Α */
+async function world() { const srv = new FakeServer(), a = phone(srv), b = phone(srv), A = mk(a, 'A'), B = mk(a, 'B'); a.G.setBoxName(R, 'Old'); a.G.move(R, null, A); a.P.set('box', R, 'pl-car');
+  lure(a, 'La', { boxId: R, box: 'Old', qty: 10 }); lure(a, 'Lb', { boxId: R, box: 'Old', qty: 5 }); lure(a, 'Lc', { boxId: R, box: 'Old', archived: true }); lure(a, 'Ld', { boxId: 'jig', box: 'Jigging', qty: 6 }); lure(a, 'Le', { boxId: 'jig', box: 'Jigging', qty: 10 }); a.K.move('Ld', 'jig', R, 2); a.K.adj('Le', 1, {}); a.K.adj('Le', -1, {});
+  a.store.save('bites', { id: 'f1', tk: ['La', 'Le'], species: 'x' }); await settle([a, b]); return { srv, a, b, A, B }; }
+const OPS = {
+  rename: d => d.G.renameBox(R, 'New'),
+  add: d => d.G.putIn(R, ['Le', 'Ld'].map(i => d.store.get('tackle', i)), 'Old', true),
+  drop: d => d.G.dropAll(R, ['La', 'Lb', 'Lc'])
+};
+const DONE = {
+  rename: d => { for (const i of ['La', 'Lb', 'Lc']) assert.equal(d.store.get('tackle', i).box, 'New'); assert.equal(d.G.boxName(R), 'New'); },
+  add: d => { assert.deepEqual(J(d.K.byBox(d.store.get('tackle', 'Le')).n), { [R]: 10 }); assert.deepEqual(J(d.K.byBox(d.store.get('tackle', 'Ld')).n), { [R]: 6 }); },
+  drop: d => { for (const i of ['La', 'Lb', 'Lc']) assert.equal(d.store.get('tackle', i).boxId, undefined); assert.equal(own(d).length, 0); assert.deepEqual([d.K.byBox(d.store.get('tackle', 'La')).n['~'], d.K.byBox(d.store.get('tackle', 'Ld')).n.jig], [10, 4]); }
+};
+
+for (const op of Object.keys(OPS)) test(`${op}: every write can fail (once / from there on), in the action and in its undo: «nothing changed» is literally true, else «part» and the same ticket finishes`, async () => {
+  const w = await world(), s0 = see(w.a), probe = failAny(w.a, () => false), ok = OPS[op](w.a), N = probe(); assert.ok(ok.ok, op); DONE[op](w.a); const pu = failAny(w.a, () => false); assert.equal(w.a.G.undo(ok.tk), true); const U = pu(); assert.deepEqual(see(w.a), s0, 'undo is exact'); assert.equal(w.a.G.undo(ok.tk), 'changed', 'once');
+  const seen = { ok: 0, save: 0, part: 0, clean: 0, upart: 0 };
+  for (let n = 1; n <= N; n++) for (const on of [false, true]) { const m = `${op} write ${n} ${on}`, { a } = await world(), b0 = see(a), off = failAny(a, i => (on ? i >= n : i === n)), r = OPS[op](a); off();
+    if (r.ok) { seen.ok++; DONE[op](a); continue; } /* μόνο το qty-αντίγραφο έπεσε: τα γεγονότα είναι όλα εκεί */
+    if (r.err === 'save') { seen.save++; assert.deepEqual(see(a), b0, m); assert.ok(OPS[op](a).ok, 'try again ' + m); DONE[op](a); continue; }
+    seen.part++; assert.equal(r.err, 'part', m); assert.ok(r.tk); for (let i = 0; i < 2; i++) { const o2 = failAny(a, () => true); assert.equal(a.G.undo(r.tk), 'part', m); o2(); } assert.equal(a.G.undo(r.tk), true, m); assert.deepEqual(see(a), b0, m); }
+  for (let n = 1; n <= U; n++) for (const on of [false, true]) { const m = `${op} undo ${n} ${on}`, { a } = await world(), b0 = see(a), r = OPS[op](a), s1 = see(a), off = failAny(a, i => (on ? i >= n : i === n)), u = a.G.undo(r.tk); off();
+    if (u === true) { assert.deepEqual(see(a), b0, m); continue; } if (u === false) { seen.clean++; assert.deepEqual(see(a), s1, m); } else { seen.upart++; assert.equal(u, 'part', m); }
+    assert.equal(a.G.undo(r.tk), true, 'same ticket ' + m); assert.deepEqual(see(a), b0, m); }
+  assert.ok(seen.save && seen.part && seen.clean && seen.upart, op + JSON.stringify(seen));
+});
+
+test('Dot\'s two cases: rename where the 2nd lure fails; add where the 2nd lure and the way back fail', async () => {
+  let { a } = await world(), off = failAny(a, i => i === 3), r = a.G.renameBox(R, 'New'); off(); assert.deepEqual(J(r), { ok: false, err: 'save' }); assert.deepEqual([a.G.boxName(R), a.store.get('tackle', 'La').box, a.store.get('tackle', 'Lb').box], ['Old', 'Old', 'Old']);
+  ({ a } = await world()); off = failAny(a, i => i >= 3); r = OPS.add(a); off(); assert.equal(r.err, 'part', 'not «nothing changed»'); assert.equal(a.G.undo(r.tk), true); assert.equal(a.store.get('tackle', 'Le').boxId, 'jig');
+});
+
+test('checked at the press, after sync: deleted, archived, moved lure, deleted box, new lure in the box → nothing is written', async () => {
+  const cases = [['add', b => b.store.remove('tackle', 'Le'), 'stale'], ['add', b => b.store.save('tackle', { ...b.store.get('tackle', 'Le'), archived: true }), 'stale'], ['add', b => b.store.save('tackle', { ...b.store.get('tackle', 'Le'), boxId: 'cast', box: 'x' }), 'stale'],
+    ['drop', b => lure(b, 'Lz', { boxId: R, box: 'Old', qty: 1 }), 'stale'], ['drop', b => b.store.remove('tackle', 'Lb'), 'stale']];
+  for (const [op, chg, err] of cases) { const { a, b } = await world(), list = ['Le', 'Ld'].map(i => a.store.get('tackle', i)); chg(b); await settle([b, a]); const s0 = see(a), r = op === 'add' ? a.G.putIn(R, list, 'Old', true) : OPS[op](a); assert.deepEqual(J(r), { ok: false, err }, op); assert.deepEqual(see(a), s0); }
+  const { a, b } = await world(), list = [a.store.get('tackle', 'Le')]; assert.ok(OPS.drop(b).ok); await settle([b, a]); const s0 = see(a); assert.equal(a.G.exists(R), false); assert.equal(a.G.putIn(R, list, 'Old', true).err, 'nobox'); assert.equal(a.G.renameBox(R, 'New').err, 'nobox'); assert.deepEqual(see(a), s0, 'a deleted box is not brought back');
+  const w = await world(); lure(w.b, 'Lz', { boxId: R, box: 'Old', archived: true }); w.b.K.adj('Le', -1, {}); w.b.G.setBoxName(R, 'Other'); await settle([w.b, w.a]); assert.ok(w.a.G.renameBox(R, 'New').ok); assert.equal(w.a.store.get('tackle', 'Lz').box, 'New', 'rename takes the lures that are there now'); assert.ok(w.a.G.putIn(R, [w.a.store.get('tackle', 'Le')], 'Old', true).ok); assert.deepEqual(J(w.a.K.byBox(w.a.store.get('tackle', 'Le')).n), { [R]: 9 }, 'stock as it is now'); assert.equal(w.a.store.get('tackle', 'Le').box, 'New', 'name as it is now');
+});
+
+for (const first of ['a', 'b']) test(`rename / add / drop, half done or done, then sync (${first} first): 10 −1 +5 → 14, undo keeps 14, undo of the −1 → 15; both phones agree; catches untouched`, async () => {
+  for (const op of ['add', 'drop']) for (const mode of ['done', 'half undo', 'half action']) { const { a, b } = await world(), m = `${op} ${mode}`, ord = first === 'a' ? [a, b] : [b, a], L = op === 'add' ? 'Le' : 'La', home = op === 'add' ? 'jig' : R, f0 = see(a).b; let r, off;
+    if (mode === 'half action') { const pr = await world(), c = failAny(pr.a, () => false); OPS[op](pr.a); const N = c(); for (let n = N; n > 1; n--) { const x = await world(); off = failAny(x.a, i => i >= n); r = OPS[op](x.a); off(); if (r.err === 'part') { off = failAny(a, i => i >= n); r = OPS[op](a); off(); break; } } assert.equal(r.err, 'part', m); }
+    else { r = OPS[op](a); assert.ok(r.ok); await settle(ord); if (mode === 'half undo') { off = failAny(a, i => i >= 4); assert.equal(a.G.undo(r.tk), 'part', m); off(); } }
+    await settle(ord); const minus = b.K.adj(L, -1, {}); assert.ok(b.K.adj(L, 5, {})); b.store.save('tackle', { ...b.store.get('tackle', L), note: 'hers' }); await settle(ord); assert.equal(a.K.qty(a.store.get('tackle', L)), 14, m);
+    assert.equal(a.G.undo(r.tk), true, m); await settle(ord); for (const d of [a, b]) { const x = d.store.get('tackle', L); assert.deepEqual([x.boxId, x.note, d.K.qty(x)], [home, 'hers', 14], m); assert.deepEqual(J(d.K.byBox(x).n), { [home]: 14 }, m); }
+    b.K.undo(minus); await settle(ord); for (const d of [a, b]) assert.equal(d.K.qty(d.store.get('tackle', L)), 15, m); assert.deepEqual(see(a), see(b), m); assert.deepEqual(see(a).b, f0, 'catches'); }
+  /* μισή μετονομασία → συγχρονισμός → ίδιο εισιτήριο */
+  let { a, b } = await world(), ord = first === 'a' ? [a, b] : [b, a], off = failAny(a, i => i >= 3), r = a.G.renameBox(R, 'New'); off(); assert.equal(r.err, 'part'); b.K.adj('Lb', -1, {}); await settle(ord); assert.equal(a.G.undo(r.tk), true); await settle(ord); for (const d of [a, b]) assert.deepEqual([d.G.boxName(R), d.store.get('tackle', 'La').box, d.K.qty(d.store.get('tackle', 'Lb'))], ['Old', 'Old', 4]); assert.deepEqual(see(a), see(b));
+  /* το ίδιο τεχνητό / όνομα άλλαξε αλλού στο μεταξύ → 'changed', τίποτα δεν πατιέται */
+  for (const [op, chg] of [['add', d => d.store.save('tackle', { ...d.store.get('tackle', 'Le'), boxId: 'cast', box: 'x' })], ['drop', d => d.store.save('tackle', { ...d.store.get('tackle', 'La'), boxId: 'cast', box: 'x' })], ['rename', d => d.G.renameBox(R, 'Third')]]) { ({ a, b } = await world()); ord = first === 'a' ? [a, b] : [b, a]; r = OPS[op](a); await settle(ord); chg(b); await settle(ord); const s1 = see(a); assert.equal(a.G.undo(r.tk), 'changed', op); assert.deepEqual(see(a), s1); assert.deepEqual(see(b), s1); }
+});
+
+test('organise / select: a quantity move that fails puts everything back, or says «part» with a ticket', async () => {
+  for (const all of [false, true]) { const { a } = await world(), s0 = see(a), b0 = a.store.get('tackle', 'Le'), o = { ...b0, boxId: 'cast', box: 'C', techs: ['cast'] }; a.store.save('tackle', o); const s1 = see(a), off = failAny(a, () => all), r = a.G.back([[b0, o]], []); off(); assert.equal(r.err, all ? 'part' : 'save'); if (all) { assert.deepEqual(see(a), s1); assert.equal(a.G.undo(r.tk), true); } assert.deepEqual(see(a), s0); }
+  const { a } = await world(), s0 = see(a), b0 = a.store.get('tackle', 'Le'), o = { ...b0, boxId: 'cast', box: 'C' }; a.store.save('tackle', o); const id = a.K.move('Le', 'jig', 'cast', 10); assert.equal(a.G.back([[b0, o]], [id]).err, 'save'); assert.deepEqual(see(a), s0);
+});
