@@ -398,12 +398,13 @@ function ldate(ms){ var d=new Date(ms); return d.getFullYear()+'-'+B.pad(d.getMo
 /* long (προαιρετικό) = {id: ριξιά} με γνωστές ώρες πάνω από 96: μένουν έξω από τα στατιστικά και η σελίδα το λέει */
 function gsItems(long){
   var out=[], seen={};
-  function add(g,f){ if(!g||!g.id||seen[g.id]) return; var s=g.set||{}, hh=g.haul||{}, t0=+s.ta, sk=soak(g), t1=t0+sk; if(!sk) return; if(sk>96*HOUR){ if(long) long[g.id]={type:g.type,t0:t0}; return; }
+  function add(g,f){ if(!g||!g.id||seen[g.id]) return; var s=g.set||{}, hh=g.haul||{}, t0=+s.ta, sk=soak(g), t1=t0+sk; if(!sk) return; seen[g.id]=1; if(sk>96*HOUR){ if(long) long[g.id]={type:g.type,t0:t0}; return; }
     var pos=(s.pts&&s.pts[0])||s.a||s.b||(hh.pts&&hh.pts[0])||hh.a||hh.b||null;
-    seen[g.id]=1; out.push({id:g.id,type:g.type,name:g.name,t0:t0,t1:t1,hrs:sk/HOUR,n:f.n,kg:f.kg,pos:pos}); }
+    out.push({id:g.id,type:g.type,name:g.name,t0:t0,t1:t1,hrs:sk/HOUR,n:f.n,kg:f.kg,pos:pos}); }
   G().items.forEach(function(g){ if(g.state==='done') add(g,fishOf(g)); if(g.id) seen[g.id]=1; }); /* το ζωντανό εργαλείο είναι η αλήθεια: το αντίγραφο μέσα στην έξοδο δεν μετρά δεύτερη φορά, ούτε όταν του λείπει ώρα */
-  B.store.raw('trips').forEach(function(t){ if(t.deleted) return; (t.gear||[]).forEach(function(g){ add(g,{n:+g.n||0,kg:+g.kg||0}); }); });
-  if(long) out.forEach(function(g){ delete long[g.id]; });
+  /* αντίγραφα της ίδιας ριξιάς σε δύο εξόδους με άλλες ώρες (πριν από το gearFix, ή νέα από συγχρονισμό μετά τη μία του φορά): πρώτο το αντίγραφο που κρατά ο κανόνας του gearFix, με σταθερή σειρά, όχι όπως έτυχε στη λίστα */
+  var tr=B.store.raw('trips').filter(function(t){ return t&&!t.deleted&&Array.isArray(t.gear); }).sort(function(a,b){ return (a.startMs||0)-(b.startMs||0)||(String(a.id)<String(b.id)?-1:1); }), drop={}; gearFixRun(tr).forEach(function(p){ drop[p.trip+'|'+p.gid]=1; });
+  [0,1].forEach(function(k){ tr.forEach(function(t){ t.gear.forEach(function(g){ if(g&&(drop[t.id+'|'+g.id]?1:0)===k) add(g,{n:+g.n||0,kg:+g.kg||0}); }); }); });
   return out;
 }
 function moonIdx(ms){ try{ return Math.round(PF.moonPhase(ms).f*8)%8; }catch(e){ return null; } }
@@ -412,8 +413,8 @@ function rate12(o){ return o.h>0?o.n/o.h*12:0; }
 function gsSection(box,title,rows,lab){ if(!rows.length) return; var mx=Math.max.apply(null,rows.map(rate12))||1, c=h('section',{class:'card'},h('h2',{text:title}));
   rows.forEach(function(o){ var r=rate12(o); c.append(h('div',{class:'bar'},h('span',{class:'bl',text:lab(o.k)}),h('span',{class:'bt'},h('i',{style:{width:Math.max(3,Math.round(r/mx*100))+'%'}})),h('span',{class:'bv',text:B.num(r,1)})),h('small',{class:'gsub',text:o.sets+(o.sets===1?T(' ριξιά · ',' set · '):T(' ριξιές · ',' sets · '))+o.n+(o.n===1?T(' ψάρι',' catch'):T(' ψάρια',' catches'))})); });
   box.append(c); }
-/* ο αποθηκευμένος καιρός ισχύει μόνο για το διάστημα που ζητήθηκε (k)· παλιός χωρίς k (ως το τέλος του ανεβάσματος) ή άλλες ώρες → ξαναζητείται */
-function wxKey(g){ return g.t0+'-'+g.t1; }
+/* ο αποθηκευμένος καιρός ισχύει μόνο για το διάστημα ΚΑΙ το σημείο που ζητήθηκε (k· η «Διόρθωση διαδρομής» αλλάζει σημείο με ίδιες ώρες)· παλιός χωρίς k (ως το τέλος του ανεβάσματος) ή άλλες ώρες → ξαναζητείται */
+function wxKey(g){ return g.t0+'-'+g.t1+'@'+(g.pos?(+g.pos[0]).toFixed(3)+','+(+g.pos[1]).toFixed(3):''); }
 function wxFor(list){ var w=ls.get(WXK,{})||{}, o={}; list.forEach(function(g){ var c=w[g.id]; if(c&&c.k===wxKey(g)) o[g.id]=c; }); return o; }
 function gsFillWx(list){
   var w=wxFor(list), todo=list.filter(function(g){ var c=w[g.id]; return g.pos&&(!c||(c.x===0&&Date.now()-(c.at||0)>6*HOUR)); });
