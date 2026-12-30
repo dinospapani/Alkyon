@@ -135,7 +135,7 @@ function load(force){
   st.loading=true; st.loadAt=Date.now(); draw();
   var my=busy={};
   fcAsk(p,sp).then(function(c){ var fc=c.fc;
-    if(busy!==my) return; fc._sp=dmp?'':spk; /* m-fc-dol: το είδος αυτής της πρόγνωσης, όχι ό,τι γράφει εκείνη τη στιγμή η μνήμη */ st.fc=fc; st.t=c.t; st.loading=false; draw();
+    if(busy!==my) return; fc._sp=dmp?'':spk; /* m-fc-dol: το είδος αυτής της πρόγνωσης, όχι ό,τι γράφει εκείνη τη στιγμή η μνήμη */ if(st.near){ st.place=p; st.near=null; } /* ήρθε η πρόγνωση του σημείου που διάλεξες: φεύγει η κοντινή */ st.fc=fc; st.t=c.t; st.loading=false; draw();
   }).catch(function(){
     if(busy!==my) return; st.loading=false;
     if(!st.fc) offNear(p);

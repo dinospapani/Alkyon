@@ -15120,6 +15120,17 @@ with sync_playwright() as p:
           o.far=AK.fcOffNear(P(30)); const s=x=>localStorage.setItem('alkyon-fc7',JSON.stringify(Object.assign({},c,x))); s({t:Date.now()-25*36e5}); o.old=AK.fcOffNear(P(5)); s({wf:0}); o.wf=AK.fcOffNear(P(5)); s({fc:Object.assign({},c.fc,{dam:{id:'x'}})}); o.dam=AK.fcOffNear(P(5)); s({t:Date.now()-5*36e5}); o.ok=AK.fcOffNear(P(5)); o.id=c.id; localStorage.setItem('alkyon-fc7',JSON.stringify(c)); return o; }""")
         check('m-batch-397 (%s): Μ13.30α η κοντινή πρόγνωση ανοίγει μόνο ως 25 km, ως 24 ώρες, με κύμα, ποτέ φράγματος για θάλασσα'%_bl, r.get('ok') is True and not any(r.get(k) for k in ('far','old','wf','dam')), r)
         c.close()
+    # χωρίς σήμα ανοίγει η κοντινή (≈15 km) με όνομα, απόσταση και ώρα· όταν έρθει η απάντηση, μένει μόνο το σημείο που διάλεξες
+    c=ctx(b,lang='el'); c.add_init_script("localStorage.setItem('alkyon-fc-a','true')"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_function("()=>localStorage.getItem('alkyon-fc7')",timeout=20000); pg.wait_for_timeout(800)
+    pg.evaluate("()=>{ const c=JSON.parse(localStorage.getItem('alkyon-fc7')); c.la+=15/111.2; c.t=Date.now()-5*36e5; localStorage.setItem('alkyon-fc7',JSON.stringify(c)); localStorage.removeItem('alkyon-v4-planfc'); }")
+    _nh=[]; c.route('**/*open-meteo.com/**',lambda rt: _nh.append(rt)); c.add_init_script("if(!sessionStorage.__on){ window.__off=true; Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>!window.__off}); }"); pg.reload(); pg.wait_for_selector('.nearfc',timeout=20000)
+    r={'near':pg.evaluate("()=>document.querySelector('.nearfc').textContent"),'card':pg.locator('.fca').count()}
+    c.unroute('**/*open-meteo.com/**'); c.route('**/*open-meteo.com/**',respond); pg.evaluate("()=>{ window.__off=false; }")   # χωρίς γεγονός «online»: απαντά το αίτημα που εκκρεμούσε
+    for _rt in list(_nh):
+        try: respond(_rt)
+        except Exception: pass
+    pg.wait_for_function("()=>!document.querySelector('.nearfc')&&document.querySelector('.fca')",timeout=25000); pg.wait_for_timeout(500); r['after']=pg.evaluate("()=>document.querySelector('.fcwhere,.fchead,#main').innerText.slice(0,120)")
+    check('m-batch-397: Μ13.30α χωρίς σήμα → κοντινή πρόγνωση με απόσταση και ώρα· με την απάντηση γυρίζει στο σημείο που διάλεξες, χωρίς την παλιά ένδειξη', '15,0 km' in r['near'] and 'Αποθηκεύτηκε' in r['near'] and r['card']>0 and 'Η θέση μου' in r['after'] and not pg._errs, [r,pg._errs]); c.close()
     # GPS κλειστό + γνωστή υπέρβαση στο σημείο της πρόγνωσης → πρώτα η υπέρβαση, ποτέ ✓
     for _bl,_bk in (('el',1),('en',1),('el',99)):
         c=ctx(b,lang=_bl); c.clear_permissions(); c.add_init_script("""Object.defineProperty(navigator,'permissions',{value:{query:()=>Promise.resolve({state:'denied'})}});if(!sessionStorage.__t2){sessionStorage.__t2=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:%d,gust:%d,wave:9}));}"""%(_bk,_bk))
