@@ -283,14 +283,14 @@ document.addEventListener('visibilitychange',function(){ if(document.hidden||!on
 var curAC=null, slowT=null;
 function slowOff(){ clearTimeout(slowT); clearTimeout(svT); slowT=svT=null; }
 /* ---------- m-map-offwx (Ε4, Ε5): ο αποθηκευμένος άνεμος (v4/wxstore.js) ----------
-   Χωρίς σήμα αμέσως· με σήμα και άδειο Χάρτη μετά από 4″ χωρίς απάντηση, ή όταν αποτύχουν οι πηγές. Μπαίνει μόνο αν το φόρτωμα είναι ακόμη το τρέχον και κανένα πλέγμα δεν καλύπτει ήδη τον σταυρό,
-   άρα δεν παίρνει ποτέ τη θέση νεότερου. Έχει τη δική του πραγματική ώρα (at): οι κανόνες των 8 ωρών δεν αλλάζουν. */
+   Χωρίς σήμα αμέσως· με σήμα και άδειο Χάρτη μετά από 4″ χωρίς απάντηση, ή όταν αποτύχουν οι πηγές. Μπαίνει μόνο αν το φόρτωμα είναι ακόμη το τρέχον, και όταν ένα πλέγμα καλύπτει ήδη τον σταυρό μόνο αν το αποθηκευμένο είναι ΝΕΟΤΕΡΟ
+   (κριτική 31/12: ο Χάρτης ανοιχτός από τις 05:00, «Θα βγω» στις 08:25 με «✕», χωρίς σήμα στις 08:30 → πριν έμενε το «✓» των 05:00). Έχει τη δική του πραγματική ώρα (at): οι κανόνες των 8 ωρών δεν αλλάζουν. */
 var svT=null, A24=24*HR;
 function wxs(){ return window.AK&&window.AK.wxStore||null; }
 function crossC(){ var c=(window.AK&&window.AK.crossLL)||map.getCenter(); return {lat:c.lat,lng:c.lng}; }
 function covC(g,c){ var n=g.N-1; return c.lat>=g.lat[0]&&c.lat<=g.lat[n]&&c.lng>=g.lon[0]&&c.lng<=g.lon[n]; }
 function inView(g){ var b=map.getBounds(), n=g.N-1; return b.getSouth()<=g.lat[n]&&b.getNorth()>=g.lat[0]&&b.getWest()<=g.lon[n]&&b.getEast()>=g.lon[0]; }
-async function fromSaved(id){ var S=wxs(), g=null; if(!S||(grid&&covC(grid,crossC()))) return false; try{ g=await S.pick('wind',crossC()); }catch(e){} if(!g||id!==loadId||!on) return false; var c=crossC(); if((grid&&(covC(grid,c)||!covC(g,c)))||(!covC(g,c)&&!inView(g))) return false;
+async function fromSaved(id){ var S=wxs(), g=null; if(!S) return false; try{ g=await S.pick('wind',crossC()); }catch(e){} if(!g||id!==loadId||!on) return false; var c=crossC(); if(grid?!covC(g,c)||(covC(grid,c)&&!(gv(g)>gv(grid)+60e3)):!covC(g,c)&&!inView(g)) return false;
   keep(g); use(g); window.AlkyonWindErr=null; fire(); drawPanel(); label(); seed(); if(!raf) loop(0); return true; }
 /* πάνω από 24 ώρες δεν φαίνεται τίποτα, από όπου κι αν ήρθε: σκέτος παλιός μέσος άνεμος μοιάζει ήπιος */
 function tooOld(g){ return isFinite(g.at)&&ageOf(g)>A24; }
@@ -334,8 +334,8 @@ async function load(o){
   if(!grid){ drawPanel(T('Φόρτωση ανέμου…','Loading wind…'));
     /* 1.14.113: αν αργεί, λέμε ότι η σύνδεση είναι αργή αντί για ατελείωτο «Φόρτωση» */
     slowT=setTimeout(function(){ if(id===loadId&&on&&!grid){ window.AlkyonWindErr='slow'; drawPanel(T('Αργή σύνδεση, ακόμα προσπαθώ…','Slow connection, still trying…')); fire(); } },12000); }
-  try{
-    if(navigator.onLine===false){ if(!quiet){ await fromSaved(id); if(id!==loadId||!on) return; } throw new Error('offline'); } /* χωρίς σύνδεση: όχι αιτήματα που θα κρεμάσουν */
+  var sv0=false; try{
+    if(navigator.onLine===false){ if(!quiet){ sv0=true; await fromSaved(id); if(id!==loadId||!on) return; } throw new Error('offline'); } /* χωρίς σύνδεση: όχι αιτήματα που θα κρεμάσουν */
     if(!quiet&&wxs()&&!(grid&&covC(grid,crossC()))) svT=setTimeout(function(){ fromSaved(id); },4000);
     var g=null, old8=quiet&&!(ageOf(grid)<=A8);
     if(stInside(s,n,w,e)){ try{ g=fromSt(await stFetch(lac.signal)); }catch(se){ g=null; try{ console.warn('wind-static',se&&se.message); }catch(e1){} } }
@@ -354,10 +354,11 @@ async function load(o){
       if(!g) g=await direct();
       if(id!==loadId||!on) return;
     }
-    keep(g); if(o.moved) g.now=1; var bb=quiet?map.getBounds():map.getBounds().pad(0.15), top=best(bb,g)||(quiet||!grid||!cov(grid,bb)?g:grid); if(top!==grid) use(top); if(wxs()) wxs().last('wind',g,crossC(),gn);
-    slowOff(); noRetry(); coolUntil=0; window.AlkyonWindErr=null; back=0; refresh=ageOf(grid)<=A8?'':'fail'; fire(); drawPanel(); if(panel&&keepSc) panel.scrollTop=keepSc; seed(); if(!raf) loop(0); if(!quiet) loadStations();
+    if(tooOld(g)) throw new Error('nodata'); /* απάντηση πάνω από 24 ωρών (αποθήκη του κινητού σε νεκρό σήμα): σαν να μην ήρθε */
+    keep(g); if(o.moved) g.now=1; var bb=quiet?map.getBounds():map.getBounds().pad(0.15), top=best(bb,g)||(quiet||!grid||!cov(grid,bb)?g:grid); if(grid&&grid.src==='saved'&&top!==grid&&covC(grid,crossC())&&gv(grid)>gv(top)) top=grid; /* ήρθε κάτι παλιότερο από το αποθηκευμένο που βλέπεις: μένει το νεότερο */ if(top!==grid) use(top); if(wxs()) wxs().last('wind',g,crossC(),gn);
+    slowOff(); noRetry(); if(grid.src==='saved') retryIn(300e3,function(){ if(on&&!document.hidden) load({moved:1}); }); coolUntil=0; window.AlkyonWindErr=null; back=0; refresh=ageOf(grid)<=A8?'':'fail'; fire(); drawPanel(); if(panel&&keepSc) panel.scrollTop=keepSc; seed(); if(!raf) loop(0); if(!quiet) loadStations();
     if(!quiet&&ageOf(grid)>A45) autoIn(o.moved?Math.max(0,15e3-(Date.now()-lastTry)):Math.max(0,Math.min(grid.at+A75,Math.max(grid.at+A45,grid.seen)+JIT)-Date.now())); /* αργοπορημένο αρχείο: φαίνεται αμέσως με τη δική του ώρα, και από πίσω ζητιέται νεότερο */
-  }catch(err){ if(!quiet&&id===loadId&&on&&navigator.onLine!==false&&(grid||N<=7||netErr(err)||/429|nodata/.test(String(err&&err.message||'')))){ slowOff(); await fromSaved(id); } /* απέτυχαν οι πηγές (αν μένει η δοκιμή με μικρότερο πλέγμα, μετά από εκείνη) */
+  }catch(err){ if(!sv0&&id===loadId&&on&&!(err&&err.message==='notnewer')&&(grid||N<=7||netErr(err)||/429|nodata/.test(String(err&&err.message||'')))){ slowOff(); await fromSaved(id); } /* απέτυχαν οι πηγές (αν μένει η δοκιμή με μικρότερο πλέγμα, μετά από εκείνη) */
     if(id===loadId&&on){ slowOff();
     if(quiet){ if(o.wake&&netErr(err)) autoIn(20e3,'again'); /* το κινητό λέει «σήμα» λίγο πριν δουλέψει στ’ αλήθεια το δίκτυο: μία ακόμη δοκιμή σε 20″, όχι σε 5′ */ setRef('fail'); seed(); if(!raf) loop(0); label(); return; }
     var m=String(err&&err.message||''), lim=/429/.test(m), net=!lim&&netErr(err);
@@ -468,7 +469,7 @@ function loop(ts){
   }
   ctx.globalAlpha=1;
 }
-function moved(){ if(!on) return; clear(); clearTimeout(mvT); mvT=setTimeout(function(){ if(!on) return; back=0; if(grid&&Date.now()<coolUntil){ seed(); label(); return; }
+function moved(){ if(!on) return; clear(); clearTimeout(mvT); mvT=setTimeout(function(){ if(!on) return; back=0; if(grid&&Date.now()<coolUntil){ seed(); label(); fromSaved(loadId); return; }
   var bp=map.getBounds().pad(0.15), had=!!grid&&cov(grid,bp), k=best(bp,grid); if(k&&k!==grid&&(!had||gv(k)>gv(grid))){ use(k); window.AlkyonWindErr=null; fire(); drawPanel(); if(!raf) loop(0); } /* m-wind-fresh: έχουμε ήδη πλέγμα για εδώ → φαίνεται αμέσως, με τη δική του ώρα */
   if(!had||!grid||coarse(grid)) load({moved:!had}); else{ seed(); label(); } },450); }
 function onUnits(){ if(!on) return; drawPanel(); drawStations(); label(); }
@@ -499,6 +500,8 @@ function sampleAll(lat,lon){ if(!grid) return []; var o=[]; grid.m.forEach(funct
 setTimeout(function(){ if(on||grid) return; try{ if(navigator.onLine===false||(navigator.connection&&navigator.connection.saveData)) return;
   var q=qBounds(); if(stInside(q.s,q.n,q.w,q.e)) stFetch().catch(function(){}); else fetchPx({s:q.s,n:q.n,w:q.w,e:q.e},SETS[0]).catch(function(){}); }catch(e){} },1200);
 /* 1.14.113: όταν επιστρέψει η σύνδεση, ο άνεμος ξαναφορτώνει αμέσως (όχι μετά από 45″ ή 3′) */
+window.addEventListener('offline',function(){ if(on&&!busyId) fromSaved(loadId); }); /* m-map-offwx: ίσως το «Θα βγω» έχει νεότερο */
+window.addEventListener('alkyon-wxplan',function(){ if(on&&grid&&!busyId&&!playing&&navigator.onLine!==false&&!(ageOf(grid)<=30*60e3)) load({silent:true,px:true}); }); /* μόλις κατέβηκε νέος καιρός για το σχέδιο: και ο ανοιχτός Χάρτης να μη μείνει πίσω */
 window.addEventListener('online',function(){ if(on&&!grid&&window.AlkyonWindErr) load(); else if(on&&grid&&grid.src==='saved'&&!busyId){ back=0; load({moved:1}); } /* m-map-offwx: ό,τι βγήκε από την αποθήκη ανανεώνεται αμέσως, όσο φρέσκο κι αν είναι */ else auto('wake'); });
 /* m-topcard (16/12/2026): η ταινία ώρας της πάνω κάρτας (v4/wxtop.js) οδηγεί την ώρα του χάρτη· ο κρυφός #ndWindSl μένει για days()/jump() */
 function goto(i){ if(!hours.length) return; i=Math.max(0,Math.min(hours.length-1,Math.round(i))); mine=i!==nowIdx; if(i===hi) return; hi=i; hq=false; if(playing) pause(); sync(); label(); seed(); }

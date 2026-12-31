@@ -30,7 +30,7 @@ test('waveOwn: χωρίς νέο υπολογισμό, στοιχεία ή κε�
 });
 test('waveOwn: «πάνω από το όριο» με τη στρογγυλεμένη τιμή που φαίνεται', () => { assert.equal(own(W(0.54, 0.4), 0.4, 0.5)[1], false); assert.equal(own(W(0.56, 0.4), 0.4, 0.5)[1], true); });
 test('κρίση: η εκτίμηση αλλάζει μόνο το «✓» σε «!», ποτέ προς το πιο χαλαρό', () => {
-  /* m-map-offwx (δηλωμένη αλλαγή): και το «?» λόγω ηλικίας γίνεται «!» όταν η εκτίμησή μας περνά το όριο */ /* δηλωμένη αλλαγή (κρίση ασφάλειας 26/12): και η νύχτα μέσα στα όρια γίνεται «!» */ assert.match(rd('v4/wxcard.js'), /if\(own&&own\.warn&&\(v\.cls==='ok'\|\|\(q\.k==='night'&&!isStale\(W\)&&!waiting\(s\)\)\|\|\(q\.a&&!isStale\(W\)\)\)\) v=\{cls:'warn'/); assert.match(rd('v4/map-view.js'), /if\(own&&own\.warn&&\(o\.cl==='ok'\|\|o\.cl==='ni'\)\)/);
+  /* m-map-offwx (δηλωμένη αλλαγή): και το «?» λόγω ηλικίας γίνεται «!» όταν η εκτίμησή μας περνά το όριο */ /* δηλωμένη αλλαγή (κρίση ασφάλειας 26/12): και η νύχτα μέσα στα όρια γίνεται «!» */ assert.match(rd('v4/wxcard.js'), /if\(own&&own\.warn&&\(v\.cls==='ok'\|\|\(q\.k==='night'&&!isStale\(W\)&&!waiting\(s\)\)\|\|aged\)\) v=\{cls:'warn'/); assert.match(rd('v4/map-view.js'), /if\(own&&own\.warn&&\(o\.cl==='ok'\|\|o\.cl==='ni'\)\)/);
   assert.match(rd('v4/wxpill.js'), /\(lvv===0\|\|cz\.k==='night'\|\|ag\(\)\)&&!s\.land&&!s\.edge&&ms>=n0&&B\.wxCard&&B\.wxCard\.ownOver/); assert.doesNotMatch(rd('v4/wxtop.js'), /waveOwn/);
 });
 test('waveOwnLoad: true = ήρθε, false = δεν υπάρχει εδώ, null = απέτυχε', async () => {
