@@ -199,7 +199,7 @@ function cfLoad(){ if(CF.loaded) return; CF.loaded=true; try{ var a=JSON.parse(l
 function cfTake(e){ var o=e&&CF.m[e.k]; if(!e||(o&&!((e.ft||0)>(o.ft||0)))) return false; CF.m[e.k]=e; cfEmit(e.k); return true; } /* m-map-labels7: εγγραφή παλιάς έκδοσης (κομμένη στις 72 ώρες) δείχνεται, αλλά δεν μετρά ως φρέσκια: ζητιέται μία φορά ξανά */
 function cfSave(){ try{ var now=Date.now(), a=Object.keys(CF.m).map(function(k){ return CF.m[k]; }).filter(function(e){ return !e.sv&&now-e.at<CFOLD; }).sort(function(x,y){ return y.used-x.used; }).slice(0,CFMAX)
     .map(function(e){ var o={k:e.k,lat:e.lat,lng:e.lng,at:e.at,ft:e.ft||0,used:e.used,h:e.h.filter(function(r){ return r[0]>now-3600000&&r[0]<now+169*3600000; })}; if(!e.cut) o.v=8; return o; }); /* m-map-labels7: και οι 7 μέρες (πριν 72 ώρες → μετά από επανεκκίνηση «?» στις μέρες 5–7 ως 30′) */ localStorage.setItem(CFK,JSON.stringify(a)); }catch(x){} }
-function cfPut(c,fc,at,ft){ var e={k:c.k,lat:c.lat,lng:c.lng,at:at||Date.now(),ft:ft>0?Math.min(ft,at||ft):0,used:Date.now(),h:cfPack(fc),fc:fc}; /* m-wind-fresh Ε2: ft = πότε ΚΑΤΕΒΗΚΕ στ’ αλήθεια η πρόγνωση (0 = άγνωστο, μετρά ως παλιά)· at = πότε τη ζητήσαμε, για τη μνήμη */ CF.m[c.k]=e;
+function cfPut(c,fc,at,ft){ var o=CF.m[c.k]; if(o&&o.ft>0&&(ft>0?ft<o.ft:!cfOld(o))){ o.at=Math.max(o.at||0,at||Date.now()); return o; } /* m-map-offwx: απάντηση παλιότερη από αυτήν που έχουμε (αργοπορημένη ή από αποθήκη) δεν τη σκεπάζει: θα χανόταν μια καταιγίδα */ var e={k:c.k,lat:c.lat,lng:c.lng,at:at||Date.now(),ft:ft>0?Math.min(ft,at||ft):0,used:Date.now(),h:cfPack(fc),fc:fc}; /* m-wind-fresh Ε2: ft = πότε ΚΑΤΕΒΗΚΕ στ’ αλήθεια η πρόγνωση (0 = άγνωστο, μετρά ως παλιά)· at = πότε τη ζητήσαμε, για τη μνήμη */ CF.m[c.k]=e;
   Object.keys(CF.m).sort(function(a,b){ return CF.m[b].used-CF.m[a].used; }).slice(3).forEach(function(k){ delete CF.m[k].fc; }); /* όλη η πρόγνωση (για την πάνω κάρτα) μόνο στα 3 πιο πρόσφατα κελιά· τα άλλα κρατούν τις ώρες */
   var ks=Object.keys(CF.m); if(ks.length>CFMAX){ ks.sort(function(a,b){ return CF.m[a].used-CF.m[b].used; }).slice(0,ks.length-CFMAX).forEach(function(k){ delete CF.m[k]; }); } cfSave(); return e; }
 function cfEmit(k){ CF.ls.forEach(function(fn){ try{ fn(k); }catch(x){} }); }
@@ -222,7 +222,7 @@ function cfRetry(){ clearTimeout(CF.rt); CF.rt=setTimeout(function(){ CF.rt=0; t
 B.crossFc=function(lat,lng,slot){ cfLoad(); var W2=slot===2?'want2':'want'; if(lat==null||lng==null||isNaN(lat)||isNaN(lng)) return null; var c=cfCell(lat,lng), e=CF.m[c.k]||null, off=navigator.onLine===false, fr=cfFresh(e);
   if(e) e.used=Date.now();
   if(!fr&&!off){ if(!CF[W2]||CF[W2].k!==c.k){ CF[W2]=c; if(slot===2||!CF.tm||!CF.want2) cfSched(slot===2?200:0); } else if(!CF.tm&&!CF.busy) cfSched(); } else if(CF[W2]&&CF[W2].k===c.k&&fr) CF[W2]=null;
-  if(e&&Date.now()-e.at>CFOLD) e=null;
+  if(e&&(Date.now()-e.at>CFOLD||(e.ft>0&&Date.now()-e.ft>CFOLD))) e=null;
   return {k:c.k,cell:c,e:e,fresh:fr,loading:!fr&&!off&&!(CF.err&&Date.now()<CF.pause),busy:!!(CF.busy&&CF.busy.k===c.k),offline:off,err:!!(CF.err&&Date.now()<CF.pause)}; };
 /* η ώρα του κελιού που περιέχει το ms (ωριαία) */
 B.crossFc.hour=function(e,ms){ if(!e||!e.h) return null; for(var i=0;i<e.h.length;i++){ var r=e.h[i]; if(r[0]<=ms&&ms<r[0]+3600000) return r; } return null; };

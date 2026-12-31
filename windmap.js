@@ -503,7 +503,7 @@ setTimeout(function(){ if(on||grid) return; try{ if(navigator.onLine===false||(n
   var q=qBounds(); if(stInside(q.s,q.n,q.w,q.e)) stFetch().catch(function(){}); else fetchPx({s:q.s,n:q.n,w:q.w,e:q.e},SETS[0]).catch(function(){}); }catch(e){} },1200);
 /* 1.14.113: όταν επιστρέψει η σύνδεση, ο άνεμος ξαναφορτώνει αμέσως (όχι μετά από 45″ ή 3′) */
 window.addEventListener('offline',function(){ if(on&&!busyId) fromSaved(loadId); }); /* m-map-offwx: ίσως το «Θα βγω» έχει νεότερο */
-var plW=false; async function onPlan(){ plW=false; if(!on||!grid) return; if(busyId){ plW=true; return; } if(await fromSaved(loadId)){ if(navigator.onLine!==false&&!busyId) load({moved:1}); } else if(on&&grid&&!busyId&&!playing&&navigator.onLine!==false&&!(ageOf(grid)<=30*60e3)) load({silent:true,px:true}); }
+var plW=false; async function onPlan(){ plW=false; if(!on||!grid) return; if(busyId){ plW=true; return; } if(await fromSaved(loadId)){ if(navigator.onLine!==false&&!busyId) load({moved:1}); } else if(busyId) plW=true; else if(on&&grid&&!playing&&navigator.onLine!==false&&!(ageOf(grid)<=30*60e3)) load({silent:true,px:true}); }
 window.addEventListener('alkyon-wxplan',onPlan); /* μόλις κατέβηκε νέος καιρός για το σχέδιο: και ο ανοιχτός Χάρτης να μη μείνει πίσω */
 window.addEventListener('online',function(){ if(on&&!grid&&window.AlkyonWindErr) load(); else if(on&&grid&&grid.src==='saved'&&!busyId){ back=0; load({moved:1}); } /* m-map-offwx: ό,τι βγήκε από την αποθήκη ανανεώνεται αμέσως, όσο φρέσκο κι αν είναι */ else auto('wake'); });
 /* m-topcard (16/12/2026): η ταινία ώρας της πάνω κάρτας (v4/wxtop.js) οδηγεί την ώρα του χάρτη· ο κρυφός #ndWindSl μένει για days()/jump() */
