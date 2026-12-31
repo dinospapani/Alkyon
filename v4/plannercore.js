@@ -87,7 +87,7 @@ function make(D){ ['limMiss','limNear','nearWv','stormScan','stormNear','nightLi
   function limsOk(L){ return !!L&&ok(L.wind)&&L.wind>0&&ok(L.gust)&&L.gust>0&&ok(L.wave)&&L.wave>0; }
   function cfgOk(c){ return !!c&&ok(c.now)&&typeof c.boat==='boolean'&&c.lake!==true&&(!c.nightStrict||typeof c.night==='function'); }
   function wv(q,c){ return D.nearWv(q.wave,q.waveOff,c.boat); }
-  function limAt(q,c){ return c.nightStrict&&(c.night(q.ms)||c.night(q.ms+H-1))?D.nightLims(c.lims):c.lims; }
+  function limAt(q,c){ return c.nightStrict&&!(c.night(q.ms)===false&&c.night(q.ms+H-1)===false)/* άγνωστο αν είναι νύχτα → τα αυστηρότερα */?D.nightLims(c.lims):c.lims; }
   function no(why,from,to){ return {st:'unknown',near:null,why:[why],over:null,worst:{},storm:null,from:from,to:to}; }
   /* ένα σημείο, ένα διάστημα. ser = {hours:[{ms,wind,gust,wave,waveOff,code}], at: η ΠΑΛΙΟΤΕΡΗ από τις λήψεις ανέμου και κύματος} · c = {now, lims, boat, nightStrict, night(ms), fresh} · open = σκέλος θάλασσας: θέλει και το κύμα ανοιχτά */
   function span(ser,from,to,c,open){ if(!cfgOk(c)) return no(c&&c.lake?'lake':'cfg',from,to); if(!ok(from)||!ok(to)||to<from) return no('time',from,to); if(!limsOk(c.lims)) return no('limits',from,to);
@@ -112,7 +112,7 @@ function make(D){ ['limMiss','limNear','nearWv','stormScan','stormNear','nightLi
   /* wx = {port:ser, ret:ser (μόνο με άλλο λιμάνι επιστροφής), spots:{<stage>: ser ή [ser,…]}, sea:{<seg id>:[δείγματα]}}. Δύο απαντήσεις:
      points = λιμάνι (έξοδος, επιστροφή) και σημεία ψαρέματος · trip = μαζί και η διαδρομή. Χωρίς αποδεδειγμένη διαδρομή με καιρό σε όλο το μήκος, η trip μένει 'unknown'.
      hazards: 'unchecked' ώσπου όλα τα σκέλη να έχουν έλεγχο κινδύνων. onePoint: σημεία όπου η βάρκα κινείται αλλά ο καιρός κρίθηκε σε ένα σημείο. */
-  function trip(T,wx,c){ var bad={points:no('plan'),trip:no('plan'),parts:[],route:'none',hazards:'unchecked',onePoint:[]}; if(!T||!T.ok) return bad; wx=wx||{}; var P=[], R=[], one=[], due=T.retBy, add=function(L,id,ser,r){ r.id=id; around(ser,r,due); L.push(r); };
+  function trip(T,wx,c){ var bad={points:no('plan'),trip:no('plan'),parts:[],route:'none',hazards:'unchecked',onePoint:[]}; if(!T||!T.ok) return bad; wx=wx||{}; if(c) c=Object.assign({},c,{boat:true}); /* ο planner είναι πάντα έξοδος με σκάφος, ό,τι κι αν λέει το Προφίλ */ var P=[], R=[], one=[], due=T.retBy, add=function(L,id,ser,r){ r.id=id; around(ser,r,due); L.push(r); };
     add(P,'exit',wx.port,span(wx.port,T.exitLo,T.exitHi==null?null:T.exitHi+AFTER,c));
     T.segs.forEach(function(s){ if(s.k!=='stay') return; var w=(wx.spots||{})[s.stage], L=Array.isArray(w)?w:[w]; if(!L.length) L=[null]; if(s.way!=='still'&&L.length<2) one.push(s.stage); for(var i=0;i<L.length;i++) add(P,s.id,L[i],span(L[i],s.lo,s.hiTo,c)); });
     var rs=T.otherRet?wx.ret:wx.port; add(P,'return',rs,span(rs,T.retLo,due==null?null:Math.max(due+AFTER,T.landedBy||0),c));
