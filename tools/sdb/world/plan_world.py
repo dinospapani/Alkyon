@@ -124,7 +124,7 @@ def main():
             cells = sorted(cells, key=lambda c: (ctr(c)[0], ctr(c)[1]))
         prog = load(os.path.join(d, 'progress.json'), {})
         todo = [c for c in cells if c['id'] not in prog]
-        retry = [c for c in cells if prog.get(c['id'], {}).get('st') == 'err' and prog[c['id']].get('try', 1) < 2]
+        retry = [c for c in cells if prog.get(c['id'], {}).get('st') == 'err' and (prog[c['id']].get('try', 1) < 2 or (prog[c['id']].get('try', 1) < 3 and 'max() iterable' in (prog[c['id']].get('why') or '')))]  # 1/1/2027: μία ακόμη για τα «max() empty» που έγιναν πριν τη διόρθωση της 25/12
         pick = (todo + retry)[:BATCH]
         if not pick:
             print(cc, ': τελείωσε', flush=True); continue
