@@ -240,8 +240,8 @@ function paintOpen(W,s,c,i,now,bl){ var U=B.wxUnc, x=null; try{ x=W.ext(); }catc
   var v=has?verdict({past:past,lv:q.lv,k:q.k,w:s.w[i],g:s.g[i],h:s.h[i],tp:s.tp[i],L:L,until:um==='night'?'night':um!=null?htxt(um,true):'',ok:okT,why:why,ind:ind,later:ltr}):{cls:'na',txt:T('Φόρτωση…','Loading…')};
   var OFF=navigator.onLine===false, aged=has&&!past&&!s.land&&!s.edge&&(q.a||(isStale(W)&&(q.lv===0||q.k==='night'))); /* m-map-offwx */
   if(has&&!past&&(isStale(W)||q.a)){ if(q.a||q.lv===0||q.k==='night') v={cls:'na',txt:oldTxt(W,s)}; else if(um!=null) v=verdict({past:false,lv:q.lv,k:q.k,w:s.w[i],g:s.g[i],h:s.h[i],tp:s.tp[i],L:L,until:'',ok:'',why:why,ind:ind}); } /* παλιά δεδομένα: ούτε «✓» ούτε «μέσα στα όρια από …» */
-  if(has&&!past&&q.lv>0&&q.k!=='storm'&&q.k!=='sday'&&SDAY[dayStart(ms)]&&v.txt.indexOf(BOLT)<0) v={cls:v.cls,txt:v.txt+' · '+BOLT+' '+T('καταιγίδα αυτή τη μέρα','thunderstorm on this day')};
-  var none=OFF&&(has?s.w[i]==null&&s.g[i]==null&&s.h[i]==null&&s.code[i]==null&&q.lv<1:window.AlkyonWindErr==='offline'); /* μόνο όταν δεν ξέρουμε ΤΙΠΟΤΑ: γνωστή καταιγίδα, ριπές ή κύμα δεν κρύβονται πίσω από αυτό */ if(none&&!past) v={cls:'na',txt:W.noneTxt()};
+  if(has&&!past&&q.lv!==0&&q.k!=='storm'&&q.k!=='sday'&&SDAY[dayStart(ms)]&&v.txt.indexOf(BOLT)<0) v={cls:v.cls,txt:v.txt+' · '+BOLT+' '+T('καταιγίδα αυτή τη μέρα','thunderstorm on this day')};
+  var none=OFF&&(has?s.w[i]==null&&s.g[i]==null&&s.h[i]==null&&s.code[i]==null&&q.lv<1&&!SDAY[dayStart(ms)]:window.AlkyonWindErr==='offline'); /* μόνο όταν δεν ξέρουμε ΤΙΠΟΤΑ: γνωστή καταιγίδα, ριπές ή κύμα δεν κρύβονται πίσω από αυτό */ if(none&&!past) v={cls:'na',txt:W.noneTxt()};
   if(has&&!past&&q.lv<0&&v.cls==='na'&&!isStale(W)&&waiting(s)) v={cls:'na',txt:T('Φορτώνει την πρόγνωση…','Loading the forecast…')};
   /* m-map-labels7: «✕» από άνεμο / κύμα ενώ λείπει ο κωδικός καιρού: δεν σημαίνει «χωρίς καταιγίδα» */
   if(has&&!past&&q.lv===2&&q.k!=='storm'&&s.code&&s.code[i]==null&&v.txt.indexOf(BOLT)<0) v={cls:v.cls,txt:v.txt+' · '+T('Καταιγίδα: ','Thunderstorm: ')+(waiting(s)?T('φορτώνει…','loading…'):T('άγνωστο','unknown'))};

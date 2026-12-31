@@ -239,7 +239,7 @@ function blur(V,cw,ch){
 /* 1.9.12: όσο φορτώνει (ή αν απέτυχε, π.χ. όριο αιτημάτων) η νέα περιοχή, χρησιμοποιείται η προηγούμενη που έχει μοντέλα κύματος,
    ώστε το χρώμα να μη σταματά σε ευθεία γραμμή */
 function regs(){ var out=[]; if(REG&&!gone(REG)) out.push(REG); (window.__ndSeaRegs||[]).forEach(function(r){ if(r!==REG&&r.waves&&r.waves.length&&!gone(r)) out.push(r); }); return out; }
-function srcReg(){ var a=regs().filter(function(x){ return x.waves&&x.waves.length; }), r=a[0]; if(r&&a.length>1&&waveOld(r)){ var n=readyFirst(a.filter(function(x){ return covers(x,map.getBounds()); }))[0]; if(n&&wAt(n)>wAt(r)) r=n; } /* m-map-offwx: ίδια επιλογή με τους αριθμούς όταν η τρέχουσα περιοχή είναι παλιά */ return r||(REG&&gone(REG)?NOREG:REG); }
+function srcReg(){ var a=regs().filter(function(x){ return x.waves&&x.waves.length; }), r=a[0]; if(r&&a.length>1&&(waveOld(r)||a.some(function(x){ return x.saved; }))){ var n=readyFirst(a.filter(function(x){ return covers(x,map.getBounds()); }))[0]; if(n&&wAt(n)>wAt(r)) r=n; } /* m-map-offwx: ίδια επιλογή με τους αριθμούς όταν η τρέχουσα περιοχή είναι παλιά */ return r||(REG&&gone(REG)?NOREG:REG); }
 var NOREG={waves:[],wind:null,t0:0};
 function prepFor(R){ if(!R) return {dur:null,waves:[]}; if(!R._pp||R._pp.t!==curT||R._pp.n!==R.waves.length){ R._pp={t:curT,n:R.waves.length,P:prep(curT,R)}; } return R._pp.P; }
 function prepNow(){ var R=srcReg(); if(PREPT!==curT||!PREP||PREP.reg!==R||PREP.n!==(R&&R.waves?R.waves.length:0)){ PREP=prep(curT,R); PREP.reg=R; PREP.n=R&&R.waves?R.waves.length:0; PREPT=curT; } return PREP; }
@@ -506,7 +506,7 @@ function waveOld(R){ var a=Date.now()-wAt(R); return !(a<=WOLD&&a>=-300000); } /
 function gone(R){ return !!(R&&R.done&&wAt(R)>0&&Date.now()-wAt(R)>86400000); }
 var WOLD=10800000;
 function regFull(R){ if(!R||!R.done||!R.waves||!R.waves.length) return false; var F=R.fail||{}, ok=R.waves.filter(function(m){ return !F[m.name]; }).length; return ok>=2||!Object.keys(F).length; }
-function readyFirst(a){ var now=Date.now(), f=function(x){ return regFull(x)&&now-wAt(x)<WOLD; }, nw=function(x,y){ return wAt(y)-wAt(x); }; var o=a.filter(function(x){ return !f(x); }), w=o.filter(regFull).sort(nw); return a.filter(f).sort(nw).concat(o.map(function(x){ return regFull(x)?w.shift():x; })); } /* m-map-offwx: από δύο ολόκληρες πρώτα η νεότερη */
+function readyFirst(a){ var now=Date.now(), f=function(x){ return regFull(x)&&!waveOld(x); }, T1=function(x){ var t=wAt(x); return t>now+300000?0:t; }, nw=function(x,y){ return T1(y)-T1(x); }; var o=a.filter(function(x){ return !f(x); }), w=o.filter(regFull).sort(nw); return a.filter(f).sort(nw).concat(o.map(function(x){ return regFull(x)?w.shift():x; })); } /* m-map-offwx: από δύο ολόκληρες πρώτα η νεότερη */
 var LOADMAX=12000;
 function regsAt(lat,lon){ var seen=[]; return (window.__ndSeaRegs||[]).concat(REG?[REG]:[]).filter(function(x){ var b=x&&x.b; if(!b||seen.indexOf(x)>=0||gone(x)||!(lat>=b.s&&lat<=b.n&&lon>=b.w&&lon<=b.e)) return false; seen.push(x); return true; }); }
 function pickReg(lat,lon){ var A=regsAt(lat,lon), W=readyFirst(A.filter(function(x){ return x.waves&&x.waves.length; })); return W[0]||A.filter(function(x){ return !x.done; })[0]||null; }
@@ -534,10 +534,13 @@ function wxs(){ return window.AK&&window.AK.wxStore||null; }
 function crossC(){ var c=(window.AK&&window.AK.crossLL)||map.getCenter(); return {lat:c.lat,lng:c.lng}; }
 function wavesAt(c){ return regsAt(c.lat,c.lng).some(function(x){ return x.waves&&x.waves.length; }); }
 function kept(R,gn){ if(R.waves.length){ if(wxs()) wxs().last('sea',R,crossC(),gn,regFull(R)); } if(!regFull(R)||waveOld(R)||!wavesAt(crossC())) fromStore(); }
-function fromStore(){ var S=wxs(); if(!S||!(on||windOn())) return; S.pick('sea',crossC()).then(function(R){ var c=crossC(), b=R&&R.b; if(!b||!(c.lat>=b.s&&c.lat<=b.n&&c.lng>=b.w&&c.lng<=b.e)) return; var h=pickReg(c.lat,c.lng); if(h&&h.waves&&h.waves.length&&!(wAt(R)>wAt(h)+60000)) return;
+function fromStore(){ var S=wxs(); if(!S||!(on||windOn())) return; S.pick('sea',crossC()).then(function(R){ var c=crossC(), b=R&&R.b; if(!b||!(c.lat>=b.s&&c.lat<=b.n&&c.lng>=b.w&&c.lng<=b.e)) return; if((window.__ndSeaRegs||[]).some(function(x){ return x.saved&&x.dataAt===R.dataAt&&x.b.s===b.s&&x.b.w===b.w; })) return; /* μπήκε ήδη */ var h=pickReg(c.lat,c.lng); if(h&&h.waves&&h.waves.length&&!(wAt(R)>wAt(h)+60000)) return;
   var rs=window.__ndSeaRegs=window.__ndSeaRegs||[]; rs.splice(rs.length&&rs[0]===REG?1:0,0,R); if(!REG) REG=R; keep4(rs); PREP=null; if(on) later(); try{ window.dispatchEvent(new CustomEvent('alkyon-seareg')); }catch(e){} }).catch(function(){}); }
-var offT=0; function offSoon(){ if(navigator.onLine!==false&&!(REG&&!REG.done&&Date.now()-REG.t0>4000)) return; /* με σήμα: μόνο όταν το φόρτωμα έχει περάσει τα 4″ */ clearTimeout(offT); offT=setTimeout(fromStore,300); }
-map.on('moveend',offSoon); window.addEventListener('alkyon-windhour',offSoon); window.addEventListener('offline',offSoon); offSoon();
+var offT=0, hrT=0; window.addEventListener('alkyon-wxplan',function(){ fromStore(); });
+/* αλλαγή ώρας (και κάθε βήμα του ▶): όχι ανάγνωση κάθε φορά, το πολύ ανά 60″ όσο υπάρχει κύμα στον σταυρό */
+function offHour(){ if(navigator.onLine===false&&wavesAt(crossC())&&Date.now()-hrT<60000&&Date.now()>=hrT) return; hrT=Date.now(); offSoon(); }
+function offSoon(){ if(navigator.onLine!==false&&!(REG&&!REG.done&&Date.now()-REG.t0>4000)) return; /* με σήμα: μόνο όταν το φόρτωμα έχει περάσει τα 4″ */ clearTimeout(offT); offT=setTimeout(fromStore,300); }
+map.on('moveend',offSoon); window.addEventListener('alkyon-windhour',offHour); window.addEventListener('offline',offSoon); offSoon();
 var mvS=0; function seaMoved(){ clearTimeout(mvS); mvS=setTimeout(function(){ try{ if(on||!windOn()||document.hidden||navigator.onLine===false||(navigator.connection&&navigator.connection.saveData)) return; if(REG&&!REG.done&&Date.now()-REG.t0<15000){ seaMoved(); return; } /* μία περιοχή τη φορά: γρήγορο σύρσιμο δεν στοιβάζει αιτήματα */ var b=map.getBounds(); if(!(b.getNorth()-b.getSouth()<=24&&b.getEast()-b.getWest()<=32)||(covers(REG,b)&&REG.at>0)) return;
   var p=loadRegion(b); PREP=null; try{ window.dispatchEvent(new Event('alkyon-seareg')); }catch(e){} if(p&&p.catch) p.catch(function(){}); }catch(e){} },1000); }
 map.on('moveend',seaMoved); window.addEventListener('alkyon-windhour',seaMoved); window.addEventListener('online',function(){ if(REG&&REG.done&&!regFull(REG)&&(REG.off||Date.now()-REG.t0>30000))REG.at=0; /* m-map-offwx: off = ζητήθηκε χωρίς σήμα → ξανά αμέσως */ /* η REG μένει: το χρονόμετρο και το ανοιχτό Κύμα την ξαναζητούν κι αυτά */ if(on) later(); else seaMoved(); }); /* γύρισε το σήμα και η περιοχή είχε μείνει μισή: ξαναζητιέται τώρα, όχι σε 5′ */

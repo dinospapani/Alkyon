@@ -290,6 +290,8 @@ function wxs(){ return window.AK&&window.AK.wxStore||null; }
 function crossC(){ var c=(window.AK&&window.AK.crossLL)||map.getCenter(); return {lat:c.lat,lng:c.lng}; }
 function covC(g,c){ var n=g.N-1; return c.lat>=g.lat[0]&&c.lat<=g.lat[n]&&c.lng>=g.lon[0]&&c.lng<=g.lon[n]; }
 function inView(g){ var b=map.getBounds(), n=g.N-1; return b.getSouth()<=g.lat[n]&&b.getNorth()>=g.lat[0]&&b.getWest()<=g.lon[n]&&b.getEast()>=g.lon[0]; }
+/* το αποθηκευμένο που βλέπεις στον σταυρό είναι νεότερο από το k: μένει, κι ας μη γεμίζει την οθόνη (κοινός κανόνας για φόρτωμα και σύρσιμο) */
+function holds(k){ return !!(grid&&grid.src==='saved'&&covC(grid,crossC())&&gv(grid)>gv(k)); }
 async function fromSaved(id){ var S=wxs(), g=null; if(!S) return false; try{ g=await S.pick('wind',crossC()); }catch(e){} if(!g||id!==loadId||!on) return false; var c=crossC(); if(grid?!covC(g,c)||(covC(grid,c)&&!(gv(g)>gv(grid)+60e3)):!covC(g,c)&&!inView(g)) return false;
   keep(g); use(g); window.AlkyonWindErr=null; fire(); drawPanel(); label(); seed(); if(!raf) loop(0); return true; }
 /* πάνω από 24 ώρες δεν φαίνεται τίποτα, από όπου κι αν ήρθε: σκέτος παλιός μέσος άνεμος μοιάζει ήπιος */
@@ -355,10 +357,10 @@ async function load(o){
       if(id!==loadId||!on) return;
     }
     if(tooOld(g)) throw new Error('nodata'); /* απάντηση πάνω από 24 ωρών (αποθήκη του κινητού σε νεκρό σήμα): σαν να μην ήρθε */
-    keep(g); if(o.moved) g.now=1; var bb=quiet?map.getBounds():map.getBounds().pad(0.15), top=best(bb,g)||(quiet||!grid||!cov(grid,bb)?g:grid); if(grid&&grid.src==='saved'&&top!==grid&&covC(grid,crossC())&&gv(grid)>gv(top)) top=grid; /* ήρθε κάτι παλιότερο από το αποθηκευμένο που βλέπεις: μένει το νεότερο */ if(top!==grid) use(top); if(wxs()) wxs().last('wind',g,crossC(),gn);
+    keep(g); if(o.moved) g.now=1; var bb=quiet?map.getBounds():map.getBounds().pad(0.15), top=best(bb,g)||(quiet||!grid||!cov(grid,bb)?g:grid); if(top!==grid&&holds(top)) top=grid; /* ήρθε κάτι παλιότερο από το αποθηκευμένο που βλέπεις: μένει το νεότερο */ if(top!==grid) use(top); if(wxs()) wxs().last('wind',g,crossC(),gn);
     slowOff(); noRetry(); if(grid.src==='saved') retryIn(300e3,function(){ if(on&&!document.hidden) load({moved:1}); }); coolUntil=0; window.AlkyonWindErr=null; back=0; refresh=ageOf(grid)<=A8?'':'fail'; fire(); drawPanel(); if(panel&&keepSc) panel.scrollTop=keepSc; seed(); if(!raf) loop(0); if(!quiet) loadStations();
     if(!quiet&&ageOf(grid)>A45) autoIn(o.moved?Math.max(0,15e3-(Date.now()-lastTry)):Math.max(0,Math.min(grid.at+A75,Math.max(grid.at+A45,grid.seen)+JIT)-Date.now())); /* αργοπορημένο αρχείο: φαίνεται αμέσως με τη δική του ώρα, και από πίσω ζητιέται νεότερο */
-  }catch(err){ if(!sv0&&id===loadId&&on&&!(err&&err.message==='notnewer')&&(grid||N<=7||netErr(err)||/429|nodata/.test(String(err&&err.message||'')))){ slowOff(); await fromSaved(id); } /* απέτυχαν οι πηγές (αν μένει η δοκιμή με μικρότερο πλέγμα, μετά από εκείνη) */
+  }catch(err){ if(!sv0&&id===loadId&&on&&(grid||N<=7||netErr(err)||/429|nodata/.test(String(err&&err.message||'')))){ slowOff(); await fromSaved(id); } /* απέτυχαν οι πηγές (αν μένει η δοκιμή με μικρότερο πλέγμα, μετά από εκείνη) */
     if(id===loadId&&on){ slowOff();
     if(quiet){ if(o.wake&&netErr(err)) autoIn(20e3,'again'); /* το κινητό λέει «σήμα» λίγο πριν δουλέψει στ’ αλήθεια το δίκτυο: μία ακόμη δοκιμή σε 20″, όχι σε 5′ */ setRef('fail'); seed(); if(!raf) loop(0); label(); return; }
     var m=String(err&&err.message||''), lim=/429/.test(m), net=!lim&&netErr(err);
@@ -377,7 +379,7 @@ async function load(o){
     var why=lim?T(' Το όριο της πηγής (Open-Meteo) εξαντλήθηκε, δοκίμασε ξανά σε λίγα λεπτά.',' The data source (Open-Meteo) rate limit was reached. Try again in a few minutes.'):(/abort/i.test(m)?T(' Η πηγή άργησε να απαντήσει.',' The source was too slow.'):(m?' ('+m+')':''));
     grid=null; window.AlkyonWindErr=lim?'429':'fail'; fire(); drawPanel(T('Ο άνεμος δεν φορτώθηκε.','Wind did not load.')+why); clear();
     /* 1.7.4: νέα προσπάθεια μόνη της σε 3′ (όχι πιο συχνά, για να μη γεμίζει το όριο) */ retryIn(180000,function(){ if(on&&!grid&&!document.hidden) load(); }); } }
-  finally{ if(busyId===id) busyId=0; }
+  finally{ if(busyId===id){ busyId=0; if(plW) setTimeout(onPlan,0); } }
 }
 /* Μετρήσεις σταθμών (METAR αεροδρομίων): περνούν από συνάρτηση στο Supabase, γιατί η πηγή δεν επιτρέπει κλήση απευθείας από browser. */
 var SUPA='https://sgfohmqwdwtkhtrebnix.supabase.co', SKEY='sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA';
@@ -470,7 +472,7 @@ function loop(ts){
   ctx.globalAlpha=1;
 }
 function moved(){ if(!on) return; clear(); clearTimeout(mvT); mvT=setTimeout(function(){ if(!on) return; back=0; if(grid&&Date.now()<coolUntil){ seed(); label(); fromSaved(loadId); return; }
-  var bp=map.getBounds().pad(0.15), had=!!grid&&cov(grid,bp), k=best(bp,grid); if(k&&k!==grid&&(!had||gv(k)>gv(grid))){ use(k); window.AlkyonWindErr=null; fire(); drawPanel(); if(!raf) loop(0); } /* m-wind-fresh: έχουμε ήδη πλέγμα για εδώ → φαίνεται αμέσως, με τη δική του ώρα */
+  var bp=map.getBounds().pad(0.15), had=!!grid&&cov(grid,bp), k=best(bp,grid); if(k&&k!==grid&&!holds(k)&&(!had||gv(k)>gv(grid))){ use(k); window.AlkyonWindErr=null; fire(); drawPanel(); if(!raf) loop(0); } /* m-wind-fresh: έχουμε ήδη πλέγμα για εδώ → φαίνεται αμέσως, με τη δική του ώρα */
   if(!had||!grid||coarse(grid)) load({moved:!had}); else{ seed(); label(); } },450); }
 function onUnits(){ if(!on) return; drawPanel(); drawStations(); label(); }
 function start(opt){ if(on) return; drop24(); on=true; shown=!(opt&&opt.hidden); document.body.classList.add('ndwind'); ensure(); cv.style.display=shown?'block':'none'; btn.setAttribute('aria-pressed',String(shown)); btn.classList.toggle('on',shown); fit(); map.on('moveend zoomend resize',moved); map.getContainer().addEventListener('click',onTap,true); window.addEventListener('alkyon-units',onUnits); window.addEventListener('resize',fit); load(); }
@@ -501,7 +503,8 @@ setTimeout(function(){ if(on||grid) return; try{ if(navigator.onLine===false||(n
   var q=qBounds(); if(stInside(q.s,q.n,q.w,q.e)) stFetch().catch(function(){}); else fetchPx({s:q.s,n:q.n,w:q.w,e:q.e},SETS[0]).catch(function(){}); }catch(e){} },1200);
 /* 1.14.113: όταν επιστρέψει η σύνδεση, ο άνεμος ξαναφορτώνει αμέσως (όχι μετά από 45″ ή 3′) */
 window.addEventListener('offline',function(){ if(on&&!busyId) fromSaved(loadId); }); /* m-map-offwx: ίσως το «Θα βγω» έχει νεότερο */
-window.addEventListener('alkyon-wxplan',function(){ if(on&&grid&&!busyId&&!playing&&navigator.onLine!==false&&!(ageOf(grid)<=30*60e3)) load({silent:true,px:true}); }); /* μόλις κατέβηκε νέος καιρός για το σχέδιο: και ο ανοιχτός Χάρτης να μη μείνει πίσω */
+var plW=false; async function onPlan(){ plW=false; if(!on||!grid) return; if(busyId){ plW=true; return; } if(await fromSaved(loadId)){ if(navigator.onLine!==false&&!busyId) load({moved:1}); } else if(on&&grid&&!busyId&&!playing&&navigator.onLine!==false&&!(ageOf(grid)<=30*60e3)) load({silent:true,px:true}); }
+window.addEventListener('alkyon-wxplan',onPlan); /* μόλις κατέβηκε νέος καιρός για το σχέδιο: και ο ανοιχτός Χάρτης να μη μείνει πίσω */
 window.addEventListener('online',function(){ if(on&&!grid&&window.AlkyonWindErr) load(); else if(on&&grid&&grid.src==='saved'&&!busyId){ back=0; load({moved:1}); } /* m-map-offwx: ό,τι βγήκε από την αποθήκη ανανεώνεται αμέσως, όσο φρέσκο κι αν είναι */ else auto('wake'); });
 /* m-topcard (16/12/2026): η ταινία ώρας της πάνω κάρτας (v4/wxtop.js) οδηγεί την ώρα του χάρτη· ο κρυφός #ndWindSl μένει για days()/jump() */
 function goto(i){ if(!hours.length) return; i=Math.max(0,Math.min(hours.length-1,Math.round(i))); mine=i!==nowIdx; if(i===hi) return; hi=i; hq=false; if(playing) pause(); sync(); label(); seed(); }

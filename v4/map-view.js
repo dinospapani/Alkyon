@@ -1217,7 +1217,7 @@ function ptRead(){ var X=B.wxTop, o={cl:'na',ic:'…',t:T('Φορτώνει το
   function near(){ var v=V[k]; if(k==='obs'&&s.obs&&X.obsMsg) return X.obsMsg(s.obs); if(!v) return k==='steep'?T('Κοντό απότομο κύμα','Short steep sea'):k==='cap'?T('Πιθανή καταιγίδα','Thunderstorm possible'):k==='sday'?T('Καταιγίδα αυτή τη μέρα','Thunderstorm on this day'):k==='obs'?T('Σταθμός κοντά: πάνω από το όριό σου','Nearby station: over your limit'):T('Προσοχή','Caution'); return (v[2](v[0])===v[2](v[1])?T('Στο όριο: ','At your limit: '):T('Κοντά στο όριο: ','Close to your limit: '))+W[k]; }
   function wx(){ return lv===1?(k==='night'?T('Νύχτα, εντός ορίων','Night, within limits'):near()):T('Καιρός εντός ορίων','Weather within limits'); }
   var age=X.offTxt&&X.offTxt(s)?T('καιρός ','weather ')+(X.atTxt(s)||T('παλιός','old')):''; /* m-map-offwx: από το κινητό → γράφεται από πότε είναι, στη θέση της απόστασης */
-  o.sub=dot(hr,i2,age||dist); o.zone=z||null; o.lv=lv;
+  if(!age&&stale) age=T('μη πρόσφατα δεδομένα','old data'); hs=age||hs; o.sub=dot(hr,i2,age||dist); o.zone=z||null; o.lv=lv;
   if(o.land){ o.ic='–'; o.t=T('Στεριά','Land'); o.lv=-1; return o; }
   var ed=s.edge?T('ακτή ή βράχια','shore or rocks'):''; o.nod=!!(s.edge||s.unk); /* m-depth-land: κανένα βάθος χάρτη στα βράχια ή χωρίς ακριβή ακτή· το «✕» και το «!» μένουν */
   if(past){ o.ic='–'; o.t=T('Ώρα που πέρασε','Past hour'); o.lv=-1; return o; }
