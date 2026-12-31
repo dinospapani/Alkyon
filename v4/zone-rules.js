@@ -53,6 +53,38 @@ var RULES=[SWIM,NETS5,PRO,LARA];
 function ruleOf(z){ if(!z) return null; for(var i=0;i<RULES.length;i++) if(RULES[i].is(z)) return RULES[i]; return null; }
 
 B.zoneMode=mode;
+
+/* ---------- m-nets-zone (Λ6, Dinos 30/12/2026 23:29, 1/1/2027 00:27): δίχτυα στην Κύπρο ----------
+   Πηγές, διαβασμένες 1/1/2027: Καν. 8(2) (ΚΔΠ 416/2019): κανένα δίχτυ από σκάφος από την ακτή ως την ισοβαθή των 5 m, 1/5–31/10 ·
+   Καν. 7(1), 7(2) (ΚΔΠ 256/2024) και άρθρο 13(3)(εΓ) του Νόμου: χωρίς σκάφος μόνο με ειδική άδεια · Καν. 17Α(4) και όρος 15 του ΤΑΘΕ (2026): ο ερασιτέχνης ούτε χρησιμοποιεί ούτε έχει δίχτυα στο σκάφος.
+   Το μέγιστο μήκος ΔΕΝ γράφεται: ο Νόμος (36(Ι)/2026) λέει 40 m, ο Κανονισμός 25 m. Μόνο κείμενο και σχέδιο: ειδοποιήσεις και B.zoneCheck δεν αλλάζουν (NETS5 μένει 'ok'). */
+var h=B.h, GK='alkyon-gear';
+function cyDay(ms){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Nicosia',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms)); }catch(e){ var d=new Date(ms); return d.getFullYear()+'-'+md(d); } }
+/* πέφτει κάποια μέρα από a ως b (ημερομηνία Κύπρου) στο 1/5–31/10; */
+function season(a,b){ if(!(a>0)) return false; if(!(b>=a)) b=a; var x=cyDay(a), y=cyDay(b), i=+x.slice(0,4), n=+y.slice(0,4); for(;i<=n;i++) if(x<=i+'-10-31'&&y>=i+'-05-01') return true; return false; }
+/* θέση στην Κύπρο· χωρίς θέση μετρά η χώρα του χρήστη */
+function cyAt(p){ var c=null; try{ if(p) c=B.countryAt?B.countryAt(p[0],p[1]):(B.region?B.region(p[0],p[1]):null); if(!p||c==null) c=B.country?B.country():''; }catch(e){} return c==='cy'; }
+function dam(p){ try{ return !!(p&&B.damPl&&B.damPl({lat:p[0],lon:p[1]})); }catch(e){ return false; } }
+function ptsOf(it){ var o=[]; ['set','haul'].forEach(function(k){ var s=it&&it[k]; if(!s) return; if(s.a) o.push(s.a); (s.pts||[]).forEach(function(q){ if(q) o.push(q); }); if(s.b) o.push(s.b); }); return o; }
+function live(){ var g=B.ls.get(GK,null); return (g&&Array.isArray(g.items)?g.items:[]).filter(function(i){ return i&&i.type==='net'&&i.state&&i.state!=='done'; }); }
+function liveCy(){ return live().filter(function(i){ return cyAt(ptsOf(i)[0]||null); }); }
+function tripNet(){ var s=B.ls.get('alkyon-safe',null); return !!(s&&s.active&&s.ctx&&s.ctx.h==='net'); }
+/* πάνω στο όριο μετρά ως μέσα (±~30 m): τα πολύγωνα είναι χοντρικά. null = δεν έχουν φορτώσει τα όρια */
+function inZone(ps){ var Z=B.dlsZones; if(!Z||!Z.active||!Z.active()||!Z.netAt) return null; return (ps||[]).some(function(p){ return [[0,0],[.0003,0],[-.0003,0],[0,.00035],[0,-.00035]].some(function(d){ return Z.netAt(p[0]+d[0],p[1]+d[1]); }); }); }
+function warn(ps,a,b){ return season(a,b)&&inZone(ps)===true; }
+function warnIt(it){ if(!it||!it.set||it.set.unknown) return false; var hh=it.haul||{}; return warn(ptsOf(it),it.set.ta,hh.tb||it.done||Date.now()); }
+function need(fn){ var Z=B.dlsZones; if(Z&&Z.active&&Z.active()) return false; if(!B.loadScripts) return false; (Z?Promise.resolve():B.loadScripts(['dlsnames.js','dlszones.js'])).then(function(){ return B.dlsZones&&B.dlsZones.load(); }).then(function(){ if(B.dlsZones&&B.dlsZones.active()) fn(); }).catch(function(){}); return true; }
+var WHO=T('Ερασιτέχνες στην Κύπρο: ','Recreational fishers in Cyprus: '), BAN=T('απαγορεύεται να χρησιμοποιείτε ή να έχετε δίχτυα στο σκάφος, όλο τον χρόνο.','you must not use or carry nets on the boat, all year.');
+function note(w){ return h('div',{class:'warnbox netnote'},h('p',null,h('b',{text:WHO}),BAN+' '+T('Χωρίς σκάφος απαιτείται ειδική άδεια.','Without a boat, a special permit is required.')),
+  w?h('p',{class:'nz',text:'⚠ '+T('Πιθανή ζώνη απαγόρευσης διχτυών από σκάφος (1/5–31/10). Τα όρια είναι ενδεικτικά.','Possible zone where nets from a boat are prohibited (1 May–31 Oct). Boundaries are approximate.')}):null,
+  h('p',{text:T('Η καταγραφή δεν αποτελεί άδεια. Ισχύουν και άλλοι περιορισμοί.','Logging is not permission. Other restrictions apply.')})); }
+function sheetBody(){ return h('div',{class:'netsheet'},
+  h('p',{class:'p'},h('b',{text:WHO}),BAN+' '+T('Χωρίς σκάφος απαιτείται ειδική άδεια του ΤΑΘΕ και ισχύουν πρόσθετοι περιορισμοί.','Without a boat, a special DFMR permit is required and further limits apply.')),
+  h('p',{class:'p'},h('b',{text:T('Για όλους: ','For everyone: ')}),T('τα δίχτυα από σκάφος ως 5 m βάθος απαγορεύονται 1/5–31/10. Τους άλλους μήνες ισχύουν άλλοι κανόνες και άδειες.','nets from a boat to 5 m depth are prohibited 1 May–31 Oct. Other rules and licences apply in the other months.')),
+  h('p',{class:'p',text:T('Αυτός ο περιορισμός αφορά μόνο δίχτυα. Μπορεί να ισχύουν άλλες απαγορεύσεις.','This restriction is only about nets. Other restrictions may apply.')}),
+  !tripNet()&&liveCy().length?h('p',{class:'sub',text:T('Φαίνεται επειδή έχεις δίχτυ σε εξέλιξη.','Shown because you have a net in progress.')}):null); }
+B.nets={on:function(){ return tripNet()||liveCy().length>0; },cy:cyAt,noNet:function(p){ return cyAt(p)&&dam(p); },live:liveCy,season:season,warn:warn,warnIt:warnIt,need:need,note:note,sheetBody:sheetBody,
+  title:T('Δίχτυα: ζώνη ως 5 m βάθος','Nets: zone to 5 m depth'),log:T('Κατέγραψε ρίψη','Log a set')};
 B.zoneRule=function(z,m,d){ var r=ruleOf(z); return r?r.at(m||mode(),d||new Date()):null; };
 /* για το φύλλο της περιοχής στον χάρτη: σήμερα, για κάθε τρόπο ψαρέματος */
 B.zoneToday=function(z,d){ var r=ruleOf(z); if(!r) return null; d=d||new Date();

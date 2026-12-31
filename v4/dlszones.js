@@ -44,16 +44,24 @@ function restr(){ return active()?DATA.filter(function(z){ return RK[z.rk]&&z.rk
 function hidePS(){ return false; }
 var COL={swim:'#e8890c',nets5:'#c98a1a',pro:'#8a7a5c'};
 function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); }
-function sheet(z){ var ru=B.zoneToday?B.zoneToday(z):null;
+function netAt(la,lo){ return !!DATA&&DATA.some(function(z){ return z.rk==='nets5'&&inZ(la,lo,z); }); }
+function sheet(z){
+  if(z.rk==='nets5'&&B.nets){ var nb=B.nets.sheetBody(); nb.append(h('p',{class:'foot',text:B.dlsAttr()+' '+T('Η πηγή είναι οδηγός· ισχύει το επίσημο κείμενο.','The source is a guide; the official text applies.')})); B.sheet({title:B.nets.title,body:nb}); return; }
+  var ru=B.zoneToday?B.zoneToday(z):null;
   var body=h('div',null,h('p',{class:'p',text:z.d}),
     ru?h('div',{class:'ztoday'},ru.rows.map(function(x){ return h('p',{class:'sub',text:(x.k==='ban'?'⛔ ':x.k==='info'?'ℹ️ ':'✅ ')+x.n+': '+x.t}); })):null,
     h('p',{class:'foot',text:B.dlsAttr()+' '+T('Η πηγή είναι οδηγός· ισχύει το επίσημο κείμενο.','The source is a guide; the official text applies.')}));
   B.sheet({title:z.n,body:body}); }
-function drawR(on){ map=M(); if(!map) return; if(grpR){ map.removeLayer(grpR); grpR=null; } if(!on||!active()) return;
-  grpR=L.layerGroup(); restr().forEach(function(z){ var c=COL[z.rk]||'#e8890c';
+/* m-nets-zone: η ζώνη διχτυών ζωγραφίζεται μόνο με Δίχτυ στην έξοδο ή δίχτυ σε εξέλιξη. Το restr() μένει ίδιο (ειδοποιήσεις, κάρτα σημείου, Τομή) */
+var lastOn=false, netWas=null;
+function netOn(){ try{ return !!(B.nets&&B.nets.on()); }catch(e){ return false; } }
+function netSync(){ if(lastOn&&netOn()!==netWas) drawR(true); }
+function drawR(on){ lastOn=!!on; netWas=netOn(); map=M(); if(!map) return; if(grpR){ map.removeLayer(grpR); grpR=null; } if(!on||!active()) return;
+  grpR=L.layerGroup(); restr().filter(function(z){ return z.rk!=='nets5'||netWas; }).forEach(function(z){ var c=COL[z.rk]||'#e8890c';
     L.polygon(z.p,{color:c,weight:1.3,dashArray:z.rk==='pro'?'2 6':'5 4',opacity:.85,fillColor:c,fillOpacity:z.rk==='pro'?0:.08,bubblingMouseEvents:false}).on('click',function(){ sheet(z); }).addTo(grpR); });
   grpR.addTo(map); }
-B.dlsZones={ok:ok,load:load,active:active,bans:bans,restr:restr,extra:extra,frac:frac,hidePS:hidePS,drawR:drawR,sheet:sheet,_data:function(){ return DATA; }};
+B.dlsZones={ok:ok,load:load,active:active,bans:bans,restr:restr,extra:extra,frac:frac,hidePS:hidePS,drawR:drawR,netAt:netAt,sheet:sheet,_data:function(){ return DATA; }};
+['trip','tripstart','tripend'].forEach(function(n){ B.on(n,function(){ setTimeout(netSync,0); }); }); B.on('store',function(k){ if(k==='alkyon-gear') setTimeout(netSync,0); });
 /* φορτώνει μόνο για όσους περνούν την πύλη */
 function boot(){ if(ok()) load().then(function(){ try{ window.dispatchEvent(new Event('alkyon-dlszones')); }catch(e){} }); }
 boot(); setTimeout(boot,3500);

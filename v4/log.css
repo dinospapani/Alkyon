@@ -1613,3 +1613,5 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 /* m-tz-repair */
 .bform.tzfix{gap:12px}.bform.tzfix>.p{margin:0}
 .tzrow{margin:18px 4px 8px;text-align:center}.tzrow .sub{margin:0}.tzrow .linkbtn{min-height:44px}
+/* m-nets-zone */
+.netnote{display:flex;flex-direction:column;gap:6px}.netnote p{margin:0}.netnote .nz{font-weight:700}

@@ -9,7 +9,7 @@ const s = fs.readFileSync(path.join(ROOT, 'v4/gear-view.js'), 'utf8');
 test('Η ρίψη κρατά tkg + στιγμιότυπο tkgs με τα πεδία του m-tk-gear· χωρίς κομμάτι δεν γράφεται τίποτα νέο', () => {
   assert.match(s, /function tkSnap\(t\)\{ var o=\{name:String\(t\.name\|\|''\)\}; \['len','mesh','ht','nk','hooks','hsz','n','tgt'\]/);
   assert.match(s, /function tkStamp\(it,t\)\{ if\(t&&t\.id\)\{ it\.tkg=t\.id; it\.tkgs=tkSnap\(t\);/);
-  assert.match(s, /function pickTk\(type,title,go\)\{ var L=tkOf\(type\); if\(!L\.length\)\{ go\(null\); return; \}/, 'χωρίς καταχωρισμένα: όπως πριν');
+  assert.match(s, /function pickTk\(type,title,go\)\{ var L=tkOf\(type\), nn=type==='net'&&B\.nets&&B\.nets\.cy\(hereCy\(\)\);[^\n]*if\(!L\.length&&!nn\)\{ go\(null\); return; \}/, 'χωρίς καταχωρισμένα: όπως πριν, εκτός από δίχτυ στην Κύπρο (m-nets-zone, δηλωμένη αλλαγή)');
 });
 test('Ένα εργαλείο δεν έχει δύο ενεργές ρίψεις: το φύλλο δεν το ξεκινά και το startSet/haulNew το αγνοούν', () => {
   assert.match(s, /function tkBusy\(id\)\{ return !!id&&G\(\)\.items\.some\(function\(i\)\{ return i\.tkg===id&&\(i\.state==='setting'\|\|i\.state==='hauling'\|\|i\.state==='out'\); \}\); \}/);
