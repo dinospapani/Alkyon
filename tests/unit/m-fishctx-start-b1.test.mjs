@@ -20,7 +20,7 @@ function mk(srv, seed) {
 test('Ασφάλεια (μπλοκάρει το release): payload safety_trips / safeLoc / args του ▶ ίδια με το main', () => {
   const s = SRC('v4/trip.js'), h = x => crypto.createHash('sha256').update(x || '').digest('hex').slice(0, 16);
   const fn = name => { const i = s.indexOf('\nfunction ' + name + '('); const j = s.indexOf('\nfunction ', i + 5); return s.slice(i, j); };
-  assert.equal(h(fn('pushTrip')), '350e107dda46f4a0'); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
+  assert.equal(h(fn('pushTrip')), 'e1c4b1969e2dfbb8' /* δηλωμένη αλλαγή m14 (Μ1.57): μόνο ο έλεγχος της απάντησης· το payload φυλάγεται στο m14-trip-ack */); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
   assert.equal(h(s.match(/var args=\{prof:tProf[^\n]*?\};/)[0]), 'c26fbc46e9465769');
 });
 

@@ -59,7 +59,8 @@ test('#3 υπενθυμίσεις: Τ−15, Τ πάντα· +⅓ και +⅔ τ�
   assert.ok(TR.includes("ln.cancel({notifications:DUE_IDS.map(function(i){ return {id:i}; })})"), 'σβήνονται όλες όταν αλλάζει η ώρα ή τελειώνει η έξοδος');
 });
 test('#3 «Γύρισα» ισχύει μόνο για την ίδια ώρα επιστροφής και για ενεργή έξοδο', () => {
-  assert.ok(TR.includes("else if(a.actionId==='back'&&+x.due===s.due) setTimeout(function(){ if(load().active) back(); },400);"));
+  assert.ok(TR.includes("else if(a.actionId==='back'&&same) setTimeout(function(){ if(load().active) back(); },400);")); /* δηλωμένη αλλαγή m14 (Μ1.58): same = ίδια ώρα που ισχύει ΚΑΙ ίδια ώρα που ζητήθηκε */
+  assert.ok(TR.includes("var same=+x.due===dueFor(s)&&(x.req==null||+x.req===s.due);"));
 });
 test('#2 προειδοποίηση και δοκιμή μόνο στην εγκατεστημένη εφαρμογή· η δοκιμή δεν στέλνει τίποτα χωρίς άδεια', () => {
   assert.ok(TR.includes("if(LNp()){ if(nfSt==='off') lines.push("));
