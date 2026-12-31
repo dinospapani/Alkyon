@@ -42,7 +42,7 @@ function arr(a){ return Array.isArray(a)?a:[]; }
 function atBoat(p){ var s=p.start&&p.start.k; return s==='boat'||(s==='marina'&&!!p.boat&&p.boat.at==='marina'); }
 function drives(a){ return arr(a).filter(function(x){ return x&&x.k==='drive'; }); }
 /* γραμμή συρτής: μόνο αν ξεκινά από το ίδιο το σημείο. Το επόμενο σκέλος αρχίζει εκεί που τελειώνει */
-function areaOf(x){ var L=line({k:'route',pts:x.area}), q=pos(x.spot); return L&&q&&km(L[0],q)<=NEARKM?L:null; }
+function areaOf(x){ if(x.way!=='troll'&&x.way!=='drift') return null; /* ίχνος που έμεινε από παλιά συρτή δεν μετακινεί στατικό ψάρεμα */ var L=line({k:'route',pts:x.area}), q=pos(x.spot); return L&&q&&km(L[0],q)<=NEARKM?L:null; }
 function endPos(x){ var L=areaOf(x); return L?L[L.length-1]:pos(x.spot); }
 function prevPos(p,i){ return i?endPos(p.stages[i-1]):pos(p.port); }
 function check(p){ var e=[]; if(!p||typeof p!=='object') return ['plan']; var A=p.anchor, S=arr(p.stages), b=p.boat&&p.boat.at, s=p.start&&p.start.k, own=!(p.boat&&p.boat.tow==='other'), out=drives(p.out), hm=drives(p.home), ids={}, tr=function(x){ return !!x.trailer; };
