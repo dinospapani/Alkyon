@@ -1,0 +1,10 @@
+{
+ "area": "wp0p100_0p65_102p70",
+ "pass": false,
+ "error": "καμία καθαρή λήψη Sentinel-2",
+ "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 323, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 188, in main\n    items = s2_items(); B, G, R, (tr, crs, shp), ns = s2_composite(items)\n            ^^^^^^^^^^\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 45, in s2_items\n    if not it: raise RuntimeError('καμία καθαρή λήψη Sentinel-2')\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: καμία καθαρή λήψη Sentinel-2\n",
+ "log": [
+  "S2: καμία λήψη Μάι–Οκτ → όλοι οι μήνες 0",
+  "S2: σύννεφα < 15 % 0"
+ ]
+}
