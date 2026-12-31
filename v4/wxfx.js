@@ -220,16 +220,21 @@ function cfRetry(){ clearTimeout(CF.rt); CF.rt=setTimeout(function(){ CF.rt=0; t
 B.crossFc=function(lat,lng,slot){ cfLoad(); var W2=slot===2?'want2':'want'; if(lat==null||lng==null||isNaN(lat)||isNaN(lng)) return null; var c=cfCell(lat,lng), e=CF.m[c.k]||null, off=navigator.onLine===false, fr=cfFresh(e);
   if(e) e.used=Date.now();
   if(!fr&&!off){ if(!CF[W2]||CF[W2].k!==c.k){ CF[W2]=c; if(slot===2||!CF.tm||!CF.want2) cfSched(slot===2?200:0); } else if(!CF.tm&&!CF.busy) cfSched(); } else if(CF[W2]&&CF[W2].k===c.k&&fr) CF[W2]=null;
-  if(e&&(Date.now()-e.at>CFOLD||(e.ft>0&&Date.now()-e.ft>CFOLD))) e=null; var pe=pgCell(c); if(pe&&pe.ft>(e?(e.ft>0?Math.min(e.ft,e.at):0):-1)) e=pe; /* m-map-offwx: ριπές και καταιγίδα του «Θα βγω», μόνο όταν είναι νεότερες */
+  if(e&&(Date.now()-e.at>CFOLD||(e.ft>0&&Date.now()-e.ft>CFOLD))) e=null; var pe=fr?null:pgCell(c); /* φρέσκο κελί με πλήρη πρόγνωση δεν αλλάζει */ if(pe&&pe.ft>(e?(e.ft>0?Math.min(e.ft,e.at):0):-1)) e=e?pgMix(c.k,e,pe):pe; /* m-map-offwx: άνεμος, ριπές και καταιγίδα του «Θα βγω», μόνο όταν είναι νεότερες */
   return {k:c.k,cell:c,e:e,fresh:fr,loading:!fr&&!off&&!(CF.err&&Date.now()<CF.pause),busy:!!(CF.busy&&CF.busy.k===c.k),offline:off,err:!!(CF.err&&Date.now()<CF.pause)}; };
 /* m-map-offwx: το πλέγμα ριπών / κωδικού γύρω από το σημείο του σχεδίου (wxstore.js), σαν κελί. Διαβάζεται μία φορά και ξανά όταν αλλάξει */
 var PG={r:null,m:{},on:false,n:0};
 function pgLoad(){ if(!B.wxDb) return; var n=++PG.n; B.wxDb().then(function(S){ return S.get('g'); }).then(function(a){ if(n!==PG.n) return; PG.r=a[0]||null; PG.m={}; if(PG.r||PG.had) cfEmit('plan'); PG.had=!!PG.r; }).catch(function(){}); }
+/* κύμα και περίοδος μένουν από το κελί που είχαμε, με τη δική τους ώρα (wt): το σχέδιο δεν σβήνει ένα «✕» από κύμα */
+var PGX={};
+function pgMix(k,e,pe){ var o=PGX[k]; if(o&&o.e===e&&o.pe===pe) return o.m; var w={}; e.h.forEach(function(r){ w[r[0]]=r; }); var m=Object.assign({},pe,{wt:e.ft>0?Math.min(e.ft,e.at):0,h:pe.h.map(function(r){ var q=w[r[0]], z=r.slice(); if(q){ z[4]=q[4]; z[5]=q[5]; } return z; }),cut:e.cut}); PGX={}; PGX[k]={e:e,pe:pe,m:m}; return m; }
+/* πότε κατέβηκε το ΠΑΛΙΟΤΕΡΟ στοιχείο του κελιού (0 = άγνωστο) */
+function cfT(e){ var a=e?[e.ft,e.at].concat(e.wt===undefined?[]:[e.wt]):[0]; return a.every(function(x){ return x>0; })?Math.min.apply(null,a):0; }
 function pgCell(c){ if(!B.wxDb) return null; if(!PG.on){ PG.on=true; pgLoad(); window.addEventListener('alkyon-wxsaved',function(ev){ if(!ev.detail||ev.detail.k==='g') pgLoad(); }); window.addEventListener('alkyon-wxgone',function(){ PG.r=null; PG.m={}; pgLoad(); }); }
   var r=PG.r, S=B.wxStore; if(!r||!S||!S.mine(r)||!S.covers(r,c)) return null; if(!(c.k in PG.m)){ var h=S.gustCell(r,c.lat,c.lng); PG.m[c.k]=h?{k:c.k,lat:c.lat,lng:c.lng,at:r.at,ft:r.at,used:0,h:h,v:8,plan:1}:null; } return PG.m[c.k]; }
 /* η ώρα του κελιού που περιέχει το ms (ωριαία) */
 B.crossFc.hour=function(e,ms){ if(!e||!e.h) return null; for(var i=0;i<e.h.length;i++){ var r=e.h[i]; if(r[0]<=ms&&ms<r[0]+3600000) return r; } return null; };
-B.crossFc.old=cfOld; B.crossFc.SAFE=CFSAFE;
+B.crossFc.old=cfOld; B.crossFc.t=cfT; B.crossFc.SAFE=CFSAFE;
 B.crossFc.on=function(fn){ CF.ls.push(fn); };
 /* m-tripstart β2: η πιο πρόσφατη πλήρης πρόγνωση κοντά σε ένα σημείο (≤ 0,2°), ΧΩΡΙΣ νέα κλήση· για τη φόρμα έναρξης εξόδου */
 B.crossFc.peek=function(lat,lng){ try{ cfLoad(); var best=null; Object.keys(CF.m).forEach(function(k){ var e=CF.m[k]; if(!e||!e.fc||!e.fc.days) return; if(lat!=null&&(Math.abs(e.lat-lat)>0.2||Math.abs(e.lng-lng)>0.25)) return; if(!best||e.at>best.at) best=e; }); return best?{fc:best.fc,at:best.at}:null; }catch(x){ return null; } };

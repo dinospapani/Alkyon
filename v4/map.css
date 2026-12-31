@@ -2504,3 +2504,4 @@ html.nightred .tgmob{background:#1a0000;box-shadow:0 0 0 3px #fff}
 .wcask{flex:none;min-height:44px;min-width:44px;padding:0 12px;margin:4px 0 0;border:1.5px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 /* m-map-offwx: «Χωρίς σήμα · 09:13» στην κεφαλίδα της κάτω κάρτας: ουδέτερο, όχι κίτρινη προειδοποίηση */
 .wxcard .wcstale.off{background:rgba(var(--wt-rgb),.14);color:var(--wt-ink)}
+.wxcard .wchd.w2{flex-wrap:wrap;row-gap:0}.wxcard .wchd.w2 .wchl{flex:1 1 0}.wxcard .wchd.w2 .wcstale{order:3}.wxcard .wchd.w2::after{content:'';order:2;flex:0 0 100%;height:0}.wxcard .wchd.w2 .wcstale{margin:0 0 1px}.wxcard.f2 .wchd.w2{min-height:0}.wxcard.f2 .wchd.w2 .wcstale{padding:0 6px;line-height:1.15}.wxcard.f2 .wchd.w2 .wcinfo{height:24px;min-height:0}
