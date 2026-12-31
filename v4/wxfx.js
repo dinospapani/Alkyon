@@ -220,7 +220,7 @@ function cfRetry(){ clearTimeout(CF.rt); CF.rt=setTimeout(function(){ CF.rt=0; t
 B.crossFc=function(lat,lng,slot){ cfLoad(); var W2=slot===2?'want2':'want'; if(lat==null||lng==null||isNaN(lat)||isNaN(lng)) return null; var c=cfCell(lat,lng), e=CF.m[c.k]||null, off=navigator.onLine===false, fr=cfFresh(e);
   if(e) e.used=Date.now();
   if(!fr&&!off){ if(!CF[W2]||CF[W2].k!==c.k){ CF[W2]=c; if(slot===2||!CF.tm||!CF.want2) cfSched(slot===2?200:0); } else if(!CF.tm&&!CF.busy) cfSched(); } else if(CF[W2]&&CF[W2].k===c.k&&fr) CF[W2]=null;
-  if(e&&(Date.now()-e.at>CFOLD||(e.ft>0&&Date.now()-e.ft>CFOLD))) e=null; var pe=fr?null:pgCell(c); /* φρέσκο κελί με πλήρη πρόγνωση δεν αλλάζει */ if(pe&&pe.ft>(e?(e.ft>0?Math.min(e.ft,e.at):0):-1)) e=e?pgMix(c.k,e,pe):pe; /* m-map-offwx: άνεμος, ριπές και καταιγίδα του «Θα βγω», μόνο όταν είναι νεότερες */
+  if(e&&(Date.now()-e.at>CFOLD||(e.ft>0&&Date.now()-e.ft>CFOLD))) e=null; var pe=pgCell(c); /* κρίνει μόνο η πραγματική ώρα, όχι πότε ζητήθηκε το κελί (παλιά απάντηση μετρά 5′ ως «φρέσκια»)· το κύμα μένει του κελιού */ if(pe&&pe.ft>(e?(e.ft>0?Math.min(e.ft,e.at):0):-1)) e=e?pgMix(c.k,e,pe):pe; /* m-map-offwx: άνεμος, ριπές και καταιγίδα του «Θα βγω», μόνο όταν είναι νεότερες */
   return {k:c.k,cell:c,e:e,fresh:fr,loading:!fr&&!off&&!(CF.err&&Date.now()<CF.pause),busy:!!(CF.busy&&CF.busy.k===c.k),offline:off,err:!!(CF.err&&Date.now()<CF.pause)}; };
 /* m-map-offwx: το πλέγμα ριπών / κωδικού γύρω από το σημείο του σχεδίου (wxstore.js), σαν κελί. Διαβάζεται μία φορά και ξανά όταν αλλάξει */
 var PG={r:null,m:{},on:false,n:0};
