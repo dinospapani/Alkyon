@@ -1,0 +1,143 @@
+diff --git a/seastate.js b/seastate.js
+index a905d2d..d9cbcdf 100644
+--- a/seastate.js
++++ b/seastate.js
+@@ -514,7 +514,9 @@ function pickReg(lat,lon){ var A=regsAt(lat,lon), W=readyFirst(A.filter(function
+ function waveSt(R){ if(!R) return ''; if(regFull(R)) return waveOld(R)?'old':''; /* 'old' = πάνω από 3 ώρες παλιό και δεν ήρθε νεότερο */ return !R.done?(Date.now()-R.t0<LOADMAX?'load':'part'):(R.waves&&R.waves.length?'part':''); }
+ /* ανανέωση και ΧΩΡΙΣ ανοιχτό Κύμα (η κρίση των ορίων το χρησιμοποιεί και μόνο με Άνεμο· πριν η προφόρτωση έτρεχε μία φορά) */
+ setInterval(function(){ try{ if(!REG||!REG.done||(REG.saved&&navigator.connection&&navigator.connection.saveData)||(on&&gone(REG)&&(PREP=null,later(),false))||Date.now()-REG.at<3600000||document.hidden||navigator.onLine===false||!(on||windOn())) return; var b=map.getBounds(); if(b.getNorth()-b.getSouth()<=24&&b.getEast()-b.getWest()<=32){ var p=loadRegion(b); if(p&&p.catch) p.catch(function(){}); } }catch(e){} },60000);
+-window.AlkyonSeaState.stateAt=function(lat,lon){ var R=pickReg(lat,lon), st=waveSt(R); return {st:st,at:R?wAt(R):0,sv:!!(R&&R.saved),key:R?R.t0+':'+(R.waves||[]).length+':'+st:'0',exp:R&&st===''&&R.done?wAt(R)+WOLD:0}; };
++/* m-map-offwx (κριτική 31/12): νεότερη λήψη που ήρθε μισή δεν αλλάζει την τιμή (κανόνας 25/12), αλλά αν ένα μοντέλο της δίνει περισσότερο μπαίνει στο hx: πάνω από το όριο → «!», ποτέ «✓» από την παλιότερη */
++function newPart(R,lat,lon){ return R?regsAt(lat,lon).filter(function(x){ return x!==R&&x.done&&x.waves&&x.waves.length&&!regFull(x)&&!waveOld(x)&&wAt(x)>wAt(R)+60000; }):[]; }
++window.AlkyonSeaState.stateAt=function(lat,lon){ var R=pickReg(lat,lon), st=waveSt(R), np=newPart(R,lat,lon); return {st:st,at:R?wAt(R):0,sv:!!(R&&R.saved),key:R?R.t0+':'+(R.waves||[]).length+':'+st+np.map(function(x){ return '+'+x.t0; }).join(''):'0',exp:R&&st===''&&R.done?wAt(R)+WOLD:0}; };
+ window.AlkyonSeaState._full=regFull; window.AlkyonSeaState._ready=readyFirst; /* για τα tests */
+ /* m-topcard (16/12/2026): σειρά κύματος ανά ώρα σε ένα σημείο, από τα ίδια μοντέλα με το χρώμα του χάρτη (για την ταινία ώρας και την πάνω κάρτα).
+    Μέσος όρος των μοντέλων· κατεύθυνση ως διάνυσμα. Δουλεύει και πριν πατηθεί «Κύμα» αν η περιοχή έχει ήδη φορτωθεί (προφόρτωση). Ώρες UTC «YYYY-MM-DDTHH:00». */
+@@ -525,6 +527,7 @@ window.AlkyonSeaState.seriesAt=function(lat,lon){ var RG=pickReg(lat,lon); if(!R
+       got[mi][ti]=!!s; if(s){ hs+=s[0]; if(s[0]>hx) hx=s[0]; u+=s[1]; v+=s[2]; if(s[4]>0){ tp+=s[3]/s[4]; tpn++; } n++; } });
+     out.hx.push(n?hx:null); out.h.push(n?(worst?hx:hs/n):null); out.tp.push(tpn?tp/tpn:null); out.dir.push(n&&(u||v)?(Math.atan2(u,v)*180/Math.PI+360)%360:null); }
+   var has=got.map(function(g){ return g.indexOf(true)>=0; }); for(var t2=0;t2<T0.length;t2++){ var pt=got.some(function(g,q){ return has[q]&&!g[t2]; }); out.part.push(pt); if(pt) out.h[t2]=out.hx[t2]; }
++  newPart(RG,lat,lon).forEach(function(x){ x.waves.forEach(function(m){ var ix={}; m.t.forEach(function(t,k){ ix[t]=k; }); T0.forEach(function(t,ti){ var k=ix[t]; if(k===undefined||out.hx[ti]==null) return; var s=latSample(m.L,lat,lon,function(p){ var h=m.h[p][k]; return h==null?null:[h]; }); if(s&&s[0]>out.hx[ti]) out.hx[ti]=s[0]; }); }); });
+   return out; };
+ window.AlkyonSeaState.ready=function(){ return !!(on&&REG&&regs().some(function(x){ return x.waves&&x.waves.length; })); };
+ /* m-wxcard-rain (Κύμα 26/12 09:56 α): ο χάρτης πήγε σε νέα περιοχή χωρίς ανοιχτό Κύμα, ενώ ο άνεμος τρέχει (ορατός ή κρυφός) → ζήτα και εκεί το κύμα. Πριν δεν ζητιόταν ποτέ και ένα «✕» από κύμα έμενε «!».
+diff --git a/tests/unit/m-map-offwx.test.mjs b/tests/unit/m-map-offwx.test.mjs
+index 0cb478c..9494a04 100644
+--- a/tests/unit/m-map-offwx.test.mjs
++++ b/tests/unit/m-map-offwx.test.mjs
+@@ -88,8 +88,11 @@ test('σχέδιο στην Κύπρο: κοινό αρχείο ανέμου, δ
+ test('σχέδιο: μισή αποτυχία λέει ΤΙ λείπει· παλιό κοινό αρχείο → απευθείας· λίμνη χωρίς κύμα · απάντηση από το μέλλον ή με άλλες ώρες δεν μπαίνει', async () => {
+   const go = async (o, f = { fc: fcst(), ft: T00 }) => { const a = env(); net(a.S, o); const r = await a.W.plan(PL, 'k', f); return [r.k, r.miss.join()]; };
+   assert.deepEqual(await go({ sea: 502 }), ['partial', 'wave']); assert.deepEqual(await go({ st: 502, wind: 429 }), ['partial', 'wind']); assert.deepEqual(await go({}, {}), ['partial', 'gust,code']); assert.deepEqual(await go({}, { fc: fcst(), ft: 0 }), ['partial', 'gust,code'], 'άγνωστη ώρα'); assert.deepEqual(await go({}, { fc: fcst({ code: null }), ft: T00 }), ['partial', 'code']); assert.deepEqual(await go({ st: 502, wind: 502, sea: 502 }, {}), ['none', 'wind,wave,gust,code']);
+-  assert.deepEqual(await go({ sea: 502 }, { fc: fcst(), ft: T00, lake: true }), ['full', '']); assert.deepEqual(await go({ sea: (u, n) => mar(n, T00, null) }), ['full', ''], 'κανένα μοντέλο δεν έχει θάλασσα εκεί'); assert.deepEqual(await go({ sea: (u, n) => /ewam/.test(u) || /ecmwf/.test(u) ? 502 : mar(n, T00, 0.5) }), ['partial', 'wave'], 'ένα μόνο μοντέλο δεν δίνει ποτέ «✓»: δεν λέμε «αποθηκεύτηκε»');
++  assert.deepEqual(await go({ sea: 502 }, { fc: fcst(), ft: T00, lake: true }), ['full', '']); assert.deepEqual(await go({ sea: (u, n) => mar(n, T00, null) }), ['partial', 'wave'], 'κανένα μοντέλο δεν έδωσε κύμα: λείπει, εκτός από λίμνη'); assert.deepEqual(await go({ sea: (u, n) => /ewam/.test(u) || /ecmwf/.test(u) ? 502 : mar(n, T00, 0.5) }), ['partial', 'wave'], 'ένα μόνο μοντέλο δεν δίνει ποτέ «✓»: δεν λέμε «αποθηκεύτηκε»');
+   const a = env(); net(a.S, { st: () => ({ v: 1, N: 3, lat: lin(33, 36.4, 3), lon: lin(31, 35.8, 3), fetched_at: iso(T00), data: ob(9, T00 - 6 * HR, 11) }) }); await a.W.plan(PL, 'k', {}); assert.equal((await a.W.pick('wind', C)).at, T00, 'παλιό περιεχόμενο με νέα ώρα: κρίνει η πραγματική'); assert.deepEqual(await go({ st: 502, wind: (u, n) => ob(n, T00 + 3 * HR, 5) }), ['partial', 'wind']); assert.deepEqual(await go({ st: 502, wind: (u, n) => ob(n, T00, 5).map((p, i) => i ? p : ob(1, T00 - 6 * HR, 5)[0]) }), ['partial', 'wind']); });
++test('λήψη σχεδίου που άργησε δεν γράφεται πάνω στο επόμενο, ούτε μετά από ακύρωση', async () => {
++  const a = env(); let hold; net(a.S); const F = a.S.fetch; a.S.fetch = u => new Promise(r => { (hold = hold || []).push(() => r(F(u))); }); const A = a.W.plan(PL, 'A', { fc: fcst(), ft: T00 }); await flush(); a.S.fetch = F; const h = hold; await a.W.plan({ lat: 35, lon: 33 }, 'B', { fc: fcst(), ft: T00 }); a.S.fetch = F; h.forEach(f => f()); await A; assert.deepEqual(['wind', 'sea', 'pt'].map(p => a.disk.get('plan:' + p).key), ['B', 'B', 'B']);
++  const b = env(); net(b.S); const G = b.S.fetch; let go2; b.S.fetch = u => new Promise(r => { go2 = (go2 || []).concat(() => r(G(u))); }); const P = b.W.plan(PL, 'A', {}); await flush(); await b.W.free('A'); b.S.fetch = G; go2.forEach(f => f()); await P; assert.equal(b.disk.size, 0); });
+ test('μοντέλο κύματος που δεν απάντησε μένει γραμμένο: η κρίση μετά παίρνει τη χειρότερη τιμή, όχι τον μέσο όρο', async () => { const a = env(); net(a.S, { sea: (u, n) => /ecmwf/.test(u) ? 502 : mar(n, T00, 0.5) }); await a.W.plan(PL, 'k', {}); const R = await a.W.pick('sea', C); assert.deepEqual(Object.keys(R.fail), ['ECMWF WAM']); assert.deepEqual(R.waves.map(m => m.id), ['meteofrance_wave', 'ewam']); });
+ function pre(o = {}) { const S = { now: Date.parse('2026-12-30T08:00:00Z'), trip: false, on: true, plans: o.plans || [], res: [], T: [] }, L = o.L || {}, calls = [], said = []; class D extends Date { constructor(...a) { a.length ? super(...a) : super(S.now); } static now() { return S.now; } }
+   const B = { T: a => a, EN: false, h: () => ({}), pad: n => String(n).padStart(2, '0'), toast: t => said.push(t), trip: { active: () => S.trip }, prof: () => 'boat', ls: { get: (k, d) => k in L ? L[k] : d, set: (k, v) => { L[k] = JSON.parse(JSON.stringify(v)); return true; } }, plans: { list: () => S.plans.filter(p => p.date >= '2026-12-' + new D().getDate() || p.date > '2027'), set: (d, p) => { S.plans = S.plans.filter(x => x.date !== d); if (p) S.plans.push({ ...p, date: d }); S.plans.sort((a, b) => a.date < b.date ? -1 : 1); } },
+@@ -146,7 +149,12 @@ test('κύμα πάνω από 24 ώρες δεν φαίνεται πουθεν
+   let asked = 0; const sv = { ...R(now - 2 * HR), saved: true, at: 0 }; c.window.AK.wxStore = { pick: async () => { asked++; return sv; } }; c.fromStore(); await flush(3); assert.equal(asked, 1); assert.equal(c.pickReg(34.6, 33), sv, 'νεότερο στην αποθήκη από τη μνήμη → μπαίνει'); c.window.__ndSeaRegs = [R(now - HR)]; const mem = c.window.__ndSeaRegs[0]; c.fromStore(); await flush(3); assert.equal(c.pickReg(34.6, 33), mem, 'παλιότερο όχι'); c.window.__ndSeaRegs = []; c.fromStore(); await flush(3); assert.equal(c.pickReg(34.6, 33), sv); c.window.__ndSeaRegs = []; vm.runInContext('REG=null', c); const late = c.fromStore(); const nw = R(now); c.window.__ndSeaRegs = [nw]; await flush(3); assert.deepEqual([...c.window.__ndSeaRegs], [nw], 'ήρθε νέο όσο διάβαζε'); assert.match(SS, /if\(REG&&covers\(REG,bounds\)&&Date\.now\(\)-REG\.at<3600000/); });
+ test('ριπές σημείου: στρογγύλεμα που δεν χαλαρώνει· από την αποθήκη μόνο αν είναι νεότερες· δεν γράφονται στο alkyon-crossfc', () => {
+   const p = new Function('fc', fn(FX, 'r1') + fn(FX, 'wOf') + fn(FX, 'cfPack') + 'return cfPack(fc);')({ tz: 0, days: [{ hours: [{ t: '2026-12-30T12:00', wind: 16.04, gust: 24.0001, wave: 1.001, period: 3.99, code: 1 }, { t: '2026-12-30T13:00', wind: 16, gust: null, wave: 0.9, period: 0, code: null }] }] }); assert.ok(p[0][1] >= 16.04 && p[0][2] > 24 && p[0][4] > 1 && p[0][5] < 4); assert.deepEqual([p[1][1], p[1][2], p[1][4]], [16, null, 0.9]);
+-  const CF = { m: {} }, take = new Function('CF', 'cfEmit', fn(FX, 'cfTake') + 'return cfTake;')(CF, () => {}); assert.equal(take({ k: 'a', ft: 5 }), true); assert.equal(take({ k: 'a', ft: 4 }), false); assert.equal(take({ k: 'a', ft: 6 }), true); assert.match(FX, /return !e\.sv&&now-e\.at<CFOLD/); });
++  const CF = { m: {} }, take = new Function('CF', 'cfEmit', fn(FX, 'cfTake') + 'return cfTake;')(CF, () => {}); assert.equal(take({ k: 'a', ft: 5 }), true); assert.equal(take({ k: 'a', ft: 4 }), false); assert.equal(take({ k: 'a', ft: 6 }), true); assert.match(FX, /return !e\.sv&&now-e\.at<CFOLD/);
++  const m = { a: { k: 'a', ft: 100, at: 100, h: ['⚡'] } }, put = new Function('CF', 'CFMAX', 'cfPack', 'cfSave', 'cfOld', fn(FX, 'cfPut') + 'return cfPut;')({ m }, 20, () => [], () => {}, () => false); assert.equal(put({ k: 'a' }, {}, 0, 50).h[0], '⚡', 'αργοπορημένη παλιά απάντηση δεν σβήνει την καταιγίδα'); assert.equal(put({ k: 'a' }, {}, 0, null).h[0], '⚡', 'ούτε άγνωστης ώρας'); assert.equal(put({ k: 'a' }, {}, 0, 200).ft, 200); });
++test('νεότερη μισή λήψη κύματος πάνω από το όριο: η τιμή μένει της ολόκληρης, αλλά φαίνεται στο hx → «!», όχι «✓»', () => {
++  const now = T00, c = vm.createContext({ Date: class extends Date { static now() { return now; } }, Math, Object, isFinite, String, setInterval() {}, document: {}, navigator: {}, window: { AlkyonSeaState: {}, __ndSeaRegs: [] } }); vm.runInContext('var REG=null,on=false;function windOn(){return true;}' + fn(SS, 'latSample') + SS.slice(SS.indexOf('function keep4(rs)'), SS.indexOf('window.AlkyonSeaState.ready=')), c);
++  const L = { la0: 34, la1: 35, lo0: 32, lo1: 34, nla: 2, nlo: 2 }, t = hours(T00, 30), a = v => Array.from({ length: 4 }, () => t.map(() => v)), R = (at, hs, fail) => ({ t0: at, at, dataAt: at, done: true, fail, b: { s: 34, n: 35, w: 32, e: 34 }, waves: hs.map((h, i) => ({ name: 'AB'[i], L, t, h: a(h), wd: a(200), tp: a(5) })) }), S = c.window.AlkyonSeaState;
++  const full = R(T00 - 2 * HR, [0.4, 0.4], {}), half = R(T00, [1.8], { B: 1 }); c.window.__ndSeaRegs = [full]; const k0 = S.stateAt(34.6, 33).key; c.window.__ndSeaRegs = [half, full]; const s = S.seriesAt(34.6, 33); assert.deepEqual([+s.h[3].toFixed(2), +s.hx[3].toFixed(2), S.stateAt(34.6, 33).st], [0.4, 1.8, '']); assert.notEqual(S.stateAt(34.6, 33).key, k0); assert.equal(judge({ h: 0.4, hx: 1.8 }).lv, 1); });
+ 
+ /* ---------- ο Χάρτης (windmap.js) ---------- */
+ function world(o = {}) { let now = T00, tid = 1; const Q = new Map(), ev = {}, dev = {}, toasts = [], calls = [];
+diff --git a/v4/prefetch.js b/v4/prefetch.js
+index 72e22c0..7b44da0 100644
+--- a/v4/prefetch.js
++++ b/v4/prefetch.js
+@@ -84,7 +84,7 @@ function wxDur(p){ return (+p.dur>0?+p.dur:4)*3600e3; }
+ function wxDep(p){ if(typeof p.dep==='number') return p.dep>0?p.dep:0; var m=/^(\d{1,2}):(\d{2})/.exec(p.dep||''), a=String(p.date).split('-'); return m?new Date(+a[0],a[1]-1,+a[2],+m[1],+m[2]).getTime():0; }
+ function wxDo(pl,f,force,net,re){ var S=B.wxStore, d=S&&wxDue(), k=d&&wxKey(d); if(!S) return Promise.resolve(null);
+   if(!d||wxKey(pl)!==k) return Promise.resolve(B.plans&&B.plans.list().some(function(p){ return wxKey(p)===wxKey(pl); })&&(!d||pl.date>d.date)?{k:'later',miss:[]}:null); /* η θέση ανήκει πάντα στο κοντινότερο σχέδιο */
+-  if(wxP) return wxPk!==k?Promise.resolve({k:'now',miss:[]}):force?wxP:Promise.resolve(null); var c=navigator.connection, s=wst(); try{ if(s.key&&s.key!==k&&B.trip&&B.trip.active&&B.trip.active()) return Promise.resolve(null); }catch(e){} /* σε έξοδο ο καιρός της δεν αντικαθίσταται από άλλο σχέδιο */ if(!force&&(!netOk()||(c&&c.saveData))) return Promise.resolve(netOk()?{k:'save',miss:[]}:null);
++  if(wxP) return wxPk!==k?Promise.resolve({k:'now',miss:[]}):force?wxP:Promise.resolve(null); var c=navigator.connection, s=wst(); try{ if(s.key&&s.key!==k&&B.trip&&B.trip.active&&B.trip.active()) return Promise.resolve({k:'later',miss:[]}); }catch(e){} /* σε έξοδο ο καιρός της δεν αντικαθίσταται από άλλο σχέδιο */ if(!force&&(!netOk()||(c&&c.saveData))) return Promise.resolve(netOk()?{k:'save',miss:[]}:null);
+   if(!force&&!wxNeed(s,k,d)&&!(net&&s.k!=='full'&&Date.now()-s.at>60e3)){ if(re||s.k!=='full'||Date.now()-s.at<5*60e3) return Promise.resolve(null); return S.check(k,s.end).then(function(r){ if(r.k==='full'||r.k==='err') return null; ls.set(WK,{}); return wxDo(pl,f,false,net,1); },function(){ return null; }); } /* «πλήρες» μόνο όσο το λέει και η βάση: μπορεί να άδειασε (Αποσύνδεση, άλλος λογαριασμός, το σύστημα) */
+   var t0=Date.now(), pf=f?Promise.resolve(f):window.PF&&PF.getForecast?limit(Promise.resolve().then(function(){ return PF.getForecast(+d.lat,+d.lon,undefined,{days:7}); }),45000).then(function(x){ return [x,ftAt(d,t0)]; },function(){ return null; }):Promise.resolve(null);
+   wxPk=k; wxP=pf.then(function(a){ return limit(S.plan(d,k,{fc:a&&a[0],ft:a&&a[1],lake:!!(B.prof&&B.prof()==='lake'),end:wxEnd(d)}),90000,null); }).then(function(r){ return r||S.check(k,wxEnd(d)); },function(){ return {k:'none',miss:['wind','wave','gust','code'],at:0}; }).then(function(r){ wxP=null; var gone=!same0(k);
+diff --git a/v4/wxfx.js b/v4/wxfx.js
+index a03cc45..642e50d 100644
+--- a/v4/wxfx.js
++++ b/v4/wxfx.js
+@@ -199,7 +199,7 @@ function cfLoad(){ if(CF.loaded) return; CF.loaded=true; try{ var a=JSON.parse(l
+ function cfTake(e){ var o=e&&CF.m[e.k]; if(!e||(o&&!((e.ft||0)>(o.ft||0)))) return false; CF.m[e.k]=e; cfEmit(e.k); return true; } /* m-map-labels7: εγγραφή παλιάς έκδοσης (κομμένη στις 72 ώρες) δείχνεται, αλλά δεν μετρά ως φρέσκια: ζητιέται μία φορά ξανά */
+ function cfSave(){ try{ var now=Date.now(), a=Object.keys(CF.m).map(function(k){ return CF.m[k]; }).filter(function(e){ return !e.sv&&now-e.at<CFOLD; }).sort(function(x,y){ return y.used-x.used; }).slice(0,CFMAX)
+     .map(function(e){ var o={k:e.k,lat:e.lat,lng:e.lng,at:e.at,ft:e.ft||0,used:e.used,h:e.h.filter(function(r){ return r[0]>now-3600000&&r[0]<now+169*3600000; })}; if(!e.cut) o.v=8; return o; }); /* m-map-labels7: και οι 7 μέρες (πριν 72 ώρες → μετά από επανεκκίνηση «?» στις μέρες 5–7 ως 30′) */ localStorage.setItem(CFK,JSON.stringify(a)); }catch(x){} }
+-function cfPut(c,fc,at,ft){ var e={k:c.k,lat:c.lat,lng:c.lng,at:at||Date.now(),ft:ft>0?Math.min(ft,at||ft):0,used:Date.now(),h:cfPack(fc),fc:fc}; /* m-wind-fresh Ε2: ft = πότε ΚΑΤΕΒΗΚΕ στ’ αλήθεια η πρόγνωση (0 = άγνωστο, μετρά ως παλιά)· at = πότε τη ζητήσαμε, για τη μνήμη */ CF.m[c.k]=e;
++function cfPut(c,fc,at,ft){ var o=CF.m[c.k]; if(o&&o.ft>0&&(ft>0?ft<o.ft:!cfOld(o))){ o.at=Math.max(o.at||0,at||Date.now()); return o; } /* m-map-offwx: απάντηση παλιότερη από αυτήν που έχουμε (αργοπορημένη ή από αποθήκη) δεν τη σκεπάζει: θα χανόταν μια καταιγίδα */ var e={k:c.k,lat:c.lat,lng:c.lng,at:at||Date.now(),ft:ft>0?Math.min(ft,at||ft):0,used:Date.now(),h:cfPack(fc),fc:fc}; /* m-wind-fresh Ε2: ft = πότε ΚΑΤΕΒΗΚΕ στ’ αλήθεια η πρόγνωση (0 = άγνωστο, μετρά ως παλιά)· at = πότε τη ζητήσαμε, για τη μνήμη */ CF.m[c.k]=e;
+   Object.keys(CF.m).sort(function(a,b){ return CF.m[b].used-CF.m[a].used; }).slice(3).forEach(function(k){ delete CF.m[k].fc; }); /* όλη η πρόγνωση (για την πάνω κάρτα) μόνο στα 3 πιο πρόσφατα κελιά· τα άλλα κρατούν τις ώρες */
+   var ks=Object.keys(CF.m); if(ks.length>CFMAX){ ks.sort(function(a,b){ return CF.m[a].used-CF.m[b].used; }).slice(0,ks.length-CFMAX).forEach(function(k){ delete CF.m[k]; }); } cfSave(); return e; }
+ function cfEmit(k){ CF.ls.forEach(function(fn){ try{ fn(k); }catch(x){} }); }
+@@ -222,7 +222,7 @@ function cfRetry(){ clearTimeout(CF.rt); CF.rt=setTimeout(function(){ CF.rt=0; t
+ B.crossFc=function(lat,lng,slot){ cfLoad(); var W2=slot===2?'want2':'want'; if(lat==null||lng==null||isNaN(lat)||isNaN(lng)) return null; var c=cfCell(lat,lng), e=CF.m[c.k]||null, off=navigator.onLine===false, fr=cfFresh(e);
+   if(e) e.used=Date.now();
+   if(!fr&&!off){ if(!CF[W2]||CF[W2].k!==c.k){ CF[W2]=c; if(slot===2||!CF.tm||!CF.want2) cfSched(slot===2?200:0); } else if(!CF.tm&&!CF.busy) cfSched(); } else if(CF[W2]&&CF[W2].k===c.k&&fr) CF[W2]=null;
+-  if(e&&Date.now()-e.at>CFOLD) e=null;
++  if(e&&(Date.now()-e.at>CFOLD||(e.ft>0&&Date.now()-e.ft>CFOLD))) e=null;
+   return {k:c.k,cell:c,e:e,fresh:fr,loading:!fr&&!off&&!(CF.err&&Date.now()<CF.pause),busy:!!(CF.busy&&CF.busy.k===c.k),offline:off,err:!!(CF.err&&Date.now()<CF.pause)}; };
+ /* η ώρα του κελιού που περιέχει το ms (ωριαία) */
+ B.crossFc.hour=function(e,ms){ if(!e||!e.h) return null; for(var i=0;i<e.h.length;i++){ var r=e.h[i]; if(r[0]<=ms&&ms<r[0]+3600000) return r; } return null; };
+diff --git a/v4/wxstore.js b/v4/wxstore.js
+index 2e78699..e16500f 100644
+--- a/v4/wxstore.js
++++ b/v4/wxstore.js
+@@ -75,12 +75,14 @@ function tx(mode,fn,again){ return db().then(function(d){ return new Promise(fun
+ /* μπαίνει η νέα εγγραφή στη θέση της παλιάς; Παλιότερη ποτέ πάνω σε νεότερη που καλύπτει το ίδιο μέρος· μισή ποτέ πάνω σε ολόκληρη */
+ function takes(old,r){ if(!old||old.v!==V||old.uid!==r.uid||!okAt(old.at)||(r.slot==='plan'&&old.key!==r.key)) return true; if(!old.none&&!has(old.box,r.c)&&r.slot!=='plan') return true; /* άλλη περιοχή: «last» = εκεί που κοιτάς τώρα */ if(old.full!==false&&r.full===false&&Date.now()-old.at<=3*HR) return false; /* μισό κύμα δεν σκεπάζει ολόκληρο όσο εκείνο μετρά ακόμη ως φρέσκο· μετά προηγείται το νεότερο */ if(old.full===false&&r.full!==false) return r.at>=old.at; return r.at>old.at; }
+ /* ανάγνωση, σύγκριση και εγγραφή στην ΙΔΙΑ συναλλαγή (δύο καρτέλες). Σβήσιμο που έγινε στο μεταξύ (gen) ή άλλος λογαριασμός → δεν γράφεται τίποτα */
+-function put(r){ return tx('readwrite',function(s,o){ o.v=false; var q=s.get(r.id); q.onsuccess=function(){ if(r.gen!==gen()||r.uid!==who()) return; if(!takes(q.result,r)) return; s.put(r); o.v=true; }; }); }
++function put(r){ return tx('readwrite',function(s,o){ o.v=false; var q=s.get(r.id); q.onsuccess=function(){ if(r.gen!==gen()||r.uid!==who()||(r.seq!==undefined&&r.seq!==pseq)) return; if(!takes(q.result,r)) return; delete r.seq; s.put(r); o.v=true; }; }); }
++/* λήψη σχεδίου που άργησε δεν γράφεται πάνω στο επόμενο σχέδιο, ούτε αφού ακυρωθεί */
++var pseq=0;
+ var PK={wind:packWind,sea:packSea,pt:packPt}, UN={wind:unpackWind,sea:unpackSea,pt:unpackPt};
+ /* o = {c: το σημείο που κοιτάς, gen, key (σχέδιο), full} → γράφτηκε; */
+ function save(slot,part,x,o){ o=o||{}; return Promise.resolve().then(function(){ var at=part==='sea'?x.dataAt:part==='pt'?(x.ft>0?Math.min(x.ft,x.at||x.ft):NaN):x.at; if(!okAt(at)||x.src==='saved'||x.saved||x.sv) return false; /* ό,τι βγήκε από την αποθήκη δεν ξαναγράφεται (θα στρογγυλευόταν δεύτερη φορά) */
+     var d=PK[part](x); if(!valid(part,d)) return false; var b=boxOf(part,d), c=o.c&&has(b,o.c)?{lat:o.c.lat,lng:o.c.lng}:{lat:(b.s+b.n)/2,lng:(b.w+b.e)/2};
+-    return put({id:slot+':'+part,slot:slot,part:part,v:V,uid:o.uid===undefined?who():o.uid,gen:o.gen===undefined?gen():o.gen,key:o.key||'',at:at,box:b,c:c,full:o.full!==false,d:d}); }).catch(function(){ return false; }); }
++    return put({id:slot+':'+part,slot:slot,part:part,v:V,uid:o.uid===undefined?who():o.uid,gen:o.gen===undefined?gen():o.gen,key:o.key||'',at:at,box:b,c:c,full:o.full!==false,seq:o.seq,d:d}); }).catch(function(){ return false; }); }
+ /* «last»: γράφεται λίγο αργότερα και μόνο το τελευταίο (γρήγορο σύρσιμο του χάρτη) */
+ var pend={}, pT={};
+ function last(part,x,c,g,full){ pend[part]=[x,{c:c?{lat:c.lat,lng:c.lng}:null,gen:g===undefined?gen():g,uid:who(),full:full}]; clearTimeout(pT[part]); pT[part]=setTimeout(function(){ var p=pend[part]; delete pend[part]; if(p) save('last',part,p[0],p[1]); },2500); }
+@@ -97,7 +99,7 @@ function pending(){ var w=ls.get(WIPEK,null), n=uidNow(); if(tripOn()) return; /
+   if(w&&!n&&String(ls.get(OWNK,'')||'')===String(w.u||'')){ rm(OWNK); wipe(); return; } if(w) ls.set(GENK,gen()+1);
+   /* εκκρεμές σβήσιμο: μόνο οι εγγραφές εκείνου του λογαριασμού, όχι όποιου μπήκε μετά. Και καθάρισμα: πάνω από 24 ώρες, ή άλλου λογαριασμού από αυτόν που συνδέθηκε στ’ αλήθεια */
+   tx('readwrite',function(s){ ['last','plan'].forEach(function(a){ ['wind','sea','pt'].forEach(function(p){ var q=s.get(a+':'+p); q.onsuccess=function(){ var r=q.result; if(r&&((w&&r.uid===String(w.u||''))||Date.now()-r.at>DAY||(n&&r.uid!==n))) s.delete(r.id); }; }); }); }).then(function(){ if(w) rm(WIPEK); },function(){}); }
+-function free(key){ return tx('readwrite',function(s){ ['wind','sea','pt'].forEach(function(p){ var q=s.get('plan:'+p); q.onsuccess=function(){ if(q.result&&(!key||q.result.key===key)) s.delete('plan:'+p); }; }); }).catch(function(){}); }
++function free(key){ pseq++; return tx('readwrite',function(s){ ['wind','sea','pt'].forEach(function(p){ var q=s.get('plan:'+p); q.onsuccess=function(){ if(q.result&&(!key||q.result.key===key)) s.delete('plan:'+p); }; }); }).catch(function(){}); }
+ /* ---------- «Θα βγω» (Ε8): χωριστή λήψη για το σχέδιο, χωρίς να αγγίζει τον Χάρτη ---------- */
+ var STU=G.ALKYON_WIND_STATIC?[G.ALKYON_WIND_STATIC]:['https://alkyonfishing.com/live/wind/cy-wind.json','https://raw.githubusercontent.com/dinospapani/alkyon/wind-data/cy-wind.json'], CY={s:33.0,n:36.4,w:31.0,e:35.8};
+ function j(u,ms){ var ac=new AbortController(), t=setTimeout(function(){ ac.abort(); },ms||25000); return fetch(u,{signal:ac.signal}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(x){ clearTimeout(t); return x; },function(e){ clearTimeout(t); throw e; }); }
+@@ -126,8 +128,8 @@ function getSea(p){ var b=around(p,0.6), L={la0:b.s,la1:b.n,lo0:b.w,lo1:b.e,nla:
+ function rowsOf(fc){ var tz=Number.isFinite(+fc.tz)?+fc.tz:0, o=[]; (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.t) o.push([Date.parse(String(q.t).slice(0,13)+':00:00Z')-tz*60000,q.wind,q.gust,q.dir==null?null:q.dir,q.waveOff!=null?q.waveOff:q.wave,q.period,q.code==null?null:q.code]); }); }); return o; }
+ function ptOf(p,fc,ft){ var a=Math.round(p.lat*20)/20, b=Math.round(p.lon*20)/20; return {k:a.toFixed(2)+','+b.toFixed(2),lat:+a.toFixed(2),lng:+b.toFixed(2),at:ft,ft:ft,h:rowsOf(fc)}; } /* ίδιο κελί 0,05° με το B.crossFc */
+ /* κατεβάζει, γράφει και ΞΑΝΑΔΙΑΒΑΖΕΙ. pl = {lat,lon}, key = μέρα|σημείο, o = {fc: πρόγνωση σημείου που ήρθε ήδη, ft: πότε, lake} → B.wxStore.check(key) */
+-function plan(pl,key,o){ o=o||{}; var g=gen(), u=who(), p={lat:+pl.lat,lon:+pl.lon}, z={lat:Math.round(p.lat*10)/10,lon:Math.round(p.lon*10)/10}, c={lat:p.lat,lng:p.lon}, S=function(part,x,f){ return save('plan',part,x,{c:c,gen:g,uid:u,key:key,full:f}); }, no=function(){ return false; }, sea0=function(){ return put({id:'plan:sea',slot:'plan',part:'sea',v:V,uid:u,gen:g,key:key,at:Date.now(),none:1,box:around(z,0.6),c:c,d:null}).catch(no); }; /* z: το πλέγμα κουμπωμένο στο 0,1°, ώστε κοντινά σχέδια να μοιράζονται την ίδια απάντηση και οι διευθύνσεις να μη γράφουν το ακριβές σημείο */
+-  return Promise.all([getWind(z).then(function(x){ return S('wind',x); }).catch(no),(o.lake?sea0():getSea(z).then(function(R){ return R.none?sea0():S('sea',R,seaFull(R)); })).catch(no),
++function plan(pl,key,o){ o=o||{}; var sq=++pseq, g=gen(), u=who(), p={lat:+pl.lat,lon:+pl.lon}, z={lat:Math.round(p.lat*10)/10,lon:Math.round(p.lon*10)/10}, c={lat:p.lat,lng:p.lon}, S=function(part,x,f){ return save('plan',part,x,{c:c,gen:g,uid:u,key:key,full:f,seq:sq}); }, no=function(){ return false; }, sea0=function(){ return put({seq:sq,id:'plan:sea',slot:'plan',part:'sea',v:V,uid:u,gen:g,key:key,at:Date.now(),none:1,box:around(z,0.6),c:c,d:null}).catch(no); }; /* z: το πλέγμα κουμπωμένο στο 0,1°, ώστε κοντινά σχέδια να μοιράζονται την ίδια απάντηση και οι διευθύνσεις να μη γράφουν το ακριβές σημείο */
++  return Promise.all([getWind(z).then(function(x){ return S('wind',x); }).catch(no),(o.lake?sea0():getSea(z).then(function(R){ return R.none?false:S('sea',R,seaFull(R)); /* κανένα μοντέλο δεν έδωσε κύμα εδώ: λείπει, δεν «αποθηκεύτηκε». Χωρίς κύμα πλήρες μόνο σε λίμνη */ })).catch(no),
+     Promise.resolve(o.fc?[o.fc,o.ft]:null).then(function(a){ if(!a||!(a[1]>0)) return false; var e=ptOf(p,a[0],a[1]); try{ if(B.crossFc&&B.crossFc.put) B.crossFc.put(unpackPt(packPt(e),e.at)); }catch(x){} return S('pt',e); }).catch(no)]).then(function(){ try{ G.dispatchEvent(new CustomEvent('alkyon-wxplan')); }catch(x){} return check(key,o.end); }); }
+ /* ίδιος κανόνας με το regFull του seastate.js: δύο μοντέλα που απάντησαν ολόκληρα, ή κανένα που να απέτυχε */
+ function seaFull(R){ var F=R.fail||{}; return R.waves.filter(function(m){ return !F[m.name]; }).length>=2||!Object.keys(F).length; }
+diff --git a/windmap.js b/windmap.js
+index 4e64f36..7793c88 100644
+--- a/windmap.js
++++ b/windmap.js
+@@ -503,7 +503,7 @@ setTimeout(function(){ if(on||grid) return; try{ if(navigator.onLine===false||(n
+   var q=qBounds(); if(stInside(q.s,q.n,q.w,q.e)) stFetch().catch(function(){}); else fetchPx({s:q.s,n:q.n,w:q.w,e:q.e},SETS[0]).catch(function(){}); }catch(e){} },1200);
+ /* 1.14.113: όταν επιστρέψει η σύνδεση, ο άνεμος ξαναφορτώνει αμέσως (όχι μετά από 45″ ή 3′) */
+ window.addEventListener('offline',function(){ if(on&&!busyId) fromSaved(loadId); }); /* m-map-offwx: ίσως το «Θα βγω» έχει νεότερο */
+-var plW=false; async function onPlan(){ plW=false; if(!on||!grid) return; if(busyId){ plW=true; return; } if(await fromSaved(loadId)){ if(navigator.onLine!==false&&!busyId) load({moved:1}); } else if(on&&grid&&!busyId&&!playing&&navigator.onLine!==false&&!(ageOf(grid)<=30*60e3)) load({silent:true,px:true}); }
++var plW=false; async function onPlan(){ plW=false; if(!on||!grid) return; if(busyId){ plW=true; return; } if(await fromSaved(loadId)){ if(navigator.onLine!==false&&!busyId) load({moved:1}); } else if(busyId) plW=true; else if(on&&grid&&!playing&&navigator.onLine!==false&&!(ageOf(grid)<=30*60e3)) load({silent:true,px:true}); }
+ window.addEventListener('alkyon-wxplan',onPlan); /* μόλις κατέβηκε νέος καιρός για το σχέδιο: και ο ανοιχτός Χάρτης να μη μείνει πίσω */
+ window.addEventListener('online',function(){ if(on&&!grid&&window.AlkyonWindErr) load(); else if(on&&grid&&grid.src==='saved'&&!busyId){ back=0; load({moved:1}); } /* m-map-offwx: ό,τι βγήκε από την αποθήκη ανανεώνεται αμέσως, όσο φρέσκο κι αν είναι */ else auto('wake'); });
+ /* m-topcard (16/12/2026): η ταινία ώρας της πάνω κάρτας (v4/wxtop.js) οδηγεί την ώρα του χάρτη· ο κρυφός #ndWindSl μένει για days()/jump() */
