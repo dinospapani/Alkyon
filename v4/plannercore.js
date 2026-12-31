@@ -67,13 +67,14 @@ function timeline(p){ var err=check(p); if(err.length) return {ok:false,err:err}
   /* άγνωστη διάρκεια κόβει την αλυσίδα: ό,τι είναι πέρα από αυτήν μένει null */
   for(i=ai;i<n&&S[i].min!=null;i++){ t[i+1]=t[i]+S[i].min*M; lo[i+1]=lo[i]+S[i].min*M; hi[i+1]=hi[i]+hiOf(S[i])*M; }
   for(i=ai-1;i>=0&&S[i].min!=null;i--){ t[i]=t[i+1]-S[i].min*M; hi[i]=hi[i+1]-S[i].min*M; lo[i]=lo[i+1]-hiOf(S[i])*M; }
-  /* ο ψαράς φεύγει την ώρα που του δείχνουμε και αργεί παντού: και αυτή η εκδοχή μπαίνει στο διάστημα που κρίνεται */
-  fw[exit]=t[exit]; if(t[exit]!=null) for(i=exit;i<n&&S[i].min!=null;i++) fw[i+1]=fw[i]+hiOf(S[i])*M; for(i=0;i<=n;i++) if(fw[i]!=null&&(hi[i]==null||fw[i]>hi[i])) hi[i]=fw[i];
+  /* ο ψαράς φεύγει την ώρα που του δείχνουμε και αργεί παντού, και στον δρόμο: και αυτή η εκδοχή μπαίνει στο διάστημα που κρίνεται */
+  var i0=t[0]!=null?0:exit, exitBy=lo[exit], leaveBy=lo[0]; fw[i0]=t[i0]; if(t[i0]!=null) for(i=i0;i<n&&S[i].min!=null;i++) fw[i+1]=fw[i]+hiOf(S[i])*M; for(i=0;i<=n;i++) if(fw[i]!=null&&(hi[i]==null||fw[i]>hi[i])) hi[i]=fw[i];
   /* ο καθρέφτης: φεύγει με το «το αργότερο» και το ταξίδι πάει κανονικά, άρα φτάνει παντού νωρίτερα */
-  var ea=lo[exit]; if(ea!=null) for(i=exit;i<n&&S[i].min!=null;i++){ ea+=S[i].min*M; if(lo[i+1]==null||ea<lo[i+1]) lo[i+1]=ea; }
+  var ea=lo[i0]; if(ea!=null) for(i=i0;i<n&&S[i].min!=null;i++){ ea+=S[i].min*M; if(lo[i+1]==null||ea<lo[i+1]) lo[i+1]=ea; }
   S.forEach(function(x,j){ x.from=t[j]; x.to=t[j+1]; x.lo=lo[j]; x.hiTo=hi[j+1]; });
+  var most=0; for(i=exit;i<ret;i++) most=most==null||S[i].min==null?null:most+hiOf(S[i]); /* λεπτά από την έξοδο ως την επιστροφή, με τον χειρότερο χρόνο */
   var leave=at0||!p.start||!p.start.k?null:t[0], rm=dur(p.remind), R={at:null,why:null}; if(rm==null) R.why='off'; else if(leave==null) R.why=at0?'atboat':'noleave'; else R={at:leave-rm*M,why:null};
-  return {ok:true,segs:S,begin:t[0],leave:leave,leaveBy:leave==null?null:lo[0] /* με τον χειρότερο χρόνο */,atPort:t[exit-1],exit:t[exit],exitBy:lo[exit],arrive:t[exit+1],ret:t[ret],retLo:lo[ret],retBy:hi[ret],landed:t[landed],landedBy:hi[landed],end:t[n],remind:R,otherRet:!!pos(bp.port),carOnly:S.some(function(x){ return x.carOnly; })}; }
+  return {ok:true,segs:S,begin:t[0],leave:leave,leaveBy:leave==null?null:leaveBy /* με τον χειρότερο χρόνο */,atPort:t[exit-1],exit:t[exit],exitBy:exitBy,exitLo:lo[exit],exitHi:hi[exit],arrive:t[exit+1],ret:t[ret],retLo:lo[ret],retBy:hi[ret],seaMax:most,landed:t[landed],landedBy:hi[landed],end:t[n],remind:R,otherRet:!!pos(bp.port),carOnly:S.some(function(x){ return x.carOnly; })}; }
 
 /* ---------- κρίση θάλασσας ----------
    Τρεις καταστάσεις: 'within' | 'over' | 'unknown'. Το «κοντά στο όριο» είναι σημείωμα (near) πάνω στο 'within'. */
@@ -106,16 +107,16 @@ function make(D){ ['limMiss','limNear','nearWv','stormScan','stormNear','nightLi
     a.forEach(function(r){ var k=rank(r); if(k>top){ top=k; o.st=r.st; o.near=r.near; o.over=r.over; o.by=r.id; } r.why.forEach(function(w){ if(o.why.indexOf(w)<0) o.why.push(w); }); ['storm','stormBefore','stormAfter'].forEach(function(x){ if(ok(r[x])&&(!ok(o[x])||r[x]<o[x])) o[x]=r[x]; }); Object.keys(r.worst).forEach(function(x){ if(!o.worst[x]||r.worst[x].v>o.worst[x].v) o.worst[x]=Object.assign({id:r.id},r.worst[x]); }); });
     if(o.st!=='within') o.near=null; return o; }
   /* δείγματα καιρού [{lat,lon,hours,at}]: ΚΑΘΕ σημείο της γραμμής, όχι της ευθείας, έχει δείγμα ως STEP km. Έτσι ο κάβος δεν μένει απέξω */
-  function covered(s,L){ if(!Array.isArray(L)||!L.length) return false; for(var i=0;i<L.length;i++) if(!pos(L[i])) return false; var Q=L.map(pos), G=s.nav, near=function(p){ return Q.some(function(q){ return km(p,q)<=STEP; }); };
+  function covered(s,L){ if(!Array.isArray(L)||!L.length) return false; for(var i=0;i<L.length;i++) if(!pos(L[i])) return false; var Q=L.map(pos), G=s.nav, near=function(p){ return Q.some(function(q){ return km(p,q)<=STEP-0.5; }); }; /* −0,5: οι έλεγχοι απέχουν ως 1 km, άρα ανάμεσά τους δεν χάνεται κενό */
     for(i=0;i<G.length;i++){ if(!near(G[i])) return false; if(!i) continue; var a=G[i-1], b=G[i], n=Math.ceil(km(a,b)); for(var k=1;k<n;k++) if(!near({lat:a.lat+(b.lat-a.lat)*k/n,lon:a.lon+(b.lon-a.lon)*k/n})) return false; } return true; }
   /* wx = {port:ser, ret:ser (μόνο με άλλο λιμάνι επιστροφής), spots:{<stage>: ser ή [ser,…]}, sea:{<seg id>:[δείγματα]}}. Δύο απαντήσεις:
      points = λιμάνι (έξοδος, επιστροφή) και σημεία ψαρέματος · trip = μαζί και η διαδρομή. Χωρίς αποδεδειγμένη διαδρομή με καιρό σε όλο το μήκος, η trip μένει 'unknown'.
      hazards: 'unchecked' ώσπου όλα τα σκέλη να έχουν έλεγχο κινδύνων. onePoint: σημεία όπου η βάρκα κινείται αλλά ο καιρός κρίθηκε σε ένα σημείο. */
   function trip(T,wx,c){ var bad={points:no('plan'),trip:no('plan'),parts:[],route:'none',hazards:'unchecked',onePoint:[]}; if(!T||!T.ok) return bad; wx=wx||{}; var P=[], R=[], one=[], due=T.retBy, add=function(L,id,ser,r){ r.id=id; around(ser,r,due); L.push(r); };
-    add(P,'exit',wx.port,span(wx.port,T.exitBy,T.exit==null?null:T.exit+AFTER,c));
+    add(P,'exit',wx.port,span(wx.port,T.exitLo,T.exitHi==null?null:T.exitHi+AFTER,c));
     T.segs.forEach(function(s){ if(s.k!=='stay') return; var w=(wx.spots||{})[s.stage], L=Array.isArray(w)?w:[w]; if(!L.length) L=[null]; if(s.way!=='still'&&L.length<2) one.push(s.stage); for(var i=0;i<L.length;i++) add(P,s.id,L[i],span(L[i],s.lo,s.hiTo,c)); });
     var rs=T.otherRet?wx.ret:wx.port; add(P,'return',rs,span(rs,T.retLo,due==null?null:Math.max(due+AFTER,T.landedBy||0),c));
-    var nOk=0, nSea=0, hz=true; T.segs.forEach(function(s){ if(s.k!=='sea'||s.same) return; nSea++; var L=(wx.sea||{})[s.id]; if(!s.nav||!covered(s,L)){ hz=false; var u=no('route'); u.id=s.id; R.push(u); return; } nOk++; if(!s.haz) hz=false; L.forEach(function(x){ add(R,s.id,x,span(x,s.lo,s.hiTo,c,true)); }); });
+    var nOk=0, nSea=0, hz=true; T.segs.forEach(function(s){ if(s.k!=='sea'||s.same) return; nSea++; var L=(wx.sea||{})[s.id]; if(!s.nav||!covered(s,L)){ hz=false; var u=no('route'); u.id=s.id; R.push(u); arr(L).forEach(function(x){ if(pos(x)) add(R,s.id,x,span(x,s.lo,s.hiTo,c,true)); }); return; } /* μισή διαδρομή: μένει άγνωστη, αλλά γνωστή υπέρβαση δεν χάνεται */ nOk++; if(!s.haz) hz=false; L.forEach(function(x){ add(R,s.id,x,span(x,s.lo,s.hiTo,c,true)); }); });
     var o={points:join(P),trip:join(P.concat(R)),parts:P.concat(R),route:!nSea||nOk===nSea?'all':nOk?'part':'none',hazards:hz?'checked':'unchecked',onePoint:one};
     if(ok(T.exit)&&c&&ok(c.now)&&T.exit<c.now-AFTER) [o.points,o.trip].forEach(function(r){ r.why.push('past'); if(r.st!=='over'){ r.st='unknown'; r.near=null; } }); return o; }
   /* πιο νωρίς επιστροφή: ακέραιες ώρες προς τα πίσω, ως έξοδος + 2 ώρες· η πιο αργή που δίνει 'within'. again(ms) ξανακρίνει ΟΛΟ το σχέδιο */
@@ -126,10 +127,11 @@ function make(D){ ['limMiss','limNear','nearWv','stormScan','stormNear','nightLi
 function best2(hours,from,to){ var a=(hours||[]).filter(function(q){ return q&&ok(q.ms)&&q.ms>=from&&q.ms+H<=to; }).sort(function(x,y){ return x.ms-y.ms; }), b=null; for(var i=0;i+1<a.length;i++){ if(a[i+1].ms-a[i].ms!==H||!ok(a[i].score)||!ok(a[i+1].score)) continue; var v=(a[i].score+a[i+1].score)/2; if(!b||v>b.v) b={v:v,from:a[i].ms,to:a[i].ms+2*H}; } return b; }
 
 /* ---------- «Πρότεινέ μου»: κατάσταση → οδήγηση → Δείκτης. Χωρίς Σπίτι: κατάσταση → Δείκτης ----------
-   cand = {id, r: το points της κρίσης, route: από την ίδια κρίση, drive: λεπτά ή null, idx: αριθμός ή null, banned}. Γυρίζει και pickRoute, για να γράψει η οθόνη ότι η διαδρομή δεν ελέγχθηκε */
+   cand = {id, r: ΟΛΟΚΛΗΡΗ η απάντηση της trip(), drive: λεπτά ή null, idx: αριθμός ή null, banned}. Κρίνουν τα σημεία, αλλά γνωστή υπέρβαση ή «κοντά» στη διαδρομή μετρά. Γυρίζει και pickRoute, για να γράψει η οθόνη ότι η διαδρομή δεν ελέγχθηκε */
+function grade(r){ if(!r||!r.points||!r.trip) return 2; if(r.trip.st==='over') return 3; return Math.max(rank(r.points),r.points.st==='within'&&r.parts&&r.parts.some(function(x){ return x.near; })?1:0); }
 function suggest(L,home){ var big=Infinity, a=(L||[]).filter(function(x){ return !x.banned; }).map(function(x,i){ return {x:x,i:i}; });
-  a.sort(function(p,q){ var A=p.x, B=q.x, d=rank(A.r)-rank(B.r); if(d) return d; if(home){ var m=dur(A.drive), n=dur(B.drive); m=m==null?big:m; n=n==null?big:n; if(m!==n) return m<n?-1:1; } var u=ok(A.idx)?A.idx:-big, v=ok(B.idx)?B.idx:-big; if(u!==v) return u>v?-1:1; return p.i-q.i; });
-  var o=a.map(function(p){ return p.x; }), w=o.filter(function(x){ return rank(x.r)===0; }); return {list:o,pick:w.length?w[0].id:null,pickRoute:w.length?w[0].route||'none':null,first:w.length>1}; }
+  a.sort(function(p,q){ var A=p.x, B=q.x, d=grade(A.r)-grade(B.r); if(d) return d; if(home){ var m=dur(A.drive), n=dur(B.drive); m=m==null?big:m; n=n==null?big:n; if(m!==n) return m<n?-1:1; } var u=ok(A.idx)?A.idx:-big, v=ok(B.idx)?B.idx:-big; if(u!==v) return u>v?-1:1; return p.i-q.i; });
+  var o=a.map(function(p){ return p.x; }), w=o.filter(function(x){ return grade(x.r)===0; }); return {list:o,pick:w.length?w[0].id:null,pickRoute:w.length?w[0].r.route||'none':null,first:w.length>1}; }
 /* ίδια ώρα τοίχου, άλλες μέρες: again(ms) κρίνει την κάθε μία. Μέρα με άκυρη ώρα μένει στη λίστα ως άγνωστη */
 function days(dates,hm,zone,again){ return dates.map(function(d){ var c=clock(d,hm,zone); return {date:d,ms:c&&c.kind!=='skipped'?c.ms:null,kind:c?c.kind:'bad',r:c&&c.kind!=='skipped'?again(c.ms):{st:'unknown',near:null,why:['time']}}; }); }
 
@@ -164,7 +166,7 @@ function rid(id){ return 'planner:'+id+':leave'; }
 function fxOf(id,T,now){ var at=T.remind.at, f=[{k:'remind-cancel',id:rid(id)}], st=at==null?T.remind.why:ok(now)&&at>now?'set':'past'; if(st==='set') f.push({k:'remind-set',id:rid(id),at:at}); return {fx:f,remind:st}; } /* remind 'past': η ώρα της πέρασε, δεν μπήκε, και η οθόνη το λέει */
 function fail(why,doc,err){ var r={ok:false,why:why,doc:doc||null,fx:[]}; if(err) r.err=err; return r; }
 /* Ό,τι αποθηκεύεται περνά από τη ρητή λίστα πεδίων: συντεταγμένες στο start δεν μπαίνουν ποτέ στο σχέδιο */
-function tidy(p){ return Object.assign(forSync(p,true),road1(p)); }
+function tidy(p){ return Object.assign(pack(p,true),road1(p)); }
 function save(doc,plan,now){ if(doc&&doc.st!=='ready') return fail(doc.st,doc); var T=timeline(plan); if(!T.ok) return fail('plan',doc,T.err); if(!plan.id||typeof plan.id!=='string'||plan.id.length>60||(doc&&doc.plan.id!==plan.id)) return fail('id',doc); if(!ok(now)) return fail('now',doc); if(T.exit!=null&&T.exit<now) return fail('past',doc);
   var R=fxOf(plan.id,T,now); return {ok:true,doc:{plan:tidy(plan),rev:(doc?doc.rev:0)+1,st:'ready'},fx:R.fx,remind:R.remind,late:T.leave!=null&&T.leave<now}; }
 function mark(doc){ return doc.rev+'|'+JSON.stringify(doc.plan); }
@@ -175,7 +177,7 @@ function accept(doc,pv,now){ if(!pv||!pv.ok) return fail('preview',doc); if(!doc
 /* κλείσιμο του σχεδίου: αφού ξεκίνησε ΠΡΑΓΜΑΤΙΚΑ η έξοδος από την Έναρξη, ή αφού ακυρώθηκε. Μετά το σχέδιο δεν αλλάζει: προθεσμία εξόδου που τρέχει αλλάζει μόνο από την υπάρχουσα ροή ασφαλείας */
 function close(doc,st){ if(!doc||doc.st!=='ready'||(st!=='started'&&st!=='cancelled')) return fail('state',doc); return {ok:true,doc:Object.assign(copy(doc),{st:st,rev:doc.rev+1}),fx:[{k:'remind-cancel',id:rid(doc.plan.id)}]}; }
 /* προς τη φόρμα της Έναρξης: μόνο προτάσεις για να τη γεμίσει. Επαφή, όρια και προθεσμία τα διαβάζει φρέσκα η ίδια η Έναρξη. durMax = με τον χειρότερο χρόνο: από αυτόν προτείνεται η ώρα επιστροφής */
-function startDraft(doc){ if(!doc||doc.st!=='ready') return null; var T=timeline(doc.plan), g=function(v){ return T.exit!=null&&v!=null?Math.round((v-T.exit)/M):null; }; return {plan:doc.plan.id,port:copy(doc.plan.port||null),stages:doc.plan.stages.map(function(s){ return {lat:s.spot.lat,lon:s.spot.lon,name:s.spot.name,private:s.spot.open!==true,tech:s.tech,gear:copy(s.gear)}; }),durMin:g(T.ret),durMax:g(T.retBy)}; }
+function startDraft(doc){ if(!doc||doc.st!=='ready') return null; var T=timeline(doc.plan), g=function(v){ return T.exit!=null&&v!=null?Math.round((v-T.exit)/M):null; }; return {plan:doc.plan.id,port:copy(doc.plan.port||null),stages:doc.plan.stages.map(function(s){ return {lat:s.spot.lat,lon:s.spot.lon,name:s.spot.name,private:s.spot.open!==true,tech:s.tech,gear:copy(s.gear)}; }),durMin:g(T.ret),durMax:T.seaMax}; }
 /* μετά την έξοδο: πραγματικό απέναντι στο σχέδιο, σε λεπτά */
 function versus(T,real){ var o={}; ['leave','exit','arrive','ret','end'].forEach(function(k){ o[k]=T&&T.ok&&T[k]!=null&&real&&ok(real[k])?Math.round((real[k]-T[k])/M):null; }); return o; }
 
@@ -196,8 +198,9 @@ function oSea(q,keep){ return q?{min:dur(q.min),hi:dur(q.hi),nav:keep?oNav(q.nav
 function oGear(a){ return arr(a).filter(function(g){ return g&&g.id; }).map(function(g){ return {id:str(String(g.id)),n:ok(g.n)&&g.n>0?g.n:1,use:g.use==='once'?'once':null,name:str(g.name)}; }); }
 function oLegs(a){ return a==null?null:arr(a).map(function(x){ return x.k==='drive'?{k:'drive',min:dur(x.min),hi:dur(x.hi),trailer:!!x.trailer,carOnly:!!x.carOnly,est:!!x.est}:{k:'stop',what:str(x.what,20),min:dur(x.min)}; }); }
 function one(v,L){ return L.indexOf(v)>=0?v:null; }
-/* ό,τι επιτρέπεται να αποθηκευτεί εκεί που συγχρονίζεται: χωρίς αφετηρία, δρόμο, υπενθύμιση ή ώρα αναχώρησης (από αυτά βγαίνει πού μένει). Ούτε η γραμμή της διαδρομής ανεβαίνει: κάθε κινητό την υπολογίζει ξανά. keep: μόνο για το τοπικό σχέδιο */
-function forSync(p,keep){ var A=p.anchor||{}, b=p.back; return {id:str(p.id),port:oPos(p.port,true),boat:p.boat?{at:one(p.boat.at,BOATS),tow:p.boat.tow==='other'?'other':null}:null,prep:dur(p.prep),land:dur(p.land),anchor:{k:one(A.k,['arrive','exit','return']),ms:ok(A.ms)?A.ms:null,stage:typeof A.stage==='string'?str(A.stage):null},back:b?Object.assign(oSea(b,keep),{port:oPos(b.port,true)}):null,
+/* ό,τι επιτρέπεται να αποθηκευτεί εκεί που συγχρονίζεται: χωρίς αφετηρία, δρόμο, υπενθύμιση ή ώρα αναχώρησης (από αυτά βγαίνει πού μένει). Ούτε η γραμμή της διαδρομής ανεβαίνει: κάθε κινητό την υπολογίζει ξανά (μένει μόνο στο τοπικό σχέδιο, tidy) */
+function forSync(p){ return pack(p,false); }
+function pack(p,keep){ var A=p.anchor||{}, b=p.back; return {id:str(p.id),port:oPos(p.port,true),boat:p.boat?{at:one(p.boat.at,BOATS),tow:p.boat.tow==='other'?'other':null}:null,prep:dur(p.prep),land:dur(p.land),anchor:{k:one(A.k,['arrive','exit','return']),ms:ok(A.ms)?A.ms:null,stage:typeof A.stage==='string'?str(A.stage):null},back:b?Object.assign(oSea(b,keep),{port:oPos(b.port,true)}):null,
   stages:arr(p.stages).map(function(s){ return {id:str(s.id),spot:Object.assign(oPos(s.spot,true)||{},{open:!!s.spot&&s.spot.open===true}),tech:str(s.tech,40),way:one(s.way,['still','drift','troll']),gear:oGear(s.gear),stay:dur(s.stay),sea:oSea(s.sea,keep)}; })}; }
 function road1(p){ var k=one(p.start&&p.start.k,STARTS); return {start:k?{k:k}:null,out:oLegs(p.out),home:oLegs(p.home),remind:dur(p.remind)}; }
 /* αποτύπωμα: ο δρόμος ισχύει μόνο για το ίδιο λιμάνι και την ίδια θέση βάρκας */
