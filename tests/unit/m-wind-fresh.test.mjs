@@ -168,7 +168,7 @@ test('Β10: ένα χρονόμετρο στην πρώτη λήξη από ρι
 
 /* ---------- Γ. Κείμενα ---------- */
 test('Γ: «Χρειάζεται σύνδεση» μόνο χωρίς σύνδεση· αλλιώς φορτώνει / ξαναδοκιμάζει / σταμάτα το ▶, ΕΛ και EN', () => {
-  const f = (en, on, refresh, play) => new Function('navigator', 'window', 'T', 'W', fn(WC, 'oldTxt') + 'return oldTxt(W);')({ onLine: on }, { AlkyonWindMap: { meta: () => ({ refresh }) } }, (a, b) => en ? b : a, { playing: () => play });
-  assert.equal(f(0, false, 'fail'), '? Παλιά δεδομένα · δεν δίνεται «✓». Χρειάζεται σύνδεση.'); assert.equal(f(1, false, ''), '? Old data · no “✓” is given. A connection is needed.');
+  const f = (en, on, refresh, play) => new Function('navigator', 'window', 'T', 'W', 'isStale', fn(WC, 'oldTxt') + 'return oldTxt(W,{});')({ onLine: on }, { AlkyonWindMap: { meta: () => ({ refresh }) } }, (a, b) => en ? b : a, { playing: () => play, agedTxt: () => 'aged' }, () => true);
+  assert.equal(f(0, false, 'fail'), 'aged'); assert.equal(f(1, false, ''), 'aged'); /* m-map-offwx Ε7 (δηλωμένη αλλαγή): χωρίς σήμα «? Πρόγνωση πριν από … ώρες, χωρίς «✓».» */
   assert.equal(f(0, true, 'loading'), '? Παλιά δεδομένα, χωρίς «✓». Φορτώνει…'); assert.equal(f(1, true, 'loading'), '? Old data, no “✓”. Loading…'); assert.equal(f(0, true, 'fail'), '? Παλιά δεδομένα, χωρίς «✓». Ξαναδοκιμάζει…'); assert.equal(f(1, true, 'fail'), '? Old data, no “✓”. Trying again…');
   assert.equal(f(0, true, 'fail', true), '? Παλιά δεδομένα, χωρίς «✓». Σταμάτα το ▶ για νέα.'); assert.equal(f(1, true, '', true), '? Old data, no “✓”. Stop ▶ to update.'); });

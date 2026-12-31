@@ -70,10 +70,10 @@ function paint(){ raf=0; if(!enabled()||!eligible()){ hide(); return; } ensure()
   var ms=s&&i>=0?s.ms[i]:null, n0=Math.floor(Date.now()/HR)*HR, dh=ms!=null?Math.round((ms-Wt.nowMs())/HR):NaN; if(ms!=null&&ms<n0&&dh>=0) dh=Math.round((ms-n0)/HR); /* παλιό «τώρα» του ανέμου: το «πέρασε» το κρίνει το ρολόι */
   if(cu&&cu.obs) dh=dh<0?dh:0; /* εικόνα ραντάρ / δορυφόρου: τιμές της ώρας του ανέμου, χωρίς ώρα πρόγνωσης μπροστά */
   if(s&&i>=0&&cu&&isFinite(dh)&&(cu.obs||Math.abs(cu.ms-ms)<=HR)&&(s.w[i]!=null||s.h[i]!=null)){ var cur=null; try{ cur=B.curNear?B.curNear(c.lat,c.lng):null; }catch(e){}
-    var land=isLand(c), cz=Wt.cause(s,i), lvv=s.lv[i]>=0?Math.max(s.lv[i],cz.lv):s.lv[i]; /* η πάνω κάρτα ανεβάζει 0→1 και από το πλέγμα της Βροχής (lvMap)· ποτέ «✓ ⚡» */
-    try{ if(lvv===0&&B.wxCard&&B.wxCard.stormDay&&B.wxCard.stormDay(ms)){ lvv=1; cz={k:'cap',lv:1}; } }catch(e){} /* m-map-wxcard γ: μέρα με καταιγίδα → καμία ώρα της σκέτο «✓», ίδια με την κάτω κάρτα */
+    var land=isLand(c), cz=Wt.cause(s,i), lvv=Wt.lvOf?Wt.lvOf(s,i,cz):s.lv[i]>=0?Math.max(s.lv[i],cz.lv):s.lv[i], ag=function(){ return !!(s.aged&&s.aged[i]&&lvv<0); }; /* m-map-offwx: «?» επειδή κάτι είναι παλιό */ /* η πάνω κάρτα ανεβάζει 0→1 και από το πλέγμα της Βροχής (lvMap)· ποτέ «✓ ⚡» */
+    try{ if((lvv===0||ag())&&B.wxCard&&B.wxCard.stormDay&&B.wxCard.stormDay(ms)){ lvv=1; cz={k:'cap',lv:1}; } }catch(e){} /* m-map-wxcard γ: μέρα με καταιγίδα → καμία ώρα της σκέτο «✓», ίδια με την κάτω κάρτα */
     try{ if((lvv===0||cz.k==='night')&&Wt.stale&&Wt.stale()){ lvv=-1; cz={k:'',lv:-1}; } }catch(e){} /* m-map-wxcard-c: με παλιά δεδομένα κανένα «✓» ούτε στον σταυρό */
-    try{ if((lvv===0||cz.k==='night')&&!s.land&&!s.edge&&ms>=n0&&B.wxCard&&B.wxCard.ownOver&&B.wxCard.ownOver(c,ms,s.h[i],Wt.limOf(s,i).wave)){ lvv=1; cz={k:'own',lv:1}; } }catch(e){} /* m-coast-num: ίδια με την κάτω κάρτα */
+    try{ if((lvv===0||cz.k==='night'||ag())&&!s.land&&!s.edge&&ms>=n0&&B.wxCard&&B.wxCard.ownOver&&B.wxCard.ownOver(c,ms,s.h[i],Wt.limOf(s,i).wave)){ lvv=1; cz={k:'own',lv:1}; } }catch(e){} /* m-coast-num: ίδια με την κάτω κάρτα */
     if(s.land||((s.edge||s.unk)&&(lvv===0||cz.k==='night'))){ lvv=-1; cz={k:'',lv:-1}; } /* m-map-wxcard-d */
     try{ if((lvv===0||cz.k==='night')&&Wt.sdUnk&&Wt.sdUnk(s,ms)){ lvv=-1; cz={k:'',lv:-1}; } }catch(e){} /* m-map-storm-edge: ίδιος κανόνας με την ταινία */
     var ind=false; try{ ind=!!(B.wxUnc&&B.wxUnc.at&&B.wxUnc.at(ms).ind); }catch(e){}

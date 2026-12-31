@@ -200,7 +200,7 @@ function syncAll(){ var n0=0, ran=function(){ return syncOk>n0&&!state.err; }, g
 function signOut(opt){ opt=opt||{}; var s=S(), ok=false, ph=0;
   var done=function(){ outing=true; clearTimeout(timer);
     var wiped=false; if(opt.wipe&&ok&&!ph&&!busy&&!unsent()){ try{ KINDS.forEach(function(k){ localStorage.removeItem(lk(k)); }); ['alkyon-tomb','alkyon-sync-cur','alkyon-vessels-mir','alkyon-gearrec-mh'].concat(WIPES).forEach(function(k){ localStorage.removeItem(k); }); /* το alkyon-pup μένει: οι φωτογραφίες μένουν στο κινητό, και μόνο αυτό ξέρει ποιες έχουν ανέβει */ ls.set(FRESH,1); setsFresh(); wiped=true; meForget(s&&s.uid); }catch(e){} }
-    commOwn(''); ls.set('alkyon-sess',null); try{ localStorage.removeItem('alkyon-sess'); localStorage.removeItem('alkyon-last'); }catch(e){}
+    commOwn(''); ls.set('alkyon-sess',null); if(B.wxStore) B.wxStore.out(s&&s.uid); /* m-map-offwx: ο αποθηκευμένος καιρός του Χάρτη φεύγει μόνο με ρητή Αποσύνδεση· σε έξοδο, στο τέλος της */ try{ localStorage.removeItem('alkyon-sess'); localStorage.removeItem('alkyon-last'); }catch(e){}
     state={t:0,msg:'',err:false}; B.emit('store','alkyon-sess'); B.emit('sync',state); setTimeout(function(){ outing=false; },15000); return {wiped:wiped,synced:ok,photos:ph}; };
   return within(syncAll().then(function(y){ return y&&opt.wipe?photosUnsent().then(function(n){ ph=n; return n?y:setsProof(); }):y; }),12000).then(function(y){ ok=!!y; },function(){ ok=false; })
     .then(function(){ if(B.pushDrop) return within(B.pushDrop(),7500).catch(function(){}); })   /* m-push-out: όσο ισχύει ακόμη η σύνδεση */
@@ -233,7 +233,7 @@ function commOwn(u){ try{ u=u||''; var o=ls.get(COWN,null), ow=owner(), from=o&&
   else { drop(); fit(function(){ strictSet(CBOX+u,nx); }); ls.set(COWN,{u:'',p:u}); }   /* δεν χώρεσαν στην επιστροφή: μένουν στο κουτί και ξαναδοκιμάζει στον επόμενο συγχρονισμό (setBlob: δεν ανεβαίνουν κενά) */
   if(u&&commLost(u)){ commLost(u,0); setsFresh(); localStorage.removeItem(CUR); localStorage.removeItem('alkyon-sync-full'); return; }   /* το κουτί του δεν είχε χωρέσει: οι λίστες ξανάρχονται από τον λογαριασμό, ποτέ δεν ανεβαίνουν κενές */
   if(was){ st.h=setHash(setBlob()); ls.set(SETST,st); }   /* η αλλαγή δεν είναι δική του: δεν ανεβαίνει μόνη της ούτε πατά ό,τι έχει ο λογαριασμός */ }catch(e){} }
-function commForget(u){ COMMK.concat([COWN,CBOX+u]).forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); }
+function commForget(u){ if(B.wxStore) B.wxStore.out(u); /* m-map-offwx: διαγραφή λογαριασμού */ COMMK.concat([COWN,CBOX+u]).forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); }
 function meForget(u){ if(!u) return; try{ localStorage.removeItem('alkyon-me-crop~'+u); }catch(e){} ['me-orig~','me-prev~'].forEach(function(k){ Photos.del(k+u).catch(function(){}); }); }   /* m-ph-cover: η αρχική φωτογραφία προφίλ ζει μόνο εδώ */
 function wipeLocal(){ try{ meForget((owner()||{}).uid); KINDS.forEach(function(k){ localStorage.removeItem(lk(k)); }); ['alkyon-tomb','alkyon-pup','alkyon-last',CUR,'alkyon-sync-full','alkyon-vessels-mir','alkyon-gearrec-mh'].concat(WIPES).forEach(function(k){ localStorage.removeItem(k); }); ls.set(FRESH,1); setsFresh(); }catch(e){} }
 /* 1.14.83: τα δεδομένα του κινητού πάνε σε άλλον λογαριασμό: ξεχνά τι ήταν συγχρονισμένο (θα ανέβουν όλα) και ξεκινά πλήρη λήψη */
