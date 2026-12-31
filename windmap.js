@@ -359,6 +359,7 @@ async function load(o){
     if(tooOld(g)) throw new Error('nodata'); /* απάντηση πάνω από 24 ωρών (αποθήκη του κινητού σε νεκρό σήμα): σαν να μην ήρθε */
     keep(g); if(o.moved) g.now=1; var bb=quiet?map.getBounds():map.getBounds().pad(0.15), top=best(bb,g)||(quiet||!grid||!cov(grid,bb)?g:grid); if(top!==grid&&holds(top)) top=grid; /* ήρθε κάτι παλιότερο από το αποθηκευμένο που βλέπεις: μένει το νεότερο */ if(top!==grid) use(top); if(wxs()) wxs().last('wind',g,crossC(),gn);
     slowOff(); noRetry(); if(grid.src==='saved') retryIn(300e3,function(){ if(on&&!document.hidden) load({moved:1}); }); coolUntil=0; window.AlkyonWindErr=null; back=0; refresh=ageOf(grid)<=A8?'':'fail'; fire(); drawPanel(); if(panel&&keepSc) panel.scrollTop=keepSc; seed(); if(!raf) loop(0); if(!quiet) loadStations();
+    if(ageOf(grid)>A45&&grid.src!=='saved') fromSaved(id); /* η πηγή έδωσε παλιό: ίσως το κινητό έχει νεότερο */
     if(!quiet&&ageOf(grid)>A45) autoIn(o.moved?Math.max(0,15e3-(Date.now()-lastTry)):Math.max(0,Math.min(grid.at+A75,Math.max(grid.at+A45,grid.seen)+JIT)-Date.now())); /* αργοπορημένο αρχείο: φαίνεται αμέσως με τη δική του ώρα, και από πίσω ζητιέται νεότερο */
   }catch(err){ if(!sv0&&id===loadId&&on&&(grid||N<=7||netErr(err)||/429|nodata/.test(String(err&&err.message||'')))){ slowOff(); await fromSaved(id); } /* απέτυχαν οι πηγές (αν μένει η δοκιμή με μικρότερο πλέγμα, μετά από εκείνη) */
     if(id===loadId&&on){ slowOff();
@@ -369,6 +370,7 @@ async function load(o){
     var cc=map.getCenter(), cv0=grid&&cc.lat>=grid.lat[0]&&cc.lat<=grid.lat[grid.lat.length-1]&&cc.lng>=grid.lon[0]&&cc.lng<=grid.lon[grid.lon.length-1]; if(grid) setRef('fail');
     if(grid&&!cv0&&!lim&&N<=7){ retryIn(Math.min(300e3,15e3*Math.pow(2,back++)),function(){ if(on&&!document.hidden) load({moved:1}); }); seed(); if(!raf) loop(0); return; }
     /* αποθηκευμένος άνεμος: κανένα μήνυμα, και η κίνηση του χάρτη δεν περιμένει (ίσως η άλλη θέση καλύπτει αλλού) */
+    if(grid&&grid.src==='saved'&&N>7&&!lim&&!net&&m!=='nodata'){ N=7; return load(o); } /* η δοκιμή με αραιότερο πλέγμα γίνεται και με το αποθηκευμένο στην οθόνη */
     if(grid&&grid.src==='saved'&&(cv0||inView(grid))){ coolUntil=0; seed(); if(!raf) loop(0); label(); drawPanel(); retryIn(lim?180000:navigator.onLine===false?60000:Math.min(300e3,30e3*Math.pow(2,back++)),function(){ if(on&&!document.hidden) load({moved:1}); }); return; }
     if(grid&&cv0){ coolUntil=Date.now()+(lim?180000:60000); seed(); if(!raf) loop(0); label(); drawPanel();
       if(window.AK&&window.AK.toast) window.AK.toast(T('Δεν ήρθε νεότερος άνεμος για εδώ. Δείχνω τον προηγούμενο.','Could not refresh the wind here. Showing the previous one.'));

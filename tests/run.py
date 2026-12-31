@@ -13248,8 +13248,9 @@ with sync_playwright() as p:
         c.add_init_script(_moI%round(_moO*1000)); c.add_init_script(_wbI); c.add_init_script(_wbK); c.route('**/*open-meteo.com/**',_moom); c.route('https://wf.test/**',_most)
         def _moopen(h,off,ll=(34.42,32.90)):
             _moS['off']=off; _wbOff[0]=_moO+h*3600; pg=page(c); pg.set_viewport_size({'width':_mow,'height':780}); pg.goto(BASE+'/v4/'); pg.evaluate("([h,o])=>{ localStorage.setItem('__h',h); localStorage.setItem('__off',o?'1':'0'); }",[h,off]); pg.goto(BASE+'/v4/?x=%s#map'%h); pg.wait_for_timeout(3500)
-            if _moz!=1: pg.evaluate("()=>{ document.documentElement.style.fontSize='130%'; }")
-            pg.evaluate(_wbON); pg.evaluate(_wbSEA,list(ll)); pg.evaluate("()=>{ const d=document.querySelector('.wxcard .wcday'); if(!AK.wxCard.open()&&d) d.click(); AK.wxTop.now(); }"); pg.wait_for_timeout(1500); return pg
+            pg.evaluate(_wbON); pg.evaluate(_wbSEA,list(ll)); pg.evaluate("()=>{ const d=document.querySelector('.wxcard .wcday'); if(!AK.wxCard.open()&&d) d.click(); AK.wxTop.now(); }"); pg.wait_for_timeout(1500)
+            if _moz!=1: pg.add_style_tag(content='.wxcard .wcver{font-size:20.8px!important}.wxcard .wcstale{font-size:15.6px!important}.wxcard .wchl{font-size:18.2px!important}'); pg.wait_for_timeout(500)   # όπως τα μεγάλα γράμματα του κινητού
+            return pg
         def _mowait(pg,js,ms=15000):
             try: pg.wait_for_function(js,timeout=ms); return True
             except Exception: return False
