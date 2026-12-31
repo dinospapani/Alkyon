@@ -2502,3 +2502,5 @@ html.nightred .tgmob{background:#1a0000;box-shadow:0 0 0 3px #fff}
 /* <<< m-trip-gear */
 /* m-wave-tell: «Πώς είναι;» δίπλα στο «Κύμα Alkyon» */
 .wcask{flex:none;min-height:44px;min-width:44px;padding:0 12px;margin:4px 0 0;border:1.5px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+/* m-map-offwx: «Χωρίς σήμα · 09:13» στην κεφαλίδα της κάτω κάρτας: ουδέτερο, όχι κίτρινη προειδοποίηση */
+.wxcard .wcstale.off{background:rgba(var(--wt-rgb),.14);color:var(--wt-ink)}

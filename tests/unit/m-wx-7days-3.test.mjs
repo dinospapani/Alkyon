@@ -63,8 +63,8 @@ test('σύνοψη «✓ … ως …»: λέει μόνο ό,τι κρίθηκ�
 });
 test('η κάρτα εφαρμόζει τους κανόνες: σειρά ωρών, εφεδρική σειρά, όριο «!» σε μέρα με ⚡, κείμενα χωρίς «⚡?»', () => {
   assert.match(X, /var mi=lvv<0\?'':miss\(o\.w\[j\],o\.g\[j\],o\.h\[j\],sea,o\.code\[j\]\);[^\n]*lvv=lvFix\(lvv,mi,o\.code\[j\],uj\);[^\n]*o\.miss\.push\(lvv<0\?'':mi\); o\.lv\.push\(lvv\);/);
-  assert.match(X, /var SDp=stormDays\(o\.ms\.map\(function\(m,i2\)\{ return \[m,o\.code\[i2\]\]; \}\),NW\); for\(j=0;j<hs\.length;j\+\+\)\{ var cp=o\.lv\[j\]>=0&&SDp\[dayKey\(o\.ms\[j\]\)\]\?1:0; o\.cap\.push\(cp\); if\(cp&&o\.lv\[j\]===0\) o\.lv\[j\]=1; \}/);
-  assert.match(X, /function lvMap\(s\)\{ var o=lvMap0\(s\), SD=sdMap\(s\); Object\.keys\(o\)\.forEach\(function\(m\)\{ if\(o\[m\]===0&&SD\[dayKey\(\+m\)\]\) o\[m\]=1; else if\(o\[m\]===0&&gSt\(s,\+m\)\) o\[m\]=1; else if\(o\[m\]===0&&sdUnk\(s,\+m\)\) o\[m\]=-1; \}\); (?:if\(s&&s\.old\)[^\n]*)?return o; \}/); /* m-map-storm-edge (δηλωμένη αλλαγή): άγνωστη καταιγίδα στο πλέγμα → κανένα «✓» */
+  assert.match(X, /var SDp=stormDays\(o\.ms\.map\(function\(m,i2\)\{ return \[m,o\.code\[i2\]\]; \}\),NW\); for\(j=0;j<hs\.length;j\+\+\)\{ var cp=\(o\.lv\[j\]>=0\|\|o\.od\[j\]\)&&SDp\[dayKey\(o\.ms\[j\]\)\]\?1:0; o\.cap\.push\(cp\); if\(cp&&\(o\.lv\[j\]===0\|\|o\.od\[j\]\)\)\{ o\.lv\[j\]=1; o\.od\[j\]=0; \} \}/);
+  assert.match(X, /function lvMap\(s\)\{ var o=lvMap0\(s\), SD=sdMap\(s\); if\(s&&s\.od&&!s\.land\) [^\n]*? Object\.keys\(o\)\.forEach\(function\(m\)\{ if\(o\[m\]===0&&SD\[dayKey\(\+m\)\]\) o\[m\]=1; else if\(o\[m\]===0&&gSt\(s,\+m\)\) o\[m\]=1; else if\(o\[m\]===0&&sdUnk\(s,\+m\)\) o\[m\]=-1; \}\); (?:if\(s&&s\.old\)[^\n]*)?return o; \}/); /* m-map-storm-edge (δηλωμένη αλλαγή): άγνωστη καταιγίδα στο πλέγμα → κανένα «✓» */
   assert.match(X, /l0=lvFix\(level\(Lq,q\.wind,q\.gust,wo,q\.period,codeAt\(q\.code,qm\)\),miss\(q\.wind,q\.gust,wo,sea0,q\.code\),q\.code,uq\); if\(l0===0&&noOk\) l0=-1; if\(l0>=0\) o\[qm\]=l0;/);
   assert.match(X, /function seaPt\(c\)\{ if\(B\.landIs\) return !\(pfc&&pfc\.lake\)&&!B\.landIs\(c\.lat,c\.lng\); var ld=-1; try\{ ld=B\.landAt\?B\.landAt\(c\.lat,c\.lng\):-1; \}catch\(e\)\{\} return !\(pfc&&pfc\.lake\)&&ld!==true&&ld!==1; \}/);
   assert.ok(!/⚡\?['<]/.test(X) && !X.includes("' · ⚡?'") && !X.includes("' ⚡?'"), 'κανένα «⚡?» στην οθόνη της κάρτας');
@@ -74,7 +74,7 @@ test('η κάρτα εφαρμόζει τους κανόνες: σειρά ωρ�
 });
 test('Β4: πρόγνωση σημείου μόνο κοντά στο κελί της (~5 km)· μακριά χωρίς νέα δεδομένα σβήνει· ο σταυρός που αλλάζει κελί χωρίς κίνηση χάρτη ζητά το σωστό', () => {
   assert.match(X, /function pfNear\(c\)\{ return !!\(pfLL&&Math\.abs\(c\.lat-pfLL\.lat\)<=0\.05&&Math\.abs\(c\.lng-pfLL\.lng\)<=0\.06\); \}/);
-  assert.match(X, /function pfOk\(c\)\{ if\(!pfc\|\|!pfc\.days\) return false; return !\(B\.crossFc&&pfLL\)\|\|pfNear\(c\); \}/);
+  assert.match(X, /function pfOk\(c\)\{ if\(!pfc\|\|!pfc\.days\|\|pfDead\(\)\) return false; return !\(B\.crossFc&&pfLL\)\|\|pfNear\(c\); \}/);
   assert.match(X, /else if\(!efc&&pfc&&s&&s\.k!==pfKey&&!pfNear\(c\)\)\{ pfc=null; pfKey=''; pfAt=0; pfLL=null; ser=(?:serP=)?null; paint\(\); \}/);
   assert.match(X, /var efc=e&&\(e\.fc\|\|hfc\(e\)\);/, 'κελί της μνήμης χωρίς ολόκληρη πρόγνωση: οι ώρες του δίνουν ριπές / κωδικό');
   assert.match(X, /if\(\(!pfOk\(c\)\|\|pfCellOff\(c\)\)&&!series\.pl\)\{ series\.pl=1; try\{ pfLoad\(\); \}catch\(e\)\{\} series\.pl=0; \}/);

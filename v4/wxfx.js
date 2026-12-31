@@ -191,9 +191,9 @@ B.arrowSvg=arrowSvg;
    - Λάθος ή 429: παύση 60″ (όπως η πρόγνωση στη θέση του σκάφους). */
 var CF={m:{},busy:null,pause:0,tm:0,rt:0,want:null,want2:null,ls:[],err:0,loaded:false}, CFK='alkyon-crossfc', CFMAX=20, CFAGE=30*60000, CFOLD=24*3600000, CFWAIT=600;
 function cfCell(lat,lng){ var a=Math.round(lat*20)/20, b=Math.round(lng*20)/20; return {k:a.toFixed(2)+','+b.toFixed(2),lat:+a.toFixed(2),lng:+b.toFixed(2)}; }
-function r1(v){ return v==null?null:Math.round(v*10)/10; }
+function r1(v){ return v==null?null:Math.ceil(v*10-1e-6)/10; } /* m-map-offwx: προς τα πάνω, η κρίση από την αποθήκη ποτέ πιο χαλαρή */
 function wOf(q){ return q.waveOff!=null?q.waveOff:q.wave; } /* m-rain-verdict: στην αποθήκη το κύμα ανοιχτά */
-function cfPack(fc){ var tz=Number.isFinite(+fc.tz)?+fc.tz:0, o=[]; (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.t) o.push([Date.parse(String(q.t).slice(0,13)+':00:00Z')-tz*60000,r1(q.wind),r1(q.gust),q.dir==null?null:Math.round(q.dir),wOf(q)==null?null:Math.round(wOf(q)*100)/100,r1(q.period),q.code]); }); }); return o; }
+function cfPack(fc){ var tz=Number.isFinite(+fc.tz)?+fc.tz:0, o=[]; (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.t) o.push([Date.parse(String(q.t).slice(0,13)+':00:00Z')-tz*60000,r1(q.wind),r1(q.gust),q.dir==null?null:Math.round(q.dir),wOf(q)==null?null:Math.ceil(wOf(q)*100-1e-6)/100,q.period==null?null:Math.floor(q.period*10+1e-6)/10,q.code]); }); }); return o; }
 function cfLoad(){ if(CF.loaded) return; CF.loaded=true; try{ var a=JSON.parse(localStorage.getItem(CFK)||'[]'); (Array.isArray(a)?a:[]).forEach(function(e){ if(e&&e.k&&Array.isArray(e.h)&&Date.now()-e.at<CFOLD){ if(e.v!==8) e.cut=1; CF.m[e.k]=e; } }); }catch(x){} } /* m-map-labels7: εγγραφή παλιάς έκδοσης (κομμένη στις 72 ώρες) δείχνεται, αλλά δεν μετρά ως φρέσκια: ζητιέται μία φορά ξανά */
 function cfSave(){ try{ var now=Date.now(), a=Object.keys(CF.m).map(function(k){ return CF.m[k]; }).filter(function(e){ return now-e.at<CFOLD; }).sort(function(x,y){ return y.used-x.used; }).slice(0,CFMAX)
     .map(function(e){ var o={k:e.k,lat:e.lat,lng:e.lng,at:e.at,ft:e.ft||0,used:e.used,h:e.h.filter(function(r){ return r[0]>now-3600000&&r[0]<now+169*3600000; })}; if(!e.cut) o.v=8; return o; }); /* m-map-labels7: και οι 7 μέρες (πριν 72 ώρες → μετά από επανεκκίνηση «?» στις μέρες 5–7 ως 30′) */ localStorage.setItem(CFK,JSON.stringify(a)); }catch(x){} }
@@ -220,8 +220,13 @@ function cfRetry(){ clearTimeout(CF.rt); CF.rt=setTimeout(function(){ CF.rt=0; t
 B.crossFc=function(lat,lng,slot){ cfLoad(); var W2=slot===2?'want2':'want'; if(lat==null||lng==null||isNaN(lat)||isNaN(lng)) return null; var c=cfCell(lat,lng), e=CF.m[c.k]||null, off=navigator.onLine===false, fr=cfFresh(e);
   if(e) e.used=Date.now();
   if(!fr&&!off){ if(!CF[W2]||CF[W2].k!==c.k){ CF[W2]=c; if(slot===2||!CF.tm||!CF.want2) cfSched(slot===2?200:0); } else if(!CF.tm&&!CF.busy) cfSched(); } else if(CF[W2]&&CF[W2].k===c.k&&fr) CF[W2]=null;
-  if(e&&Date.now()-e.at>CFOLD) e=null;
+  if(e&&(Date.now()-e.at>CFOLD||(e.ft>0&&Date.now()-e.ft>CFOLD))) e=null; var pe=pgCell(c); if(pe&&pe.ft>(e?(e.ft>0?Math.min(e.ft,e.at):0):-1)) e=pe; /* m-map-offwx: ριπές και καταιγίδα του «Θα βγω», μόνο όταν είναι νεότερες */
   return {k:c.k,cell:c,e:e,fresh:fr,loading:!fr&&!off&&!(CF.err&&Date.now()<CF.pause),busy:!!(CF.busy&&CF.busy.k===c.k),offline:off,err:!!(CF.err&&Date.now()<CF.pause)}; };
+/* m-map-offwx: το πλέγμα ριπών / κωδικού γύρω από το σημείο του σχεδίου (wxstore.js), σαν κελί. Διαβάζεται μία φορά και ξανά όταν αλλάξει */
+var PG={r:null,m:{},on:false,n:0};
+function pgLoad(){ if(!B.wxDb) return; var n=++PG.n; B.wxDb().then(function(S){ return S.get('g'); }).then(function(a){ if(n!==PG.n) return; PG.r=a[0]||null; PG.m={}; if(PG.r||PG.had) cfEmit('plan'); PG.had=!!PG.r; }).catch(function(){}); }
+function pgCell(c){ if(!B.wxDb) return null; if(!PG.on){ PG.on=true; pgLoad(); window.addEventListener('alkyon-wxsaved',function(ev){ if(!ev.detail||ev.detail.k==='g') pgLoad(); }); window.addEventListener('alkyon-wxgone',function(){ PG.r=null; PG.m={}; pgLoad(); }); }
+  var r=PG.r, S=B.wxStore; if(!r||!S||!S.mine(r)||!S.covers(r,c)) return null; if(!(c.k in PG.m)){ var h=S.gustCell(r,c.lat,c.lng); PG.m[c.k]=h?{k:c.k,lat:c.lat,lng:c.lng,at:r.at,ft:r.at,used:0,h:h,v:8,plan:1}:null; } return PG.m[c.k]; }
 /* η ώρα του κελιού που περιέχει το ms (ωριαία) */
 B.crossFc.hour=function(e,ms){ if(!e||!e.h) return null; for(var i=0;i<e.h.length;i++){ var r=e.h[i]; if(r[0]<=ms&&ms<r[0]+3600000) return r; } return null; };
 B.crossFc.old=cfOld; B.crossFc.SAFE=CFSAFE;

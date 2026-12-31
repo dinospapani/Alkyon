@@ -13219,13 +13219,58 @@ with sync_playwright() as p:
             except Exception: pass
         _wfwait("()=>/Ξαναδοκιμάζει…|Trying again…/.test(document.querySelector('.wcver').textContent)"); q2=pg.evaluate(_wfQ); _wfs('2fail')
         check('m-wind-fresh (%s %d ×%s): απέτυχε με σήμα → «…%s», χωρίς μήνυμα, μένει ο παλιός άνεμος'%(_wfg,_wfw,_wfz,_wfL('Ξαναδοκιμάζει…','Trying again…')), q2['ver']==_wfL('? Παλιά δεδομένα, χωρίς «✓». Ξαναδοκιμάζει…','? Old data, no “✓”. Trying again…') and q2['fit'] and abs(q2['w']-5)<0.2 and not re.search('Δεν ήρθε νεότερος|Could not refresh',q2['toast']), q2)
-        c.set_offline(True); _wfwait("()=>/σύνδεση|connection/.test(document.querySelector('.wcver').textContent)"); q3=pg.evaluate(_wfQ); _wfs('3off')
-        check('m-wind-fresh (%s %d ×%s): χωρίς σήμα → το κείμενο με τη σύνδεση, κανένα «✓»'%(_wfg,_wfw,_wfz), q3['ver']==_wfL('? Παλιά δεδομένα · δεν δίνεται «✓». Χρειάζεται σύνδεση.','? Old data · no “✓” is given. A connection is needed.') and q3['fit'] and not q3['on'], q3)
+        c.set_offline(True); _wfwait("()=>/χωρίς «✓»\\.$|no “✓”\\.$/.test(document.querySelector('.wcver').textContent)"); q3=pg.evaluate(_wfQ); _wfs('3off')
+        check('m-wind-fresh (%s %d ×%s): χωρίς σήμα → η ηλικία της πρόγνωσης, κανένα «✓» (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-map-offwx Ε7)'%(_wfg,_wfw,_wfz), q3['ver']==_wfL('? Πρόγνωση πριν από 8 ώρες, χωρίς «✓».','? Forecast from 8 h ago, no “✓”.') and q3['fit'] and not q3['on'], q3)
         _wfS['st']='ok'; _wfS['kn']=6; _wbOff[0]+=20; pg.evaluate("()=>{ window.__adv+=20000; }"); c.set_offline(False); _wfwait("()=>/^✓/.test(document.querySelector('.wcver').textContent)",35000); q4=pg.evaluate(_wfQ); _wfs('4ok')
         check('m-wind-fresh (%s %d ×%s): γύρισε το σήμα → νέος άνεμος μόνος του, ξανά «✓», «· %s»'%(_wfg,_wfw,_wfz,_wfL('ενημερώθηκε','updated')), q4['ver'].startswith('✓') and not q4['stale'] and abs(q4['w']-6)<0.2 and _wfL('· ενημερώθηκε','· updated') in q4['hd'] and _wfL('ΤΩΡΑ','NOW') in q4['hd'] and not pg._errs, [q4,pg._errs])
         # 4,5 ώρες μετά: πιο δυνατός άνεμος → «✕», αθόρυβα
         _wfS['kn']=20; _wbOff[0]+=4*3600+1200; pg.evaluate("()=>{ window.__adv+=(4*3600+1200)*1000; }"); _wfwait("()=>/^✕/.test(document.querySelector('.wcver').textContent)"); q5=pg.evaluate(_wfQ); _wfs('5bad')
         check('m-wind-fresh (%s %d ×%s): 4 ώρες και 20′ μετά, χωρίς άγγιγμα → νέος άνεμος 20 kn, «✕» και «· %s»'%(_wfg,_wfw,_wfz,_wfL('ενημερώθηκε','updated')), q5['ver'].startswith('✕') and abs(q5['w']-20)<0.3 and _wfL('· ενημερώθηκε','· updated') in q5['hd'] and not pg._errs, [q5,pg._errs])
+        c.close()
+    _wbOff[0]=0.0
+    print('# m-map-offwx (Dinos 30/12 18:19 «Ναι»): ο καιρός του Χάρτη χωρίς σήμα ως 24 ώρες· ώρα στην κεφαλίδα, «✓» μόνο από φρέσκα, καιρός για το «Θα βγω»')
+    # η σελίδα ξαναφορτώνει (όπως όταν ανοίγει η εφαρμογή στη θάλασσα)· «χωρίς σήμα» = navigator.onLine false και καμία πηγή δεν απαντά, τα αρχεία της εφαρμογής έρχονται από τον τοπικό server
+    _woI="{ const D=Date, R=D.now.bind(D), O=%d, A=()=>+(localStorage.getItem('xadv')||0); window.Date=class Date extends D{ constructor(...a){ if(a.length) super(...a); else super(R()+O+A()); } static now(){ return R()+O+A(); } }; Object.defineProperty(Navigator.prototype,'onLine',{configurable:true,get:()=>localStorage.getItem('xoff')!=='1'}); window.ALKYON_WIND_STATIC='https://wf.test/cy-wind.json'; window.ALKYON_WIND_URL='https://wf.test/wind-grid'; }"
+    _woQ="""()=>{ const $=q=>document.querySelector(q); if(!document.body.classList.contains('wxcardon')){ const t=$('.wxtop'), s=AK.wxTop.series(); return {none:1,body:t&&!t.hidden?t.textContent:'',w:s&&s.w[AK.wxTop.idx()],g:null,h:null,pill:$('.wxpill')&&!$('.wxpill').hidden?$('.wxpill').textContent:'',ver:'',src:'',chip:'',chipFit:true,days:[],fit:!!t&&t.scrollWidth<=t.clientWidth+1,off:false,toast:($('.toast.on')||{}).textContent||''}; } const v=$('.wcver'), c=$('.wxcard'), st=$('.wcstale'), W=AlkyonWindMap, s=AK.wxTop.series(), i=AK.wxTop.idx(), R=e=>e.getBoundingClientRect(), k=R(c), all=[...c.querySelectorAll('.wchd *,.wcver')].filter(e=>e.offsetWidth&&getComputedStyle(e).display!=='none'); return {ver:v.textContent,cls:v.className,hd:$('.wchl').textContent,chip:st&&!st.hidden?st.textContent:'',off:!!st&&st.classList.contains('off'),chipFit:!st||st.hidden||(st.scrollWidth<=st.clientWidth+1&&R(st).right<=k.right+0.5&&R(st).left>=k.left-0.5),days:[...c.querySelectorAll('.wcday .wcs')].map(e=>e.textContent),pill:$('.wxpill')&&!$('.wxpill').hidden?$('.wxpill').textContent:'',src:W.meta().src,at:W.meta().at,lv:s&&s.lv[i],od:s&&s.od[i],w:s&&s.w[i],g:s&&s.g[i],h:s&&s.h[i],toast:($('.toast.on')||{}).textContent||'',fit:v.scrollWidth<=v.clientWidth+1&&R(v).right<=k.right+0.5&&c.scrollWidth<=c.clientWidth,on:navigator.onLine,body:c.textContent}; }"""
+    _woN={'off':False}
+    def _woom(route):
+        if _woN['off']: route.abort(); return
+        _wbresp(route)
+    def _wost(route):
+        if _woN['off']: route.abort(); return
+        _wfst(route)
+    for _wog,_wow,_woz in (('el',360,1),('en',360,1),('el',320,1.3),('en',320,1.3)):
+        _woL=(lambda a,bb: a) if _wog=='el' else (lambda a,bb: bb); _wfS.clear(); _wfS.update(st='ok',kn=5,h=[]); _woN['off']=False
+        c=ctx(b,lang=_wog); _wor=_wbd.datetime.now(_wbd.timezone.utc); _wbOff[0]=(_wor.replace(hour=5,minute=3,second=0,microsecond=0)-_wor).total_seconds()
+        c.add_init_script(_woI%round(_wbOff[0]*1000)); c.add_init_script(_wbI); c.add_init_script(_wbK); c.route('**/*open-meteo.com/**',_woom); c.route('https://wf.test/cy-wind*',_wost); c.route('https://wf.test/wind-grid*',_wost); pg=page(c); pg.set_viewport_size({'width':_wow,'height':780})
+        _wos=lambda k: os.environ.get('ALK_SHOTS') and pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'wo-%s-%s%d.png'%(k,_wog,_wow)))
+        def _woopen(adv,off):
+            if pg.url.startswith('http'): pg.evaluate("([a,o])=>{ localStorage.setItem('xadv',a); localStorage.setItem('xoff',o); }",[str(int(adv*3600e3)),'1' if off else '0'])
+            _woN['off']=off; pg.goto(BASE+'/v4/?r=%d#map'%int(adv*10)); pg.wait_for_timeout(3000)
+            if _woz!=1: pg.evaluate("()=>{ document.documentElement.style.fontSize='130%'; }")
+            pg.evaluate(_wbON) if not pg.evaluate("()=>/ndwind|ndsea/.test(document.body.className)") else pg.wait_for_timeout(2500); pg.evaluate(_wbSEA,[34.42,32.90]); pg.evaluate("()=>{ const c=document.querySelector('.wxcard'); if(!c||c.hidden) return; if(!c.classList.contains('open')) document.querySelectorAll('.wxcard .wcday')[0].click(); AK.wxTop.now(); }"); pg.wait_for_timeout(1500); return pg.evaluate(_woQ)
+        q0=_woopen(0,False); pg.wait_for_function("async()=>{ const K=AK.wxStore; return !!K&&(await K.get('w')).length>0&&(await K.get('h')).length>0; }",timeout=15000)
+        check('m-map-offwx (%s %d ×%s): με σήμα → «✓», όχι «Χωρίς σήμα», και αποθηκεύτηκαν άνεμος και κύμα'%(_wog,_wow,_woz), q0['ver'].startswith('✓') and not q0['off'] and q0['src']!='saved' and not pg._errs, [q0,pg._errs])
+        q1=_woopen(2,True); _wos('1fresh')
+        check('m-map-offwx (%s %d ×%s): ανοίγει χωρίς σήμα 2 ώρες μετά → ίδιος άνεμος, ριπές και κύμα, «%s · 07:0x», ακόμη «✓», χωράει'%(_wog,_wow,_woz,_woL('Χωρίς σήμα','No signal')), q1['src']=='saved' and 5<=(q1['w'] or 0)<=5.1 and q1['g'] is not None and q1['h'] is not None and re.match(_woL('Χωρίς σήμα · ','No signal · ')+r'\d\d:\d\d$',q1['chip']) and q1['off'] and q1['ver'].startswith('✓') and q1['fit'] and q1['chipFit'] and not q1['toast'] and not pg._errs, [q1,pg._errs])
+        q2=_woopen(9,True); _wos('2old')
+        check('m-map-offwx (%s %d ×%s): 9 ώρες μετά χωρίς σήμα → «%s», κανένα «✓» πουθενά, χωράει'%(_wog,_wow,_woz,_woL('? Πρόγνωση πριν από 9 ώρες, χωρίς «✓».','? Forecast from 9 h ago, no “✓”.')), q2['ver']==_woL('? Πρόγνωση πριν από 9 ώρες, χωρίς «✓».','? Forecast from 9 h ago, no “✓”.') and not any('✓' in d for d in q2['days']) and '✓' not in q2['pill'] and 5<=(q2['w'] or 0)<=5.1 and q2['off'] and q2['fit'] and q2['chipFit'] and not q2['toast'] and not pg._errs, [q2,pg._errs])
+        q3=_woopen(25.2,True); _wos('3gone')
+        check('m-map-offwx (%s %d ×%s): 25 ώρες μετά → «%s», κανένας αριθμός και κανένα «✓»'%(_wog,_wow,_woz,_woL('Χωρίς αποθηκευμένο καιρό εδώ. Χρειάζεται σήμα.','No saved weather here. Signal needed.')), _woL('Χωρίς αποθηκευμένο καιρό εδώ. Χρειάζεται σήμα.','No saved weather here. Signal needed.') in q3['body'] and q3['w'] is None and '✓' not in q3['body'] and '✓' not in q3['pill'] and q3['fit'] and not pg._errs, [q3,pg._errs])
+        _wfS['kn']=6; _wbOff[0]+=25.2*3600; _woN['off']=False; pg.evaluate("()=>{ localStorage.setItem('xoff','0'); window.dispatchEvent(new Event('online')); }")
+        try: pg.wait_for_function("()=>document.body.classList.contains('wxcardon')",timeout=30000)
+        except Exception: pass
+        pg.evaluate("()=>{ const c=document.querySelector('.wxcard'); if(c&&!c.classList.contains('open')) document.querySelectorAll('.wxcard .wcday')[0].click(); AK.wxTop.now(); }")
+        try: pg.wait_for_function("()=>/^✓/.test(document.querySelector('.wcver').textContent)",timeout=35000)
+        except Exception: pass
+        q4=pg.evaluate(_woQ); _wos('4back')
+        check('m-map-offwx (%s %d ×%s): γύρισε το σήμα → νέος άνεμος και «✓» μόνα τους, φεύγει το «%s»'%(_wog,_wow,_woz,_woL('Χωρίς σήμα','No signal')), q4['ver'].startswith('✓') and abs((q4['w'] or 0)-6)<0.2 and not q4['off'] and not pg._errs, [q4,pg._errs])
+        if _woz==1:
+            # «Θα βγω» αύριο → ο καιρός του Χάρτη για το σημείο, και το «Χωρίς σήμα εκεί;» το λέει· μετά ανοίγει χωρίς σήμα στο σημείο
+            r=pg.evaluate("""async()=>{ const d=new Date(Date.now()+864e5), k=d.getFullYear()+'-'+AK.pad(d.getMonth()+1)+'-'+AK.pad(d.getDate()); AK.plans.set(k,{date:k,lat:35.05,lon:32.20,name:'Σημείο δοκιμής'}); const pl=AK.prefetch.due(), o=await AK.prefetch.wx(pl,true), p=await AK.offline.precheck(), w=p.rows||p; return {o,row:w.find&&w.find(z=>z.k==='wx'),msg:AK.prefetch.msg({n:1,map:'ok',fcs:'ok',full:true,wx:o},'')}; }""")
+            check('m-map-offwx (%s %d): «Θα βγω» αύριο → κατέβηκε ο καιρός του Χάρτη, επαληθεύτηκε, και φαίνεται στο «Χωρίς σήμα εκεί;»'%(_wog,_wow), r['o'] and r['o']['full'] and r['row'] and r['row']['lv']=='ok' and _woL('Άνοιξέ το με σήμα λίγο πριν φύγεις.','Open it with signal just before you leave.') in r['msg'] and not pg._errs, [r,pg._errs])
+            r2=pg.evaluate("""async()=>{ localStorage.setItem('xoff','1'); return 1; }"""); _woN['off']=True; pg.goto(BASE+'/v4/?r=plan#map'); pg.wait_for_timeout(5500); pg.evaluate("()=>AlkyonCore.map().setZoom(12,{animate:false})"); pg.evaluate(_wbSEA,[35.05,32.20]); pg.evaluate("()=>{ const c=document.querySelector('.wxcard'); if(c&&!c.classList.contains('open')) document.querySelectorAll('.wxcard .wcday')[0].click(); AK.wxTop.now(); }"); pg.wait_for_timeout(2500); _wos('5plan'); q5=pg.evaluate(_woQ)
+            check('m-map-offwx (%s %d): χωρίς σήμα στο σημείο του σχεδίου → άνεμος, ριπές και κύμα από την αποθήκη του σχεδίου'%(_wog,_wow), q5['w'] is not None and q5['g'] is not None and q5['h'] is not None and q5['off'] and not pg._errs, [q5,pg._errs])
         c.close()
     _wbOff[0]=0.0
     print('# m-map-wxcard-c (Dinos 25/12 12:24, 12:29): ανοιχτή κάρτα καιρού: κουμπιά στην κάρτα, όρια κάτω από τους αριθμούς, ποτέ πάνω στο βάθος, η ώρα κρατιέται')

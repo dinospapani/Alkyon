@@ -33,7 +33,7 @@ function arm(o){ clearTimeout(rt); rt=0; if(o&&!o.full) rt=setTimeout(function()
 function limit(p,ms,v){ return new Promise(function(res,rej){ var t=setTimeout(function(){ v===undefined?rej(new Error('timeout')):res(v); },ms); p.then(function(x){ clearTimeout(t); res(x); },function(e){ clearTimeout(t); rej(e); }); }); }
 /* τα μηνύματα λήψης δεν σκεπάζουν ποτέ άλλο μήνυμα (π.χ. «η επιστροφή δεν έφτασε στον server»): περιμένουν να φύγει, ως 1′ (το B.toastSoft περιμένει μόνο μηνύματα με κουμπί και μετά τα σκεπάζει), και βγαίνουν μόνο αν ισχύει ακόμη το ok() */
 function say(t,ms,act,ok,n){ if(ok&&!ok()) return; if(document.querySelector('.mobok')) return; /* αμέσως μετά το MOB: κανένα μήνυμα λήψης */ if(document.querySelector('.toast.on')){ if((n||0)<30) setTimeout(function(){ say(t,ms,act,ok,(n||0)+1); },2000); return; } B.toast(t,ms,act); }
-function run(pl,force,net){
+function run0(pl,force,net){
   if(!pl||pl.lat==null) return Promise.resolve(null); var key=pl.date+'|'+(+pl.lat).toFixed(3)+','+(+pl.lon).toFixed(3);
   if(busy) return force&&cur&&curKey===key?cur:Promise.resolve(null); if(!force&&!netOk()) return Promise.resolve(null);
   var s=st(), same=s.key===key, age=Date.now()-(s.at||0); if(!force&&same&&s.full!==undefined&&age>=0&&age<(net&&!s.full&&!s.space?60e3:wait(s))) return Promise.resolve(null);
@@ -65,24 +65,45 @@ function run(pl,force,net){
       o.map=!A.map?'full':A.map.k==='err'?'unknown':ok?'partial':'none'; o.fcs=!A.fc?'full':A.fc.k==='err'?'unknown':r[1]?'partial':'none'; },function(){}).then(function(){
       o.fc=o.fcs==='full'; o.full=o.map==='full'&&o.fc&&o.wv!=='fail'; ls.set(SK,o); return o; }); }).then(function(o){ busy=false; cur=null; arm(o); return o; },function(){ busy=false; cur=null; return null; });
   return cur; }
+/* ---------- m-map-offwx Ε8 (Dinos 30/12/2026 18:19 «Ναι»): και ο καιρός του Χάρτη για το «Θα βγω» ----------
+   Άνεμος, κύμα, ριπές και κωδικός καταιγίδας γύρω από το σημείο, χωριστά από τον Χάρτη (wxstore.js). Μόνο για το κοντινότερο σχέδιο, σήμερα ή αύριο.
+   Κατάσταση alkyon-v4-wxpl: {key, at (τελευταία προσπάθεια), day, tries, full, miss, t (παλιότερη ώρα στοιχείων)}. Αποτυχία → ξανά σε 5′, ως 6 φορές. Πλήρες → ξανά στο πρώτο άνοιγμα της μέρας του, αν είναι πάνω από 1 ώρας, αλλιώς μετά από 8 ώρες. */
+var WK='alkyon-v4-wxpl', WTRY=6, WGAP=300e3, wxP=null, wxT=0;
+function pkey(pl){ return pl.date+'|'+(+pl.lat).toFixed(3)+','+(+pl.lon).toFixed(3); }
+function tripOn(){ try{ return !!(B.trip&&B.trip.active&&B.trip.active()); }catch(e){ return false; } }
+function saver(){ var c=navigator.connection; return !!(c&&c.saveData); }
+function wst(){ return ls.get(WK,{})||{}; }
+/* αλλαγή ή ακύρωση του σχεδίου, ή πέρασε η μέρα του → ελευθερώνεται η θέση. Σε ενεργή έξοδο περιμένει το τέλος της */
+function wxFree(){ var s=wst(), pl=due(); if(!s.key||tripOn()||!B.wxDb||(pl&&pkey(pl)===s.key)) return Promise.resolve(false); ls.set(WK,{}); clearTimeout(wxT); return B.wxDb().then(function(S){ return S.free(pl?pkey(pl):''); }).catch(function(){ return false; }); }
+function wxDue(s,pl){ var n=Date.now(), a=n-(s.at||0), td=today(); if(s.full===undefined||a<0) return true; if(pl.date===td&&s.day!==td&&(!s.full||n-(s.t||0)>3600e3)) return true; return s.full?a>=480*60e3:(s.tries||0)<WTRY?a>=WGAP:a>=480*60e3; }
+function wxRun(pl,force){ if(!pl||pl.lat==null||!B.wxDb) return Promise.resolve(null); var key=pkey(pl), d=due(); if(!d||pkey(d)!==key) return Promise.resolve(null); if(wxP&&wxP.key===key) return wxP.p;
+  if(navigator.onLine===false||(!force&&(!netOk()||saver()))) return Promise.resolve(null); var s=wst(); if(s.key!==key) s={}; if(!force&&!wxDue(s,pl)) return Promise.resolve(null);
+  var lake=!!(B.prof&&B.prof()==='lake'), still=function(){ var x=due(); return !!x&&pkey(x)===key; }, done=function(R){ if(wxP&&wxP.key===key) wxP=null; if(!still()) return null; var o={key:key,at:Date.now(),day:today(),full:!!(R&&R.full),miss:R?['w','h','g'].filter(function(k){ return !R[k]; }):['w','h','g'],t:R&&R.at||0}; if(o.miss.length===3&&!R) o.err=1; o.tries=o.full?0:(s.day===o.day||pl.date!==o.day?(s.tries||0):0)+1; ls.set(WK,o); clearTimeout(wxT); wxT=0; if(!o.full&&o.tries<WTRY) wxT=setTimeout(function(){ wxT=0; if(!document.hidden&&!tripOn()) wxRun(due()); },WGAP+1000); return o; };
+  var p=limit(B.wxDb().then(function(S){ return S.plan(pl,{key:key,lake:lake,still:still,max:3600e3}); }),120000).then(done,function(){ return done(null); }); wxP={key:key,p:p}; return p; }
+/* χάρτης / πρόγνωση και καιρός του Χάρτη μαζί. o.wx μόνο όταν το σημείο είναι του κοντινότερου σχεδίου */
+function run(pl,force,net){ var a=run0(pl,force,net); if(!B.wxDb||!pl||pl.lat==null) return a; return Promise.all([a,wxRun(pl,force)]).then(function(r){ var o=r[0]; if(o){ var s=wst(); o.wx=r[1]||(s.key===pkey(pl)?s:null); } return o; }); }
+var WN={w:T('άνεμος','wind'),h:T('κύμα','waves'),g:T('ριπές και καταιγίδα','gusts and storms')};
+function wxMsg(x){ return !x?'':x.full?T('Αποθηκεύτηκε και ο καιρός του Χάρτη. Άνοιξέ το με σήμα λίγο πριν φύγεις.','Map weather saved too. Open it with signal just before you leave.'):T('Από τον καιρό του Χάρτη λείπει: ','Map weather still missing: ')+(x.miss||[]).map(function(k){ return WN[k]; }).join(', ')+'.'; }
 /* ένα μήνυμα για κάθε σημείο που κατεβάζει: λέει ακριβώς τι αποθηκεύτηκε */
-function msg(o,name){ var nm=name?T(' για ',' for ')+name:''; if(!o) return T('Δεν κατέβηκαν. Δοκίμασε ξανά με σύνδεση.','Not downloaded. Try again when online.');
+function msg(o,name){ var t=msg0(o,name), x=o&&wxMsg(o.wx); return x?t+' '+x:t; }
+function msg0(o,name){ var nm=name?T(' για ',' for ')+name:''; if(!o) return T('Δεν κατέβηκαν. Δοκίμασε ξανά με σύνδεση.','Not downloaded. Try again when online.');
   if(o.full) return T('Χάρτης και πρόγνωση αποθηκεύτηκαν','Map and forecast saved')+nm+T(' για χρήση χωρίς σήμα.',' for use without signal.');
   if(o.map==='full'&&o.fcs==='full'&&o.wv==='fail') return T('Χάρτης και πρόγνωση αποθηκεύτηκαν','Map and forecast saved')+nm+T(', όχι όμως το κύμα κοντά στην ακτή. Δοκίμασε ξανά με σύνδεση.',', but not the waves near the shore. Try again when online.');
   if(o.map==='unknown'||o.fcs==='unknown') return T('Δεν μπορέσαμε να επαληθεύσουμε τι αποθηκεύτηκε','We could not verify what was saved')+nm+T('. Δες τον Έλεγχο συστήματος.','. See System check.');
   var M={full:T('Ο χάρτης αποθηκεύτηκε','The map was saved'),partial:T('Ο χάρτης αποθηκεύτηκε μισός','The map was only partly saved'),none:T('Ο χάρτης δεν αποθηκεύτηκε','The map was not saved')}, F={full:T('η πρόγνωση αποθηκεύτηκε','the forecast was saved'),partial:T('η πρόγνωση έχει κενά','the forecast has gaps'),none:T('η πρόγνωση δεν αποθηκεύτηκε','the forecast was not saved')};
   return M[o.map]+nm+', '+F[o.fcs]+'. '+(o.space?T('Ίσως δεν υπάρχει χώρος στο κινητό.','The phone may be out of space.'):T('Δοκίμασε ξανά με σύνδεση.','Try again when online.')); }
 function due(){ var td=today(), tm=tomorrow(); return (B.plans?B.plans.list():[]).filter(function(p){ return p.date===td||p.date===tm; })[0]||null; }
-function auto(net){ if(document.hidden) return; try{ if(B.trip&&B.trip.active&&B.trip.active()) return; }catch(e){} var pl=due(); if(pl) run(pl,false,net===true).then(function(o){ if(o&&(o.full||o.tries===1)) say(msg(o,o.name||T('την έξοδό σου','your trip'))); }); } /* αποτυχία: το λέει μία φορά, οι επόμενες προσπάθειες σιωπηλά */
+function auto(net){ if(document.hidden) return; try{ if(B.trip&&B.trip.active&&B.trip.active()) return; }catch(e){} wxFree(); var pl=due(); if(pl) run(pl,false,net===true).then(function(o){ if(o&&(o.full||o.tries===1)) say(msg(o,o.name||T('την έξοδό σου','your trip'))); }); } /* αποτυχία: το λέει μία φορά, οι επόμενες προσπάθειες σιωπηλά */
 /* όταν πατάς «Θα βγω»: αμέσως */
-function hook(){ if(!B.plans||B.plans._pf) return; var set0=B.plans.set; B.plans.set=function(date,p){ var r=set0.apply(this,arguments); if(p){ var pl={date:date,lat:p.lat,lon:p.lon,name:p.name,dep:p.dep,dur:p.dur}; setTimeout(function(){ run(pl,false).then(function(o){ if(o) say(msg(o)); }); },1500); } return r; }; B.plans._pf=1; }
-B.prefetch={run:run,mode:mode,set:function(m){ ls.set(K,m); try{ if(B.pushSync) B.pushSync(); }catch(e){} },status:st,urls:urls,due:due,msg:msg,say:say};
+function hook(){ if(!B.plans||B.plans._pf) return; var set0=B.plans.set; B.plans.set=function(date,p){ var r=set0.apply(this,arguments); wxFree().then(function(){ var q=due(); if(q&&!(p&&q.date===date)) wxRun(q); }); /* m-map-offwx: άλλαξε το κοντινότερο σχέδιο */ if(p){ var pl={date:date,lat:p.lat,lon:p.lon,name:p.name,dep:p.dep,dur:p.dur}; setTimeout(function(){ run(pl,false).then(function(o){ if(o) say(msg(o)); }); },1500); } return r; }; B.plans._pf=1; }
+if(B.on) B.on('tripend',function(){ setTimeout(function(){ wxFree().then(function(){ auto(); }); },4000); });
+B.prefetch={wx:wxRun,wxFree:wxFree,wxStatus:wst,key:pkey,WN:WN,run:run,mode:mode,set:function(m){ ls.set(K,m); try{ if(B.pushSync) B.pushSync(); }catch(e){} },status:st,urls:urls,due:due,msg:msg,say:say};
 /* επιλογή (στις Ειδοποιήσεις, κάρτα πλάνων, και στον Έλεγχο συστήματος) */
 B.prefetchRow=function(){ var sel=h('select',{class:'select','aria-label':T('Κατέβασμα πριν την έξοδο','Download before the trip')});
   [['all',T('Με WiFi ή 4G/5G','On WiFi or 4G/5G')],['wifi',T('Μόνο με WiFi','WiFi only')],['off',T('Όχι','Off')]].forEach(function(o){ sel.append(h('option',{value:o[0],text:o[1]})); }); sel.value=mode();
   sel.addEventListener('change',function(){ B.prefetch.set(sel.value); });
   var s=st(); return h('label',{class:'fld pfrow'},h('span',{text:T('Χάρτης και πρόγνωση πριν την έξοδο','Map and forecast before the trip')}),sel,
-    h('small',{class:'sub',text:T('Όταν πατάς «Θα βγω», κατεβαίνουν ο χάρτης (~3–6 MB) και η πρόγνωση της περιοχής, για χρήση χωρίς σήμα.','When you tap “I’ll go out”, the area’s map (~3–6 MB) and forecast are downloaded for use without signal.')+(s.at?' '+T('Τελευταίο: ','Last: ')+(s.name||'')+' · '+new Date(s.at).toLocaleString(EN?'en-GB':'el-GR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+s.tiles+T(' πλακίδια',' tiles')+(s.full===false?T(' · δεν ολοκληρώθηκε',' · not complete'):''):'')})); };
+    h('small',{class:'sub',text:T('Όταν πατάς «Θα βγω», κατεβαίνουν ο χάρτης (~3–6 MB), η πρόγνωση και ο καιρός του Χάρτη για την περιοχή, για χρήση χωρίς σήμα. Άνοιξέ το με σήμα λίγο πριν φύγεις.','When you tap “I’ll go out”, the area’s map (~3–6 MB), forecast and Map weather are downloaded for use without signal. Open it with signal just before you leave.')+(s.at?' '+T('Τελευταίο: ','Last: ')+(s.name||'')+' · '+new Date(s.at).toLocaleString(EN?'en-GB':'el-GR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+s.tiles+T(' πλακίδια',' tiles')+(s.full===false?T(' · δεν ολοκληρώθηκε',' · not complete'):''):'')})); };
 setTimeout(function(){ hook(); auto(); },12000); setTimeout(hook,0);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(function(){ auto(); },6000); });
 window.addEventListener('online',function(){ setTimeout(function(){ auto(true); },5000); });

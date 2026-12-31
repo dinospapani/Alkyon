@@ -6,10 +6,16 @@
 (function(){
 'use strict';
 var B=window.AK, T=B.T;
-var MAP=['legdock.js','troll.js','worldland.js','medland.js','map-view.js','wxfx.js','wxtop.js','wxpill.js','wxcard.js','ownzone.js','seabed.js','wrecks.js','seamarks.js','habitat.js','shallows.js','../spdepth.js','seafloor.js','bestspot.js','seacal.js','seareports.js','portnotes.js','mydepth.js','sphab.js','section.js','castsim.js','sectaim.js','dlsnames.js','dlszones.js','depthbest.js']; /* 1.5.3: medland = στεριά σε όλη τη Μεσόγειο */
+var MAP=['wxstore.js','legdock.js','troll.js','worldland.js','medland.js','map-view.js','wxfx.js','wxtop.js','wxpill.js','wxcard.js','ownzone.js','seabed.js','wrecks.js','seamarks.js','habitat.js','shallows.js','../spdepth.js','seafloor.js','bestspot.js','seacal.js','seareports.js','portnotes.js','mydepth.js','sphab.js','section.js','castsim.js','sectaim.js','dlsnames.js','dlszones.js','depthbest.js']; /* 1.5.3: medland = στεριά σε όλη τη Μεσόγειο */
 /* 1.5.2: το Leaflet κατεβαίνει μαζί με τα αρχεία του χάρτη, όχι μετά */
 function loadMap(){ if(B.leaflet) B.leaflet().catch(function(){}); return B.loadScripts(MAP); }
 B.loadMap=loadMap;
+/* m-map-offwx: αποθήκη καιρού του Χάρτη (wxstore.js). Εκτός Χάρτη φορτώνει μόνο όταν τη χρειαστεί το «Θα βγω» ή το σβήσιμο.
+   B.wxForget: Αποσύνδεση / διαγραφή λογαριασμού. Γράφεται πρώτα ως εκκρεμές, ώστε να μη χαθεί αν κλείσει η εφαρμογή· σε ενεργή έξοδο σβήνεται στο τέλος της. */
+B.wxDb=function(){ return B.loadScripts(['wxstore.js']).then(function(){ if(!B.wxStore) throw new Error('nowxstore'); return B.wxStore; }); };
+var WXD='alkyon-wx-del'; function wxSweep(){ var a=B.ls.get(WXD,[]); if(!Array.isArray(a)||!a.length) return; B.wxDb().then(function(S){ return S.sweep(); }).catch(function(){}); }
+B.wxForget=function(uid){ if(!uid) return; var a=B.ls.get(WXD,[]); a=Array.isArray(a)?a:[]; if(a.indexOf(uid)<0) a.push(uid); B.ls.set(WXD,a); setTimeout(wxSweep,0); };
+setTimeout(wxSweep,6000); if(B.on) B.on('tripend',function(){ setTimeout(wxSweep,1500); });
 /* 1.14.62: προφόρτωση. Λίγα δευτερόλεπτα μετά το άνοιγμα της εφαρμογής (με σύνδεση, όχι σε «εξοικονόμηση δεδομένων») φορτώνονται από πριν
    τα αρχεία του Χάρτη και ζεσταίνονται ο άνεμος της Κύπρου και ο κατάλογος ακτής, ώστε ο Χάρτης και τα στρώματα Άνεμος/Κύμα να ανοίγουν αμέσως. */
 (function(){ var done=false; function go(){ if(done) return; if(document.hidden){ setTimeout(go,4000); return; } done=true;

@@ -89,6 +89,7 @@ function precheck(prof){ var p=where(); prof=prof||(B.prof&&B.prof())||'boat';
     var A=a[3]||{}, up=function(t){ return t.charAt(0).toUpperCase()+t.slice(1); }, m=A.map, f=A.fc, cov=A.cov, fc=A.pf;
     rows.push(!p?{k:'map',lv:'off',txt:T('Χάρτης offline: –','Offline map: –')}:!m||m.k==='old'?{k:'map',lv:m?'warn':'ok',txt:T('Χάρτης offline: ναι, από ','Offline map: yes, from ')+dt(cov.t)+(m?T(' (παλιός)',' (old)'):'')}:m.k==='unk'||m.k==='err'?{k:'map',lv:'warn',txt:up(m.t)}:{k:'map',lv:'bad',txt:T('Χάρτης offline: όχι για αυτή την περιοχή','Offline map: not for this area')});
     rows.push(!p||f&&(f.k==='none'||f.k==='other')?{k:'fc',lv:'bad',txt:T('Πρόγνωση χωρίς σήμα: όχι για αυτή την περιοχή','Forecast without signal: not for this area')}:f&&f.k==='unk'?{k:'fc',lv:'warn',txt:up(f.t)}:{k:'fc',lv:!f?'ok':now-fc.t<=7*DAY?'warn':'bad',txt:T('Πρόγνωση χωρίς σήμα: αποθηκεύτηκε ','Forecast without signal: saved ')+dt(fc.t)+T(', ισχύει έως ',', covers until ')+dt(fc.t+6*DAY)});
+    if(A.wx!==undefined){ var wd0=new Date(A.wxAt||0); rows.push(A.wx?{k:'wx',lv:'warn',txt:up(A.wx.t)}:{k:'wx',lv:'ok',txt:T('Καιρός του Χάρτη χωρίς σήμα: ναι, από ','Map weather without signal: yes, from ')+(wd0.toDateString()===new Date().toDateString()?'':dt(A.wxAt)+' ')+B.pad(wd0.getHours())+':'+B.pad(wd0.getMinutes())}); }
     /* βάθη */
     rows.push(!p?{k:'depth',lv:'off',txt:T('Βάθη: –','Depths: –')}:a[0]||a[1]?{k:'depth',lv:'ok',txt:T('Βάθη: αποθηκευμένα για την περιοχή','Depths: saved for the area')}:{k:'depth',lv:'warn',txt:T('Βάθη: μόνο με σήμα (άνοιξε «Ρηχά & ξέρες» ή τα βάθη στον χάρτη με σήμα για να αποθηκευτούν)','Depths: only with signal (open “Shallows & rocks” or depths on the map while online to save them)')});
     /* κανόνες */
@@ -124,7 +125,9 @@ function fcSeen(p){ if(!window.caches) return Promise.resolve(0); return caches.
 /* ώρα αποθήκευσης: πραγματικός αριθμός, όχι στο μέλλον (ανοχή ρολογιού 1 ώρα) */
 function okT(t){ return typeof t==='number'&&isFinite(t)&&t>0&&t<=Date.now()+3600000; }
 /* cand (προαιρετικό): πρόγνωση που δεν γράφτηκε ακόμη, κρίνεται στη θέση της αποθηκευμένης */
-function assess(p,lake,cand){ return Promise.all([tilesAt(p),fcSeen(p)]).then(function(a){ var n=a[0].n, cv=mapCov(p,a[0].u), pl=p.plan, R=recs(), cov=covOf(p), pf=cand||ls.get('alkyon-v4-planfc',null), s=B.prefetch&&B.prefetch.status?B.prefetch.status():{}, map=null, fc=null, w=function(k,t){ return {k:k,t:t}; };
+/* m-map-offwx: ο καιρός του Χάρτη για το σχέδιο, όπως ΞΑΝΑΔΙΑΒΑΖΕΤΑΙ από τη βάση. undefined = δεν αφορά (όχι το κοντινότερο σχέδιο) · null = πλήρης */
+function wxOf(p,lake){ var P=B.prefetch, d=P&&P.due&&P.due(), pl=p.plan; if(!pl||!B.wxDb||!P||!P.key||!d||P.key(d)!==P.key(pl)) return Promise.resolve(undefined); return Promise.race([B.wxDb().then(function(S){ return S.check(pl,P.key(pl),lake); }),new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('timeout')); },8000); })]).then(function(R){ return {at:R.at,bad:R.full?null:{k:'none',t:T('από τον καιρό του Χάρτη λείπει: ','Map weather missing: ')+['w','h','g'].filter(function(k){ return !R[k]; }).map(function(k){ return P.WN[k]; }).join(', ')}}; },function(){ return {at:0,bad:{k:'err',t:T('ο καιρός του Χάρτη δεν επαληθεύτηκε','Map weather was not verified')}}; }); }
+function assess(p,lake,cand){ return Promise.all([tilesAt(p),fcSeen(p),cand?undefined:wxOf(p,lake)]).then(function(a){ var n=a[0].n, cv=mapCov(p,a[0].u), pl=p.plan, R=recs(), cov=covOf(p), pf=cand||ls.get('alkyon-v4-planfc',null), s=B.prefetch&&B.prefetch.status?B.prefetch.status():{}, map=null, fc=null, w=function(k,t){ return {k:k,t:t}; };
   var key=pl?pl.date+'|'+p.lat.toFixed(3)+','+p.lon.toFixed(3):'', part=pl&&s.key===key&&s.fail>0&&s.fail>(s.tiles||0)*0.1;
   if(!cov) map=n<0?w('err',T('ο χάρτης δεν επαληθεύτηκε','the map was not verified')):a[0].z?w('unk',T('ο χάρτης δεν επαληθεύτηκε (βρέθηκαν κομμάτια του στο κινητό)','the map was not verified (parts of it are on the phone)')):R.length?w('other',T('ο χάρτης που έχεις είναι για άλλη περιοχή','the map you have is for another area')):w('none',T('κανένας χάρτης αποθηκευμένος','no map saved'));
   else if(n<0) map=w('err',T('δεν μπορέσαμε να ελέγξουμε τον χάρτη','we could not check the map')); else if(!n) map=w('none',T('ο χάρτης δεν βρέθηκε στο κινητό (ίσως σβήστηκε)','the map was not found on the phone (it may have been cleared)'));
@@ -134,14 +137,14 @@ function assess(p,lake,cand){ return Promise.all([tilesAt(p),fcSeen(p)]).then(fu
   if(far) fc=a[1]||has&&!okf?w('unk',T('η πρόγνωση δεν επαληθεύτηκε','the forecast was not verified')):has?w('other',T('η πρόγνωση που έχεις είναι για άλλη περιοχή','the forecast you have is for another area')):w('none',T('καμία πρόγνωση αποθηκευμένη','no forecast saved'));
   else if(!(Date.now()-pf.t<=DAY)) fc=w('old',T('η πρόγνωση είναι παλιά, από ','the forecast is old, from ')+dt(pf.t)); else if(!days.some(function(d){ return d&&d.date===need&&(d.hours||[]).length; })) fc=w('unk',T('η πρόγνωση δεν καλύπτει τη μέρα','the forecast does not cover the day'));
   else { var hs=dayHours(days,need,pl), mm=!hs?{hrs:true}:B.limMiss?B.limMiss(hs,lake):null; if(mm) fc=w('unk',mm.hrs?T('λείπουν ώρες από την πρόγνωση της μέρας','hours are missing from the day’s forecast'):T('στην πρόγνωση ','in the forecast, ')+B.limMissWhat(mm)); }
-  return {map:map,fc:fc,cov:cov,pf:pf}; }); }
+  return {map:map,fc:fc,cov:cov,pf:pf,wx:a[2]&&a[2].bad,wxAt:a[2]&&a[2].at}; }); }
 function ready(){ var p=where(), pl=p&&p.plan;
   if(!p) return Promise.resolve({lv:'off',txt:T('Δεν ξέρουμε για ποια περιοχή να ελέγξουμε.','We don’t know which area to check.'),fix:T('Άνοιξε τη θέση σου ή βάλε «Θα βγω» με σημείο, και έλεγξε ξανά.','Turn on location or set “I’ll go out” with a spot, then check again.'),p:null});
-  return assess(p,!!(B.prof&&B.prof()==='lake')).then(function(A){ var why=[A.map,A.fc].filter(Boolean).map(function(x){ return x.t; });
+  return assess(p,!!(B.prof&&B.prof()==='lake')).then(function(A){ var why=[A.map,A.fc,A.wx].filter(Boolean).map(function(x){ return x.t; });
     var area=pl?T('Για την έξοδό σου','For your trip')+(p.name?' «'+p.name+'»':''):T('Για εκεί που ήσουν τελευταία','For your last position');
     if(!why.length) return {lv:'ok',txt:area+T(': χάρτης και πρόγνωση αποθηκευμένα, πρόγνωση από ',': map and forecast saved, forecast from ')+dt(A.pf.t)+'.',fix:'',p:p};
     var on=navigator.onLine!==false; return {lv:pl?'warn':'off',txt:area+': '+why.join(' · ')+'.',fix:on?T('Κατέβασέ τα πριν βγεις.','Download them before you go.'):T('Χωρίς σύνδεση τώρα: κατέβασέ τα όταν έχεις σήμα.','Offline now: download them when you have signal.'),p:p,dl:on}; }); }
-function missing(R){ return R.p&&R.rows.some(function(r){ return (r.k==='map'||r.k==='fc')&&r.lv!=='ok'; }); }
+function missing(R){ return R.p&&R.rows.some(function(r){ return (r.k==='map'||r.k==='fc'||r.k==='wx')&&r.lv!=='ok'; }); }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
 function precheckCard(prof){ var box=h('div',{class:'prechk'},h('h3',{text:T('Έλεγχος πριν βγεις','Pre-departure check')}),h('p',{class:'sub',text:T('Ελέγχω…','Checking…')}));
   function draw(){ precheck(typeof prof==='function'?prof():prof).then(function(R){ box.replaceChildren(h('h3',{text:T('Έλεγχος πριν βγεις','Pre-departure check')}));
