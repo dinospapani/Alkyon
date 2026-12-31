@@ -6,7 +6,7 @@
   -5.55,
   105.4
  ],
- "scenes": 4,
+ "scenes": 6,
  "atl24_points": 17390,
  "model": "multi",
  "coef": [
@@ -44,7 +44,7 @@
  },
  "seen_cells": 342138,
  "depth_cells": 169319,
- "seconds": 308,
+ "seconds": 357,
  "shape": [
   1659,
   2216
