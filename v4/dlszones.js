@@ -44,7 +44,7 @@ function restr(){ return active()?DATA.filter(function(z){ return RK[z.rk]&&z.rk
 function hidePS(){ return false; }
 var COL={swim:'#e8890c',nets5:'#c98a1a',pro:'#8a7a5c'};
 function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); }
-function netAt(la,lo){ return !!DATA&&DATA.some(function(z){ return z.rk==='nets5'&&inZ(la,lo,z); }); }
+function netAt(la,lo){ return !!DATA&&DATA.some(function(z){ if(z.rk!=='nets5') return false; var b=z._bb||(z._bb=bbox(z)); return la>=b[0]&&la<=b[2]&&lo>=b[1]&&lo<=b[3]&&inZ(la,lo,z); }); }
 function sheet(z){
   if(z.rk==='nets5'&&B.nets){ var nb=B.nets.sheetBody(); nb.append(h('p',{class:'foot',text:B.dlsAttr()+' '+T('Η πηγή είναι οδηγός· ισχύει το επίσημο κείμενο.','The source is a guide; the official text applies.')})); B.sheet({title:B.nets.title,body:nb}); return; }
   var ru=B.zoneToday?B.zoneToday(z):null;

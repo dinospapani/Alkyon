@@ -158,7 +158,7 @@ function tkSub(t){ var a=[], N=function(v,d){ return B.num?B.num(+v,d||0):String
 function tkName(t,type){ return DN(String(t.name||'').trim())||tn(type); }
 /* fresh: μόνο πρόσφατο στίγμα (2′)· παλιά θέση σε φράγμα δεν κρύβει ποτέ το δίχτυ */
 function hereCy(fresh){ var p=null; try{ p=B.lastPos&&B.lastPos(); }catch(e){} if(fresh&&!(p&&p.t>0&&Date.now()-p.t<=120000)) return null; return p&&typeof p.lat==='number'?[p.lat,p.lon]:null; }
-function pickTk(type,title,go){ var L=tkOf(type), nn=type==='net'&&B.nets&&B.nets.cy(hereCy()); /* m-nets-zone: στην Κύπρο το «Δίχτυ» ανοίγει πάντα το φύλλο, με τη γραμμή για τους ερασιτέχνες */ if(!L.length&&!nn){ go(null); return; } var sh, body=h('div',{class:'gpick'}); if(nn) body.append(B.nets.note(false));
+function pickTk(type,title,go){ var L=tkOf(type), nn=type==='net'&&B.nets&&B.nets.cy(hereCy()); /* m-nets-zone: στην Κύπρο το «Δίχτυ» ανοίγει πάντα το φύλλο, με τη γραμμή για τους ερασιτέχνες */ if(!L.length&&!nn){ go(null); return; } var sh, body=h('div',{class:'gpick'}); if(nn) body.append(B.nets.note(false,true));
   L.forEach(function(t){ var busyNow=tkBusy(t.id), sub=[tkSub(t),busyNow?T('στο νερό','in the water'):''].filter(Boolean).join(' · ');
     body.append(h('button',{class:'btn gpk'+(busyNow?' busy':''),type:'button','data-id':t.id,'aria-disabled':busyNow?'true':null,onclick:function(){ if(busyNow){ B.toast(T('Αυτό είναι ήδη στο νερό. Σήκωσέ το πρώτα ή διάλεξε άλλο.','This one is already in the water. Haul it first or pick another.')); return; } sh.close(); setTimeout(function(){ go(t); },60); }},
       h('b',{text:(t.star?'★ ':'')+tkName(t,type)}),sub?h('small',{text:sub}):null)); });
@@ -313,8 +313,9 @@ B.gearPast=function(){
   /* m-nets-zone: δίχτυ στην Κύπρο → η γραμμή για τους ερασιτέχνες αντί για τη γενική· μέσα στη ζώνη 1/5–31/10 και «Πιθανή ζώνη». Σε φράγμα της Κύπρου το Δίχτυ δεν εμφανίζεται. */
   var hk=h('input',{type:'number',min:'0',step:'10',inputmode:'numeric',placeholder:T('π.χ. 200','e.g. 200')}), hkf=h('label',{class:'fld'},h('span',{text:T('Αγκίστρια','Hooks')}),hk); /* τα αγκίστρια δεν αφορούν δίχτυ */
   var tseg=h('div'), tn0=h('div'), hid=null;
-  function tpaint(){ hkf.hidden=type==='net'; var off=!!(B.nets&&B.nets.noNet(pos)); if(off!==hid){ hid=off; var gone=off&&type==='net'; if(gone) type=''; else if(!off&&type==='') type='net';
+  function tpaint(){ var off=!!(B.nets&&B.nets.noNet(pos)); if(off!==hid){ hid=off; var gone=off&&type==='net'; if(gone) type=''; else if(!off&&type==='') type='net';
       tseg.replaceChildren(B.seg([['ll',T('Παραγάδι','Longline')],['net',T('Δίχτυ','Net')],['trap',T('Κλουβί','Pot')]].filter(function(x){ return !off||x[0]!=='net'; }),type,function(v){ type=v; tpaint(); },T('Εργαλείο','Gear'))); }
+    hkf.hidden=type==='net'||type==='';
     if(type===''){ tn0.replaceChildren(h('p',{class:'warnbox',text:T('Στα φράγματα της Κύπρου απαγορεύονται τα δίχτυα. Αν το σημείο είναι λάθος, διόρθωσέ το.','Nets are prohibited in Cyprus reservoirs. If the spot is wrong, correct it.')})); return; }
     if(type==='net'&&B.nets&&B.nets.cy(pos)){ var w=!!pos&&B.nets.warn(lp&&lp.length?lp:[pos],d0.value,d1.value); tn0.replaceChildren(B.nets.note(w,true)); if(pos&&!nAsk){ nAsk=true; B.nets.need(tpaint,function(){ nAsk=false; }); } return; }
     tn0.replaceChildren(h('p',{class:'warnbox',text:T('Δίχτυα και παραγάδια είναι συνήθως εργαλεία επαγγελματικής αλιείας. Η καταγραφή δεν νομιμοποιεί το εργαλείο: έλεγξε την ισχύουσα νομοθεσία.','Nets and longlines are usually commercial gear. Logging does not make the gear legal: check the law.')+grNote()})); }
@@ -335,7 +336,7 @@ B.gearPast=function(){
   function fromText(){ var v=sp.value.trim(); if(v===spWas) return; spWas=v; var so=spots.filter(function(x){ return x.name===v; })[0];
     if(so&&typeof so.lat==='number'){ pos=[R(so.lat),R(so.lon)]; show(); return; }
     var m=v.match(/^\s*(-?\d{1,2}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/); if(m){ var la=+m[1].replace(',','.'), lo=+m[2].replace(',','.'); if(Math.abs(la)<=90&&Math.abs(lo)<=180){ pos=[R(la),R(lo)]; sp.value=''; spWas=''; show(); } } }
-  sp.addEventListener('change',fromText);
+  sp.addEventListener('input',function(){ spWas=null; }); /* το ξαναδιάλεξες: διαβάζεται πάλι */ sp.addEventListener('change',fromText);
   var bHere=h('button',{class:'btn sm',type:'button',text:T('📍 Εδώ','📍 Here'),onclick:function(){ bHere.disabled=true; here().then(function(p){ bHere.disabled=false; if(p){ pos=p; lp=null; spKeep(); show(); } else B.toast(T('Δεν βρέθηκε θέση GPS. Δοκίμασε ξανά.','No GPS fix. Try again.')); }); }});
   var bMap=h('button',{class:'btn sm',type:'button',text:T('🗺 Στον χάρτη','🗺 On the map'),onclick:function(){ if(!B.mapPick) return; var me=pos?{lat:pos[0],lon:pos[1]}:(B.lastPos&&B.lastPos()), back=location.hash||'#log';
     sh.close(true); var reopen=function(){ setTimeout(function(){ sh=B.sheet({title:T('Παλιά ρίψη','Past set'),body:body}); },450); };

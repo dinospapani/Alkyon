@@ -80,16 +80,16 @@ function warnIt(it){ if(!it||!it.set||it.set.unknown) return false; var hh=it.ha
 function need(fn,no){ var Z=B.dlsZones; if(Z&&Z.active&&Z.active()) return false; if(!B.loadScripts) return false; (Z?Promise.resolve():B.loadScripts(['dlsnames.js','dlszones.js'])).then(function(){ return B.dlsZones&&B.dlsZones.load(); }).then(function(){ if(B.dlsZones&&B.dlsZones.active()) fn(); else if(no) no(); }).catch(function(){ if(no) no(); }); return true; }
 var WHO=T('Ερασιτέχνες στην Κύπρο: ','Recreational fishers in Cyprus: '), BAN=T('απαγορεύεται να χρησιμοποιείτε ή να έχετε δίχτυα στο σκάφος, όλο τον χρόνο.','you must not use or carry nets on the boat, all year.');
 var SHORE=T('Και χωρίς σκάφος απαγορεύονται, εκτός αν έχετε ειδική άδεια του ΤΑΘΕ· η ερασιτεχνική δεν αρκεί.','Without a boat they are also prohibited, unless you hold a special DFMR permit; a recreational licence is not enough.');
-function note(w,past){ return h('div',{class:'warnbox netnote'},h('p',null,h('b',{text:WHO}),BAN+' '+SHORE+(past?' '+T('Στα φράγματα απαγορεύονται.','They are prohibited in reservoirs.'):'')),
+function note(w,past){ return h('div',{class:'warnbox netnote'},h('p',null,h('b',{text:WHO}),BAN+' '+SHORE+(past?' '+T('Στα φράγματα τα δίχτυα απαγορεύονται.','Nets are prohibited in reservoirs.'):'')),
   w?h('p',{class:'nz',text:'⚠ '+T('Πιθανή ζώνη απαγόρευσης διχτυών από σκάφος (1/5–31/10). Τα όρια είναι ενδεικτικά.','Possible zone where nets from a boat are prohibited (1 May–31 Oct). Boundaries are approximate.')}):null,
   h('p',{text:T('Η καταγραφή δεν αποτελεί άδεια. Ισχύουν και άλλοι περιορισμοί.','Logging is not permission. Other restrictions apply.')})); }
 function sheetBody(){ return h('div',{class:'netsheet'},
-  h('p',{class:'p'},h('b',{text:WHO}),BAN+' '+SHORE+' '+T('Ακόμη και με αυτήν, όχι σε περιοχές λουομένων.','Even with it, not in bathing areas.')),
+  h('p',{class:'p'},h('b',{text:WHO}),BAN+' '+SHORE+' '+T('Σε περιοχές λουομένων απαγορεύονται ακόμη και με την ειδική άδεια.','In bathing areas they are prohibited even with the special permit.')),
   h('p',{class:'p'},h('b',{text:T('Για όλους, και με επαγγελματική άδεια: ','For everyone, including licensed professionals: ')}),T('από την ακτή ως τα 5 m βάθος, τα δίχτυα από σκάφος απαγορεύονται 1/5–31/10. Τους άλλους μήνες η απαγόρευση για τους ερασιτέχνες παραμένει· για τους επαγγελματίες ισχύουν η άδεια και οι κανόνες τους.','from the shore to the 5 m depth line, nets from a boat are prohibited 1 May–31 Oct. In the other months the ban for recreational fishers remains; professionals follow their licence and rules.')),
   h('p',{class:'p',text:T('Αυτός ο περιορισμός αφορά μόνο δίχτυα. Μπορεί να ισχύουν άλλες απαγορεύσεις.','This restriction is only about nets. Other restrictions may apply.')}),
   !tripNet()&&liveCy().length?h('p',{class:'sub',text:T('Φαίνεται επειδή έχεις δίχτυ σε εξέλιξη.','Shown because you have a net in progress.')}):null); }
 B.nets={on:function(){ return tripNet()||liveCy().length>0; },cy:cyAt,noNet:function(p){ return cyAt(p)&&dam(p); },live:liveCy,season:season,warn:warn,warnIt:warnIt,need:need,note:note,sheetBody:sheetBody,
-  title:T('Δίχτυα: ζώνη ως 5 m βάθος','Nets: zone to 5 m depth'),log:T('Κατέγραψε ρίψη','Log a set')};
+  title:T('Δίχτυα: ζώνη ως 5 m βάθος','Nets: shore to 5 m depth line'),log:T('Κατέγραψε ρίψη','Log a set')};
 B.zoneRule=function(z,m,d){ var r=ruleOf(z); return r?r.at(m||mode(),d||new Date()):null; };
 /* για το φύλλο της περιοχής στον χάρτη: σήμερα, για κάθε τρόπο ψαρέματος */
 B.zoneToday=function(z,d){ var r=ruleOf(z); if(!r) return null; d=d||new Date();

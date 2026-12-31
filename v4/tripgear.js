@@ -52,7 +52,7 @@ function draw(){ if(!sh||!sh._box) return; var s=trip(), b=sh._box, k=how(s), bt
   /* m-nets-zone: δίχτυα στην Κύπρο. Πρώτο στο φύλλο, στη θέση της γενικής γραμμής· το κουμπί γράφει μόνο ό,τι έγινε, σε ουδέτερο χρώμα */
   var N=B.nets, pp=p?[p.lat,p.lon]:null, nl=N?N.live():[], nCy=!!N&&bt&&k==='net'&&N.cy(pp), nn=nCy||nl.length>0, pr=nCy?'':'pri ';
   if(nn){ b.append(N.note(nl.some(N.warnIt))); if(nl.length&&!netAsk){ netAsk=true; N.need(draw,function(){ netAsk=false; }); } }
-  if(bt&&k!=='rod'){ var L=D().mine(k), F=L.filter(function(x){ return !x.busy; }), w=W[k];
+  if(bt&&k!=='rod'&&!(k==='net'&&N&&N.noNet(pp))){ var L=D().mine(k), F=L.filter(function(x){ return !x.busy; }), w=W[k];
     if(!L.length) b.append(rowBtn(nCy?N.log:w.set,'',pr+'full tgbig',function(){ close(); doSet(k,null); }));
     else if(F.length){ b.append(rowBtn(nCy?N.log:w.set,F[0].name,pr+'full tgbig',function(){ close(); doSet(k,F[0].id); }),h('div',{class:'tgst'},h('span',{text:(F[0].star?'★ ':'')+F[0].name}),h('button',{type:'button',class:'btn','aria-expanded':String(picking),text:w.oth,onclick:function(){ picking=!picking; draw(); }}))); if(picking) b.append(pickRow(k,function(id){ close(); doSet(k,id); },true)); }
     else b.append(h('p',{class:'tgall',text:w.all}),h('div',{class:'tg2'},rowBtn(w.nw,'',nCy?'':'pri',function(){ close(); newTk(k); }),rowBtn(T('Χωρίς όνομα','Unnamed'),'','',function(){ close(); doSet(k,null); }))); }
