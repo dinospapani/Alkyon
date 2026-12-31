@@ -5,7 +5,7 @@
    Πρώτη μορφή: μόνο θάλασσα. Λίμνη και ποτάμι έχουν άλλα όρια (freshlim.js) και εδώ μένουν 'unknown'. */
 (function(root){
 'use strict';
-var M=60000, H=3600000, AFTER=15*M /* όπως η Έναρξη: επιστροφή + 15′ */, FRESH=3*H, MARGIN=0.2 /* πρόταση: +20 % όταν δεν δόθηκε χειρότερος χρόνος */, STEP=5 /* πρόταση: κάθε σημείο της γραμμής ως 5 km από δείγμα καιρού */, NEARKM=0.3;
+var M=60000, H=3600000, AFTER=15*M /* όπως η Έναρξη: επιστροφή + 15′ */, FRESH=3*H, MARGIN=0.2 /* πρόταση: +20 % όταν δεν δόθηκε χειρότερος χρόνος */, STEP=5 /* πρόταση: κάθε σημείο της γραμμής ως 5 km από δείγμα καιρού */, NEARKM=0.3 /* άκρα της γραμμής */, SAME=0.02 /* ίδιο σημείο: 20 m */;
 function ok(v){ return typeof v==='number'&&isFinite(v); }
 function dur(v){ return ok(v)&&v>=0?v:null; }
 function copy(o){ return o===undefined?undefined:JSON.parse(JSON.stringify(o)); }
@@ -16,7 +16,7 @@ function pos(p){ return p&&ok(p.lat)&&ok(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p
 /* ---------- ώρα τόπου → ms. zone(ms) = διαφορά από UTC σε λεπτά. Αλλαγή ώρας: ώρα που δεν υπάρχει ή υπάρχει δύο φορές το λέει, δεν διαλέγει σιωπηλά ---------- */
 function clock(date,hm,zone){ var a=/^(\d{4})-(\d\d)-(\d\d)$/.exec(date||''), b=/^(\d\d):(\d\d)$/.exec(hm||''); if(!a||!b||+b[1]>23||+b[2]>59) return null;
   var w=Date.UTC(+a[1],+a[2]-1,+a[3],+b[1],+b[2]); if(new Date(w).toISOString().slice(0,10)!==date) return null;
-  var c=[zone(w-24*H),zone(w+24*H)], r=[]; c.forEach(function(z){ var t=w-z*M; if(zone(t)===z&&r.indexOf(t)<0) r.push(t); }); r.sort(function(x,y){ return x-y; });
+  var c=[zone(w-24*H),zone(w+24*H)], r=[]; if(!c.every(function(z){ return ok(z)&&Math.abs(z)<=14*60; })) return null; /* άγνωστη ζώνη δεν γίνεται UTC */ c.forEach(function(z){ var t=w-z*M; if(zone(t)===z&&r.indexOf(t)<0) r.push(t); }); r.sort(function(x,y){ return x-y; });
   if(!r.length) return {ms:w-c[0]*M,kind:'skipped'}; return {ms:r[0],kind:r.length>1?'twice':'ok'}; }
 
 /* ---------- δρόμος ---------- */
@@ -45,7 +45,7 @@ function check(p){ var e=[]; if(!p||typeof p!=='object') return ['plan']; var A=
   if(!S.length) e.push('stages'); S.forEach(function(x,i){ if(!x||!pos(x.spot)){ e.push('spot:'+i); return; } if(!x.id||typeof x.id!=='string'||x.id.length>60||Object.prototype.hasOwnProperty.call(ids,x.id)) e.push('stageid'); ids[x.id]=1; }); if(e.length) return e;
   if(!A||!ok(A.ms)||['arrive','exit','return'].indexOf(A.k)<0||(A.stage!=null&&(A.k!=='arrive'||!Object.prototype.hasOwnProperty.call(ids,A.stage)))) e.push('anchor');
   if(p.port&&!pos(p.port)) e.push('port'); if(p.back&&p.back.port&&!pos(p.back.port)) e.push('backport');
-  S.forEach(function(x,i){ var q=prevPos(p,i); if(x.sea&&x.sea.min===0&&!(q&&km(q,pos(x.spot))<=NEARKM)) e.push('zerosea:'+i); }); if(p.back&&p.back.min===0){ var z=pos(p.back.port)||pos(p.port); if(!(z&&km(z,pos(S[S.length-1].spot))<=NEARKM)) e.push('zerosea:back'); }
+  S.forEach(function(x,i){ var q=prevPos(p,i); if(x.sea&&x.sea.min===0&&!(q&&km(q,pos(x.spot))<=SAME)) e.push('zerosea:'+i); }); if(p.back&&p.back.min===0){ var z=pos(p.back.port)||pos(p.port); if(!(z&&km(z,pos(S[S.length-1].spot))<=SAME)) e.push('zerosea:back'); }
   [p.out,p.home].forEach(function(l){ if(l!=null&&(!Array.isArray(l)||l.some(function(x){ return !x||(x.k!=='drive'&&x.k!=='stop'); }))) e.push('road'); });
   if(s==null) return e; if(STARTS.indexOf(s)<0) e.push('start'); if(BOATS.indexOf(b)<0&&s!=='boat'){ e.push('boat'); return e; }
   if(atBoat(p)&&out.length) e.push('drive-atboat'); if(b==='marina'&&(out.some(tr)||hm.some(tr))) e.push('trailer-marina');
@@ -59,7 +59,7 @@ function line(n){ return n&&n.k==='route'&&Array.isArray(n.pts)&&n.pts.length>1&
 function navOf(n,a,b){ var L=line(n); return L&&a&&b&&km(L[0],a)<=NEARKM&&km(L[L.length-1],b)<=NEARKM?L:null; }
 function timeline(p){ var err=check(p); if(err.length) return {ok:false,err:err};
   var S=road(p,'out'), at0=atBoat(p), idx={}, n, i, bp=p.back||{}, last=p.stages[p.stages.length-1]; S.push({id:'prep',k:'prep',min:dur(p.prep)}); var exit=S.length;
-  function sea(id,q,a,b){ var same=!!(a&&b&&q.min===0&&km(a,b)<=NEARKM); return {id:id,k:'sea',min:dur(q.min),hi:dur(q.hi),a:a,b:b,same:same,nav:navOf(q.nav,a,b),haz:!!(q.nav&&q.nav.hazards==='checked')}; }
+  function sea(id,q,a,b){ var same=!!(a&&b&&q.min===0&&km(a,b)<=SAME); return {id:id,k:'sea',min:dur(q.min),hi:dur(q.hi),a:a,b:b,same:same,nav:navOf(q.nav,a,b),haz:!!(q.nav&&q.nav.hazards==='checked')}; }
   p.stages.forEach(function(x,j){ S.push(sea('sea:'+x.id,x.sea||{},prevPos(p,j),pos(x.spot))); idx[x.id]=S.length; S.push({id:'stay:'+x.id,k:'stay',min:dur(x.stay),stage:x.id,way:x.way||null}); });
   S.push(sea('back',bp,pos(last.spot),pos(bp.port)||pos(p.port))); var ret=S.length; S.push({id:'land',k:'land',min:dur(p.land)}); var landed=S.length; S=S.concat(road(p,'home')); n=S.length;
   var ai=p.anchor.k==='exit'?exit:p.anchor.k==='return'?ret:idx[p.anchor.stage||p.stages[0].id], t=[], lo=[], hi=[], fw=[];
@@ -116,8 +116,8 @@ function make(D){ ['limMiss','limNear','nearWv','stormScan','stormNear','nightLi
     add(P,'exit',wx.port,span(wx.port,T.exitLo,T.exitHi==null?null:T.exitHi+AFTER,c));
     T.segs.forEach(function(s){ if(s.k!=='stay') return; var w=(wx.spots||{})[s.stage], L=Array.isArray(w)?w:[w]; if(!L.length) L=[null]; if(s.way!=='still'&&L.length<2) one.push(s.stage); for(var i=0;i<L.length;i++) add(P,s.id,L[i],span(L[i],s.lo,s.hiTo,c)); });
     var rs=T.otherRet?wx.ret:wx.port; add(P,'return',rs,span(rs,T.retLo,due==null?null:Math.max(due+AFTER,T.landedBy||0),c));
-    var nOk=0, nSea=0, hz=true; T.segs.forEach(function(s){ if(s.k!=='sea'||s.same) return; nSea++; var L=(wx.sea||{})[s.id]; if(!s.nav||!covered(s,L)){ hz=false; var u=no('route'); u.id=s.id; R.push(u); arr(L).forEach(function(x){ if(pos(x)) add(R,s.id,x,span(x,s.lo,s.hiTo,c,true)); }); return; } /* μισή διαδρομή: μένει άγνωστη, αλλά γνωστή υπέρβαση δεν χάνεται */ nOk++; if(!s.haz) hz=false; L.forEach(function(x){ add(R,s.id,x,span(x,s.lo,s.hiTo,c,true)); }); });
-    var o={points:join(P),trip:join(P.concat(R)),parts:P.concat(R),route:!nSea||nOk===nSea?'all':nOk?'part':'none',hazards:hz?'checked':'unchecked',onePoint:one};
+    var nOk=0, nSea=0, hz=true; T.segs.forEach(function(s){ if(s.k!=='sea'||s.same) return; nSea++; var L=(wx.sea||{})[s.id]; if(!s.nav||!covered(s,L)){ hz=false; var u=no('route'); u.id=s.id; R.push(u); arr(L).forEach(function(x){ if(pos(x)) add(R,s.id,x,span(x,s.lo,s.hiTo,c,true)); }); return; } /* μισή διαδρομή: μένει άγνωστη, αλλά γνωστή υπέρβαση δεν χάνεται */ if(!s.haz) hz=false; var full=true; L.forEach(function(x){ add(R,s.id,x,span(x,s.lo,s.hiTo,c,true)); if(R[R.length-1].why.length) full=false; }); if(full) nOk++; }); /* 'all' μόνο όταν σε όλη τη γραμμή υπάρχει και ο ίδιος ο καιρός */
+    var o={points:join(P),trip:join(P.concat(R)),parts:P.concat(R),route:!nSea||nOk===nSea?'all':nOk?'part':'none',hazards:hz&&nSea?'checked':'unchecked',onePoint:one};
     if(ok(T.exit)&&c&&ok(c.now)&&T.exit<c.now-AFTER) [o.points,o.trip].forEach(function(r){ r.why.push('past'); if(r.st!=='over'){ r.st='unknown'; r.near=null; } }); return o; }
   /* πιο νωρίς επιστροφή: ακέραιες ώρες προς τα πίσω, ως έξοδος + 2 ώρες· η πιο αργή που δίνει 'within'. again(ms) ξανακρίνει ΟΛΟ το σχέδιο */
   function earlier(exit,ret,again){ if(!ok(exit)||!ok(ret)) return null; for(var t=ret-H;t>=exit+2*H;t-=H){ var r=again(t); if(r&&r.st==='within') return {ret:t,r:r}; } return null; }
@@ -131,7 +131,7 @@ function best2(hours,from,to){ var a=(hours||[]).filter(function(q){ return q&&o
 function grade(r){ if(!r||!r.points||!r.trip) return 2; if(r.trip.st==='over') return 3; return Math.max(rank(r.points),r.points.st==='within'&&r.parts&&r.parts.some(function(x){ return x.near; })?1:0); }
 function suggest(L,home){ var big=Infinity, a=(L||[]).filter(function(x){ return !x.banned; }).map(function(x,i){ return {x:x,i:i}; });
   a.sort(function(p,q){ var A=p.x, B=q.x, d=grade(A.r)-grade(B.r); if(d) return d; if(home){ var m=dur(A.drive), n=dur(B.drive); m=m==null?big:m; n=n==null?big:n; if(m!==n) return m<n?-1:1; } var u=ok(A.idx)?A.idx:-big, v=ok(B.idx)?B.idx:-big; if(u!==v) return u>v?-1:1; return p.i-q.i; });
-  var o=a.map(function(p){ return p.x; }), w=o.filter(function(x){ return grade(x.r)===0; }); return {list:o,pick:w.length?w[0].id:null,pickRoute:w.length?w[0].r.route||'none':null,first:w.length>1}; }
+  var o=a.map(function(p){ return p.x; }), w=o.filter(function(x){ return grade(x.r)===0; }); return {list:o,pick:w.length?w[0].id:null,pickRoute:w.length?w[0].r.route||'none':null,pickTrip:w.length?w[0].r.trip.st:null,first:w.length>1}; }
 /* ίδια ώρα τοίχου, άλλες μέρες: again(ms) κρίνει την κάθε μία. Μέρα με άκυρη ώρα μένει στη λίστα ως άγνωστη */
 function days(dates,hm,zone,again){ return dates.map(function(d){ var c=clock(d,hm,zone); return {date:d,ms:c&&c.kind!=='skipped'?c.ms:null,kind:c?c.kind:'bad',r:c&&c.kind!=='skipped'?again(c.ms):{st:'unknown',near:null,why:['time']}}; }); }
 
