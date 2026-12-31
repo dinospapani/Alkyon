@@ -1,0 +1,30 @@
+diff --git a/tests/unit/m-map-offwx.test.mjs b/tests/unit/m-map-offwx.test.mjs
+index 8a59bec..ad47134 100644
+--- a/tests/unit/m-map-offwx.test.mjs
++++ b/tests/unit/m-map-offwx.test.mjs
+@@ -155,6 +155,9 @@ test('ChatGPT 2ος γύρος: νεότερο μισό κύμα κρατιέτ
+   const a = env(); await a.W.save('last', 'sea', sea(T00 - 2 * HR, { h: 0.4 }), { c: C }); assert.equal(await a.W.save('last', 'sea', sea(T00, { h: 1.8, fail: { 'MF MFWAM': 1 } }), { c: C, full: false }), false); const b = env({ disk: a.disk, ls: a.LS }); assert.equal((await b.W.pick('sea', C)).waves[0].h[0][5], 0.4); const h = await b.W.halves(C); assert.deepEqual([h.length, h[0].waves[0].h[0][5], h[0].dataAt], [1, 1.8, T00]); assert.equal((await b.W.halves({ lat: 40, lng: 20 })).length, 0); b.S.uid = 'u2'; assert.equal((await b.W.halves(C)).length, 0); b.S.uid = 'u1';
+   await b.W.save('last', 'sea', sea(T00 - HR, { h: 0.5, fail: { 'MF MFWAM': 1 } }), { c: C, full: false }); assert.equal((await b.W.halves(C))[0].dataAt, T00, 'αργοπορημένο παλιότερο μισό δεν σβήνει το νεότερο'); await b.W.save('last', 'sea', sea(T00 - HR, { h: 0.5 }), { c: C }); assert.equal((await b.W.halves(C))[0].dataAt, T00, 'ούτε ολόκληρο παλιότερο από το μισό');
+   await b.W.save('last', 'sea', sea(T00 + M, { h: 0.5 }), { c: C }); assert.deepEqual([...b.disk.keys()], ['last:sea']); await b.W.save('plan', 'sea', sea(T00 - HR), { c: C, key: 'k' }); await b.W.save('plan', 'sea', sea(T00), { c: C, key: 'k', full: false }); assert.ok(b.disk.has('plan:half')); await b.W.free('k'); assert.deepEqual([...b.disk.keys()], ['last:sea']); assert.match(SS, /S\.halves\?S\.halves\(crossC\(\)\)/); });
++test('ChatGPT 4ος γύρος: μέσα στα 2,5″ καμία λήψη δεν χάνεται πριν από τη συναλλαγή', async () => {
++  const F = { fail: { 'MF MFWAM': 1 } }, a = env(); await a.W.save('last', 'sea', sea(T00 - 5 * HR / 2, { h: 0.4 }), { c: C }); a.W.last('sea', sea(T00, { h: 1.8, ...F }), C, undefined, false); a.W.last('sea', sea(T00 - HR, { h: 0.5, ...F }), C, undefined, false); a.run(2500); await flush(80); assert.equal((await a.W.halves(C))[0].waves[0].h[0][5], 1.8); assert.equal((await a.W.pick('sea', C)).waves[0].h[0][5], 0.4);
++  const b = env(); b.W.last('wind', wind(T00, { kn: 20 }), C); b.W.last('wind', wind(T00 - HR, { kn: 5 }), C); b.run(2500); await flush(80); assert.equal((await b.W.pick('wind', C)).at, T00); });
+ test('ChatGPT 2ος γύρος: αποσύνδεση και άλλος λογαριασμός όσο κατεβαίνει η πρόγνωση → τίποτα δεν γράφεται στον νέο', async () => {
+   const e = env({ now: Date.parse('2026-12-30T08:00:00Z') }); net(e.S); const x = pre({ plans: [day('2026-12-31')] }); let rel; x.B.wxStore = Object.assign({}, e.W); x.pf(() => new Promise(r => { rel = () => r(fcst()); })); x.S.T.find(t => t[1] === 12000)[0](); await flush(); await e.W.out('u1'); e.S.uid = 'u2'; rel(); await flush(); assert.equal(e.disk.size, 0); assert.equal(x.L['alkyon-v4-pfwx'], undefined);
+   /* και η μνήμη (B.crossFc), με έγκυρη ώρα πρόγνωσης */ for (const swap of [false, true]) { const a = env(); net(a.S); const got = []; a.B.crossFc = { put: z => got.push(z) }; const g0 = a.W.gen(); if (swap) { await a.W.out('u1'); a.S.uid = 'u2'; } await a.W.plan(PL, 'k', { fc: fcst(), ft: T00, uid: 'u1', gen: g0 }); assert.equal(got.length, swap ? 0 : 1); assert.equal(a.disk.size, swap ? 0 : 3); } });
+diff --git a/v4/wxstore.js b/v4/wxstore.js
+index 8f2042d..d433f0e 100644
+--- a/v4/wxstore.js
++++ b/v4/wxstore.js
+@@ -86,9 +86,9 @@ var PK={wind:packWind,sea:packSea,pt:packPt}, UN={wind:unpackWind,sea:unpackSea,
+ function save(slot,part,x,o){ o=o||{}; return Promise.resolve().then(function(){ var at=part==='sea'?x.dataAt:part==='pt'?(x.ft>0?Math.min(x.ft,x.at||x.ft):NaN):x.at; if(!okAt(at)||x.src==='saved'||x.saved||x.sv) return false; /* ό,τι βγήκε από την αποθήκη δεν ξαναγράφεται (θα στρογγυλευόταν δεύτερη φορά) */
+     var d=PK[part](x); if(!valid(part,d)) return false; var b=boxOf(part,d), c=o.c&&has(b,o.c)?{lat:o.c.lat,lng:o.c.lng}:{lat:(b.s+b.n)/2,lng:(b.w+b.e)/2};
+     return put({id:slot+':'+part,slot:slot,part:part,v:V,uid:o.uid===undefined?who():o.uid,gen:o.gen===undefined?gen():o.gen,key:o.key||'',at:at,box:b,c:c,full:o.full!==false,seq:o.seq,d:d}); }).catch(function(){ return false; }); }
+-/* «last»: γράφεται λίγο αργότερα και μόνο το τελευταίο (γρήγορο σύρσιμο του χάρτη) */
++/* «last»: γράφεται λίγο αργότερα, ως 4 τελευταίες λήψεις μαζί και με τη σειρά που ήρθαν· ποια μένει το κρίνει η συναλλαγή (put), όχι η σειρά: αργοπορημένη παλιά δεν διώχνει νεότερη που περίμενε */
+ var pend={}, pT={};
+-function last(part,x,c,g,full){ pend[part]=[x,{c:c?{lat:c.lat,lng:c.lng}:null,gen:g===undefined?gen():g,uid:who(),full:full}]; clearTimeout(pT[part]); pT[part]=setTimeout(function(){ var p=pend[part]; delete pend[part]; if(p) save('last',part,p[0],p[1]); },2500); }
++function last(part,x,c,g,full){ (pend[part]=pend[part]||[]).push([x,{c:c?{lat:c.lat,lng:c.lng}:null,gen:g===undefined?gen():g,uid:who(),full:full}]); if(pend[part].length>4) pend[part].shift(); clearTimeout(pT[part]); pT[part]=setTimeout(function(){ var p=pend[part]||[]; delete pend[part]; p.reduce(function(a,q){ return a.then(function(){ return save('last',part,q[0],q[1]); }); },Promise.resolve()); },2500); }
+ function okRec(r,part,u){ return !!(r&&r.v===V&&r.part===part&&r.uid===u&&okAt(r.at)&&!r.none&&valid(part,r.d)); }
+ function two(part){ return tx('readonly',function(s,o){ o.v=[]; ['plan','last'].forEach(function(k){ var q=s.get(k+':'+part); q.onsuccess=function(){ if(q.result) o.v.push(q.result); }; }); }); }
+ /* πρώτα η θέση που καλύπτει τον σταυρό, μετά η νεότερη. Χαλασμένη, παλιά, άλλου λογαριασμού → σαν να μην υπάρχει */
