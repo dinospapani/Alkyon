@@ -24,6 +24,7 @@ test('εποχή 1/5–31/10: μετρά κάθε μέρα από τη ρίψη 
   const { N } = box();
   for (const [a, b, e] of [['2026-04-30T18:00', '2026-04-30T23:00', false], ['2026-04-30T18:00', '2026-05-02T06:00', true], ['2026-10-31T12:00', '2026-10-31T13:00', true], ['2026-11-01T12:00', '2026-11-02T06:00', false], ['2026-12-31T18:00', '2027-01-01T06:00', false], ['2026-11-05T18:00', '2027-05-01T06:00', true], ['2026-07-10T18:00', '2026-07-11T06:00', true]])
     assert.equal(N.season(ms(a), ms(b)), e, a + ' → ' + b);
+  assert.equal(N.season('2026-04-30', '2026-05-01'), true, 'ημερομηνίες της φόρμας, χωρίς ζώνη ώρας'); assert.equal(N.season('2026-04-29', '2026-04-30'), false);
   assert.equal(N.season(null, ms('2026-07-01T00:00')), false);
   /* μεσάνυχτα ώρα Κύπρου, ό,τι ζώνη ώρας κι αν έχει το κινητό */
   assert.equal(N.season(Date.parse('2026-04-30T21:30Z'), Date.parse('2026-04-30T21:40Z')), true, '00:30 της 1/5 στην Κύπρο');
@@ -32,6 +33,10 @@ test('εποχή 1/5–31/10: μετρά κάθε μέρα από τη ρίψη 
 test('«Πιθανή ζώνη» μόνο μέσα στα όρια, στην εποχή, με θέση και με φορτωμένα δεδομένα', () => {
   assert.ok(IN, 'βρέθηκε σημείο μέσα στη ζώνη'); const a = ms('2026-07-10T18:00'), b = ms('2026-07-11T06:00'), { N } = box();
   assert.equal(N.warn([IN], a, b), true); assert.equal(N.warn([OUT, IN], a, b), true, 'μία άκρη της γραμμής αρκεί');
+  /* διαδρομή που περνά μέσα από τη ζώνη με τις δύο άκρες έξω */
+  let A = null, C = null; for (let d = .0005; d < .2 && !(A && C); d += .0005) { if (!A && !netAt(IN[0] - d, IN[1])) A = [IN[0] - d - .002, IN[1]]; if (!C && !netAt(IN[0] + d, IN[1])) C = [IN[0] + d + .002, IN[1]]; }
+  assert.equal(N.warn([A], a, b), false); assert.equal(N.warn([C], a, b), false); assert.equal(N.warn([A, C], a, b), true, 'περνά από μέσα');
+  assert.equal(N.warnIt({ type: 'net', state: 'out', set: { a: A, ta: a, pts: [] }, haul: { a: C, ta: b, tb: b, pts: [] } }), false, 'ρίψη και ανέβασμα δεν ενώνονται');
   assert.equal(N.warn([OUT], a, b), false); assert.equal(N.warn([], a, b), false); assert.equal(N.warn([IN], ms('2026-12-10T18:00'), ms('2026-12-11T06:00')), false);
   assert.equal(box({ data: false }).N.warn([IN], a, b), false, 'χωρίς δεδομένα καμία γραμμή');
   const it = { type: 'net', state: 'out', set: { a: IN, ta: a, pts: [], b: null }, haul: { a: null, ta: b, tb: b, pts: [] } };

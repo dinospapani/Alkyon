@@ -51,6 +51,7 @@ function gearSync(){ if(syncing||!B.store||!B.store.raw||(B.cloud&&B.cloud.wiped
     ls.set(MH,mh);
   }catch(e){} finally{ syncing=false; }
   return n; }
+B.gearPhase=function(it,k){ return phasePts(it,k); };
 B.gearSync=gearSync; B.gearPut=function(g){ return put(g); };
 function DN(x){ return x&&window.dataName?window.dataName(x):x; }   /* 1.10.6 */
 function nm(it){ return DN(it.name)||tn(it.type); }
@@ -155,7 +156,8 @@ function tkSnap(t){ var o={name:String(t.name||'')}; ['len','mesh','ht','nk','ho
 function tkSub(t){ var a=[], N=function(v,d){ return B.num?B.num(+v,d||0):String(v); }; if(t.type==='net'){ if(+t.len>0) a.push(N(t.len)+' m'); if(+t.mesh>0) a.push(T('μάτι ','mesh ')+N(t.mesh)+' mm'); if(+t.ht>0) a.push(T('ύψος ','height ')+N(t.ht,1)+' m'); }
   else if(t.type==='ll'){ if(+t.hooks>0) a.push(N(t.hooks)+T(' αγκίστρια',' hooks')); if(+t.len>0) a.push(N(t.len)+' m'); } else if(t.type==='trap'){ if(+t.n>0) a.push(N(t.n)+T(' κλουβιά',' pots')); if(t.tgt) a.push(DN(String(t.tgt))); } return a.join(' · '); }
 function tkName(t,type){ return DN(String(t.name||'').trim())||tn(type); }
-function hereCy(){ var p=null; try{ p=B.lastPos&&B.lastPos(); }catch(e){} return p&&typeof p.lat==='number'?[p.lat,p.lon]:null; }
+/* fresh: μόνο πρόσφατο στίγμα (2′)· παλιά θέση σε φράγμα δεν κρύβει ποτέ το δίχτυ */
+function hereCy(fresh){ var p=null; try{ p=B.lastPos&&B.lastPos(); }catch(e){} if(fresh&&!(p&&p.t>0&&Date.now()-p.t<=120000)) return null; return p&&typeof p.lat==='number'?[p.lat,p.lon]:null; }
 function pickTk(type,title,go){ var L=tkOf(type), nn=type==='net'&&B.nets&&B.nets.cy(hereCy()); /* m-nets-zone: στην Κύπρο το «Δίχτυ» ανοίγει πάντα το φύλλο, με τη γραμμή για τους ερασιτέχνες */ if(!L.length&&!nn){ go(null); return; } var sh, body=h('div',{class:'gpick'}); if(nn) body.append(B.nets.note(false));
   L.forEach(function(t){ var busyNow=tkBusy(t.id), sub=[tkSub(t),busyNow?T('στο νερό','in the water'):''].filter(Boolean).join(' · ');
     body.append(h('button',{class:'btn gpk'+(busyNow?' busy':''),type:'button','data-id':t.id,'aria-disabled':busyNow?'true':null,onclick:function(){ if(busyNow){ B.toast(T('Αυτό είναι ήδη στο νερό. Σήκωσέ το πρώτα ή διάλεξε άλλο.','This one is already in the water. Haul it first or pick another.')); return; } sh.close(); setTimeout(function(){ go(t); },60); }},
@@ -284,9 +286,9 @@ B.gearFix=gearFix;
 /* ---------- πίνακας ενεργειών (από τον χάρτη) ---------- */
 B.gearPanel=function(){ if(B.tripGear&&B.tripGear.on()) return B.tripGear.open();   /* m-trip-gear: ίδιο φύλλο από παντού, όσο τρέχει η έξοδος */
   var g=G(), a=active(g), AA=actives(g), body=h('div',{class:'bform'}), sh;
-  body.append(h('p',{class:'warnbox',text:T('Δίχτυα και παραγάδια είναι συνήθως εργαλεία επαγγελματικής αλιείας. Η καταγραφή δεν νομιμοποιεί το εργαλείο: έλεγξε την ισχύουσα νομοθεσία.','Nets and longlines are usually commercial gear. Logging does not make the gear legal: check the regulations.')+grNote()}));
+  if(!(B.nets&&B.nets.live().length)) body.append(h('p',{class:'warnbox',text:T('Δίχτυα και παραγάδια είναι συνήθως εργαλεία επαγγελματικής αλιείας. Η καταγραφή δεν νομιμοποιεί το εργαλείο: έλεγξε την ισχύουσα νομοθεσία.','Nets and longlines are usually commercial gear. Logging does not make the gear legal: check the regulations.')+grNote()}));
   if(B.nets&&B.nets.live().length){ var nb0=h('div'), nbp=function(){ nb0.replaceChildren(B.nets.note(B.nets.live().some(B.nets.warnIt))); }; nbp(); B.nets.need(nbp); body.append(nb0); }
-  var TK=Object.keys(TYPES).filter(function(k){ return k!=='net'||!B.nets||!B.nets.noNet(hereCy()); }); /* Dinos 1/1/2027 00:23: σε φράγμα της Κύπρου δεν εμφανίζεται το δίχτυ */
+  var TK=Object.keys(TYPES).filter(function(k){ return k!=='net'||!B.nets||!B.nets.noNet(hereCy(true)); }); /* Dinos 1/1/2027 00:23: σε φράγμα της Κύπρου δεν εμφανίζεται το δίχτυ */
   /* m-fishctx-data: μία κάρτα για κάθε εργαλείο σε ρίψη/ανέβασμα (μπορούν να τρέχουν μαζί) */
   AA.forEach(function(a){ var f=fishOf(a), pp=phasePts(a,a.state==='setting'?'set':'haul'), ph=a.state==='setting'?a.set:a.haul;
     body.append(h('div',{class:'card gact'},h('b',{text:(a.state==='setting'?T('Ρίχνεις: ','Setting: '):T('Ανεβάζεις: ','Hauling: '))+nm(a)}),h('p',{class:'sub',text:[km(pp)||'0 km',dur(Date.now()-(ph.ta||Date.now())),a.state==='hauling'?f.n+' '+T('ψάρια','catches'):''].filter(Boolean).join(' · ')}),
@@ -309,11 +311,12 @@ B.gearPast=function(){
   var sh, now=new Date(), ds=function(d){ return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }, today=ds(now);
   var type='net';
   /* m-nets-zone: δίχτυ στην Κύπρο → η γραμμή για τους ερασιτέχνες αντί για τη γενική· μέσα στη ζώνη 1/5–31/10 και «Πιθανή ζώνη». Σε φράγμα της Κύπρου το Δίχτυ δεν εμφανίζεται. */
+  var hk=h('input',{type:'number',min:'0',step:'10',inputmode:'numeric',placeholder:T('π.χ. 200','e.g. 200')}), hkf=h('label',{class:'fld'},h('span',{text:T('Αγκίστρια','Hooks')}),hk); /* τα αγκίστρια δεν αφορούν δίχτυ */
   var tseg=h('div'), tn0=h('div'), hid=null;
-  function tpaint(){ var off=!!(B.nets&&B.nets.noNet(pos)); if(off!==hid){ hid=off; var gone=off&&type==='net'; if(gone) type=''; else if(!off&&type==='') type='net';
+  function tpaint(){ hkf.hidden=type==='net'; var off=!!(B.nets&&B.nets.noNet(pos)); if(off!==hid){ hid=off; var gone=off&&type==='net'; if(gone) type=''; else if(!off&&type==='') type='net';
       tseg.replaceChildren(B.seg([['ll',T('Παραγάδι','Longline')],['net',T('Δίχτυ','Net')],['trap',T('Κλουβί','Pot')]].filter(function(x){ return !off||x[0]!=='net'; }),type,function(v){ type=v; tpaint(); },T('Εργαλείο','Gear'))); }
-    if(type===''){ tn0.replaceChildren(h('p',{class:'warnbox',text:T('Στα φράγματα της Κύπρου απαγορεύονται τα δίχτυα. Διάλεξε άλλο σημείο.','Nets are prohibited in Cyprus reservoirs. Pick another spot.')})); return; }
-    if(type==='net'&&B.nets&&B.nets.cy(pos)){ var w=!!pos&&B.nets.warn(lp&&lp.length?lp:[pos],ms(d0.value,t0.value),ms(d1.value,t1.value)); tn0.replaceChildren(B.nets.note(w)); if(pos&&!nAsk){ nAsk=true; B.nets.need(tpaint); } return; }
+    if(type===''){ tn0.replaceChildren(h('p',{class:'warnbox',text:T('Στα φράγματα της Κύπρου απαγορεύονται τα δίχτυα. Αν το σημείο είναι λάθος, διόρθωσέ το.','Nets are prohibited in Cyprus reservoirs. If the spot is wrong, correct it.')})); return; }
+    if(type==='net'&&B.nets&&B.nets.cy(pos)){ var w=!!pos&&B.nets.warn(lp&&lp.length?lp:[pos],d0.value,d1.value); tn0.replaceChildren(B.nets.note(w,true)); if(pos&&!nAsk){ nAsk=true; B.nets.need(tpaint,function(){ nAsk=false; }); } return; }
     tn0.replaceChildren(h('p',{class:'warnbox',text:T('Δίχτυα και παραγάδια είναι συνήθως εργαλεία επαγγελματικής αλιείας. Η καταγραφή δεν νομιμοποιεί το εργαλείο: έλεγξε την ισχύουσα νομοθεσία.','Nets and longlines are usually commercial gear. Logging does not make the gear legal: check the law.')+grNote()})); }
   var nAsk=false;
   /* προεπιλογή: ανέβασμα 06:00 της πιο πρόσφατης πρωίας που έχει περάσει, ρίψη 18:00 το προηγούμενο απόγευμα (12 ώρες) */
@@ -321,21 +324,22 @@ B.gearPast=function(){
   var d0=h('input',{type:'date',value:ds(sb),max:today,'aria-label':T('Ημερομηνία ρίψης','Set date')}), t0=h('input',{type:'time',value:'18:00','aria-label':T('Ώρα ρίψης','Set time')});
   var d1=h('input',{type:'date',value:ds(hb),max:today,'aria-label':T('Ημερομηνία ανεβάσματος','Haul date')}), t1=h('input',{type:'time',value:'06:00','aria-label':T('Ώρα ανεβάσματος','Haul time')});
   var ln=h('input',{type:'number',min:'0',step:'10',inputmode:'numeric',placeholder:T('π.χ. 300','e.g. 300')});
-  var hk=h('input',{type:'number',min:'0',step:'10',inputmode:'numeric',placeholder:T('π.χ. 200','e.g. 200')});
   var dp=h('input',{type:'number',min:'0',step:'1',inputmode:'numeric',placeholder:T('π.χ. 40','e.g. 40')});
   var sp=h('input',{type:'text',maxlength:'60',list:'gpSpots',placeholder:T('Όνομα ή συντεταγμένες','Name or coordinates')});
   var spl=h('datalist',{id:'gpSpots'}), spots=B.store.raw('spots').filter(function(x){ return !x.deleted&&x.name; }); spots.forEach(function(x){ spl.append(h('option',{value:x.name})); });
   /* 1.10.5: θέση από αποθηκευμένο σημείο, από το GPS («Εδώ»), από τον χάρτη ή γραμμένες συντεταγμένες («35.06, 32.40») */
-  var pos=null, lp=null, pinfo=h('small',{class:'gppos'}), clr=h('button',{class:'btn sm',type:'button',text:'×','aria-label':T('Χωρίς θέση','No position'),onclick:function(){ pos=null; lp=null; show(); }});
+  var pos=null, lp=null, pinfo=h('small',{class:'gppos'}), clr=h('button',{class:'btn sm',type:'button',text:'×','aria-label':T('Χωρίς θέση','No position'),onclick:function(){ pos=null; lp=null; spKeep(); show(); }});
   function show(){ if(pos&&lp&&(lp[0][0]!==pos[0]||lp[0][1]!==pos[1])) lp=null; pinfo.textContent=lp&&lp.length>1?'〰 '+T('Διαδρομή','Line')+' · '+lp.length+' '+T('σημεία','points')+' · '+pos[0].toFixed(5)+', '+pos[1].toFixed(5):pos?'📍 '+pos[0].toFixed(5)+', '+pos[1].toFixed(5):T('Χωρίς θέση στον χάρτη','No position on the map'); clr.hidden=!pos; tpaint(); }
-  function fromText(){ var v=sp.value.trim(), so=spots.filter(function(x){ return x.name===v; })[0];
+  /* το κείμενο του σημείου διαβάζεται μία φορά: ό,τι βάλεις μετά από χάρτη, «Εδώ» ή «×» δεν το αλλάζει η «Αποθήκευση» */
+  var spWas=''; function spKeep(){ spWas=sp.value.trim(); }
+  function fromText(){ var v=sp.value.trim(); if(v===spWas) return; spWas=v; var so=spots.filter(function(x){ return x.name===v; })[0];
     if(so&&typeof so.lat==='number'){ pos=[R(so.lat),R(so.lon)]; show(); return; }
-    var m=v.match(/^\s*(-?\d{1,2}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/); if(m){ var la=+m[1].replace(',','.'), lo=+m[2].replace(',','.'); if(Math.abs(la)<=90&&Math.abs(lo)<=180){ pos=[R(la),R(lo)]; sp.value=''; show(); } } }
+    var m=v.match(/^\s*(-?\d{1,2}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*$/); if(m){ var la=+m[1].replace(',','.'), lo=+m[2].replace(',','.'); if(Math.abs(la)<=90&&Math.abs(lo)<=180){ pos=[R(la),R(lo)]; sp.value=''; spWas=''; show(); } } }
   sp.addEventListener('change',fromText);
-  var bHere=h('button',{class:'btn sm',type:'button',text:T('📍 Εδώ','📍 Here'),onclick:function(){ bHere.disabled=true; here().then(function(p){ bHere.disabled=false; if(p){ pos=p; show(); } else B.toast(T('Δεν βρέθηκε θέση GPS. Δοκίμασε ξανά.','No GPS fix. Try again.')); }); }});
+  var bHere=h('button',{class:'btn sm',type:'button',text:T('📍 Εδώ','📍 Here'),onclick:function(){ bHere.disabled=true; here().then(function(p){ bHere.disabled=false; if(p){ pos=p; lp=null; spKeep(); show(); } else B.toast(T('Δεν βρέθηκε θέση GPS. Δοκίμασε ξανά.','No GPS fix. Try again.')); }); }});
   var bMap=h('button',{class:'btn sm',type:'button',text:T('🗺 Στον χάρτη','🗺 On the map'),onclick:function(){ if(!B.mapPick) return; var me=pos?{lat:pos[0],lon:pos[1]}:(B.lastPos&&B.lastPos()), back=location.hash||'#log';
     sh.close(true); var reopen=function(){ setTimeout(function(){ sh=B.sheet({title:T('Παλιά ρίψη','Past set'),body:body}); },450); };
-    B.mapPick({lat:me?me.lat:undefined,lon:me?me.lon:undefined,z:13,back:back,title:T('Πού ήταν το εργαλείο;','Where was the gear?'),saveLabel:T('Εντάξει','OK'),line:true,pts:lp||(pos?[pos]:[]),onLine:function(L0){ lp=L0.length?L0.map(function(p){ return [R(p[0]),R(p[1])]; }):null; pos=lp?lp[0]:pos; show(); reopen(); },onCancel:reopen}); }});
+    B.mapPick({lat:me?me.lat:undefined,lon:me?me.lon:undefined,z:13,back:back,title:T('Πού ήταν το εργαλείο;','Where was the gear?'),saveLabel:T('Εντάξει','OK'),line:true,pts:lp||(pos?[pos]:[]),onLine:function(L0){ lp=L0.length?L0.map(function(p){ return [R(p[0]),R(p[1])]; }):null; pos=lp?lp[0]:pos; spKeep(); show(); reopen(); },onCancel:reopen}); }});
   [d0,t0,d1,t1].forEach(function(x){ x.addEventListener('change',tpaint); }); show();
   var nt=h('textarea',{maxlength:'500',rows:'2',placeholder:T('Δόλωμα, μάτι, άνεμος','Bait, mesh, wind')}), msg=h('p',{class:'err',role:'alert'});
   var rows=h('div',{class:'gprows'});
@@ -347,7 +351,7 @@ B.gearPast=function(){
   addRow(); addRow();
   function f(l,el){ return h('label',{class:'fld'},h('span',{text:l}),el); }
   function ms(d,t){ return new Date(d+'T'+(t||'00:00')).getTime(); }
-  function save(){ msg.textContent=''; fromText(); if(!type){ msg.textContent=T('Διάλεξε άλλο σημείο ή εργαλείο.','Pick another spot or gear.'); return; }
+  function save(){ msg.textContent=''; fromText(); if(!type){ msg.textContent=T('Διόρθωσε το σημείο ή διάλεξε εργαλείο.','Correct the spot or pick a gear.'); return; }
     if(!/^\d{4}-\d\d-\d\d$/.test(d0.value)||!/^\d{4}-\d\d-\d\d$/.test(d1.value)){ msg.textContent=T('Διάλεξε ημερομηνίες.','Pick the dates.'); return; }
     var a=ms(d0.value,t0.value), b=ms(d1.value,t1.value);
     if(b<=a){ msg.textContent=T('Το ανέβασμα πρέπει να είναι μετά τη ρίψη.','The haul must be after the set.'); return; }
@@ -356,7 +360,7 @@ B.gearPast=function(){
     var cs=[]; rows.querySelectorAll('.gprow').forEach(function(r){ var i=r.querySelectorAll('input'), s=i[0].value.trim(), n=Math.max(0,Math.round(+i[1].value||0)), k=Math.max(0,+i[2].value||0); if(s||n||k) cs.push({s:s,n:n||1,kg:k}); });
     var g=G(); g.seq[type]=(g.seq[type]||0)+1;
     var it={id:newId(),type:type,name:tn(type)+' '+g.seq[type],state:'done',past:true,set:{a:pos,ta:a,tb:a,pts:lp&&lp.length>1?lp:(pos?[pos]:[]),b:lp&&lp.length>1?lp[lp.length-1]:pos},haul:{a:pos,ta:b,tb:b,pts:pos?[pos]:[],b:pos},done:b};
-    if(+ln.value>0) it.len=Math.round(+ln.value); if(+hk.value>0) it.hooks=Math.round(+hk.value); if(+dp.value>0) it.depth=Math.round(+dp.value); if(nt.value.trim()) it.notes=nt.value.trim(); if(spot) it.spot=spot;
+    if(+ln.value>0) it.len=Math.round(+ln.value); if(type!=='net'&&+hk.value>0) it.hooks=Math.round(+hk.value); if(+dp.value>0) it.depth=Math.round(+dp.value); if(nt.value.trim()) it.notes=nt.value.trim(); if(spot) it.spot=spot;
     it.att='g'+it.id;   /* m-fishctx-data (§18Β 8): η «Παλιά ρίψη» έχει δική της έξοδο· δεν κολλάει πια και στην επόμενη έξοδο που κλείνει */
     g.items.push(it); put(g);
     var sid='g'+it.id, tot=cs.reduce(function(x,c){ return x+c.n; },0), kgt=Math.round(cs.reduce(function(x,c){ return x+c.kg; },0)*10)/10;
@@ -370,7 +374,7 @@ B.gearPast=function(){
   var body=h('div',{class:'bform gearpast'},
     tseg,tn0,
     h('div',{class:'two',style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'8px'}},f(T('Ρίψη','Set'),d0),f(T('ώρα','time'),t0),f(T('Ανέβασμα','Haul'),d1),f(T('ώρα','time'),t1)),
-    h('div',{class:'two',style:{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'8px'}},f(T('Μήκος (m)','Length (m)'),ln),f(T('Αγκίστρια','Hooks'),hk),f(T('Βάθος (m)','Depth (m)'),dp)),
+    h('div',{class:'two',style:{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'8px'}},f(T('Μήκος (m)','Length (m)'),ln),hkf,f(T('Βάθος (m)','Depth (m)'),dp)),
     f(T('Σημείο','Spot'),sp),spl,h('div',{class:'acts gpwhere'},bHere,bMap),h('div',{class:'gpposrow'},pinfo,clr),
     h('h3',{class:'listh',text:T('Αλιεύματα','Catch')}),rows,spd,
     h('button',{class:'btn sm',type:'button',text:T('+ Είδος','+ Species'),onclick:addRow}),
