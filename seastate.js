@@ -537,8 +537,9 @@ function wxs(){ return window.AK&&window.AK.wxStore||null; }
 function crossC(){ var c=(window.AK&&window.AK.crossLL)||map.getCenter(); return {lat:c.lat,lng:c.lng}; }
 function wavesAt(c){ return regsAt(c.lat,c.lng).some(function(x){ return x.waves&&x.waves.length; }); }
 function kept(R,gn){ if(R.waves.length){ if(wxs()) wxs().last('sea',R,crossC(),gn,regFull(R)); } if(!regFull(R)||waveOld(R)||!wavesAt(crossC())) fromStore(); }
-function fromStore(){ var S=wxs(); if(!S||!(on||windOn())) return; S.pick('sea',crossC()).then(function(R){ var c=crossC(), b=R&&R.b; if(!b||!(c.lat>=b.s&&c.lat<=b.n&&c.lng>=b.w&&c.lng<=b.e)) return; if((window.__ndSeaRegs||[]).some(function(x){ return x.saved&&x.dataAt===R.dataAt&&x.b.s===b.s&&x.b.w===b.w; })) return; /* μπήκε ήδη */ var h=pickReg(c.lat,c.lng); if(h&&h.waves&&h.waves.length&&!(wAt(R)>wAt(h)+60000)) return;
-  var rs=window.__ndSeaRegs=window.__ndSeaRegs||[]; rs.splice(rs.length&&rs[0]===REG?1:0,0,R); if(!REG) REG=R; keep4(rs); PREP=null; if(on) later(); try{ window.dispatchEvent(new CustomEvent('alkyon-seareg')); }catch(e){} }).catch(function(){}); }
+function fromStore(){ var S=wxs(); if(!S||!(on||windOn())) return; var add=function(R){ var c=crossC(), b=R&&R.b; if(!b||!(c.lat>=b.s&&c.lat<=b.n&&c.lng>=b.w&&c.lng<=b.e)) return; if((window.__ndSeaRegs||[]).some(function(x){ return x.saved&&x.dataAt===R.dataAt&&x.b.s===b.s&&x.b.w===b.w; })) return; /* μπήκε ήδη */ var h=pickReg(c.lat,c.lng); if(h&&h.waves&&h.waves.length&&!(wAt(R)>wAt(h)+60000)) return;
+  var rs=window.__ndSeaRegs=window.__ndSeaRegs||[]; rs.splice(rs.length&&rs[0]===REG?1:0,0,R); if(!REG) REG=R; keep4(rs); PREP=null; if(on) later(); try{ window.dispatchEvent(new CustomEvent('alkyon-seareg')); }catch(e){} };
+  S.pick('sea',crossC()).then(function(R){ add(R); return S.halves?S.halves(crossC()):[]; }).then(function(a){ a.forEach(add); }).catch(function(){}); }
 var offT=0, hrT=0; window.addEventListener('alkyon-wxplan',function(){ fromStore(); });
 /* αλλαγή ώρας (και κάθε βήμα του ▶): όχι ανάγνωση κάθε φορά, το πολύ ανά 60″ όσο υπάρχει κύμα στον σταυρό */
 function offHour(){ if(navigator.onLine===false&&wavesAt(crossC())&&Date.now()-hrT<60000&&Date.now()>=hrT) return; hrT=Date.now(); offSoon(); }
