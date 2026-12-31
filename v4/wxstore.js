@@ -86,9 +86,9 @@ var PK={wind:packWind,sea:packSea,pt:packPt}, UN={wind:unpackWind,sea:unpackSea,
 function save(slot,part,x,o){ o=o||{}; return Promise.resolve().then(function(){ var at=part==='sea'?x.dataAt:part==='pt'?(x.ft>0?Math.min(x.ft,x.at||x.ft):NaN):x.at; if(!okAt(at)||x.src==='saved'||x.saved||x.sv) return false; /* ό,τι βγήκε από την αποθήκη δεν ξαναγράφεται (θα στρογγυλευόταν δεύτερη φορά) */
     var d=PK[part](x); if(!valid(part,d)) return false; var b=boxOf(part,d), c=o.c&&has(b,o.c)?{lat:o.c.lat,lng:o.c.lng}:{lat:(b.s+b.n)/2,lng:(b.w+b.e)/2};
     return put({id:slot+':'+part,slot:slot,part:part,v:V,uid:o.uid===undefined?who():o.uid,gen:o.gen===undefined?gen():o.gen,key:o.key||'',at:at,box:b,c:c,full:o.full!==false,seq:o.seq,d:d}); }).catch(function(){ return false; }); }
-/* «last»: γράφεται λίγο αργότερα και μόνο το τελευταίο (γρήγορο σύρσιμο του χάρτη) */
+/* «last»: γράφεται λίγο αργότερα, ως 4 τελευταίες λήψεις μαζί και με τη σειρά που ήρθαν· ποια μένει το κρίνει η συναλλαγή (put), όχι η σειρά: αργοπορημένη παλιά δεν διώχνει νεότερη που περίμενε */
 var pend={}, pT={};
-function last(part,x,c,g,full){ pend[part]=[x,{c:c?{lat:c.lat,lng:c.lng}:null,gen:g===undefined?gen():g,uid:who(),full:full}]; clearTimeout(pT[part]); pT[part]=setTimeout(function(){ var p=pend[part]; delete pend[part]; if(p) save('last',part,p[0],p[1]); },2500); }
+function last(part,x,c,g,full){ (pend[part]=pend[part]||[]).push([x,{c:c?{lat:c.lat,lng:c.lng}:null,gen:g===undefined?gen():g,uid:who(),full:full}]); if(pend[part].length>4) pend[part].shift(); clearTimeout(pT[part]); pT[part]=setTimeout(function(){ var p=pend[part]||[]; delete pend[part]; p.reduce(function(a,q){ return a.then(function(){ return save('last',part,q[0],q[1]); }); },Promise.resolve()); },2500); }
 function okRec(r,part,u){ return !!(r&&r.v===V&&r.part===part&&r.uid===u&&okAt(r.at)&&!r.none&&valid(part,r.d)); }
 function two(part){ return tx('readonly',function(s,o){ o.v=[]; ['plan','last'].forEach(function(k){ var q=s.get(k+':'+part); q.onsuccess=function(){ if(q.result) o.v.push(q.result); }; }); }); }
 /* πρώτα η θέση που καλύπτει τον σταυρό, μετά η νεότερη. Χαλασμένη, παλιά, άλλου λογαριασμού → σαν να μην υπάρχει */
