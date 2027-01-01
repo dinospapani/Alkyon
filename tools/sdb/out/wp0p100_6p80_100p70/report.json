@@ -6,8 +6,8 @@
   6.95,
   100.9
  ],
- "scenes": 8,
- "atl24_points": 3224,
+ "scenes": 9,
+ "atl24_points": 3118,
  "model": "stumpf",
  "coef": [
   0.0,
@@ -25,9 +25,9 @@
  "mae": NaN,
  "by_depth": {},
  "pass": false,
- "seen_cells": 88,
+ "seen_cells": 4327,
  "depth_cells": 0,
- "seconds": 534,
+ "seconds": 578,
  "shape": [
   1667,
   1002
