@@ -26,6 +26,7 @@ def capture(b, ctx, page, base, route=None):
     for lang in ('el', 'en'):
         c = ctx(b, lang=lang)
         if route: route(c)
+        c.clock.install(time='2026-12-30T10:00:00')   # m-log-newyear: σταθερή μέρα· ο Οδηγός γράφει «Εποχή του» ανά μήνα και το Ημερολόγιο «Φέτος»
         pg = page(c)
         pg.goto(base + '/v4/#map'); pg.wait_for_timeout(4000)
         z = pg.evaluate(ZONES_JS)
