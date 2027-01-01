@@ -459,7 +459,7 @@ B.view('community',{title:T('Κοινότητα','Community'),mount:function(el)
 /* ---------- μοίρασμα ενός ψαριού ---------- */
 function jpeg(blob,mx,qq){ mx=mx||1280; qq=qq||0.82; return new Promise(function(res,rej){ var u=URL.createObjectURL(blob), im=new Image(); im.onload=function(){ var s=Math.min(1,mx/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.round(im.width*s); cv.height=Math.round(im.height*s);
   cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); URL.revokeObjectURL(u); cv.toBlob(function(b){ if(b) res(b); else rej(new Error('jpeg')); },'image/jpeg',qq); }; im.onerror=function(){ URL.revokeObjectURL(u); rej(new Error('img')); }; im.src=u; }); }
-function moonIdx(b){ try{ return Math.round(PF.moonPhase(B.biteMs(b)).f*8)%8; }catch(e){ return null; } }
+function moonIdx(b){ try{ if(b.tq==='none') return null; return Math.round(PF.moonPhase(B.biteMs(b)).f*8)%8; }catch(e){ return null; } }
 /* 1.9.62: περιοχή ψαρέματος. Μόνο αν το επιλέξει ο χρήστης· προτείνεται η πιο κοντινή γνωστή περιοχή (όχι το σημείο) και τη γράφει/αλλάζει όπως θέλει */
 var AREAS=[['Λεμεσός','Limassol',34.675,33.04],['Λάρνακα','Larnaca',34.915,33.636],['Πάφος','Paphos',34.757,32.41],['Αγία Νάπα','Ayia Napa',34.982,34.0],['Πρωταράς','Protaras',35.012,34.058],
   ['Πόλις Χρυσοχούς','Polis Chrysochous',35.036,32.425],['Λατσί','Latchi',35.04,32.39],['Πισσούρι','Pissouri',34.66,32.70],['Ζύγι','Zygi',34.73,33.34],['Μαζωτός','Mazotos',34.80,33.49],

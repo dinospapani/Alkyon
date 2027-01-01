@@ -198,3 +198,32 @@ B.commonCard=function(){
   return c;
 };
 })();
+/* m-past-fish (1/1/2027): ψάρια σε έξοδο που τελείωσε. Καθαρές συναρτήσεις, δεν γράφουν τίποτα.
+   b.tq = πόσο ξέρουμε την ώρα: 'h' περίπου (η ώρα που διάλεξες), 'none' άγνωστη (b.time κενό, ποτέ 12:00). Χωρίς tq = όπως πάντα.
+   b.posq='trip' = θέση κατά προσέγγιση, από την έξοδο. */
+(function(){ 'use strict'; var B=window.AK, T=B.T, H=3600000, M=60000;
+function p2(n){ return (n<10?'0':'')+n; }
+function devTz(ms){ return -new Date(ms).getTimezoneOffset(); }
+function tz(t){ return typeof t.tz==='number'?t.tz:devTz(+t.startMs||Date.parse((t.date||'')+'T12:00')||Date.now()); }
+function wall(ms,z){ return new Date(ms+z*M).toISOString().slice(0,16); }   /* τοπική ώρα της εξόδου: YYYY-MM-DDTHH:MM */
+function toMs(w,z){ var m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(w||''); return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-z*M:NaN; }
+function timed(t){ return +t.startMs>0&&+t.endMs>+t.startMs; }
+/* ακέραιες ώρες μέσα στην έξοδο· η αρχή μπαίνει όταν απέχει ≥ 15′ από την πρώτη */
+function hours(t){ if(!timed(t)||t.endMs-t.startMs>36*H) return []; var z=tz(t), out=[], k=Math.ceil((t.startMs+z*M)/H)*H-z*M; if(k-t.startMs>=15*M||k>t.endMs) out.push(+t.startMs); for(;k<=t.endMs;k+=H) out.push(k); return out; }
+function track(t){ var o=[]; if(timed(t)&&Array.isArray(t.track)&&Array.isArray(t.trackT)) for(var i=0;i<t.track.length&&i<t.trackT.length;i++){ var q=t.track[i]; if(q&&typeof q[0]==='number'&&typeof q[1]==='number'&&isFinite(t.trackT[i])) o.push([q[0],q[1],t.startMs+t.trackT[i]*1000]); } return o; }
+function km(a,b){ var y=(b[0]-a[0])*111.2, x=(b[1]-a[1])*111.2*Math.cos(a[0]*Math.PI/180); return Math.sqrt(x*x+y*y); }
+function near(P,ms){ var b=null,d=1e15; P.forEach(function(q){ var x=Math.abs(q[2]-ms); if(x<d){ d=x; b=q; } }); return b&&d<=15*M?b:null; }
+function around(L,c){ return L.every(function(q){ return km(c,q)<=0.5; }); }
+/* θέση στη διαδρομή. 'exact': σημείο ως 15′ μακριά. 'h': μόνο αν όλη εκείνη η μισή ώρα πριν και μετά ήταν μέσα σε 500 m, αλλιώς κατά προσέγγιση.
+   'none': κατά προσέγγιση, και μόνο αν όλη η διαδρομή χωρά σε 500 m. Χωρίς διαδρομή: το σημείο της εξόδου, κατά προσέγγιση. null = δεν ξέρουμε. */
+function posAt(t,ms,mode){ var P=track(t); if(P.length<2) return typeof t.lat==='number'&&typeof t.lon==='number'?{lat:t.lat,lon:t.lon,ap:true}:null;
+  if(mode==='none'){ var c=P[P.length>>1]; return around(P,c)?{lat:c[0],lon:c[1],ap:true}:null; }
+  var b=near(P,ms); if(!b) return null; var L=P.filter(function(q){ return Math.abs(q[2]-ms)<=30*M; }); return {lat:b[0],lon:b[1],ap:mode==='h'&&!around(L,b)}; }
+function timeTx(b){ return b.tq==='none'?T('άγνωστη ώρα','unknown time'):b.time?(b.tq==='h'?'~':'')+b.time:''; }
+/* εύρος συνθηκών στις ώρες της εξόδου, για ψάρι χωρίς ώρα. Μόνο όταν καλύπτεται ΚΑΘΕ ώρα και όλη η διαδρομή είναι ως 10 km από το σημείο· αλλιώς {ok:false, why}.
+   S = {t:[ms], πεδίο:[τιμές]} από το B.biteWin.fetch */
+function span(t){ return timed(t)&&t.endMs-t.startMs<=18*H?{a:Math.floor(t.startMs/H)*H,e:Math.ceil(t.endMs/H)*H}:null; }
+function cover(t,at){ if(!timed(t)) return 'times'; if(!span(t)) return 'long'; if(!at||typeof at.lat!=='number'||typeof at.lon!=='number') return 'pos'; var P=track(t); return P.some(function(q){ return km([at.lat,at.lon],q)>10; })?'route':''; }
+function range(S,t,k){ var w=span(t); if(!w||!S||!S[k]) return null; var v=[]; for(var x=w.a;x<=w.e;x+=H){ var i=S.t.indexOf(x), y=i<0?null:S[k][i]; if(typeof y!=='number'||!isFinite(y)) return null; v.push(y); } return [Math.min.apply(null,v),Math.max.apply(null,v)]; }
+B.pastFish={tz:tz,wall:wall,toMs:toMs,timed:timed,hours:hours,track:track,posAt:posAt,timeTx:timeTx,span:span,cover:cover,range:range};
+})();

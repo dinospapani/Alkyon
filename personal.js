@@ -85,7 +85,12 @@ function prepOne(s,inS,inM,utcMin){
   const manualC=s.manual?Math.max(0,+s.count||0):0;
   return {id:s.id,manual:!!s.manual,sl,ev,hrs,mvH,catches:s.manual?manualC:inS.length,bitesAll:s.manual?manualC:inS.length+inM.length};
 }
-function prepare(trips,bites,opt){ const utcMin=(opt&&opt.utcMin)||0, S=sessionsOf(trips), AS=assign(S,bites,utcMin), AM=assign(S,opt&&opt.misses,utcMin);
+/* m-past-fish (1/1/2027): (1) έξοδος με ψάρι άγνωστης ώρας δεν μετρά στη μάθηση: οι ώρες της θα έδιναν ψεύτικο «τίποτα».
+   (2) «Παλιά έξοδος» με πλήθος 0 και ψάρια γραμμένα ένα ένα: μετρά τα ψάρια της, όχι μηδέν. */
+const linked=(s,b)=>!!b&&!b.deleted&&!!b.trip&&(b.trip===s.sid||b.trip===s.id);
+function usable(S,all){ const q=(all||[]).filter(b=>b&&b.tq==='none'); return q.length?S.filter(s=>!q.some(b=>linked(s,b))):S; }
+function counted(S,bites){ return S.map(s=>{ if(!s.manual) return s; const n=(bites||[]).reduce((a,b)=>a+(linked(s,b)&&!b.miss?Math.max(1,Math.floor(+b.cnt)||1):0),0); return n>(+s.count||0)?Object.assign({},s,{count:n}):s; }); }
+function prepare(trips,bites,opt){ const utcMin=(opt&&opt.utcMin)||0, S=counted(usable(sessionsOf(trips),(bites||[]).concat((opt&&opt.misses)||[])),bites), AS=assign(S,bites,utcMin), AM=assign(S,opt&&opt.misses,utcMin);
   return S.map((s,i)=>prepOne(s,AS[i],AM[i],utcMin)); }
 function aggregate(P){
   const T={}; for(const k in LV) T[k]=Array.from({length:LV[k]},()=>({h:0,c:0}));
@@ -163,7 +168,7 @@ function movingFrom(pts){
 const CB=[[0,60],[60,80],[80,101]];
 function calib(trips,bites,opt){
   const utcMin=(opt&&opt.utcMin)||0, all=(bites||[]).concat((opt&&opt.misses)||[]), B=CB.map(r=>({lo:r[0],hi:r[1],h:0,c:0})); let n=0;
-  for(const s of sessionsOf(trips)){
+  for(const s of usable(sessionsOf(trips),all)){
     if(s.manual||!Array.isArray(s.scoreH)||!s.scoreH.length) continue; const sc={}; s.scoreH.forEach(r=>{ if(Array.isArray(r)) sc[r[0]]=r[1]; });
     const bin=ms=>{ const v=sc[Math.floor(ms/3600000)]; if(v==null) return -1; return B.findIndex(b=>v>=b.lo&&v<b.hi); };
     const ev=all.map(b=>biteMs(b,utcMin)).filter(ms=>ms!=null&&ms>=s.startMs-600000&&ms<=s.endMs+600000);
@@ -190,7 +195,7 @@ function moonOnly(ms,lat,lon,utcMin){
 }
 function vsMoon(trips,bites,opt){
   const utcMin=(opt&&opt.utcMin)||0, all=(bites||[]).concat((opt&&opt.misses)||[]), Z=()=>({hi:{h:0,c:0},lo:{h:0,c:0}}), A=Z(), M=Z(); let n=0;
-  for(const s of sessionsOf(trips)){
+  for(const s of usable(sessionsOf(trips),all)){
     if(s.manual||!Array.isArray(s.scoreH)||!s.scoreH.length) continue; const sc={}; s.scoreH.forEach(r=>{ if(Array.isArray(r)) sc[r[0]]=r[1]; });
     const lat=s.lat!=null?s.lat:(s.cond0&&s.cond0.lat), lon=s.lon!=null?s.lon:(s.cond0&&s.cond0.lon); if(lat==null) continue;
     const ev=all.map(b=>biteMs(b,utcMin)).filter(ms=>ms!=null&&ms>=s.startMs-600000&&ms<=s.endMs+600000);

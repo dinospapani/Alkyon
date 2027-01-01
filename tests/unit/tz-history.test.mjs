@@ -59,7 +59,7 @@ test('tz-history: new trips/catches store tz (+ zone name); trip details, timeli
   assert.equal((bf.match(/tz:-new Date\(\)\.getTimezoneOffset\(\),tzn:B\.tzh\?B\.tzh\.zone\(\)\.tzn:''/g) || []).length, 2);
   assert.match(lv, /var TZ=B\.tzh\?B\.tzh\.tripTz\(t,tripBites\(t\)\):null, HM=function\(ms\)/);
   assert.equal((lv.match(/h\('b',\{text:HM\(t\.(startMs|endMs)\)\}\)/g) || []).length, 4);
-  assert.match(lv, /function tripTimes\(t\)\{ \/\* tz-history/); assert.match(lv, /B\.tzh\.fromLocal\(v,tz\)/);
+  assert.match(lv, /function tripTimes\(t,fresh\)\{[^\n]*\/\* tz-history/); assert.match(lv, /B\.tzh\.fromLocal\(v,tz\)/);
   assert.match(ts, /TZ=B\.tzh\?B\.tzh\.tripTz\(t,evs\):null;/); assert.match(ts, /inc\(W\.hr,hrOf\(x\.ms\),n\);/);
   assert.match(SRC('v4/index.html'), /<script src="tzh\.js"><\/script>/); assert.match(SRC('v4/sw.js'), /'tzh\.js', /);
   assert.match(SRC('v4/help.js'), /Ζώνες ώρας: κάθε έξοδος/); assert.match(SRC('v4/help.js'), /Time zones: every trip and catch/);

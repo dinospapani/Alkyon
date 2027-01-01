@@ -290,7 +290,17 @@ var live={};
 function refresh(id){ var l=(live[id]||[]).filter(function(x){ return x.isConnected; }); live[id]=l; if(!l.length) return;
   var cur=((C.Store.raw?C.Store.raw('bites'):C.Store.get('bites'))||[]).find(function(x){ return x.id===id; }); if(!cur) return;
   l.forEach(function(box){ build(cur,box); }); }
-function slot(b){
+/* m-past-fish (1/1/2027): ψάρι με άγνωστη ώρα → εύρος στις ώρες της εξόδου, μόνο όταν καλύπτονται ΟΛΕΣ και όλη η διαδρομή· αλλιώς «Ανεπαρκή στοιχεία». Δεν αποθηκεύεται και δεν μετρά πουθενά. */
+function rangeBox(b){ var A=window.AK||{}, PF=A.pastFish, W=A.biteWin, U=window.AlkyonUnits, box=document.createElement('div'); box.className='bwx bwrange';
+  var t=b.trip&&A.tripFish?A.tripFish.find(b.trip):null, put=function(a){ box.replaceChildren.apply(box,a.map(line2)); }, WHY={times:T('η έξοδος δεν έχει ώρες','the trip has no times'),long:T('η έξοδος κράτησε πάνω από 18 ώρες','the trip lasted over 18 hours'),pos:T('δεν ξέρουμε τη θέση','the position is not known'),route:T('η διαδρομή απλώνεται πάνω από 10 km','the route spreads over more than 10 km'),net:T('δεν υπάρχουν στοιχεία για όλες τις ώρες','there is no data for every hour')};
+  var bad=function(w){ put([T('Ανεπαρκή στοιχεία: ','Not enough data: ')+WHY[w]+'.']); }; if(!PF||!W||!W.fetch||!t){ bad('times'); return box; }
+  var w=PF.cover(t,b); if(w){ bad(w); return box; } if(navigator.onLine===false){ put([T('Χρειάζεται σύνδεση για τον καιρό της εξόδου.','A connection is needed for the trip weather.')]); return box; }
+  put([T('φορτώνει…','loading…')]); var sp=PF.span(t), z=PF.tz(t), hm=function(ms){ return PF.wall(ms,z).slice(11); };
+  W.fetch(b.lat,b.lon,{a:sp.a,e:sp.e,tz:z}).then(function(S){ var wi=PF.range(S,t,'wind_speed_10m'), pr=PF.range(S,t,'pressure_msl'); if(!wi||!pr){ bad('net'); return; }
+    var rg=function(r,f){ var x=f(r[0]), y=f(r[1]); return x===y?x:x.replace(/[  ]?[^\d.,−-]+$/,'')+' – '+y; }, L=[T('Στις ώρες της εξόδου, ','During the trip, ')+hm(t.startMs)+'–'+hm(t.endMs)+':',T('Άνεμος ','Wind ')+rg(wi,U.wind)], wv=b.prof==='lake'?null:PF.range(S,t,'wave_height'), ss=b.prof==='lake'?null:PF.range(S,t,'sea_surface_temperature');
+    if(wv) L.push(T('Κύμα ','Waves ')+rg(wv,U.wave)); L.push(T('Πίεση ','Pressure ')+rg(pr,U.press)); if(ss) L.push(T('Νερό ','Water ')+rg(ss,function(v){ return U.temp(v,1); })); L.push(T('Εκτίμηση μοντέλου για όλη την έξοδο, όχι για τη στιγμή του ψαριού. Δεν μετρά στα στατιστικά.','Model estimate for the whole trip, not for the moment of the catch. It does not count in the statistics.')); put(L); box.lastChild.className='bwn'; },function(){ bad('net'); });
+  return box; }
+function slot(b){ if(b.tq==='none') return rangeBox(b);
   var box=document.createElement('div'); box.className='bwx'; build(b,box); (live[b.id]=(live[b.id]||[]).filter(function(x){ return x.isConnected; })).push(box);
   var ms=C.biteMs(b);
   if(!b.gear){ wbKeep(b); pbKeep(b); }   /* catch-baro, catch-baro3 */
@@ -322,12 +332,12 @@ function layerChips(CH,redraw,o){ o=o||{}; var d=document.createElement('div'); 
 /* ψάρια, «Χάθηκε» και χαμένος εξοπλισμός της ίδιας εξόδου */
 function tripEvents(b){ try{ var all=(C.Store.raw?C.Store.raw('bites'):C.Store.get('bites'))||[], ev=[]; if(!b.trip) return [{t:C.biteMs(b),k:b.miss?'lost':'catch'}];
     all.forEach(function(x){ if(x.deleted||x.trip!==b.trip) return; var m=C.biteMs(x); if(m>0) ev.push({t:m,k:x.miss?'lost':'catch'}); });
-    var tr=((C.Store.raw?C.Store.raw('trips'):C.Store.get('trips'))||[]).filter(function(t){ return t.sid===b.trip&&!t.deleted; })[0];
+    var tr=((C.Store.raw?C.Store.raw('trips'):C.Store.get('trips'))||[]).filter(function(t){ return (t.sid===b.trip||t.id===b.trip)&&!t.deleted; })[0];
     if(tr&&Array.isArray(tr.tkLoss)) tr.tkLoss.forEach(function(e){ if(e&&e.t>0) ev.push({t:+e.t,k:'snag'}); }); return ev; }catch(e){ return []; } }
 /* γύρισμα ανέμου ≥ 45° μέσα σε 3 ώρες, με άνεμο ≥ 4 kn (σημάδια στο γράφημα) */
 function windShifts(pts){ var out=[], last=-1e15; for(var i=3;i<pts.length;i++){ var a=pts[i-3], q=pts[i]; if(a.d==null||q.d==null||!(a.w>=4)||!(q.w>=4)) continue; var dd=turn(a.d,q.d); if(Math.abs(dd)>=45&&q.t-last>2*HOUR){ out.push({t:q.t,deg:Math.round(dd),from:a.d,to:q.d}); last=q.t; } } return out; }
 /* ταχύτητα βάρκας από τη διαδρομή της εξόδου (trackT) και βάθος από τον «Βυθό μου» (βυθόμετρο), όπου υπάρχουν */
-function boatSeries(b){ var o={spd:[],dep:[]}; try{ if(!b.trip) return o; var tr=((C.Store.raw?C.Store.raw('trips'):C.Store.get('trips'))||[]).filter(function(t){ return t.sid===b.trip&&!t.deleted; })[0];
+function boatSeries(b){ var o={spd:[],dep:[]}; try{ if(!b.trip) return o; var tr=((C.Store.raw?C.Store.raw('trips'):C.Store.get('trips'))||[]).filter(function(t){ return (t.sid===b.trip||t.id===b.trip)&&!t.deleted; })[0];
     if(!tr||!Array.isArray(tr.track)||!Array.isArray(tr.trackT)||tr.trackT.length!==tr.track.length||!(tr.startMs>0)) return o; var P=tr.track, TT=tr.trackT, SN=window.AK&&window.AK.sounder;
     for(var i=1;i<P.length;i++){ var dt=TT[i]-TT[i-1]; if(dt<=0) continue; var km=wbKm(P[i-1][0],P[i-1][1],P[i][0],P[i][1]); o.spd.push([tr.startMs+(TT[i-1]+dt/2)*1000,Math.round(km/1.852/(dt/3600)*10)/10]);
       if(SN&&SN.nearSync){ try{ var dv=SN.nearSync(P[i][0],P[i][1],35); if(typeof dv==='number'&&dv>0) o.dep.push([tr.startMs+TT[i]*1000,dv]); }catch(e){} } } }catch(e){} return o; }

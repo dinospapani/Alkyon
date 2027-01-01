@@ -30,7 +30,7 @@ function techOf(b){ var v=(b.tech||'').trim(); try{ if(v&&window.techCanon) v=wi
 function lureName(tk){ try{ if(!tk||!B.lure||!B.lure.label) return ''; var x=B.store.get('tackle',tk); return x?B.lure.label(x):''; }catch(e){ return ''; } }
 function inc(m,k,n){ if(!k) return; m[k]=(m[k]||0)+(n||1); }
 function top(m,n){ return Object.keys(m).sort(function(a,b){ return m[b]-m[a]||(a<b?-1:1); }).slice(0,n).map(function(k){ return [k,m[k]]; }); }
-function eventsOf(t){ try{ var S=B.store; return S.raw('bites').filter(function(b){ var m; return b&&!b.deleted&&((t.sid&&b.trip===t.sid)||(!t.sid&&t.startMs&&(m=msOf(b))!=null&&m>=t.startMs-600000&&m<=t.endMs+600000)); }); }catch(e){ return []; } }
+function eventsOf(t){ try{ var S=B.store; return S.raw('bites').filter(function(b){ var m; return b&&!b.deleted&&((t.sid&&b.trip===t.sid)||(b.trip&&b.trip===t.id)||(!t.sid&&!b.trip&&t.startMs&&(m=msOf(b))!=null&&m>=t.startMs-600000&&m<=t.endMs+600000)); }); }catch(e){ return []; } }
 
 /* ---------- Τι δούλεψε / Τι δεν δούλεψε (από τα δεδομένα της εξόδου) ---------- */
 function facts(t,evs){

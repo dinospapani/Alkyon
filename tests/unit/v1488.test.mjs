@@ -97,7 +97,7 @@ test('zero-fish trip: the question, its three answers and the catch form tied to
   assert.ok(z.includes("set('none',{rate:0})") && z.includes("set('log')") && z.includes("set('unlogged')"));
   assert.ok(z.includes('B.biteForm(null,{trip:sid'), 'the catch form opens tied to the trip that just ended');
   assert.ok(TRIP.includes("var next=(sm.n>0||(sm.pn||0)>0)?rate:function(){ zeroQuestion(id,s.id,pos,rate,sea); };"), 'asked only when the trip ended with no fish');
-  assert.ok(rd('v4/bite-form.js').includes("tid=(sf.active&&sf.id)?sf.id:(opt&&opt.trip)||null"), 'a catch logged right after the trip is counted in it');
+  assert.ok(rd('v4/bite-form.js').includes("tid=PT?PT.sid||PT.id:(sf.active&&sf.id)?sf.id:(opt&&opt.trip)||null"), 'a catch logged right after the trip is counted in it');
   const g = {}; new Function('window', 'module', rd('personal.js'))(g, undefined); const ok = live({ fish0: 'none' }), un = live({ fish0: 'unlogged' }), lg = live({ fish0: 'log' }), lg2 = live({ fish0: 'log', count: 1 });
   assert.deepEqual(g.PP.sessionsOf([ok, un, lg, lg2, live()]).map(t => t.fish0 || '-'), ['none', 'log', '-'], 'on-device learning skips trips whose catch was not logged');
 });
