@@ -171,7 +171,7 @@ test('εργασία πίεσης: ψάρι που ξαναϋπολογίζετ�
 test('ώρες εξόδου: το ρεύμα της ίδιας ώρας μένει, από το παλιό hc ή το αντίγραφο της διόρθωσης· άλλη ώρα μένει κενή', () => {
   const g = {}; g.window = g; vm.createContext(g); vm.runInContext(SRC('v4/rate.js'), g); const R = g.AlkyonRate, h = a => ({ v: R.V, h: a }), k = (n, L) => J(R.keepC(n, L)).h.map(x => x.c ?? null);
   assert.deepEqual(k(h([{ t: 0 }, { t: 1 }, { t: 2, c: 0.9 }]), [null, h([{ t: 1, c: 0.4 }, { t: 2, c: 0.1 }, { t: 3, c: 0.7 }])]), [null, 0.4, 0.9]); assert.deepEqual(k(h([{ t: 1 }]), [h([{ t: 1, c: 0 }])]), [0], 'μηδέν είναι τιμή'); assert.deepEqual(k(h([{ t: 1 }]), [{ v: 99, h: [{ t: 1, c: 1 }] }, undefined]), [null]); assert.deepEqual(J(R.keepC({ v: R.V, na: 1 }, [])), { v: R.V, na: 1 });
-  assert.match(SRC('v4/rate.js'), /stamp\(keepC\(hcOf\(/);
+  assert.match(SRC('v4/rate.js'), /stamp\(keepC\(hcOf\([^\n]*\[cur\.hc,cur\.ms0&&cur\.ms0\.f&&cur\.ms0\.f\.hc\]\.filter\(function\(o\)\{ return o&&\(o\.own\|\|!lost0\(cur\)\); \}\)/);
 });
 test('γραμμή στο Ημερολόγιο: χωρίς «Περισσότερα» και με 31 ψάρια και 27 εξόδους (όριο polish.js 190)', () => { const t = s => s.replace(/\s+/g, ' ').length, f = SRC('v4/tzfix.js').match(/function rowText[\s\S]*?\n(?=function row)/)[0];
   for (const en of [0, 1]) { const T = (a, b) => en ? b : a, rt = vm.runInNewContext('(' + f.trim() + ')', { T, both: (b, c) => en ? b + ' catches and ' + c + ' trips' : b + ' ψάρια και ' + c + ' εξόδους' }); assert.ok(t(rt({ b: 31, t: 27 })) < 190); } });

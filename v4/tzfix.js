@@ -66,7 +66,7 @@ function calc(b,ms){ var la=b.lat, lo=b.lon, BW=window.AlkyonBiteWx, fn=fine(b,m
 function keep(o,K){ var f={}; K.forEach(function(k){ if(o[k]!==undefined) f[k]=o[k]; }); return f; }
 function put(o,f,K){ var n=Object.assign({},o); K.forEach(function(k){ if(f[k]===undefined) delete n[k]; else n[k]=f[k]; }); return n; }
 /* Dinos 1/1/2027 11:01 «Συμφωνώ»: το Open-Meteo δεν δίνει πια στάθμη και ρεύμα πριν από τις 8/11/2025. Όπου λείπουν, μένει η παλιά τιμή (μιας ώρας αργότερα), όχι κενό·
-   σημειώνεται στο tz0.kt. Οι καμπές κρατούν την αληθινή τους ώρα: αφού η στιγμή πάει 60′ πίσω, όσες ήταν μπροστά απέχουν +60′ και όσες ήταν πίσω −60′. */
+   σημειώνεται στο tz0.kt: όσα πεδία είναι εκεί αφορούν στιγμή +60′, όχι για στατιστική μάθηση. Οι καμπές κρατούν την αληθινή τους ώρα: αφού η στιγμή πάει 60′ πίσω, όσες ήταν μπροστά απέχουν +60′ και όσες ήταν πίσω −60′. */
 function back(x){ return x&&x.ago>60?Object.assign({},x,{ago:x.ago-60}):null; }
 function lacks(n,f){ var k=[]; if(n.tide==null&&f.tide!=null) k.push('tide'); if(!(n.cdyn&&n.cdyn.cur)&&f.cdyn&&f.cdyn.cur) k.push('cur'); return k; }
 function keepSea(n,f){ var k=lacks(n,f), t, c;
