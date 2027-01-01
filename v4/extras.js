@@ -105,6 +105,11 @@ B.zoneCheck=function(lat,lon){ var DR=B.dlsZones&&B.dlsZones.restr?B.dlsZones.re
     if(!inside) rs.forEach(function(r){ for(var i=0;i<r.length;i++){ var dd=segDist(pt,r[i],r[(i+1)%r.length]); if(dd<d) d=dd; } });
     var o={z:z,inside:inside,d:inside?0:d,rule:ru}; if(!best||o.d<best.d||(o.d===best.d&&best.rule&&best.rule.k==='info'&&!(ru&&ru.k==='info'))) best=o; });
   return best; };
+/* m-map-declutter: τα περιγράμματα των ζωνών που ισχύουν (ίδιος κανόνας με το zoneCheck) και ακουμπούν το πλαίσιο b = [νότος, δύση, βορράς, ανατολή] */
+B.zonesIn=function(b){ var DR=B.dlsZones&&B.dlsZones.restr?B.dlsZones.restr():[], md=B.zoneMode?B.zoneMode():null, out=[];
+  (window.ZONES||[]).concat(DR||[]).concat(window.ZONES_GR||[]).concat(NWZ||[]).forEach(function(z){ var rs=rings(z.p).filter(function(r){ var q=r._bb; if(!q){ q=r._bb=[1e9,1e9,-1e9,-1e9]; r.forEach(function(p){ if(p[0]<q[0]) q[0]=p[0]; if(p[1]<q[1]) q[1]=p[1]; if(p[0]>q[2]) q[2]=p[0]; if(p[1]>q[3]) q[3]=p[1]; }); } return q[0]<=b[2]&&q[2]>=b[0]&&q[1]<=b[3]&&q[3]>=b[1]; });
+    if(!rs.length) return; var ru=B.zoneRule?B.zoneRule(z,md):null; if(ru&&ru.k==='ok') return; out=out.concat(rs); });
+  return out; };
 /* 1.13.3: τοπικές απαγορεύσεις των Λιμενικών Αρχών της Ελλάδας (gr-local.js): γεωμετρίες με συντεταγμένες και λιμάνια */
 function gwIn(w,d){ if(!w) return true; d=d||new Date(); var md=('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); return w[0]<=w[1]?(md>=w[0]&&md<=w[1]):(md>=w[0]||md<=w[1]); }
 function gDist(pt,g){ var p=g.p, m=g.m||0, d=1e9, i;

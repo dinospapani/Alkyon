@@ -78,7 +78,7 @@ test('δεμένη στη ρύθμιση του σταυρού, φορτώνετ
   assert.match(css,/body\.wxcardon \.wxtop:not\(\.trip\)\{display:none\}/); assert.match(css,/body\.mapon\.wxcardon[^{]*\.omcred\{display:flex!important/); /* η αναφορά πηγής μένει ορατή */
   assert.ok(!/setTimeout\([^)]*(now|setOpen)\(/.test(c)); /* κανένα χρονόμετρο που γυρίζει στο «τώρα» ή κλείνει την κάρτα */
   assert.match(top,/to:function\(ms\)\{ stopPlay\(\); stopFling\(\);/); assert.match(top,/if\(bc\('wxcardon'\)\) return false;/);
-  assert.match(R('v4/wxpill.js'),/mini:!!\(B\.wxCard&&B\.wxCard\.open&&B\.wxCard\.open\(\)\)/); assert.match(R('v4/wxfx.js'),/wc\.bottom-70<bot/); });
+  assert.match(R('v4/wxpill.js'),/var mini=!!\(B\.wxCard&&B\.wxCard\.open&&B\.wxCard\.open\(\)\), bo=\{[^\n]*mini:mini/); assert.match(R('v4/wxfx.js'),/wc\.bottom-70<bot/); });
 
 test('με ανοιχτή την κάτω κάρτα η ετικέτα του σταυρού δείχνει μόνο ώρα και σύμβολο (Βήμα 0 §4.2)', ()=>{ const st={}; const AK={EN:false,T:a=>a,ls:{get:(k,d)=>k in st?st[k]:d,set:(k,v)=>{ st[k]=v; }},arrowSvg:()=>'<svg></svg>',wxTop:{fmt:{wind:k=>Math.round(k)+' kn',wave:m=>m.toFixed(1)+' m',hour:()=>'Τετ 14:00'}}};
   const w={AK,addEventListener(){},requestAnimationFrame(){ return 1; }}; const ctx={window:w,document:{body:{classList:{contains:()=>false}},createElement:()=>({style:{},setAttribute(){}}),addEventListener(){}},requestAnimationFrame:()=>1,setInterval(){},setTimeout(){},clearTimeout(){},MutationObserver:class{ observe(){} },isFinite,Date,Math,String,Number};

@@ -1667,6 +1667,8 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
   var sstBox=h('div',{class:'ldepth lsst'}); function sstSeg(){ var on=!!((B.sst&&B.sst.on())||cfg.ganom); sstBox.hidden=!on; sstBox.replaceChildren(B.seg([['real',T('Πραγματική','Actual')],['anom',T('Απόκλιση','Difference')]],cfg.ganom?'anom':'real',function(v){
       if(v==='anom'){ if(B.sst) B.sst.set(false); cfg.ganom=true; saveCfg(); drawGibs(); setTimeout(function(){ gibsNote('ganom'); },700); } else { cfg.ganom=false; saveCfg(); drawGibs(); if(B.sst) B.sst.set(true); } setTimeout(paint,80); setTimeout(sstSeg,90); },T('Νερό','Water'))); }
   sstSeg(); body.append(sstBox);
+  /* m-map-declutter: οι τελείες δεν έχουν πια μόνιμη ετικέτα πάνω στον χάρτη· η εξήγηση μένει εδώ και στην ετικέτα του σταυρού */
+  if(B.ownZone&&B.ownZone.can()) body.append(h('button',{type:'button',class:'linkbtn lozq',onclick:function(){ B.ownZone.sheet(); }},h('span',{'aria-hidden':'true',text:'ⓘ '}),T('Κύμα: τι είναι οι τελείες στη θάλασσα; ›','Waves: what are the dots on the sea? ›')));
   /* m-zones-fix: τα φράγματα έξω από τη «Θάλασσα»· ομάδα «Γλυκά νερά» μόνο όταν ο χάρτης είναι στην Κύπρο (μόνο εκεί υπάρχουν δεδομένα) */
   if((function(){ try{ return map&&inCyR(); }catch(e){ return false; } })()) grid(T('Γλυκά νερά','Freshwater'),[
     tile('dam',T('Φράγματα','Reservoirs'),T('πληρότητα','levels'),function(){ return !!cfg.dams; },function(v){ cfg.dams=v; saveCfg(); drawOverlays(); })]);

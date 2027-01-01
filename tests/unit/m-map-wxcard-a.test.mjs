@@ -34,7 +34,7 @@ test('πηγαίος κώδικας: φορτώνεται με τον χάρτη
   assert.match(R('v4/lazy.js'),/'wxtop\.js','wxpill\.js'/); assert.match(R('v4/sw.js'),/'wxtop\.js', 'wxpill\.js'/);
   assert.match(R('v4/profile-view.js'),/Νέα κάρτα καιρού \(δοκιμή\)[^\n]*alkyon-v4-wxcard',false\)===true/);
   const t=R('v4/wxtop.js'); assert.match(t,/function cause\(s,i\)/); assert.match(t,/cause:function\(s2,i\)\{ return cause\(s2,i\); \}/); assert.match(t,/B\.wxPill\) B\.wxPill\.sync\(\)/);
-  assert.match(R('v4/map.css'),/\.wxpill\{[^}]*pointer-events:none/); assert.match(R('v4/map.css'),/\.wxpill\{[^}]*max-width:calc\(100vw - 16px\)/); });
+  assert.match(R('v4/map.css'),/\n\.wxpill\{[^}]*pointer-events:auto;touch-action:none/); assert.match(R('v4/map.css'),/\.wxpill\{[^}]*max-width:calc\(100vw - 16px\)/); });
 test('το cause κρατά τη σειρά ελέγχων του limWhy (καταιγίδα, πάνω από όριο, απότομο, κοντά, ⚡ μέρας, ελλιπή, νύχτα)', ()=>{ const t=R('v4/wxtop.js'); const a=t.indexOf('function cause(s,i)'), b=t.indexOf('function limWhy(s,i)'); assert.ok(a>0&&b>a);
   const c=t.slice(a,b); const ord=['storm','wave','wind','gust','steep','wave','gust','wind','cap','miss','night'].map(k=>"k:'"+k+"'"); let pos=0; for(const k of ord){ const i=c.indexOf(k,pos); assert.ok(i>=0,'σειρά '+k); pos=i+1; } });
 test('χωρίς συμπέρασμα (lv −1) δεν γράφεται αιτία: ούτε ριπές ούτε ⚡ δίπλα στο «?»', ()=>{ const {P}=load(false); const r=P._build({...NOW,dh:110,g:30,lv:-1,cz:{k:'gust',lv:2}}); assert.ok(!/ριπές|⚡|✕/.test(txt(r.html))); assert.match(txt(r.html),/·\?·/);

@@ -75,6 +75,7 @@ function notifyBest(top){
   var title=T('Καλή ευκαιρία: ','Good chance: ')+best.name, body=lbl+' '+B.pad(best.s)+':00–'+B.pad((best.e+1)%24)+':00 · '+T('δείκτης ','score ')+best.score+(whyTxt(best)?' · '+whyTxt(best):'');
   if(B.inboxAdd) B.inboxAdd(title,body,'good',{place:{name:best.name,lat:best.lat,lon:best.lon},t:best.date});
   try{ if(document.hidden&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){ navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.showNotification(title,{body:body,icon:'../icon-192.png',tag:'alkyon-opps'}); }); return; } }catch(e){}
+  if(B.inboxAdd&&document.body.classList.contains('mapon')) return; /* m-map-declutter Γ (Dinos 1/1/2027): με ανοιχτό τον Χάρτη σκέπαζε 9″ την κάτω κάρτα· μένει στο καμπανάκι */
   B.toast(title+' · '+body,9000);
 }
 /* κάρτα για την Πρόγνωση */
