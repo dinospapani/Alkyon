@@ -1206,6 +1206,7 @@ with sync_playwright() as p:
     bs=[{'id':'q%d'%i,'date':'2026-%02d-1%d'%(6+i%4,i%9),'time':'%02d:15'%(6+i%3),'species':['Ροφός','Σαργός'][i%2],'kg':1+i/10,'place':'Λατσί','lat':35.04,'lon':32.36,'_u':1} for i in range(14)]+[{'id':'mz%d'%i,'miss':True,'date':'2026-08-0%d'%(i+1),'time':'07:00','bait':'Σαρδέλα','_u':1} for i in range(3)]
     trs=[{'id':'tz1','date':'2026-08-02','start':'06:00','end':'10:00','spot':'Λατσί','_u':1}]
     c=ctx(b); c.add_init_script("if(!sessionStorage.st15){sessionStorage.st15=1;localStorage.setItem('alkyon-bites',JSON.stringify(%s));localStorage.setItem('alkyon-trips',JSON.stringify(%s));localStorage.removeItem('alkyon-v4-logrange');localStorage.setItem('alkyon-v4-logtab',JSON.stringify('stats'));}"%(json.dumps(bs),json.dumps(trs)))
+    c.clock.install(time='2026-12-20T10:00:00')   # m-log-newyear: «Φέτος» = η χρονιά των δεδομένων
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     r=pg.evaluate("()=>[(s=>s.options[s.selectedIndex].textContent)(document.querySelector('.rngsel')), document.querySelectorAll('.kpis .kpi').length, !!document.querySelector('.whenc .w24'), !/Το μεγαλύτερο/.test(document.body.innerText), !!document.querySelector('details.sfold[data-k=lost]'), (()=>{const k=document.querySelector('.kpis'), r=document.querySelector('.recs'), w=document.querySelector('.whenc'); return !!(r&&w&&(k.compareDocumentPosition(r)&4)&&(r.compareDocumentPosition(w)&4));})(), (()=>{const s=document.querySelector('.lseg'); return s.scrollWidth<=s.clientWidth+1;})()]")
     check('στατιστικά: Φέτος, 5 κουτάκια, «Πότε πιάνεις», ρεκόρ πρώτα, πτυσσόμενα, καρτέλες χωράνε (1.9.15)', r[0]=='Φέτος' and r[1] in (4,5) and all(r[2:]) and not pg._errs, [r,pg._errs])
@@ -10738,13 +10739,13 @@ with sync_playwright() as p:
         check('m-notif-d2b (%s %d): ρύθμιση από άλλη συσκευή (alkyon-gd) → αντίγραφο, οθόνη («Και τα δύο») και service worker ενημερώνονται'%(_lg,_vw), (o.get('adopt') or {}).get('m')=='both' and (o.get('adopt') or {}).get('n')==4 and (o.get('modeTxt') or '') in ('Και τα δύο','Both') and (o.get('cfgGd') or {}).get('m')=='both', str([o.get('adopt'),o.get('modeTxt'),o.get('cfgGd')]))
         c.close()
     print('# m-fc-spchip (Dinos 22/12): «Άλλο είδος» στη σειρά ειδών, κεφαλόποδα πρώτα, «Πότε και πού» με τον Δείκτη του είδους, Θράψαλο ≠ Καλαμάρι')
-    _sx=[]
+    import datetime as _dsx, fakeom as _sxf; _sx=[]; _sxd=_dsx.datetime(2026,12,22,12,0,0); _sxf.NOW=_sxd   # m-log-newyear: σταθερή μέρα· τα είδη της εποχής αλλάζουν κάθε μήνα και τον Ιανουάριο είναι λιγότερα
     for _lg,_vw,_vh in (('el',360,780),('en',390,844)):
         c=b.new_context(viewport={'width':_vw,'height':_vh},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_lg)); c.add_init_script("""if(!sessionStorage.__sx){sessionStorage.__sx=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-advsp'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()}));
           localStorage.setItem('alkyon-bites',JSON.stringify([{id:'f1',date:'2026-11-20',time:'07:30',species:'Φαγκρί',latin:'Pagrus pagrus',kg:1.1,lat:34.64,lon:33.01,_u:1},{id:'r1',date:'2026-11-02',time:'10:00',species:'Ροφός',latin:'Epinephelus marginatus',kg:3,lat:34.62,lon:33.05,_u:1},
             {id:'g1',date:'2026-11-01',time:'11:00',species:'Goldblotch grouper',latin:'Epinephelus costae',kg:2,lat:34.62,lon:33.06,_u:1},{id:'t1',date:'2026-11-09',time:'19:00',species:'European flying squid',latin:'Todarodes sagittatus',kg:20,cnt:20,lat:34.6,lon:33.1,win:{a:'19:00',b:'21:00'},_u:1}])); }""")
-        import datetime as _dsx; c.clock.install(time=_dsx.datetime.now().replace(hour=12,minute=0,second=0,microsecond=0))   # σταθερή ώρα 12:00 (μέρα): η σειρά των ειδών εξαρτάται από τη δύση
+        c.clock.install(time=_sxd)   # σταθερή ώρα 12:00 (μέρα): η σειρά των ειδών εξαρτάται από τη δύση
         c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s), J=k=>{ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
@@ -10784,10 +10785,11 @@ with sync_playwright() as p:
         # Στεριά, ίδια ώρα: τα κεφαλόποδα μπροστά
         c=b.new_context(viewport={'width':_vw,'height':_vh},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_lg,prof='shore')); c.add_init_script("if(!sessionStorage.__sy){sessionStorage.__sy=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-advsp'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
-        c.clock.install(time=_dsx.datetime.now().replace(hour=12,minute=0,second=0,microsecond=0)); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
+        c.clock.install(time=_sxd); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o3=pg.evaluate("()=>({chips:[...document.querySelectorAll('.fcasprow .fcaspc')].map(x=>x.textContent),mo:new Date().getMonth(),m:['Loligo vulgaris','Sepia officinalis','Octopus vulgaris'].map(l=>{ const k=window.SPKB.find(z=>z.l===l); return [AK.EN&&k.en?k.en:k.n,k.m[new Date().getMonth()]]; })})")
         _sx.append((_lg,_vw,o,o2,o3,_er+pg._errs[:])); c.close()
+    _sxf.NOW=None
     for _lg,_vw,o,o2,o3,_e in _sx:
         _t='m-fc-spchip (%s %d): '%(_lg,_vw)
         check(_t+'«🔍 Άλλο είδος» τελευταίο στη σειρά, ≥ 44 px, ολόκληρο μέσα στην οθόνη χωρίς σύρσιμο· η σελίδα δεν κυλά οριζόντια· Βάρκα μεσημέρι: το Καλαμάρι δεν είναι στα 5', bool(o.get('x')) and o['x'][2]>=44 and o['x'][0]>=0 and o['x'][1]<=o['x'][3] and o['chips'][-1]==o['xTxt'] and re.search('Άλλο είδος|Other species',o['xTxt']) and o['wide'] and not o['sqDay'] and len(o['chips'])==7, str([o.get('chips'),o.get('x')]))
@@ -15621,6 +15623,35 @@ with sync_playwright() as p:
           const C=(o,...k)=>{ o=Object.assign({},o); k.concat('_u','_su').forEach(x=>delete o[x]); return JSON.stringify(Object.keys(o).sort().map(x=>[x,o[x]])); }; return [C(AK.store.get('bites',__id),'tz0')===C(__f0), C(AK.store.get('trips','tzt1'),'ms0')===C(__t0), !document.querySelector('.tzrow'), AK.tzFix._.todoB().length]; }""")
         check('m-tz-repair (%s %d): «Αναίρεση διόρθωσης» → ακριβώς όπως πριν, και δεν ξαναπροτείνεται'%(_zl,_zw), o['row'] and o['u']==[True,True,True,0], o)
         check('m-tz-repair (%s %d): χωρίς σφάλματα JS'%(_zl,_zw), not pg._errs, pg._errs); c.close()
+
+
+    print('# m-log-newyear (Dinos 1/1/2027): την Πρωτοχρονιά το Ημερολόγιο δεν ανοίγει άδειο, ανοίγει στο «Όλα» ώσπου να υπάρξει φετινή εγγραφή')
+    _nyb=[{'id':'ny1','date':'2026-12-29','time':'07:20','tz':120,'species':'Λαβράκι','cnt':1,'kg':1.2,'lat':34.73,'lon':32.38,'_u':1},{'id':'ny2','date':'2025-08-10','time':'07:20','tz':180,'species':'Σαργός','cnt':1,'kg':0.5,'lat':34.73,'lon':32.38,'_u':1}]
+    _nyt=[{'id':'nyt','sid':'nyS','date':'2026-12-29','startMs':1798520400000,'endMs':1798534800000,'count':1,'_u':1}]
+    _nyq="()=>{ const s=document.querySelector('.rngsel'); return [s&&s.value,document.querySelectorAll('#main .fishrow').length,document.querySelectorAll('#main .tcard').length,!!document.querySelector('#main .seeall'),localStorage.getItem('alkyon-v4-logrange')]; }"
+    for _nl,_nw in (('el',390),('en',360)):
+        def _nyo(bites,trips,t='2027-01-01T10:00:00'):
+            c=ctx(b,lang=_nl); c.add_init_script("if(!sessionStorage.__ny){sessionStorage.__ny=1;localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-trips',%s);localStorage.removeItem('alkyon-v4-logrange');localStorage.setItem('alkyon-v4-logtab','\"fish\"');}"%(json.dumps(json.dumps(bites)),json.dumps(json.dumps(trips))))
+            c.clock.install(time=t); pg=page(c); pg.set_viewport_size({'width':_nw,'height':780}); pg.goto(BASE+'/v4/#log'); pg.wait_for_selector('.rngsel'); pg.wait_for_timeout(900); return c,pg
+        _nyg=lambda i: (pg.locator('.lseg button').nth(i).click(), pg.wait_for_timeout(500), pg.evaluate(_nyq))[2]
+        _nyr=lambda: (pg.evaluate("()=>{location.hash='#forecast'}"), pg.wait_for_timeout(1200), pg.evaluate("()=>{location.hash='#log'}"), pg.wait_for_timeout(1200), pg.evaluate(_nyq))[4]
+        c,pg=_nyo(_nyb,_nyt); r=pg.evaluate(_nyq)
+        check('m-log-newyear (%s %d): 1/1 με ψάρια μόνο παλιά → «Όλα», φαίνονται όλα, δεν αποθηκεύεται'%(_nl,_nw), r==['all',2,0,False,None], r)
+        r=[_nyg(0),_nyg(4),pg.evaluate("()=>!!document.querySelector('.kpis')")]
+        check('m-log-newyear (%s %d): το ίδιο σε Έξοδοι και Στατιστικά'%(_nl,_nw), r[0]==['all',0,1,False,None] and r[1][0]=='all' and r[2], r)
+        _nyg(2); pg.evaluate("()=>{ const d='2027-01-01'; AK.store.save('bites',{id:'ny3',date:d,time:'08:00',species:'Σαργός',cnt:1,lat:34.7,lon:32.4}); AK.emit('store','alkyon-bites'); }"); pg.wait_for_timeout(700); r=pg.evaluate(_nyq); r2=_nyr(); r3=_nyg(0)
+        check('m-log-newyear (%s %d): πρώτο φετινό ψάρι → η λίστα δεν αλλάζει μπροστά σου, στο επόμενο άνοιγμα «Φέτος»· οι Έξοδοι, χωρίς φετινή, μένουν «Όλα»'%(_nl,_nw), r[:2]==['all',3] and r2[:2]==['year',1] and r3[0]=='all' and r3[2]==1, [r,r2,r3])
+        pg.evaluate("()=>{ const t=Date.UTC(2026,11,20,6); localStorage.setItem('alkyon-gear',JSON.stringify({items:[{id:'nyg',type:'ll',name:'NY17',state:'done',past:true,set:{a:[35,33.3],ta:t,tb:t,pts:[[35,33.3]],b:[35,33.3]},haul:{a:[35,33.3],ta:t+9e6,tb:t+9e6,pts:[[35,33.3]],b:[35,33.3]},done:t+9e6}],seq:{}})); }"); r=_nyg(3); r2=pg.evaluate("()=>/NY17/.test(document.getElementById('main').textContent)")
+        check('m-log-newyear (%s %d): και στα Εργαλεία, παλιά ρίψη φαίνεται'%(_nl,_nw), r[0]=='all' and r2, [r,r2])
+        check('m-log-newyear (%s %d): χωρίς σφάλματα JS'%(_nl,_nw), not pg._errs, pg._errs); c.close()
+        c,pg=_nyo(_nyb,_nyt); pg.select_option('.rngsel','year'); pg.wait_for_timeout(500); r=pg.evaluate(_nyq); r2=_nyr(); pg.locator('#main .seeall').click(); pg.wait_for_timeout(500); r3=pg.evaluate(_nyq)
+        check('m-log-newyear (%s %d): «Φέτος» με το χέρι μένει, και όταν ξαναγυρίσεις· «Δες όλα» δουλεύει'%(_nl,_nw), r==['year',0,0,True,'"year"'] and r2==r and r3==['all',2,0,False,'"all"'], [r,r2,r3]); c.close()
+        c,pg=_nyo([],[]); r=pg.evaluate(_nyq); pg.evaluate("b=>{ localStorage.setItem('alkyon-bites',JSON.stringify(b)); AK.emit('store','alkyon-bites'); }",_nyb); pg.wait_for_timeout(700); r2=pg.evaluate(_nyq)
+        check('m-log-newyear (%s %d): νέο κινητό: άδειο = «Φέτος», και όταν κατεβούν τα παλιά φαίνονται'%(_nl,_nw), r[:2]==['year',0] and r2[:2]==['all',2], [r,r2]); c.close()
+        c,pg=_nyo(_nyb+[dict(_nyb[0],id='ny4',date='2027-01-01')],_nyt); r=pg.evaluate(_nyq); pg.evaluate("()=>AK.store.remove('bites','ny4')"); pg.wait_for_timeout(700); r2=pg.evaluate(_nyq); pg.select_option('.rngsel','7'); pg.wait_for_timeout(500); r3=pg.evaluate(_nyq); r4=_nyr()
+        check('m-log-newyear (%s %d): σβήνεις το μοναδικό φετινό → «Όλα»· «7 μέρες» μένει όπως το διάλεξες'%(_nl,_nw), r[:2]==['year',1] and r2[:2]==['all',2] and r3[:2]==['7',1] and r4==r3, [r,r2,r3,r4]); c.close()
+        c,pg=_nyo(_nyb,_nyt,'2026-12-31T10:00:00'); r=pg.evaluate(_nyq)
+        check('m-log-newyear (%s %d): 31/12 όπως πριν, «Φέτος» με τα φετινά'%(_nl,_nw), r==['year',1,0,False,None], r); c.close()
 
     b.close()
 
