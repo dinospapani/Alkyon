@@ -82,7 +82,7 @@ export function makeScene(canvas, { onPick, onFrame, wide }) {
     base.position.y = .02; k.g.add(base);
     const hit = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.3, 1.3).translate(0, .35, .25), new THREE.MeshBasicMaterial({ visible: false }));
     hit.userData.id = n.id; k.g.add(hit); hits.push(hit); scene.add(k.g);
-    parts[n.id] = { g: k.g, base, mats: k.g.children.filter(c => c !== base && c !== hit).flatMap(c => c.isGroup ? c.children : [c]).map(c => c.material), layer: n.layer, at: k.g.position.clone() };
+    parts[n.id] = { g: k.g, base, mats: k.g.children.filter(c => c !== base && c !== hit).flatMap(c => c.isGroup ? c.children : [c]).map(c => c.material), layer: n.layer, back: n.pos[1] < 0, at: k.g.position.clone() };   /* back: πίσω σειρά ορόφου, το όνομα πάνω από το σχήμα */
   }
 
   // ---- guard: a lighthouse behind the floors, with one beam per part it really watches
@@ -143,7 +143,7 @@ export function makeScene(canvas, { onPick, onFrame, wide }) {
     const out = [], box = (x, y, rx, up, dn, rz) => { for (const i of [-1, 1]) for (const j of [up, -dn]) for (const k of [-1, 1]) out.push(new THREE.Vector3(x + i * rx, y + j, k * rz)); };
     if (state.near) for (const id of state.near) { const p = parts[id]; if (p && shownLayer(p.layer)) p.tower ? box(p.at.x, p.at.y, 1, 1.8, 2, 1) : box(p.at.x, p.at.y, 1.5, 1.7, 1.1, 1); }
     else if (state.floor != null) box(...org(state.floor), W / 2, 1.7, .9, D / 2);
-    else { LAYERS.forEach((_, i) => { if (shownLayer(i)) box(...org(i), W / 2, 1.4, i === (state.all ? 6 : 4) ? 1.6 : .8, D / 2); }); box(0, wide ? 2.1 : 1.3, .8, 1.9, 0, 1); }
+    else { LAYERS.forEach((_, i) => { if (shownLayer(i)) box(...org(i), W / 2, 1.4, i === (state.all ? 6 : 4) ? 2.1 : .8, D / 2); }); box(0, wide ? 2.1 : 1.3, .8, 1.9, 0, 1); }
     return out;
   };
   function goHome(instant) {
@@ -174,7 +174,7 @@ export function makeScene(canvas, { onPick, onFrame, wide }) {
     for (const id in parts) { const u = parts[id].g.userData; if (u.rotor && state.status[id] !== 'warn') u.rotor.rotation.z = -t * 1.6; }
     flows.forEach(f => f.dots.forEach(d => { if (d.visible) d.position.copy(f.c.getPoint((t * .16 + d.userData.o) % 1)); }));
     renderer.render(scene, cam);
-    const pos = {}; for (const id in parts) { const p = parts[id]; pos[id] = p.tower ? [...spot(p.at.x, p.at.y + 1.5, p.at.z), lit(id)] : [...spot(p.at.x, p.at.y - .1, p.at.z + .8), lit(id)]; }
+    const pos = {}; for (const id in parts) { const p = parts[id]; pos[id] = p.tower ? [...spot(p.at.x, p.at.y + 1.5, p.at.z), lit(id)] : p.back ? [...spot(p.at.x, p.at.y + 1.75, p.at.z), lit(id)] : [...spot(p.at.x, p.at.y - .1, p.at.z + .8), lit(id)]; }
     onFrame(pos, floors.map((f, i) => [...spot(org(i)[0] - W / 2 + .3, org(i)[1] - (i === 4 ? 1.1 : .1), D / 2), f.g.visible && (wide || state.floor === i) && !state.near && (state.floor == null || state.floor === i) && !state.watch]));
   }
   const loop = (now) => { raf = requestAnimationFrame(loop); if (!document.hidden) draw(now); };

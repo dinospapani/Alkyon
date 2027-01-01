@@ -15295,7 +15295,7 @@ with sync_playwright() as p:
 
     # ---- m-sysmap (27/12/2026): «Χάρτης συστήματος», ζωντανή σελίδα διαχειριστή (#sysmap) ----
     print('# m-sysmap: χάρτης συστήματος')
-    for _slg,_sw,_sh in (('el',390,844),('en',320,640),('el',320,640)):
+    for _slg,_sw,_sh in (('el',390,844),('en',320,640),('el',320,640),('el',360,780)):
         _sT=lambda e,n: e if _slg=='el' else n
         c=ctx(b,lang=_slg); _sm={'mode':'ok','n':0,'adm':True}
         c.add_init_script("if(!sessionStorage.sm1){sessionStorage.sm1=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'a.b.c',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));}")
@@ -15333,9 +15333,23 @@ with sync_playwright() as p:
         pg.locator('.smseg button').nth(1).click()
         try: pg.wait_for_function("()=>document.querySelector('.sm3d .smlab')||document.querySelector('.sm3d').hidden",timeout=25000)
         except Exception: pass
-        pg.wait_for_timeout(1500); d3=pg.evaluate("()=>({gl:!document.querySelector('.sm3d').hidden,lab:[...document.querySelectorAll('.smlab')].filter(e=>e.style.visibility==='visible').length,list:!document.querySelector('.smlist').hidden,all:document.querySelectorAll('.smlab').length})")
+        pg.wait_for_timeout(1500); d3=pg.evaluate("()=>({gl:!document.querySelector('.sm3d').hidden,lab:[...document.querySelectorAll('.smlab')].filter(e=>e.style.visibility==='visible').length,list:!document.querySelector('.smlist').hidden,all:document.querySelectorAll('.smlab').length,hint:document.querySelector('.smhint')?.style.visibility==='visible'})")
         if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/sm_3d_%s_%d.png'%(_slg,_sw))
-        check('m-sysmap (%s %d): 3D με ετικέτες, ή λίστα όπου δεν υπάρχει WebGL'%(_slg,_sw), (d3['gl'] and d3['all']==25 and d3['lab']>=15) or d3['list'], d3)
+        check('m-sysmap (%s %d): 3D με ετικέτες, ή λίστα όπου δεν υπάρχει WebGL'%(_slg,_sw), (d3['gl'] and d3['all']==25 and (d3['lab']>=15 or (_sw==320 and d3['lab']>=10 and d3['hint']))) or d3['list'], d3)
+        fx=pg.evaluate("""()=>{ const R=e=>e.getBoundingClientRect(), st=document.querySelector('.sm3d'), nav=Math.min(...[...document.querySelectorAll('.nav,.nav .fab')].map(e=>R(e).top)), L=[...document.querySelectorAll('.smlab')].filter(e=>e.style.visibility==='visible').map(e=>[e.textContent,R(e)]), hit=[]; for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const a=L[i][1],b=L[j][1]; if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>6&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>6) hit.push(L[i][0]+'|'+L[j][0]); }
+          return {open:!st.hidden, sy:scrollY, end:[R(st).bottom,nav], bar:[...document.querySelectorAll('.smbar .btn')].map(e=>R(e).bottom), h:R(st).height, hit, rest:document.querySelector('.smsay .sub')?.textContent||'', list:document.querySelector('.smlist').textContent}; }""")
+        check('m-sysmap-fix (%s %d): το 3D και τα κουμπιά του τελειώνουν πάνω από την κάτω μπάρα, τα ονόματα δεν πέφτουν το ένα πάνω στο άλλο'%(_slg,_sw), not fx['open'] or ((fx['end'][0]<=fx['end'][1] or fx['h']<=320.5) and (fx['h']<=320.5 or all(x<fx['end'][1] for x in fx['bar'])) and not fx['hit']), {k:v for k,v in fx.items() if k!='list'})
+        check('m-sysmap-fix (%s %d): ούτε «Απαντά · Απαντά», και ίδιος αριθμός πάνω και κάτω (15 = 10 δικά μας + 5 ξένες)'%(_slg,_sw), 'Απαντά · Απαντά' not in fx['list'] and 'Answers · It answers' not in fx['list'] and all(x in fx['rest'] for x in ('15','10','5')) and '(15)' in fx['list'], fx['rest'])
+        if fx['open']:
+            _HIT="""()=>{ const st=document.querySelector('.smstage').getBoundingClientRect(), L=[...document.querySelectorAll('.smlab')].filter(e=>e.style.visibility==='visible').map(e=>[e.textContent.replace(/^\\S+\\s/,''),e.getBoundingClientRect()]), hit=[]; for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const a=L[i][1],b=L[j][1]; if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>6&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>6) hit.push(L[i][0]+'|'+L[j][0]); } return {hit,names:L.map(x=>x[0]),cut:L.filter(x=>x[1].bottom>st.bottom+1).map(x=>x[0])}; }"""
+            z0=pg.evaluate(_HIT); pg.click('.smzoom button >> nth=0'); pg.wait_for_timeout(500); pg.click('.smzoom button >> nth=0'); pg.wait_for_timeout(900); z1=pg.evaluate(_HIT)
+            if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/sm_zoom_%s_%d.png'%(_slg,_sw))
+            pg.click('.smbar .btn >> nth=1'); pg.wait_for_timeout(300); pg.click('.smbar .btn >> nth=0'); pg.wait_for_timeout(1600); z2=pg.evaluate(_HIT)
+            if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/sm_all_%s_%d.png'%(_slg,_sw))
+            pg.set_viewport_size({'width':_sh,'height':_sw}); pg.wait_for_timeout(1200); z3=pg.evaluate(_HIT); hL=pg.evaluate("()=>document.querySelector('.sm3d').style.height")
+            if os.environ.get('MVSHOT'): pg.screenshot(path='/tmp/sm_land_%s_%d.png'%(_slg,_sw))
+            pg.set_viewport_size({'width':_sw,'height':_sh}); pg.wait_for_timeout(900)
+            check('m-sysmap-fix (%s %d): με μεγέθυνση, 7 ορόφους και πλάγια οθόνη κανένα όνομα πάνω σε άλλο ή κομμένο, και το + φέρνει όσα έλειπαν'%(_slg,_sw), not any(z[k] for z in (z0,z1,z2,z3) for k in ('hit','cut')) and hL=='' and (len(z0['names'])>=18 or bool(set(z1['names'])-set(z0['names']))), [z0,z1,z2,z3,hL])
         n0=_sm['n']; pg.evaluate("()=>{ location.hash='#profile'; }"); pg.wait_for_timeout(1500); q5=pg.evaluate("()=>[!document.querySelector('.sm3d'),!!AK.sysmap._state().gl]"); check('m-sysmap (%s %d): φεύγοντας σταματά (3D και έλεγχοι)· κανένα σφάλμα'%(_slg,_sw), q5==[True,False] and _sm['n']==n0 and not pg._errs, [q5,_sm['n'],n0,pg._errs])
         c.close()
     c=ctx(b); c.route(_re_nl.compile('app_admins'),lambda r: r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body='[]')); _seen=[]; c.route(_re_nl.compile(r'guard/(status|log)'),lambda r: (_seen.append(1),r.abort())[1])
