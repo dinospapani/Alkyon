@@ -132,7 +132,11 @@ test('αυτόματα: κακό σήμα 7 φορές δεν το σταματ�
   const a = app({ bites: [fish(1)] }); a.AK.flags._on(on(a)); a.AK.ls.set('alkyon-v4-tzfix', { u1: auto }); a.flags.syncErr = true; for (let i = 0; i < 7; i++) await a.Z.run(); assert.equal(a.X.mine().st, 'go'); a.flags.syncErr = false; await a.Z.run(); assert.equal(a.b(0).tz, 180);
   let c; c = app({ bites: [fish(1)], wx: ms => { const v = c.val(ms); delete v.flat.wind; return v; } }); c.AK.flags._on(on(c)); c.AK.ls.set('alkyon-v4-tzfix', { u1: auto }); for (let i = 0; i < 6; i++) await c.Z.run(); assert.equal(c.X.mine().st, 'stuck'); const n = c.calls.length; c.Z.boot(); await new Promise(r => setTimeout(r, 40)); assert.deepEqual([c.calls.length, c.toasts], [n, []]);
 });
-test('γραμμή στο Ημερολόγιο: λέει ότι οι έξοδοι πήγαν μία ώρα νωρίτερα, μόνο όταν υπάρχουν', async () => {
+test('γραμμή στο Ημερολόγιο και ερώτηση: κακό σήμα μετρά όπως πριν όταν ρωτήσαμε', async () => {
   const txt = async (b, t) => { const a = app({ bites: b, trips: t }); await a.Z.run(); return a.Z.row().k[0].a.text; };
-  const x = await txt([fish(1)], [trip('t1')]), y = await txt([fish(1), fish(2)], []); assert.match(x, /δικό μας λάθος σε 1 ψάρι και 1 έξοδο\. Το ψάρι έδειχνε .* Η έξοδος πήγε μία ώρα νωρίτερα/); assert.match(y, /2 ψάρια\. Τα ψάρια έδειχναν/); assert.ok(!/έξοδο|Η έξοδος/.test(y));
+  assert.match(await txt([fish(1)], [trip('t1')]), /δικό μας λάθος σε 1 ψάρι και 1 έξοδο\. Έδειχναν .* Οι ώρες που βλέπεις δεν άλλαξαν\./); assert.match(await txt([fish(1)], []), /σε 1 ψάρι\. Έδειχνε τον/);
+  const a = app({ bites: [fish(1)] }); a.flags.syncErr = true; for (let i = 0; i < 6; i++) await a.Z.run(); assert.equal(a.X.mine().st, 'stuck');
+});
+test('ώρα εξόδου στη λεπτομέρεια: ίδια πριν και μετά (στη ζώνη των ψαριών της)', async () => {
+  const a = app({ bites: [fish(1)], trips: [trip('t1')] }), hm = () => { const t = a.t(0), z = a.AK.tzh.tripTz(t, [a.b(0)]); return [a.AK.tzh.hm(t.startMs, z), a.AK.tzh.hm(t.endMs, z)]; }, o = J(hm()); await a.Z.run(); assert.deepEqual(J(hm()), o); assert.deepEqual(o, ['08:00', '10:00']);
 });
