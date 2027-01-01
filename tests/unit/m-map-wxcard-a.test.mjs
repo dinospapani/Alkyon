@@ -9,7 +9,7 @@ function load(EN){ const st={}; const AK={EN,T:(a,b)=>EN?b:a,ls:{get:(k,d)=>k in
 const txt=h=>h.replace(/<svg[^>]*><\/svg>/g,'→').replace(/<[^>]+>/g,'');
 const NOW={w:5,d:90,g:8,h:0.4,hd:200,cur:{kn:0.6,dir:120},lv:0,cz:{k:'',lv:0},dh:0,ms:Date.UTC(2026,11,23,12)};
 
-test('κλειστή από προεπιλογή· ανοίγει μόνο με τη ρύθμιση', ()=>{ const {P}=load(false); assert.equal(P.on(),false); P.set(true); assert.equal(P.on(),true); assert.equal(P.KEY,'alkyon-v4-wxcard'); });
+test('m-wxcard-on: μόνιμη για όλους, και όπου είχε αποθηκευτεί «κλειστή»· μόνο το test κλειδί την κλείνει', ()=>{ let q=load(false); assert.equal(q.P.on(),true); assert.equal(q.P.KEY,'alkyon-v4-wxcard'); q=load(false); q.st['alkyon-v4-wxcard']=false; assert.equal(q.P.on(),true); q=load(false); q.st['alkyon-v4-wxcard-test']=true; assert.equal(q.P.on(),false); });
 test('τώρα, μέσα στα όρια: ✓ + άνεμος + κύμα + ρεύμα, χωρίς ώρα και χωρίς ριπές', ()=>{ const {P}=load(false); const r=P._build(NOW);
   assert.equal(txt(r.html),'✓καιρός·→5 kn·→0.4 m·→0,6 kn'); assert.equal(r.cls,'ok'); assert.ok(!/ριπές/.test(r.html)); assert.match(r.say,/^ο καιρός είναι μέσα στα όριά σου, άνεμος 5 kn, κύμα 0,4 m, ρεύμα 0,6 kn$/); });
 test('εκτός τώρα: σκούρα, η ώρα μπροστά, το ρεύμα φεύγει', ()=>{ const {P}=load(true); const r=P._build({...NOW,dh:26});
@@ -32,7 +32,7 @@ test('χωρίς δεδομένα ριπών: το λέει στο aria', ()=>{ 
 test('βάθος: «βάθος ≈ 42 m», τίποτα σε στεριά / χωρίς τιμή', ()=>{ const {P}=load(true); assert.equal(P._depTxt(42.4),'depth ≈ 42 m'); assert.equal(P._depTxt(null),''); assert.equal(P._depTxt(0),''); });
 test('πηγαίος κώδικας: φορτώνεται με τον χάρτη, είναι στο SHELL, διακόπτης στις ρυθμίσεις, το B.wxTop δίνει cause', ()=>{
   assert.match(R('v4/lazy.js'),/'wxtop\.js','wxpill\.js'/); assert.match(R('v4/sw.js'),/'wxtop\.js', 'wxpill\.js'/);
-  assert.match(R('v4/profile-view.js'),/Νέα κάρτα καιρού \(δοκιμή\)[^\n]*alkyon-v4-wxcard',false\)===true/);
+  assert.doesNotMatch(R('v4/profile-view.js'),/Νέα κάρτα καιρού|alkyon-v4-wxcard/); /* m-wxcard-on: χωρίς διακόπτη */
   const t=R('v4/wxtop.js'); assert.match(t,/function cause\(s,i\)/); assert.match(t,/cause:function\(s2,i\)\{ return cause\(s2,i\); \}/); assert.match(t,/B\.wxPill\) B\.wxPill\.sync\(\)/);
   assert.match(R('v4/map.css'),/\n\.wxpill\{[^}]*pointer-events:auto;touch-action:none/); assert.match(R('v4/map.css'),/\.wxpill\{[^}]*max-width:calc\(100vw - 16px\)/); });
 test('το cause κρατά τη σειρά ελέγχων του limWhy (καταιγίδα, πάνω από όριο, απότομο, κοντά, ⚡ μέρας, ελλιπή, νύχτα)', ()=>{ const t=R('v4/wxtop.js'); const a=t.indexOf('function cause(s,i)'), b=t.indexOf('function limWhy(s,i)'); assert.ok(a>0&&b>a);
