@@ -594,6 +594,9 @@ B.store={heal:heal,newId:newId,lk:lk,KINDS:KINDS.slice(),shrinkOld:function(){ r
 function recountTrip(sid){ if(!sid) return; var A=raw('trips'), W=A.filter(function(x){ return x.sid===sid; }), t=W.filter(function(x){ return x.src!=='watch'; })[0]||W[0]||A.filter(function(x){ return x.id===sid; })[0]; if(!t||(t.manual&&!t.gear)) return;
   /* τα ψάρια της από τον κοινό κανόνα (common.js), μαζί με τα παλιά χωρίς b.trip· αλλιώς θα χάνονταν τα δικά τους από πλήθος και κιλά */
   var bs=B.tripFish?B.tripFish.fish(t):raw('bites').filter(function(b){ return b.trip&&(b.trip===t.sid||b.trip===t.id)&&!b.miss&&!B.pest(b); }); save('trips',Object.assign({},t,{count:bs.reduce(function(s,b){ return s+Math.max(1,Math.floor(+b.cnt)||1); },0),kg:Math.round(bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0)*10)/10})); }
+/* m14 (DOT-M14-REVIEW-03): εγγραφή που ανήκει στον u ενώ στο κινητό είναι άλλος: μία εγγραφή στο κουτί του (alkyon-acct-box~u), ξαναμπαίνει μόνο όταν συνδεθεί ο ίδιος. Ίδιο id → αντικαθιστά, ποτέ διπλή. Δεν χώρεσε → false */
+B.store.keepFor=function(u,k,rec){ if(!u||!rec||!rec.id||KINDS.indexOf(k)<0) return false; try{ var old=ls.get(ABOX+u,null)||{}, box=Object.assign({},old,{v:1,t:Date.now(),recs:Object.assign({},old.recs),tombs:old.tombs||[],loc:old.loc||{}});
+  box.recs[k]=(box.recs[k]||[]).filter(function(x){ return x.id!==rec.id; }).concat([Object.assign({},rec,{_u:+rec._u||Date.now()})]); strictSet(ABOX+u,box); return true; }catch(e){ return false; } };
 B.store.delUndo=function(k,rec,msg,onUndo){
   if(!rec||!rec.id) return; var undone=false, keys=k==='bites'?phKeys(rec):k==='tackle'&&rec.photo?['tk-'+rec.id]:[];
   /* nc262: ο χαμένος εξοπλισμός επιστρέφει στο απόθεμα · m-tk-fishloss: ακριβώς ό,τι αφαίρεσε αυτό το ψάρι, με μία γραμμή στο μήνυμα· αν η διαγραφή δεν γραφτεί, τίποτα δεν αλλάζει */

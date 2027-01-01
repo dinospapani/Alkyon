@@ -25,7 +25,7 @@ function app(s0) {
   const src = `var extOK=true, srv='', hbkOK=true, locOK=true, extSup=true, extP=null, EN=false, KEY='alkyon-safe', PEND='alkyon-trip-pend', QP='', PUBK='', lastTrack=0, dueKey=null, DUE_ID=1, DUE_LEAD=15*60000;
     function hasContact(d){ return !!(d.email||d.tgLinked); } function chanOk(d){ return hasContact(d); } function wNoDue(s){ return !!(s&&s.fromWatch&&s.noAlert); } function LNp(){ return LN; } function hm(ms){ return String(ms); }
     ${cut('function cName(s)', 'function extAt(')} ${cut('function who(s)', 'function extLine(')} ${cut('function sendExt()', 'function extTo(')}
-    ${cut('function pushUid()', 'var hbkOK=true;')} ${cut('function safeLoc(s)', '/* άμεση ειδοποίηση επαφής')} ${cut('var pendMem={};', 'function retryEnd(')} function cUid(){ return pushUid(); } ${cut("var PMIG=", "try{ tripBind(true); }")} ${cut('function endPending()', 'var endEl')} ${cut('function trackPos()', '/* m-watch-return α')} ${cut('function cond0Fill()', 'function bms(')}
+    ${cut('function pushUid()', 'var hbkOK=true;')} ${cut('function safeLoc(s)', '/* άμεση ειδοποίηση επαφής')} ${cut('var pendMem={};', 'function retryEnd(')} function cUid(){ return pushUid(); } function awayFlush(){} ${cut("var PMIG=", "try{ tripBind(true); }")} ${cut('function endPending()', 'var endEl')} ${cut('function trackPos()', '/* m-watch-return α')} ${cut('function cond0Fill()', 'function bms(')}
     ${cut('function dueSync()', 'B.tripDuePlan=')}
     ${cut("(function(){ var ln=LNp(); if(!ln||!ln.addListener)", "B.on('trip',dueSync);")}
     return {pushTrip,trackPos,cond0Fill,dueSync,pendFlush,pendAdd,tripOwner,tripBind,endPending,tripGen};`;

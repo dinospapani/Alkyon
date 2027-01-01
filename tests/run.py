@@ -822,6 +822,18 @@ with sync_playwright() as p:
     check('m14-owner-ask: τίποτα του Α δεν ανέβηκε σε Β ή Γ· κανένα σφάλμα JS', not any('Του Α' in x[1] for x in oaP) and not pg._errs, [oaP[:3],pg._errs])
     pg.evaluate("()=>[...document.querySelectorAll('.sheet.on .btn')].find(x=>/Πρόσθεσέ τα/.test(x.textContent)).click()"); pg.wait_for_timeout(1500); o5=pg.evaluate(_oq)
     check('m14-owner-ask: η επιλογή του ίδιου του Γ περνά', o5['n']==0 and o5['own']=='uC' and any(x[0]=='uC' and 'Του Α' in x[1] for x in oaP), [o5,len(oaP)]); c.close()
+    print('# m14-trip-rec (DOT-M14-REVIEW-03): έξοδος του Α που τελειώνει με συνδεδεμένο τον Β: η καταγραφή μένει για τον Α')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.tr3){sessionStorage.tr3=1;const S=u=>localStorage.setItem('alkyon-sess',JSON.stringify({access_token:u,refresh_token:'RT',exp:Date.now()+9e6,uid:u,email:u+'@x.com'}));S('uB');localStorage.setItem('alkyon-owner',JSON.stringify({uid:'uB',email:'uB@x.com'}));const t0=Date.now()-72e5;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-r3',hbk:'abcdefgh12',tuid:'uA',start:t0,due:Date.now()+36e5,route:'ΚΡΥΦΟ Α',prof:'boat',onSrv:1,synced:true,last:{lat:34.72,lon:32.41,t:Date.now()}}));localStorage.setItem('alkyon-track',JSON.stringify({id:'trip-r3',m:7000,pts:Array.from({length:30},(_,i)=>[34.7+i*.002,32.4+(i%2)*.003,t0+i*24e4,5])}));}")
+    trP=[]; c.route('**/rest/v1/**',lambda r: (trP.append(((r.request.headers.get('authorization') or '').replace('Bearer ',''),r.request.method,r.request.url,r.request.post_data or '')) if r.request.method!='GET' else None, r.fulfill(json=[]))[-1])
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(5500)
+    t1=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.trip.back(); await W(1500); const o={act:AK.ls.get('alkyon-safe',{}).active,tr:AK.store.raw('trips').length,box:((AK.ls.get('alkyon-acct-box~uA',{})||{}).recs||{}).trips,track:localStorage.getItem('alkyon-track'),toast:(document.querySelector('.toast.on')||{}).innerText||'',sheets:document.querySelectorAll('.sheet.on').length}; await AK.cloud.sync(true); await W(500); o.log=/ΚΡΥΦΟ/.test(document.querySelector('#main').innerText); return o; }")
+    if os.environ.get('ALK_SHOTS'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'m14-trip-rec.png'))
+    check('m14-trip-rec: η έξοδος κλείνει, τίποτα στο Ημερολόγιο του Β, ολόκληρη στο κουτί του Α', t1['act'] is False and t1['tr']==0 and not t1['log'] and t1['box'] and len(t1['box'])==1 and len(t1['box'][0]['track'])>5 and t1['box'][0]['spot']=='ΚΡΥΦΟ Α' and t1['track'] in (None,'null'), t1)
+    check('m14-trip-rec: το λέει καθαρά, χωρίς ερωτήσεις για ψάρια', 'ο server δεν το έμαθε' in t1['toast'] and t1['sheets']==0, t1)
+    check('m14-trip-rec: κανένα αίτημα με την έξοδο του Α', not any('ΚΡΥΦΟ' in x[3] or 'trip-r3' in x[3]+x[2] for x in trP), [x[1:3] for x in trP if 'trip-r3' in x[3]+x[2] or 'ΚΡΥΦΟ' in x[3]])
+    pg.evaluate("()=>{ AK.ls.set('alkyon-sess',{access_token:'uA',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'uA@x.com'}); AK.emit('store','alkyon-sess'); }"); pg.reload(); pg.wait_for_timeout(4500); pg.evaluate("()=>{ const q=[...document.querySelectorAll('.sheet.on .btn')].find(x=>/Κράτα τα χωριστά/.test(x.textContent)); q&&q.click(); }"); pg.evaluate("()=>AK.cloud.sync(true)"); pg.wait_for_timeout(2500)
+    t2=pg.evaluate("()=>AK.store.raw('trips').map(t=>[t.sid,t.spot,(t.track||[]).length,t.rc||0])")
+    check('m14-trip-rec: γυρίζει ο Α → η έξοδος στο Ημερολόγιό του, ανεβαίνει μόνο με τον Α', len(t2)==1 and t2[0][1]=='ΚΡΥΦΟ Α' and t2[0][2]>5 and t2[0][3]==0 and any(x[0]=='uA' and 'ΚΡΥΦΟ Α' in x[3] for x in trP) and not any(x[0]=='uB' and 'ΚΡΥΦΟ' in x[3] for x in trP) and not pg._errs, [t2,pg._errs]); c.close()
     print('# m-avatar-uid (Dinos 26/12 03:18): φωτογραφία προφίλ ανά λογαριασμό')
     c=ctx(b); av=[]; avdb={'uA':'uA/avatar-1.jpg','uB':''}
     c.add_init_script("if(!sessionStorage.au){sessionStorage.au=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'a@x.com'}));localStorage.setItem('alkyon-comm-avatar',JSON.stringify('uA/avatar-1.jpg'));}")
@@ -3880,9 +3892,9 @@ with sync_playwright() as p:
     ks=lambda r: [x['k'] for x in (r.get('calls') or [])]
     starts=lambda r: [x for x in (r.get('calls') or []) if x['k']=='start']
     QPURL='https://sgfohmqwdwtkhtrebnix.supabase.co/functions/v1/quick-processor'
-    TRIPJS="{active:true,id:'trip-n5',hbk:'%s',start:Date.now()-5*60000,due:Date.now()+3*3600000,route:'N',%slast:{lat:34.7,lon:32.4,t:Date.now()}}" % ('ab'*24,'%s')
+    TRIPJS="{active:true,id:'trip-n5',tuid:'',hbk:'%s',start:Date.now()-5*60000,due:Date.now()+3*3600000,route:'N',%slast:{lat:34.7,lon:32.4,t:Date.now()}}" % ('ab'*24,'%s')
     # ψεύτικος λογαριασμός: ό,τι θα έστελνε η εφαρμογή στον server κρατιέται στο window.__rest (τίποτα δεν φεύγει από το test)
-    ACC="AK.cloud.session=function(){ return {name:'T',token:'t'}; }; AK.cloud.rest=function(p,o){ (window.__rest=window.__rest||[]).push([p,o&&o.body||'']); return Promise.resolve({}); };"
+    ACC="AK.cloud.session=function(){ return {name:'T',token:'t',uid:'me1'}; }; AK.cloud.owner=function(){ return {uid:'me1'}; }; AK.cloud.rest=function(p,o){ (window.__rest=window.__rest||[]).push([p,o&&o.body||'']); return Promise.resolve({}); }; AK.emit('store','alkyon-sess');"   # όπως η πραγματική σύνδεση: έχει uid και το λέει (DOT-M14-REVIEW-02: έξοδος χωρίς γνωστό ιδιοκτήτη δεν στέλνεται)
     W="const W=ms=>new Promise(r=>setTimeout(r,ms));"
     r,x,sr,e=nat95(TRIPJS % "noAlert:true,")
     st=starts(r)
@@ -6828,7 +6840,7 @@ with sync_playwright() as p:
     check('trip-fish-loss: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# safety-end (1.14.158): λήξη που δεν έφτασε ξαναστέλνεται· νέα έξοδος κλείνει σιωπηλά την παλιά της συσκευής')
-    _sen="if(!sessionStorage.__se){sessionStorage.__se=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-safe',JSON.stringify({active:false,id:'trip-old1',start:Date.now()-3*3600000,due:Date.now()+3600000,route:'SE',synced:false,last:{lat:34.7,lon:32.4,t:Date.now()-3600000}}));}"
+    _sen="if(!sessionStorage.__se){sessionStorage.__se=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-owner',JSON.stringify({uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-safe',JSON.stringify({active:false,id:'trip-old1',start:Date.now()-3*3600000,due:Date.now()+3600000,route:'SE',synced:false,last:{lat:34.7,lon:32.4,t:Date.now()-3600000}}));}"
     _se_req=[]; _se_fail=[True]
     def _se_rt(route):
         rq=route.request; u=rq.url
