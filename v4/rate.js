@@ -29,6 +29,9 @@ function hcOf(S,slots,lat,lon){ var PD=G.AlkyonPdyn, CD=G.AlkyonCdyn, PF=G.PF, s
     o.mq=moonQ(m); try{ if(PF&&PF.moonAlt) o.mu=PF.moonAlt(m,lat,lon)>0?1:0; }catch(e){}
     return o; });
   return {v:V,h:h,at:Date.now()}; }
+/* m-tz-auto (Dinos 1/1/2027 11:01): το Open-Meteo δεν δίνει πια ρεύμα πριν από τις 8/11/2025. Έξοδος που ξαναϋπολογίζεται κρατά το ρεύμα που είχε για την ΙΔΙΑ ώρα (t): παλιό hc, ή το αντίγραφο της διόρθωσης (ms0) */
+function keepC(hc,L){ if(!hc||!Array.isArray(hc.h)) return hc; var m={}; L.forEach(function(o){ if(o&&o.v===V&&Array.isArray(o.h)) o.h.forEach(function(x){ if(x.c!=null&&m[x.t]==null) m[x.t]=x.c; }); });
+  hc.h.forEach(function(x){ if(x.c==null&&m[x.t]!=null) x.c=m[x.t]; }); return hc; }
 /* ---------- πίνακας ψάρια/ώρα ---------- */
 function biteMs(b){ try{ return G.AK&&G.AK.biteMs?G.AK.biteMs(b):(G.AlkyonCore&&G.AlkyonCore.biteMs?G.AlkyonCore.biteMs(b):null); }catch(e){ return null; } }
 function bc(b){ return Math.max(1,Math.floor(+b.cnt)||1); }
@@ -58,7 +61,7 @@ function table(trips,bites,sp,keyOf,keep){ var E=G.AlkyonEffort; if(!E) return n
 /* τιμή ενός κουτιού με «μάζεμα» προς τον μέσο όρο (K εικονικές ώρες στον μέσο ρυθμό) */
 function shr(o,R){ return (o.fish+K*R)/(o.h+K); }
 function bins(tb,dim){ var R=tb.rate||0, d=tb.dims[dim]||{}; return Object.keys(d).map(function(k){ var o=d[k]; return {k:k,h:o.h,fish:o.fish,trips:o.trips||0,r:o.h?o.fish/o.h:0,s:shr(o,R),x:R?shr(o,R)/R:null,few:o.fish<5||o.h<5}; }).filter(function(b){ return b.h>=2; }); }
-var API={fresh:fresh,done:done,V:V,K:K,NEED:NEED,SPMIN:SPMIN,DIMS:DIMS,cls:cls,hcOf:hcOf,table:table,bins:bins,shr:shr,moonQ:moonQ};
+var API={fresh:fresh,done:done,V:V,K:K,NEED:NEED,SPMIN:SPMIN,DIMS:DIMS,cls:cls,hcOf:hcOf,keepC:keepC,table:table,bins:bins,shr:shr,moonQ:moonQ};
 G.AlkyonRate=API;
 if(!G.document||!G.AK) return;
 var B=G.AK; B.rate=API;
@@ -73,7 +76,7 @@ function day(){ var d=null; try{ d=JSON.parse(localStorage.getItem(KD)||'null');
 function bump(){ var d=day(); d.n++; try{ localStorage.setItem(KD,JSON.stringify(d)); }catch(e){} }
 function stamp(c,sl){ c.own=1; if(c.na){ c.n=sl.length; c.t0=(sl[0]||{}).t; } return c; }
 function one(t){ var J=B.pdynJob, p=posOf(t), x=B.effort.info(t,B.store.raw('bites')); if(!J||!J._fetch||!p) return Promise.resolve(); bump();
-  return J._fetch(p[0],p[1],x.a-30*H,x.e+H).then(function(S){ if(S&&S.seaErr) return; /* m-tz-repair: πρόσκαιρη αποτυχία θάλασσας → αργότερα, όχι μισό hc */ var cur=B.store.get('trips',t.id); if(!cur) return; B.store.save('trips',Object.assign({},cur,{hc:stamp(hcOf(S,B.effort.slots(x),p[0],p[1]),B.effort.slots(x))})); }); }
+  return J._fetch(p[0],p[1],x.a-30*H,x.e+H).then(function(S){ if(S&&S.seaErr) return; /* m-tz-repair: πρόσκαιρη αποτυχία θάλασσας → αργότερα, όχι μισό hc */ var cur=B.store.get('trips',t.id); if(!cur) return; B.store.save('trips',Object.assign({},cur,{hc:stamp(keepC(hcOf(S,B.effort.slots(x),p[0],p[1]),[cur.hc,cur.ms0&&cur.ms0.f&&cur.ms0.f.hc].filter(function(o){ return o&&(o.own||!lost0(cur)); })),B.effort.slots(x))})); }); }
 function step(){ clearTimeout(tm); if(busy||navigator.onLine===false) return; var L=todo().slice(0,PER); if(!L.length||day().n>=MAXDAY) return; busy=true; var i=0;
   (function next(){ if(i>=L.length){ busy=false; tm=setTimeout(step,10*MIN); return; } one(L[i++]).catch(function(){}).then(function(){ setTimeout(next,2500); }); })(); }
 B.rateJob={todo:todo,step:step,one:one};
