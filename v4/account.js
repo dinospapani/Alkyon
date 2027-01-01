@@ -134,7 +134,7 @@ B.on('store',function(k){ if(k!=='alkyon-bites'||logged()||ls.get(ASK,0)) return
 /* ---------- 1.4.5: δεδομένα άλλου λογαριασμού στο κινητό ---------- */
 var askOpen=false;
 B.on('owner-ask',function(ow){ if(askOpen) return; askOpen=true; var s=C().session()||{}, n=C().localCount(), old=(ow&&ow.email)||T('άλλο λογαριασμό','another account'), sh;
-  function go(ch){ sh.close(); C().ownerChoice(ch).then(function(){ B.toast(ch==='separate'?T('Φορτώθηκαν τα δεδομένα του ','Loaded the data of ')+(s.email||''):T('Τα δεδομένα μπήκαν και σε αυτόν τον λογαριασμό.','The data was added to this account too.'),5000); remount(); }); }
+  function go(ch){ sh.close(); C().ownerChoice(ch).then(function(){ B.toast(ch==='separate'?T('Φορτώθηκαν τα δεδομένα του ','Loaded the data of ')+(s.email||''):T('Τα δεδομένα μπήκαν και σε αυτόν τον λογαριασμό.','The data was added to this account too.'),5000); remount(); },function(){ /* m14: δεν χώρεσε· το λέει ήδη το store.js, τίποτα δεν άλλαξε */ }); }
   setTimeout(function(){ sh=B.sheet({title:T('Δεδομένα άλλου λογαριασμού','Data from another account'),body:h('div',{class:'bform'},
     h('p',{class:'sub',text:T('Σε αυτό το κινητό υπάρχουν '+n+' εγγραφές (ψάρια, έξοδοι, σημεία, εξοπλισμός) του λογαριασμού ','This phone has '+n+' records (catches, trips, spots, tackle) from the account ')+old+T('. Τώρα συνδέθηκες ως ','. You are now signed in as ')+(s.email||'')+'.'}),
     h('button',{class:'btn pri full',type:'button',text:T('Κράτα τα χωριστά','Keep them separate'),onclick:function(){ go('separate'); }}),

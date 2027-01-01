@@ -8,6 +8,7 @@
 var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls, K='alkyon-v4-cbk', WEEK=7*86400000, KEEP=8, busy=false;
 function C(){ return B.cloud&&B.cloud.session&&B.cloud.session()?B.cloud:null; }
 function uid(){ var s=C()&&C().session(); return s&&s.uid; }
+function mine(u){ return !B.cloud.mine||B.cloud.mine(u); }   /* m14 (Μ13.43): όσο στο κινητό είναι δεδομένα άλλου λογαριασμού, κανένα αντίγραφο στον τωρινό */
 function st(){ return ls.get(K,{})||{}; }
 function setSt(o){ ls.set(K,Object.assign(st(),o)); B.emit&&B.emit('store',K); }
 function day(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
@@ -19,11 +20,11 @@ function list(){ var u=uid(); if(!u) return Promise.reject(new Error('no session
 function prune(items){ var old=items.slice(KEEP); if(!old.length) return Promise.resolve();
   return C().storage('DELETE','backups',JSON.stringify({prefixes:old.map(function(x){ return x.path; })}),'application/json').catch(function(){}); }
 function run(force){
-  if(busy) return Promise.resolve(null); var u=uid(); if(!u||!B.backup||!B.backup.build) return Promise.resolve(null);
+  if(busy) return Promise.resolve(null); var u=uid(); if(!u||!B.backup||!B.backup.build||!mine(u)) return Promise.resolve(null);
   if(!force&&(navigator.onLine===false||Date.now()-(st().at||0)<WEEK)) return Promise.resolve(null);
   busy=true; var name=day()+'.json', size=0;
-  return B.backup.build(false).then(function(d){ delete d.photos; var body=JSON.stringify(d); size=body.length;
-      return C().storage('POST','backups/'+u+'/'+name,new Blob([body],{type:'application/json'}),'application/json'); })
+  return B.backup.build(false).then(function(d){ if(!mine(u)) throw new Error('account changed'); delete d.photos; var body=JSON.stringify(d); size=body.length;
+      return C().storage('POST','backups/'+u+'/'+name,new Blob([body],{type:'application/json'}),'application/json',u); })
     .then(function(r){ if(!r.ok) return r.text().then(function(t){ var e=new Error(/bucket/i.test(t)||r.status===404?'nobucket':'upload '+r.status); throw e; });
       setSt({at:Date.now(),name:name,size:size,err:null}); return list().then(prune).catch(function(){}).then(function(){ return {name:name,size:size}; }); })
     .catch(function(e){ setSt({err:String(e&&e.message||e),errAt:Date.now()}); throw e; })

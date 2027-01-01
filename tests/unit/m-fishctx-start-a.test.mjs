@@ -119,5 +119,5 @@ test('Κώδικας: η Έναρξη γράφει vesselId + vesselSnap, η σ�
   const t = SRC('v4/trip.js');
   assert.match(t, /B\.vessels\.startSnap\(/); assert.match(t, /flag\('fishstart'\)|flags\.on\('fishstart'\)|B\.flag\('fishstart'/);
   assert.match(SRC('v4/store.js'), /k==='alkyon-limits'&&v&&B\.vessels&&B\.vessels\.blobLimits/); assert.match(SRC('v4/alerts-view.js'), /B\.vessels\.blobLimits\(L0\)/);
-  assert.ok(!/alkyon-vessels-pend/.test(SRC('v4/store.js')));
+  assert.ok(!/alkyon-vessels-pend/.test(SRC('v4/store.js').match(/var SETS=\[[^\]]*\]/)[0]) /* δηλωμένη αλλαγή m14 (Μ13.43): το store.js το φυλάει τοπικά στην αλλαγή λογαριασμού· στο SETS δεν μπαίνει */);
 });

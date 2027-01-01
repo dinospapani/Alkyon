@@ -142,7 +142,7 @@ test('m-tk-fix 10: shopping list and tackle units in the backup (SETK) — never
   const m = /var SETK=(\[[^\]]*\]);/.exec(C); assert.ok(m);
   const SETK = Function('return ' + m[1])();
   for (const k of ['alkyon-tk-shop', 'alkyon-tk-units', 'alkyon-tk-units-set', 'alkyon-lure-bags']) assert.ok(SETK.includes(k), k);
-  assert.doesNotMatch(ST, /alkyon-tk-shop|alkyon-tk-units/, 'not synced as one blob');
+  assert.doesNotMatch(ST.match(/var SETS=\[[^\]]*\]/)[0] /* δηλωμένη αλλαγή m14 (Μ13.43): το store.js το φυλάει τοπικά στην αλλαγή λογαριασμού· στο SETS δεν μπαίνει */, /alkyon-tk-shop|alkyon-tk-units/, 'not synced as one blob');
 });
 
 test('m-tk-fix 11 (T4): bags keep box names; deleting a box removes it from bags (with Undo); no raw «c:…» label', () => {

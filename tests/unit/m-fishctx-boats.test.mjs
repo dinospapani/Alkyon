@@ -168,7 +168,7 @@ test('Συγχρονισμός: νέα πεδία (keel, draft, home) ταξιδ
   const id = a.ctx.AK.vessels.add('kayak', 'Καγιάκ'); a.ctx.AK.vessels.put(Object.assign({}, a.ctx.AK.vessels.get(id), { draft: 0.2, keel: 0.5, home: { lat: 34.7, lon: 33.0, name: 'Λιμάνι' } }));
   await a.sync(); const b = mk(); await b.sync();
   const kb = b.ctx.AK.vessels.get(id); assert.deepEqual(J([kb.kind, kb.draft, kb.keel, kb.home.name, kb.limits.wind]), ['kayak', 0.2, 0.5, 'Λιμάνι', 10]);
-  assert.ok(!/alkyon-vessels-pend/.test(SRC('v4/store.js')), 'το alkyon-vessels-pend δεν είναι στις ρυθμίσεις που συγχρονίζονται');
+  assert.ok(!/alkyon-vessels-pend/.test(SRC('v4/store.js').match(/var SETS=\[[^\]]*\]/)[0]) /* δηλωμένη αλλαγή m14 (Μ13.43): το store.js το φυλάει τοπικά στην αλλαγή λογαριασμού· στο SETS δεν μπαίνει */, 'το alkyon-vessels-pend δεν είναι στις ρυθμίσεις που συγχρονίζονται');
 });
 
 test('Οθόνη: γραμμή «Σκάφη (N)» στο Προφίλ, κουμπιά +, κάρτα Ακτής, κείμενα από το λεξικό, χωρίς αλλαγή στα αρχεία που δεν αγγίζει', () => {

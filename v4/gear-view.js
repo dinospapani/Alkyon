@@ -38,16 +38,16 @@ function gearSync(){ if(syncing||!B.store||!B.store.raw||(B.cloud&&B.cloud.wiped
     S.raw('gear').forEach(function(r){ if(r&&r.id&&!r.deleted) recs[r.id]=r; });
     S.tombs().forEach(function(t){ if(t.k==='gear') dead[t.id]=1; });
     g.items.forEach(function(b){ if(!b||!b.id||seen[b.id]){ blobCh=true; return; } seen[b.id]=1; var r=recs[b.id], hb=hsh(b);
-      if(!r){ if(dead[b.id]){ blobCh=true; delete mh[b.id]; return; } if(S.save('gear',b)){ n++; } mh[b.id]=hb; out.push(b); return; }
+      if(!r){ if(dead[b.id]){ blobCh=true; delete mh[b.id]; return; } if(S.save('gear',b)){ n++; mh[b.id]=hb; } /* m14 (Μ13.46): το σημάδι προχωρά μόνο όταν γράφτηκε η εγγραφή· πριν, άρνηση εγγραφής + επόμενος συγχρονισμός = η αλλαγή χανόταν */ out.push(b); return; }
       var hr=hsh(r); if(hb===hr){ mh[b.id]=hb; out.push(b); return; }
       var edited=mh[b.id]!==undefined&&mh[b.id]!==hb, keepW=b.src==='watch'&&b.edited&&!r.edited, newer=(+b._u||0)>(+r._u||0);
-      if(edited||keepW||newer){ if(S.save('gear',b)) n++; mh[b.id]=hb; out.push(b); }
+      if(edited||keepW||newer){ if(S.save('gear',b)){ n++; mh[b.id]=hb; } out.push(b); }
       else { var c=clean(r); out.push(c); mh[b.id]=hsh(c); blobCh=true; } });
     Object.keys(recs).forEach(function(id){ if(seen[id]) return; var r=recs[id];
-      if(mh[id]!==undefined&&mh[id]===hsh(r)){ S.remove('gear',id); delete mh[id]; n++; return; }
+      if(mh[id]!==undefined&&mh[id]===hsh(r)){ if(S.remove('gear',id)!==false){ delete mh[id]; n++; } return; }
       var c=clean(r); out.push(c); mh[id]=hsh(c); blobCh=true; });
     Object.keys(mh).forEach(function(id){ if(!seen[id]&&!recs[id]) delete mh[id]; });
-    if(blobCh){ g.items=out; ls.set(KEY,g); B.emit('store',KEY); }
+    if(blobCh){ g.items=out; if(ls.set(KEY,g)===false) return n; /* m14: χωρίς το blob ΔΕΝ γράφονται τα σημάδια· αλλιώς ριξιά από άλλο κινητό που δεν χώρεσε εδώ θα περνούσε για «σβησμένη» και θα διαγραφόταν παντού */ B.emit('store',KEY); }
     ls.set(MH,mh);
   }catch(e){} finally{ syncing=false; }
   return n; }

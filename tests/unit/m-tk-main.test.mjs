@@ -88,7 +88,7 @@ test('m-tk-main 4: Shopping tab = the list with ids; «Out of stock» is compute
   assert.match(fnSrc(V, 'shopIds'), /return shop\(\)/);
   assert.match(fnSrc(V, 'addShop'), /B\.tkShop\.add\(t\)/, 'χωρίς διπλή ανοιχτή γραμμή (B.tkShop.add → null)');
   assert.match(fnSrc(V, 'outOf'), /countable\(x\)&&x\.qty===0&&!x\.archived/);
-  assert.doesNotMatch(ST, /alkyon-tk-shop/, 'not in SETS');
+  assert.doesNotMatch(ST.match(/var SETS=\[[^\]]*\]/)[0] /* δηλωμένη αλλαγή m14 (Μ13.43): το store.js το φυλάει τοπικά στην αλλαγή λογαριασμού· στο SETS δεν μπαίνει */, /alkyon-tk-shop/, 'not in SETS');
 });
 
 test('m-tk-main Γ: one selection rule — petrol --sel + ✓ for active selection, orange only for main actions', () => {
