@@ -1,10 +1,81 @@
 {
  "area": "ca_18p30_m66p10",
- "pass": false,
- "error": "max() iterable argument is empty",
- "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 315, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 180, in main\n    items = s2_items(); B, G, R, (tr, crs, shp), ns = s2_composite(items)\n            ^^^^^^^^^^\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 57, in s2_items\n    best = max(tiles, key=lambda t: (round(cov.get(t, 0), 2), tiles[t]))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: max() iterable argument is empty\n",
- "log": [
-  "S2: λήψεις 0 πλακίδια {}",
-  "S2: κάλυψη κελιού ανά πλακίδιο {}"
- ]
+ "bbox": [
+  18.3,
+  -66.1,
+  18.45,
+  -65.9
+ ],
+ "scenes": 1,
+ "atl24_points": 13233,
+ "model": "stumpf",
+ "coef": [
+  163.50526178085565,
+  -28.300210584053524,
+  29.80523677128461,
+  -1.556204009408285,
+  -161.7097788932711
+ ],
+ "m1": 60.31627757359851,
+ "m0": -56.90017392669959,
+ "train": 537,
+ "test": 478,
+ "rmse": 1.5,
+ "bias": 0.02,
+ "mae": 1.15,
+ "by_depth": {
+  "0-5": {
+   "n": 334,
+   "rmse": 1.42
+  },
+  "5-10": {
+   "n": 144,
+   "rmse": 1.67
+  }
+ },
+ "pass": true,
+ "vs_emodnet": {
+  "n": 16849,
+  "median_diff_m": -0.19
+ },
+ "seen_cells": 73937,
+ "depth_cells": 64264,
+ "seconds": 175,
+ "shape": [
+  1696,
+  2143
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  806310.0,
+  0.0,
+  -10.0,
+  2042780.0
+ ],
+ "crs": "EPSG:32619",
+ "app": {
+  "id": "ca_18p30_m66p10",
+  "n": 18.45,
+  "w": -66.1,
+  "st": 9.259259259259259e-05,
+  "px": [
+   2107,
+   1620
+  ],
+  "rmse": 1.5,
+  "by_depth": {
+   "0-5": {
+    "n": 334,
+    "rmse": 1.42
+   },
+   "5-10": {
+    "n": 144,
+    "rmse": 1.67
+   }
+  },
+  "bias": 0.02,
+  "scenes": 1,
+  "test": 478
+ }
 }

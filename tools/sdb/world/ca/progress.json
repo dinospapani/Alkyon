@@ -895,16 +895,18 @@
 "why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
 "ca_18p30_m66p10": {
-"st": "err",
-"t": "2026-12-25T03:08:10Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.5,
+"st": "pass",
+"t": "2027-01-01T01:48:31Z",
+"try": 3,
+"why": null
 },
 "ca_18p30_m66p30": {
-"st": "err",
-"t": "2026-12-25T03:08:10Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.39,
+"st": "pass",
+"t": "2027-01-01T01:48:31Z",
+"try": 3,
+"why": null
 },
 "ca_18p30_m67p30": {
 "rmse": 2.36,
@@ -949,40 +951,46 @@
 "why": "RMSE 4.3 > 2 m"
 },
 "ca_18p45_m66p10": {
-"st": "err",
-"t": "2026-12-25T03:08:10Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 2.74,
+"st": "fail",
+"t": "2027-01-01T01:48:31Z",
+"try": 3,
+"why": "RMSE 2.74 > 2 m"
 },
 "ca_18p45_m66p30": {
-"st": "err",
-"t": "2026-12-25T03:08:10Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 3.77,
+"st": "fail",
+"t": "2027-01-01T01:48:31Z",
+"try": 3,
+"why": "RMSE 3.77 > 2 m"
 },
 "ca_18p45_m66p50": {
-"st": "err",
-"t": "2026-12-25T03:08:10Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 3.98,
+"st": "fail",
+"t": "2027-01-01T01:48:31Z",
+"try": 3,
+"why": "RMSE 3.98 > 2 m"
 },
 "ca_18p45_m66p60": {
-"st": "err",
-"t": "2026-12-25T03:08:10Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 3.34,
+"st": "fail",
+"t": "2027-01-01T01:48:31Z",
+"try": 3,
+"why": "RMSE 3.34 > 2 m"
 },
 "ca_18p45_m66p80": {
-"st": "err",
-"t": "2026-12-25T03:08:10Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 5.16,
+"st": "fail",
+"t": "2027-01-01T01:48:31Z",
+"try": 3,
+"why": "RMSE 5.16 > 2 m"
 },
 "ca_18p45_m67p00": {
-"st": "err",
-"t": "2026-12-25T03:08:10Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 3.59,
+"st": "fail",
+"t": "2027-01-01T01:48:31Z",
+"try": 3,
+"why": "RMSE 3.59 > 2 m"
 },
 "ca_18p45_m67p30": {
 "rmse": 2.19,
