@@ -858,7 +858,7 @@ body.kbon .sheet .bform .tksavebar{display:none!important}
 
 /* trip-pos (1.14.138): «η θέση μπορεί να είναι παλιά» στο φύλλο του ψαριού */
 .row.posold{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.row.posold .wn{flex:1;min-width:0;font:600 13px/1.35 var(--font);color:#f2a65a;white-space:normal}
+.row.posold .wn{flex:1;min-width:0;font:600 13px/1.35 var(--font);color:#f2a65a;white-space:normal}.sheet .det .rows .row.posap>.wn{flex:1;min-width:0;font:500 13px/1.4 var(--font);color:var(--ink-2);white-space:normal}
 /* tackle-loss (1.14.150): φύλλο «Έχασα εξοπλισμό» και κάρτα «Χαμένος εξοπλισμός» στην έξοδο */
 .tkloss .tkllist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 10px}
 .tkloss .tklsep{grid-column:1/-1;color:var(--ink-2);font-size:12.5px;margin-top:4px}
@@ -1613,3 +1613,8 @@ html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-o
 /* m-tz-repair */
 .bform.tzfix{gap:12px}.bform.tzfix>.p{margin:0}
 .tzrow{margin:18px 4px 8px;text-align:center}.tzrow .sub{margin:0}.tzrow .linkbtn{min-height:44px}
+/* m-past-fish: ψάρι σε έξοδο που τελείωσε */
+.ptbox{padding:12px 14px;margin:0 0 10px}.ptbox b,.ptbox small{display:block}.ptbox small{color:var(--muted);margin-top:2px}
+.ptbox .ptchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;overflow:visible}.ptbox .ptc{min-width:44px;min-height:44px;margin:0;padding:0 10px;justify-content:center}.pthint{margin:8px 0 0}
+.ptadd{margin:4px 0 12px}.ptno{margin-bottom:10px}
+.ptno .sub{margin:0 0 10px}

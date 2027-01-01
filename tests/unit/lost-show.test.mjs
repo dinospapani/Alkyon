@@ -9,7 +9,7 @@ const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 test('lost-show: tripAll = fish + lost (no pests, no deleted), sorted by time', () => {
   const s = SRC('v4/log-view.js');
   assert.match(s, /function tripAll\(t\)\{ return S\(\)\.bites\(\)\.concat\(S\(\)\.misses\(\)\)\.filter\(function\(b\)\{ return !b\.deleted&&/);
-  assert.match(s, /\.sort\(function\(a,b\)\{ return ms\(a\)-ms\(b\); \}\); \}/);
+  assert.match(s, /\.sort\(function\(a,b\)\{ return \(a\.tq==='none'\)-\(b\.tq==='none'\)\|\|ms\(a\)-ms\(b\); \}\); \}/);   /* m-past-fish: όσα έχουν άγνωστη ώρα πάνε τελευταία */
 });
 test('lost-show: trip detail timeline + map use tripAll; Catches and technique count only fish', () => {
   const s = SRC('v4/log-view.js'), d = s.slice(s.indexOf('function tripDetail('));

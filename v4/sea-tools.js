@@ -64,7 +64,7 @@ function getPosition(){ return new Promise(function(res,rej){ var f=B.trip&&B.tr
   navigator.geolocation.getCurrentPosition(function(p){ res({lat:p.coords.latitude,lon:p.coords.longitude}); },rej,{enableHighAccuracy:true,timeout:8000,maximumAge:120000}); }); }
 function utcMin(){ return -new Date().getTimezoneOffset(); }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
-function biteMs(b){ var a=(b.date||today()).split('-').map(Number), t=(b.time||'12:00').split(':').map(Number), off=b.tz!=null?b.tz:-new Date(a[0],a[1]-1,a[2],12).getTimezoneOffset(); return Date.UTC(a[0],a[1]-1,a[2],t[0],t[1])-off*60000; }
+function biteMs(b){ if(b.tq==='none'&&!b.time) return NaN; /* m-past-fish: άγνωστη ώρα, ποτέ 12:00 */ var a=(b.date||today()).split('-').map(Number), t=(b.time||'12:00').split(':').map(Number), off=b.tz!=null?b.tz:-new Date(a[0],a[1]-1,a[2],12).getTimezoneOffset(); return Date.UTC(a[0],a[1]-1,a[2],t[0],t[1])-off*60000; }
 B.biteMs=biteMs;
 var Store={get:function(k){ return B.store.raw(k).filter(function(x){ return !x.deleted; }); },raw:function(k){ return B.store.raw(k); },save:function(k,r){ var id=B.store.save(k,r); return Promise.resolve(id); },remove:function(k,id){ B.store.remove(k,id); return Promise.resolve(); },
   misses:function(){ return B.store.misses(); },on:function(k,f){ B.on('store',function(x){ if(x==='alkyon-'+k) f(); }); }};

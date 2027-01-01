@@ -2344,7 +2344,7 @@ function replay(t){ replayStop(); if(!map||!t||!t.track||t.track.length<2) retur
      δίνει κόμβους (ώρα → μέτρα)· η θέση της βάρκας βγαίνει με παρεμβολή στον χρόνο. Παλιές έξοδοι χωρίς ώρες: κάθε ψάρι εμφανίζεται όταν η βάρκα
      φτάσει στο κοντινότερο σημείο της διαδρομής (πάλι μαζί με τη βάρκα). */
   var K=rpKnots(t,seg,t0,t1);
-  var fish=S().raw('bites').filter(function(b){ if(b.deleted||typeof b.lat!=='number') return false; if(t.sid&&b.trip===t.sid) return true; var m=bmsOf(b); return t0&&t1&&m!=null&&m>=t0-60000&&m<=t1+60000; })
+  var fish=S().raw('bites').filter(function(b){ if(b.deleted||typeof b.lat!=='number') return false; if(t.sid&&b.trip===t.sid||b.trip&&b.trip===t.id) return true; var m=bmsOf(b); return t0&&t1&&m!=null&&m>=t0-60000&&m<=t1+60000; })
     .map(function(b){ var m=bmsOf(b); return {b:b,f:K&&m!=null?Math.max(0,Math.min(1,(m-t0)/(t1-t0))):null}; });
   /* ψάρια χωρίς ώρα (ή έξοδος χωρίς ώρες διαδρομής): όταν η βάρκα περνά από το πιο κοντινό σημείο της διαδρομής */
   fish.forEach(function(x){ if(x.f!=null) return; var bi=0, bd=1e12, ll=L.latLng(x.b.lat,x.b.lon); pts.forEach(function(p,i){ var d=p.distanceTo(ll); if(d<bd){ bd=d; bi=i; } }); x.f=K?rpFrac(K,seg[bi],t0,t1):(tot?seg[bi]/tot:0); });
