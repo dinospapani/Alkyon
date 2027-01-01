@@ -81,16 +81,18 @@ function start3d(box){ if(gl) return; var g=gen, fail=function(){ stop3d(); if(r
     var cv=h('canvas'), labs={}, fls=M.LAYERS.map(function(l){ return h('div',{class:'smfl',text:tx(l)}); }), sel=null, all=false, wide=innerWidth>innerHeight*1.05&&innerWidth>700;
     M.NODES.forEach(function(n){ labs[n.id]=h('div',{class:'smlab'},h('i'),' '+tx(n.name)); });
     var more=h('button',{type:'button',class:'btn sm','aria-pressed':'false',text:T('Και οι 7 όροφοι','All 7 floors'),onclick:function(){ all=!all; more.setAttribute('aria-pressed',String(all)); push(); }});
-    var hint=h('div',{class:'smhint',text:T('Πάτα + για περισσότερα ονόματα','Tap + for more names')});
+    var hint=h('div',{class:'smhint',text:T('Κάποια ονόματα λείπουν. Όλα στη Λίστα.','Some names are hidden. See all in List.')});
     var stage=h('div',{class:'smstage','aria-hidden':'true'},cv,fls,Object.keys(labs).map(function(k){ return labs[k]; }),hint); box.replaceChildren(stage);
     box.append(h('div',{class:'smzoom'},h('button',{type:'button',class:'iconbtn','aria-label':T('Μεγέθυνση','Zoom in'),text:'+',onclick:function(){ sc.zoom(.8); }}),h('button',{type:'button',class:'iconbtn','aria-label':T('Σμίκρυνση','Zoom out'),text:'−',onclick:function(){ sc.zoom(1.25); }})),
       h('div',{class:'smbar'},wide?null:more,h('button',{type:'button',class:'btn sm',text:T('Αρχική θέα','Reset view'),onclick:function(){ sc.home(); }})));
     var sc=mod.makeScene(cv,{wide:wide,onPick:function(id){ if(id) open(id); },onFrame:function(pos,fl){ var W=stage.clientWidth, put=[];
       /* m-sysmap-fix: κάθε όνομα ως 2 σειρές πάνω ή κάτω από τη θέση του· όποιο δεν χωρά κρύβεται αντί να πέσει πάνω σε άλλο. Πρώτα το επιλεγμένο και οι βλάβες */
-      var H=stage.clientHeight, miss=0, rank=function(id){ var st=S[id].st; return id===sel?0:st==='bad'?1:st==='warn'?2:3; };
+      var H=stage.clientHeight, miss=0, rank=function(id){ var st=S[id].st; return id===sel?0:st==='bad'?1:st==='unk'?2:st==='warn'?3:4; };
+      /* κρατημένος χώρος: κουμπιά + / − πάνω δεξιά, υπόδειξη πάνω αριστερά */
+      var keep=[[W-58,0,W,112],[0,0,hint.offsetWidth+14,hint.offsetHeight+12]];
       Object.keys(pos).sort(function(a,b){ return rank(a)-rank(b)||pos[a][1]-pos[b][1]; }).forEach(function(id){ var e=labs[id], p=pos[id], o=p[3]; if(!e) return; var hide=!o||p[2]>1||(o<1&&sel); if(hide){ e.style.visibility='hidden'; return; } if(!e._w){ e._w=e.offsetWidth; e._h=e.offsetHeight-4; }
         var half=e._w/2, x=p[0], inW=x>-half&&x<W+half, cx=inW?Math.min(W-half-2,Math.max(half+2,x)):x, y0=p[1], ok=null, seen=inW&&y0>-e._h&&y0<H;
-        if(seen) [0,.5,1,-.5,-1,1.5,2,-1.5].some(function(k){ var ty=y0+k*e._h; if(ty<0||ty+e._h+4>H) return false; if(put.some(function(q){ return Math.abs(q.x-cx)<q.h+half-5&&Math.abs(q.y-ty)<e._h; })) return false; ok=ty; return true; });
+        if(seen) [0,.5,1,-.5,-1,1.5,2,-1.5].some(function(k){ var ty=y0+k*e._h; if(ty<0||ty+e._h+4>H) return false; if(keep.some(function(b){ return cx+half>b[0]&&cx-half<b[2]&&ty+e._h>b[1]&&ty<b[3]; })) return false; if(put.some(function(q){ return Math.abs(q.x-cx)<q.h+half-5&&Math.abs(q.y-ty)<e._h; })) return false; ok=ty; return true; });
         e.style.visibility=ok==null?'hidden':'visible'; if(ok==null){ if(seen&&o===1) miss++; return; } put.push({x:cx,y:ok,h:half}); e.style.transform='translate('+cx.toFixed(1)+'px,'+ok.toFixed(1)+'px) translate(-50%,0)'; });
       hint.style.visibility=miss?'visible':'hidden';
       fl.forEach(function(q,i){ var e=fls[i]; e.style.visibility=q[3]&&q[2]<1?'visible':'hidden'; e.style.transform='translate('+Math.max(8,q[0]).toFixed(1)+'px,'+q[1].toFixed(1)+'px) translate(0,6px)'; }); }});
