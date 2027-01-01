@@ -64,6 +64,15 @@ test('«Πρόσθεσέ τα και σε αυτόν» και «Σβήσε τα�
   d.ls.set('alkyon-v4-plans', [{ id: 'νέο', date: '2027-01-02' }]); login(d, 'u2'); await d.sync(); assert.ok(!d.state().ask); clean(srv, 'u2'); assert.equal(d.ls.get('alkyon-places', null), null); assert.equal(srv.get('u2', 'settings', 'main').data['alkyon-v4-plans'][0].id, 'νέο');
 });
 
+test('γυρίζει ο Α αλλά όσα δεν είχαν ανέβει δεν χωρούν: ο συγχρονισμός περιμένει, το κουτί μένει· με χώρο μπαίνουν όλα', async () => {
+  const srv = new FakeServer(), d = device(srv); await d.sync(); d.store.save('spots', { id: 'a', name: 'ΙΔΙΩΤΙΚΟ' }); d.ls.set('alkyon-places', [{ id: 'p' }]); await swap(d, 'u2', { offline: true }); await d.cloud.ownerChoice('separate'); const un = deny(d, k => k === 'alkyon-spots' || k === 'alkyon-places');
+  await swap(d, 'u1'); assert.equal(d.state().err, true); assert.equal(srv.list('u1').length, 0); assert.ok(d.ls.get('alkyon-acct-box~u1')); un(); await d.sync(); assert.equal(srv.get('u1', 'spots', 'a').data.name, 'ΙΔΙΩΤΙΚΟ'); assert.equal(srv.get('u1', 'settings', 'main').data['alkyon-places'][0].id, 'p');
+});
+test('μετά από διαγραφή λογαριασμού: ό,τι έμεινε στο κινητό δεν φεύγει σιωπηλά, ο επόμενος ρωτιέται και με «πρόσθεσέ τα» ανεβαίνουν όλα', async () => {
+  const srv = new FakeServer(), d = device(srv); d.ls.set('alkyon-places', [{ id: 'p' }]); await d.sync(); srv.rows.clear(); d.cloud.commForget('u1'); d.ctx.localStorage.removeItem('alkyon-sess'); login(d, 'u2'); await d.sync(); assert.equal(d.state().ask, true); assert.equal(srv.list('u2').length, 0); assert.equal(d.ls.get('alkyon-places')[0].id, 'p');
+  await d.cloud.ownerChoice('merge'); assert.equal(srv.get('u2', 'settings', 'main').data['alkyon-places'][0].id, 'p'); await d.sync(); assert.ok(!d.state().ask);
+});
+
 /* ---------- συμμετοχή (contrib.js) ---------- */
 const CATCH = { id: 'b1', date: '2026-12-29', time: '07:00', lat: 34.71, lon: 32.42, species: 'ψάρι δοκιμής' };
 function withContrib(srv, d) { const f = d.ctx.fetch, log = { posts: [], dels: [], fail: false, gate: null };

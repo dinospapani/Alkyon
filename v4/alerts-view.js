@@ -170,7 +170,7 @@ function pushRetry(){ if(pushRv()&&!(B.cloud&&B.cloud.session())) return pushKil
 var pushU=(B.cloud&&B.cloud.session()||{}).uid||'', pushSynced=true;
 if(B.on){ B.on('store',function(k){ if(k!=='alkyon-sess') return; var s=B.cloud&&B.cloud.session(), u=(s&&s.uid)||''; if(!u){ pushU=''; B.pushKeep=false; pushLeaving=false; pushOutG++; return; } if(u===pushU) return; pushU=u; pushLeaving=false; pushOutG++; pushSynced=false; if(localStorage.getItem('alkyon-push-uid')!==u) pushRv(1); /* ο ίδιος που ξαναμπαίνει δεν χάνει τη συνδρομή του με μια κακή στιγμή σήματος */ pushHeal(true); });
   /* μετά τον πρώτο συγχρονισμό του νέου λογαριασμού οι τοποθεσίες και τα όρια είναι τα δικά του: ξαναγράφονται */
-  B.on('sync',function(st){ if(pushSynced||!pushU||!st||!st.t||st.err||st.ask||/^(Συγχρονισμός…|Syncing…)$/.test(st.msg||'')) return; pushSynced=true; if(nt().on) psH(); }); }
+  B.on('sync',function(st){ if(pushSynced||!pushU||!st||!st.t||st.err||st.ask||/^(Συγχρονισμός…|Syncing…)$/.test(st.msg||'')) return; pushSynced=true; try{ writeCfg(); }catch(e){} /* m14: και ο έλεγχος στο παρασκήνιο παύει να ξέρει τις τοποθεσίες του προηγούμενου */ if(nt().on) psH(); }); }
 if(window.addEventListener) window.addEventListener('online',pushRetry);
 function dropServer(){ var cl=B.cloud&&B.cloud.session()?B.cloud:null; if(!cl) return Promise.resolve();
   return getSub(false).then(function(sub){ if(!sub) return; return subId(sub).then(function(id){ return cl.rest('push_subs?id=eq.'+id,{method:'DELETE'}); }); }).catch(function(){}); }
