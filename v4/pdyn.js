@@ -291,8 +291,10 @@ function patchOf(cur,Sr,m){ var p={};
   return p; }
 /* m-tz-repair: υπολογισμός για συγκεκριμένη στιγμή, χωρίς να γράφει τίποτα */
 function calcAt(b,m){ return fetchH(+b.lat,+b.lon,m-30*H,m+H).then(function(Sr){ return Sr?Object.assign(patchOf(b,Sr,m),{seaErr:!!Sr.seaErr}):null; }); }
+/* m-tz-auto (Dinos 1/1/2027 11:01): το Open-Meteo δεν δίνει πια ρεύμα πριν από τις 8/11/2025. Ψάρι που ξαναϋπολογίζεται (s2Stale) κρατά το ρεύμα που είχε, αλλιώς χανόταν χωρίς αντίγραφο */
+function keepCur(p,b){ var o=b.cdyn&&b.cdyn.cur; if(p&&p.cdyn&&!p.cdyn.cur&&o){ p.cdyn=Object.assign({},p.cdyn,{cur:o}); delete p.cdyn.na; } return p; }
 function runGroup(gb){ var ms=gb.map(biteMs), t0=Math.min.apply(null,ms)-30*H, t1=Math.max.apply(null,ms)+H, la=gb[0].lat, lo=gb[0].lon;
-  bump(); return fetchH(la,lo,t0,t1).then(function(Sr){ gb.forEach(function(b0){ var cur=all().filter(function(x){ return x.id===b0.id; })[0]; if(!cur) return; var m=biteMs(cur), p=patchOf(cur,Sr,m);
+  bump(); return fetchH(la,lo,t0,t1).then(function(Sr){ gb.forEach(function(b0){ var cur=all().filter(function(x){ return x.id===b0.id; })[0]; if(!cur) return; var m=biteMs(cur), p=keepCur(patchOf(cur,Sr,m),cur);
       S().save('bites',Object.assign({},cur,p)); }); }); }
 function step(){ clearTimeout(timer); if(busy||navigator.onLine===false) return; var list=todo(); if(!list.length) return;
   if(dayCount().n>=MAXDAY) return; busy=true; var gs=groups(list).slice(0,PER), i=0;
@@ -307,7 +309,7 @@ function wFix(){ var n=0; try{ all().forEach(function(b){ var w=b.wbaro, bad=w&&
       S().save('bites',Object.assign(nb,p)); n++; }); }catch(e){} return n; }
 B.pdynWFix=wFix;
 setTimeout(wFix,navigator.webdriver?500:8000); if(B.on) B.on('sync',function(){ setTimeout(wFix,1500); });
-B.pdynJob={calc:calcAt,todo:todo,progress:progress,step:step,start:start,run:runGroup,_groups:groups,_fetch:fetchH};
+B.pdynJob={keepCur:keepCur,calc:calcAt,todo:todo,progress:progress,step:step,start:start,run:runGroup,_groups:groups,_fetch:fetchH};
 /* στους αυτόματους ελέγχους (navigator.webdriver) δεν ξεκινά μόνο του· το test το καλεί με B.pdynJob.step() */
 if(!G.__pdynNoJob&&!navigator.webdriver) start();
 })(typeof window!=='undefined'?window:globalThis);

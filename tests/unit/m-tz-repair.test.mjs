@@ -160,3 +160,28 @@ test('ψάρι που διορθώθηκε με την 1.14.397 και έχασ�
   for (const [x, o, f] of [[{ time: '10:00' }], [{}, { on: null }], [{}, {}, c => { c.flags.syncErr = true; }], [{}, {}, c => { c.nav.onLine = false; }], [{}, {}, c => { c.doc.open = true; }]]) { const c = await mk(x, o); if (f) f(c); const s = c.mem.get('alkyon-bites'); c.Z.boot(); await new Promise(r => setTimeout(r, 40)); assert.equal(c.mem.get('alkyon-bites'), s); }
 });
 test('φόρμα ανοιχτή πριν γυρίσει η παλίρροια: δεν ξαναγράφει το κενό', () => { const { AK } = app(), z = { st: 'done', at: 5 }; const o = AK.tzh.carry({ tide: null, notes: 'x', tz0: z }, { tide: 'up', tz0: Object.assign({ kt: ['tide'] }, z) }); assert.deepEqual([o.tide, o.notes], ['up', 'x']); });
+
+/* ευρήματα κριτών 1/1/2027: η εργασία πίεσης και οι ώρες εξόδων ξανάγραφαν κενό ρεύμα, σε ΚΑΘΕ παλιό ψάρι */
+test('εργασία πίεσης: ψάρι που ξαναϋπολογίζεται κρατά το ρεύμα του όταν ο πάροχος δεν έχει· νέο ρεύμα κερδίζει', () => {
+  const s = SRC('v4/pdyn.js'), f = vm.runInNewContext('(' + s.match(/function keepCur\(p,b\)\{[^\n]*/)[0] + ')', { Object }), old = { cdyn: { cur: { kn: 0.5 } } };
+  assert.match(s, /p=keepCur\(patchOf\(cur,Sr,m\),cur\);\n\s+S\(\)\.save\('bites'/); const c = (p, b) => J(f(p, b));
+  assert.deepEqual(c({ pdyn: 1, cdyn: { v: 1, wind: { w: 3 }, cur: null } }, old), { pdyn: 1, cdyn: { v: 1, wind: { w: 3 }, cur: { kn: 0.5 } } }); assert.deepEqual(c({ cdyn: { v: 1, na: 1 } }, old), { cdyn: { v: 1, cur: { kn: 0.5 } } });
+  assert.deepEqual(c({ cdyn: { cur: { kn: 0.1 } } }, old), { cdyn: { cur: { kn: 0.1 } } }); assert.deepEqual(c({ cdyn: { v: 1, cur: null } }, {}), { cdyn: { v: 1, cur: null } }); assert.deepEqual(c({ pdyn: 1 }, old), { pdyn: 1 });
+});
+test('ώρες εξόδου: το ρεύμα της ίδιας ώρας μένει, από το παλιό hc ή το αντίγραφο της διόρθωσης· άλλη ώρα μένει κενή', () => {
+  const g = {}; g.window = g; vm.createContext(g); vm.runInContext(SRC('v4/rate.js'), g); const R = g.AlkyonRate, h = a => ({ v: R.V, h: a }), k = (n, L) => J(R.keepC(n, L)).h.map(x => x.c ?? null);
+  assert.deepEqual(k(h([{ t: 0 }, { t: 1 }, { t: 2, c: 0.9 }]), [null, h([{ t: 1, c: 0.4 }, { t: 2, c: 0.1 }, { t: 3, c: 0.7 }])]), [null, 0.4, 0.9]); assert.deepEqual(k(h([{ t: 1 }]), [h([{ t: 1, c: 0 }])]), [0], 'μηδέν είναι τιμή'); assert.deepEqual(k(h([{ t: 1 }]), [{ v: 99, h: [{ t: 1, c: 1 }] }, undefined]), [null]); assert.deepEqual(J(R.keepC({ v: R.V, na: 1 }, [])), { v: R.V, na: 1 });
+  assert.match(SRC('v4/rate.js'), /stamp\(keepC\(hcOf\(/);
+});
+test('γραμμή στο Ημερολόγιο: χωρίς «Περισσότερα» και με 31 ψάρια και 27 εξόδους (όριο polish.js 190)', () => { const t = s => s.replace(/\s+/g, ' ').length, f = SRC('v4/tzfix.js').match(/function rowText[\s\S]*?\n(?=function row)/)[0];
+  for (const en of [0, 1]) { const T = (a, b) => en ? b : a, rt = vm.runInNewContext('(' + f.trim() + ')', { T, both: (b, c) => en ? b + ' catches and ' + c + ' trips' : b + ' ψάρια και ' + c + ' εξόδους' }); assert.ok(t(rt({ b: 31, t: 27 })) < 190); } });
+test('παλίρροια και ρεύμα, όρια: καμπή ως 12 ώρες μπροστά, ό,τι έγινε μέσα στην τελευταία ώρα δεν υπάρχει ακόμη, cdyn που λείπει ή έχει na', () => {
+  const { X } = app(), tt = v => { const n = { cond: { aft: {} } }; X.keepSea(n, { tide: 'up', cond: { aft: { tideTurn: v } } }); return n.cond.aft.tideTurn; }; assert.deepEqual([15, 660, 675, null, 0].map(tt), [75, 720, null, null, null]);
+  const ag = v => { const n = { cdyn: { v: 1, na: 1 } }; X.keepSea(n, { cdyn: { v: 1, cur: { kn: 0.3, turn: { ago: v } } } }); assert.ok(!('na' in n.cdyn)); return n.cdyn.cur.turn && n.cdyn.cur.turn.ago; }; assert.deepEqual([61, 60, 10].map(ag), [1, null, null]);
+  const n = {}; assert.deepEqual(J(X.keepSea(n, { cdyn: { v: 1, cur: { kn: 0.3 } } })), ['cur']); assert.deepEqual([n.cdyn.v, n.cdyn.cur.kn, n.cdyn.wind], [1, 0.3, null]);
+});
+test('επιστροφή παλίρροιας: γράφει σημάδι, συνεχίζει με ό,τι εκκρεμεί, και αλλαγή λογαριασμού στη μέση δεν γράφει τίποτα', async () => {
+  let a; a = app({ bites: [fish(1, sea)], wx: ms => bare(() => a)(ms) }); await a.Z.run(); const q = J(a.b(0)); q.tide = null; q.cdyn.cur = null; delete q.tz0.kt;
+  const c = app({ bites: [q, fish(2)] }); c.Z.boot(); await till(() => c.sheets.length); assert.deepEqual([J(c.b(0).tz0.kt), c.b(0).tide, c.sheets.length, c.b(1).tz], [['tide', 'cur'], 'up', 1, 120]);
+  const d = app({ bites: [q] }), sy = d.AK.cloud.sync; d.AK.cloud.sync = () => sy().then(() => { d.AK.ls.set('alkyon-sess', { access_token: 'b', uid: 'u2' }); }); const s = d.mem.get('alkyon-bites'); d.Z.boot(); await new Promise(r => setTimeout(r, 60)); assert.equal(d.mem.get('alkyon-bites'), s);
+});
