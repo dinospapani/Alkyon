@@ -273,7 +273,7 @@ def run_shard(k, n, out, match=None, only_file=None):
     exec(compile('\n'.join(src), RUN, 'exec'), g)
 
 
-def verify(files, times_out=None, only_file=None, impact_out=None):
+def verify(files, times_out=None, only_file=None, impact_out=None, counts_out=None):
     sel = selector(None, only_file)
     _, _, secs, _, bins, _, _ = plan(1, sel)
     keepi = set(bins[0][1])
@@ -325,6 +325,8 @@ def verify(files, times_out=None, only_file=None, impact_out=None):
     if fail:
         bad = True
         print('FAILED:', ', '.join(failed))
+    if counts_out and not bad:   # m-deploy-gate: τι μπαίνει στην απόδειξη πλήρους CI (tools/ci_gate.py)
+        json.dump({'mode': 'full' if full else 'partial', 'sections': len(want), 'ran': len(seen), 'ok': ok, 'fail': fail, 'shard_files': len(files)}, open(counts_out, 'w'))
     sys.exit(1 if bad else 0)
 
 
@@ -373,10 +375,10 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if '--verify' in a:
         opt = lambda k: a[a.index(k) + 1] if k in a else None
-        to, oo, io = opt('--times-out'), opt('--only'), opt('--impact-out')
-        skip = {'--times-out', '--only', '--impact-out', to, oo, io}
+        to, oo, io, co = opt('--times-out'), opt('--only'), opt('--impact-out'), opt('--counts-out')
+        skip = {'--times-out', '--only', '--impact-out', '--counts-out', to, oo, io, co}
         fs = [f for f in a[a.index('--verify') + 1:] if f not in skip]
-        verify(fs, to, oo, io)
+        verify(fs, to, oo, io, co)
     elif '--times' in a:
         times(a[a.index('--times') + 1])
     else:

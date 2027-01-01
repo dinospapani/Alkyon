@@ -343,7 +343,10 @@ test('αποτύπωμα build (?build=1)· δεν αγγίζει το quick-pro
 test('edge-deploy.yml: το vf-collect ανεβαίνει μόνο όταν επιλεγεί ρητά· το «both» μένει quick-processor + watch (δηλωμένη αλλαγή workflow, Dinos 20/12 15:47)', () => {
   const w = fs.readFileSync(path.join(ROOT, '.github/workflows/edge-deploy.yml'), 'utf8');
   assert.match(w, /options: \[quick-processor, watch, both, vf-collect\]/); assert.match(w, /default: quick-processor/);
-  assert.match(w, /\[ "\$T" = vf-collect \] && dep vf-collect vf-collect-index\.ts/); assert.match(w, /\[ "\$T" = vf-collect \] && chk vf-collect vf-collect-index\.ts/);
-  assert.match(w, /\[ "\$T" = quick-processor -o "\$T" = both \] && dep quick-processor quick-processor-index\.ts/); assert.match(w, /\[ "\$T" = watch -o "\$T" = both \] && dep watch watch-edge-index\.ts/);
-  assert.ok(!/both \] && dep vf-collect/.test(w)); assert.match(w, /^on:\n  workflow_dispatch:/m); assert.doesNotMatch(w, /^\s+push:/m);
+  // m-deploy-gate (1/1/2027): η αντιστοιχία επιλογή → functions → αρχείο ζει πια στο tools/edge_release.sh και στο edge_gate.sh
+  const r = fs.readFileSync(path.join(ROOT, 'tools/edge_release.sh'), 'utf8'), g = fs.readFileSync(path.join(ROOT, 'tools/edge_gate.sh'), 'utf8');
+  assert.match(r, /fns\(\) \{ case "\$1" in both\) echo quick-processor watch;; quick-processor\|watch\|vf-collect\) echo "\$1";;/);
+  assert.match(r, /quick-processor\) echo quick-processor-index\.ts;; watch\) echo watch-edge-index\.ts;; vf-collect\) echo vf-collect-index\.ts;;/);
+  assert.match(g, /quick-processor\|watch\|vf-collect\) FNS=\("\$TARGET"\);; both\) FNS=\(quick-processor watch\);;/);
+  assert.doesNotMatch(r + g, /both\)[^;]*vf-collect/); assert.match(w, /^on:\n  workflow_dispatch:/m); assert.doesNotMatch(w, /^\s+push:/m);
 });

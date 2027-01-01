@@ -1,10 +1,12 @@
 # Alkyon · deploy των Supabase Edge Functions (quick-processor / watch) από το CI — m-edge-ci (Dinos 15/12 17:36 «όπως προτείνεις»).
 # m-wave-1b (Dinos 20/12 15:47 «Ναι», εξαίρεση στον κανόνα «μόνο η Κύρια αλλάζει workflows»): τρίτη επιλογή «vf-collect» (συλλέκτης επαλήθευσης
 #   προγνώσεων, αυτόνομο αρχείο vf-collect-index.ts). Το «both» μένει quick-processor + watch· το vf-collect ανεβαίνει ΜΟΝΟ όταν επιλεγεί ρητά.
-# ΜΟΝΟ με το χέρι (Actions › «Alkyon edge deploy» › Run workflow), ποτέ σε push. Χρειάζεται το GitHub secret SUPABASE_ACCESS_TOKEN.
+# ΜΟΝΟ με το χέρι (Actions › «Alkyon edge deploy» › Run workflow), ποτέ σε push. Μόνο από το main.
 # Πριν: το SHA είναι στο main · ΠΛΗΡΕΣ πράσινο «Alkyon tests» στο ίδιο ακριβώς SHA (tools/ci_gate.py, m-deploy-gate 1/1/2027) · build_edge.py --check.
 # Μετά: η function δίνει στο ?build το αποτύπωμα του αρχείου του SHA (tools/edge-build.py)· αλλιώς κόκκινο.
-# Επιστροφή σε παλιά έκδοση: Run workflow με sha = το παλιό SHA (το log γράφει ποια έκδοση έτρεχε πριν).
+# Επιστροφή σε παλιά έκδοση: rollback + sha. Δεν ζητά νέο CI, αλλά δέχεται ΜΟΝΟ έκδοση που αποδεδειγμένα είχε ανέβει σωστά (tools/edge_guard.py).
+# Δοκιμή χωρίς deploy: dry_run. Περνά όλη την πύλη και ετοιμάζει τα αρχεία, χωρίς κλειδί· το job «deploy» δεν ξεκινά καν.
+# Το κλειδί είναι το secret EDGE_DEPLOY_TOKEN ΜΟΝΟ στο environment «edge-prod» (δέχεται μόνο main), όχι secret όλου του repo (m-deploy-gate, κρίση Dot 1/1/2027).
 name: Alkyon edge deploy
 on:
   workflow_dispatch:
@@ -19,68 +21,83 @@ on:
         required: false
         default: ''
       rollback:
-        description: 'Επιστροφή σε παλιό SHA (δεν ζητά πράσινο CI, μόνο ότι είναι στο main)'
+        description: 'Επιστροφή σε έκδοση που είχε ήδη ανέβει σωστά (δεν ζητά νέο CI)'
+        type: boolean
+        default: false
+      dry_run:
+        description: 'Μόνο δοκιμή: όλοι οι έλεγχοι, κανένα deploy'
         type: boolean
         default: false
 concurrency:
-  group: deploy-edge
+  group: deploy-edge${{ inputs.dry_run && '-dry' || '' }}
   cancel-in-progress: false
 permissions:
   contents: read
   actions: read
+env:
+  PROJECT: sgfohmqwdwtkhtrebnix
+  BASE_URL: https://sgfohmqwdwtkhtrebnix.supabase.co/functions/v1
+  INPUT_SHA: ${{ inputs.sha }}
+  TARGET: ${{ inputs.target }}
+  ROLLBACK: ${{ inputs.rollback }}
+  DRY_RUN: ${{ inputs.dry_run }}
 jobs:
-  deploy:
+  gate:   # χωρίς environment και χωρίς κανένα secret
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      PROJECT: sgfohmqwdwtkhtrebnix
-      BASE: https://sgfohmqwdwtkhtrebnix.supabase.co/functions/v1
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      GH_TOKEN: ${{ github.token }}
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Ποιο SHA
-        id: sha
+          path: ops
+      - name: Πύλη (main · SHA · environment · πλήρες CI ή αποδεδειγμένη επιστροφή)
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ops/tools/edge_gate.sh
+      - name: Ετοιμασία αρχείων και τι τρέχει τώρα (μόνο ανάγνωση)
         run: |
-          S="${{ inputs.sha }}"; [ -z "$S" ] && S=$(git rev-parse origin/main)
-          [[ "$S" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Χρειάζεται ΠΛΗΡΕΣ SHA (40 χαρακτήρες): $S"; exit 1; }
-          git merge-base --is-ancestor "$S" origin/main || { echo "::error::Το $S δεν είναι στο main"; exit 1; }
-          echo "sha=$S" >> "$GITHUB_OUTPUT"; git checkout -q "$S"
-      - name: ΠΛΗΡΕΣ πράσινο «Alkyon tests» στο ίδιο SHA
-        if: ${{ !inputs.rollback }}
+          bash ops/tools/edge_release.sh prepare "$TARGET"
+          bash ops/tools/edge_release.sh running "$TARGET"
+      - if: inputs.dry_run
+        run: echo "### Δοκιμή · κανένα deploy δεν έγινε" | tee -a "$GITHUB_STEP_SUMMARY"
+  deploy:
+    needs: gate
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: edge-prod
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: ops
+      - name: Η ίδια πύλη ξανά, στο ίδιο SHA
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_SHA: ${{ needs.gate.outputs.sha }}
+        run: bash ops/tools/edge_gate.sh
+      - name: Ετοιμασία αρχείων και προηγούμενη έκδοση (για επιστροφή)
         run: |
-          # η πύλη από το commit του ίδιου του workflow, όχι από το SHA που ανεβαίνει (ένα παλιό SHA δεν φέρνει παλιά πύλη)
-          git show "$GITHUB_SHA:tools/ci_gate.py" > "$RUNNER_TEMP/ci_gate.py"
-          python3 -I "$RUNNER_TEMP/ci_gate.py" --repo "$GITHUB_REPOSITORY" --sha "${{ steps.sha.outputs.sha }}"
-      - name: build_edge.py --check (τα αρχεία του server ταιριάζουν με τις πηγές)
-        run: python3 build_edge.py --check
-      - name: Προηγούμενη έκδοση (για επιστροφή)
-        run: |
-          for f in quick-processor watch; do echo "$f πριν: $(curl -fsS "$BASE/$f?build=1" || echo '?')"; done
-          [ "${{ inputs.target }}" = vf-collect ] && echo "vf-collect πριν: $(curl -fsS "$BASE/vf-collect?build=1" || echo '? (πρώτο deploy)')" || true
+          bash ops/tools/edge_release.sh prepare "$TARGET"
+          bash ops/tools/edge_release.sh running "$TARGET"
       - name: Deploy
-        run: |
-          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Λείπει το GitHub secret SUPABASE_ACCESS_TOKEN"; exit 1; }
-          T="${{ inputs.target }}"; S="${{ steps.sha.outputs.sha }}"
-          dep(){ fn=$1; src=$2; mkdir -p "supabase/functions/$fn"
-            # m-safety-server (17/12/2026): ο κώδικας ανεβαίνει από τα αρχεία του checkout (το SHA παραπάνω), όχι με import από raw.githubusercontent,
-            # ώστε το deploy της ασφάλειας να δουλεύει και αν το repo γίνει ιδιωτικό. Ο έλεγχος build-sha παρακάτω μένει ίδιος.
-            cp "$src" "supabase/functions/$fn/index.ts"
-            echo "$fn ← $src ($(wc -c < "supabase/functions/$fn/index.ts") bytes, $S)"
-            npx --yes supabase@2 functions deploy "$fn" --project-ref "$PROJECT" --no-verify-jwt --use-api; }
-          [ "$T" = quick-processor -o "$T" = both ] && dep quick-processor quick-processor-index.ts
-          [ "$T" = watch -o "$T" = both ] && dep watch watch-edge-index.ts
-          [ "$T" = vf-collect ] && dep vf-collect vf-collect-index.ts
-          true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.EDGE_DEPLOY_TOKEN }}
+        run: bash ops/tools/edge_release.sh deploy "$TARGET"
       - name: Έλεγχος build-sha (τρέχει ο σωστός κώδικας;)
+        env:
+          S: ${{ steps.gate.outputs.sha }}
         run: |
-          T="${{ inputs.target }}"; ok=1
-          chk(){ fn=$1; src=$2; want=$(python3 tools/edge-build.py "$src"); got=''
-            for i in $(seq 1 18); do got=$(curl -fsS "$BASE/$fn?build=1" | python3 -c 'import sys,json; print((json.load(sys.stdin) or {}).get("build") or "")' 2>/dev/null || true); [ "$got" = "$want" ] && break; sleep 10; done
-            if [ "$got" = "$want" ]; then echo "✅ $fn τρέχει $want (${{ steps.sha.outputs.sha }})"; else echo "::error::$fn: περίμενα $want, τρέχει '$got'"; ok=0; fi; }
-          [ "$T" = quick-processor -o "$T" = both ] && chk quick-processor quick-processor-index.ts
-          [ "$T" = watch -o "$T" = both ] && chk watch watch-edge-index.ts
-          [ "$T" = vf-collect ] && chk vf-collect vf-collect-index.ts
-          [ $ok = 1 ]
+          bash ops/tools/edge_release.sh check "$TARGET" "$S"
+          bash ops/tools/edge_release.sh record "$TARGET" "$S" "$GITHUB_WORKSPACE/edge-deployed.json"
+      - uses: actions/upload-artifact@v4   # απόδειξη για μελλοντική επιστροφή· μόνο αφού επιβεβαιωθεί ότι τρέχει
+        with:
+          name: edge-deployed-${{ steps.gate.outputs.sha }}
+          path: edge-deployed.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90

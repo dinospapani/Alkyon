@@ -162,7 +162,7 @@ jobs:
         if: needs.browser.result != 'skipped'
         run: |
           O=""; [ -s times-in/only.json ] && O="--only times-in/only.json"
-          python tests/shard.py --verify shard-[0-9]*.json --times-out shard-times.json --impact-out impact-map.json $O
+          python tests/shard.py --verify shard-[0-9]*.json --times-out shard-times.json --impact-out impact-map.json --counts-out counts.json $O
       - if: always() && needs.browser.result != 'skipped'
         uses: actions/upload-artifact@v4
         with:
@@ -184,7 +184,9 @@ jobs:
       # Μερικό CI δεν την ανεβάζει ποτέ, άρα δεν επιτρέπει deploy του server.
       - name: Απόδειξη πλήρους CI
         if: success() && needs.fast.outputs.mode == 'full'
-        run: echo '{"sha":"${{ github.sha }}","run":${{ github.run_id }},"attempt":${{ github.run_attempt }},"mode":"full"}' > full-ci.json
+        env:
+          N: ${{ needs.fast.outputs.n }}
+        run: python tools/ci_gate.py --write-proof full-ci.json --counts counts.json --shards "$N"   # ελέγχει και τον εαυτό της: λάθος → κόκκινο
       - if: success() && needs.fast.outputs.mode == 'full'
         uses: actions/upload-artifact@v4
         with:

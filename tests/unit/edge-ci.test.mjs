@@ -19,12 +19,11 @@ test('οι functions δίνουν το αποτύπωμα στο ?build', () => 
   assert.match(R('watch-index.ts'), /searchParams\.has\('build'\)\) return new Response\(JSON\.stringify\(\{ ok: true, build: globalThis\.__ALKYON_EDGE_BUILD/);
 });
 test('workflow: μόνο με εντολή· SHA στο main· πράσινο CI· build_edge --check· έλεγχος build-sha μετά· επιστροφή σε παλιό SHA', () => {
-  const w = R('.github/workflows/edge-deploy.yml');
+  // m-deploy-gate (1/1/2027): τα βήματα μεταφέρθηκαν σε tools/edge_gate.sh και edge_release.sh· οι ίδιοι έλεγχοι, εκεί που ζουν τώρα
+  const w = R('.github/workflows/edge-deploy.yml'), g = R('tools/edge_gate.sh'), r = R('tools/edge_release.sh');
   assert.match(w, /^on:\n  workflow_dispatch:/m); assert.doesNotMatch(w, /^\s+push:/m);
-  assert.match(w, /merge-base --is-ancestor "\$S" origin\/main/);
-  assert.match(w, /ci_gate\.py" --repo "\$GITHUB_REPOSITORY" --sha "\$\{\{ steps\.sha\.outputs\.sha \}\}"/);   // m-deploy-gate: πλήρες CI, όχι απλώς πράσινο
-  assert.match(w, /python3 build_edge\.py --check/);
-  assert.match(w, /--no-verify-jwt/);
-  assert.match(w, /python3 tools\/edge-build\.py "\$src"/);
-  assert.match(w, /rollback:/);
+  assert.match(w, /bash ops\/tools\/edge_gate\.sh/); assert.match(w, /rollback:/);
+  assert.match(g, /merge-base --is-ancestor "\$S" "\$BASE"/); assert.match(g, /BASE=\$\(git -C "\$OPS" rev-parse origin\/main\)/);
+  assert.match(g, /ci_gate\.py" --repo/); assert.match(g, /python3 build_edge\.py --check/);
+  assert.match(r, /--no-verify-jwt/); assert.match(r, /edge-build\.py"/);
 });
