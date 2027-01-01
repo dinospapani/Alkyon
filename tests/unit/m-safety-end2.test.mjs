@@ -6,14 +6,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './harness.mjs';
 const TR = fs.readFileSync(path.join(ROOT, 'v4/trip.js'), 'utf8');
-const src = TR.slice(TR.indexOf('function pendOne(cl,id){'), TR.indexOf('function retryEnd(){'));
+const src = TR.slice(TR.indexOf('var pendMem={};') /* δηλωμένη αλλαγή DOT-M14-REVIEW-01/02: η ουρά γράφει ποιανού είναι η έξοδος */, TR.indexOf('function retryEnd(){'));
 function world(rows, { failGet = false, failPatch = false } = {}) {
   const st = { rows, pend: rows.map(r => r.id), calls: [] };
-  const cl = { rest: async (p, o = {}) => { st.calls.push((o.method || 'GET') + ' ' + p);
+  const cl = { session: () => ({ uid: 'u1' }), rest: async (p, o = {}) => { st.calls.push((o.method || 'GET') + ' ' + p);
     const id = decodeURIComponent(p.match(/id=eq\.([^&]+)/)[1]), want = (p.match(/status=eq\.(\w+)/) || [])[1], row = st.rows.find(r => r.id === id);
     if (o.method === 'PATCH') { if (failPatch) throw new Error('HTTP 500'); if (row && row.status === want) Object.assign(row, JSON.parse(o.body)); return { ok: true }; }
     if (failGet) throw new Error('offline'); return { ok: true, json: async () => (row ? [{ status: row.status }] : []) }; } };
-  const ls = { get: (k, d) => st.pend, set: (k, v) => { st.pend = v; } };
+  const ls = { get: (k, d) => (k === 'alkyon-trip-pendu' ? Object.fromEntries(st.pend.map(id => [id, 'u1'])) : st.pend), set: (k, v) => { if (k === 'alkyon-trip-pend') st.pend = v; } };
   const pendFlush = new Function('Cl', 'ls', 'PEND', 'navigator', src + '; return pendFlush;')(() => cl, ls, 'alkyon-trip-pend', { onLine: true });
   return { st, pendFlush };
 }

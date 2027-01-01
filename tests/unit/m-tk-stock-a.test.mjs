@@ -141,7 +141,7 @@ test('tackle-view: η Αποθήκευση της φόρμας και οι με�
   assert.match(V, /B\.lureBags\.renameBox\(b\.k,n,\{fresh:!!bxNew\[b\.k\]\}\)/, 'M13.35 (δηλωμένη): όνομα και τεχνητά με ελεγμένα βήματα');
   assert.match(V, /&&\(!e\|\|e\.boxId!==o\.boxId\|\|e\.box!==o\.box\)\) B\.lureBags\.setBoxName\(oM\.boxId,oM\.box\)/, 'ChatGPT P2: όνομα κουτιού μόνο όταν το άλλαξε η φόρμα');
   assert.doesNotMatch(SRC('v4/tackle-core.js'), /ls\.set\('alkyon-lure-bags'/, 'το παλιό κλειδί δεν ξαναγράφεται');
-  assert.doesNotMatch(SRC('v4/store.js'), /alkyon-lure-bags|alkyon-stock-mig/, 'τίποτα στο SETS');
+  assert.doesNotMatch(SRC('v4/store.js').match(/var SETS=\[[^\]]*\]/)[0] /* δηλωμένη αλλαγή m14 (Μ13.43): το store.js το φυλάει τοπικά στην αλλαγή λογαριασμού· στο SETS δεν μπαίνει */, /alkyon-lure-bags|alkyon-stock-mig/, 'τίποτα στο SETS');
 });
 
 test('agent P2: κινητό που μεταφέρει ΠΡΙΝ φέρει το σβήσιμο από άλλο κινητό δεν ξαναζωντανεύει την τσάντα', async () => {

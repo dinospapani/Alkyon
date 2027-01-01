@@ -23,7 +23,7 @@ const J = x => JSON.parse(JSON.stringify(x));
 test('Ασφάλεια (μπλοκάρει το release): το payload safety_trips, το safeLoc και τα args του ▶ είναι ίδια με το main· το branch δεν αγγίζει trip.js / boat-view.js', () => {
   const s = SRC('v4/trip.js'), h = x => crypto.createHash('sha256').update(x || '').digest('hex').slice(0, 16);
   const fn = name => { const i = s.indexOf('\nfunction ' + name + '('); const j = s.indexOf('\nfunction ', i + 5); return s.slice(i, j); };
-  assert.equal(h(fn('pushTrip')), '350e107dda46f4a0'); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
+  assert.equal(h(fn('pushTrip')), '41b3eaab8bc5f467' /* δηλωμένη αλλαγή m14 (Μ1.57, DOT-M14-REVIEW-01): μόνο ο έλεγχος της απάντησης· το payload φυλάγεται στο m14-trip-ack */); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
   assert.equal(h(s.match(/var args=\{prof:tProf[^\n]*?\};/)[0]), 'c26fbc46e9465769');
   const vv = SRC('v4/vessels-view.js');
   assert.ok(!/safety_trips|pushTrip|alkyon-safe|ls\.set\('alkyon-(limits|boat|smart)'/.test(vv), 'η οθόνη δεν γράφει έξοδο ούτε τα παλιά κλειδιά απευθείας (μόνο μέσω B.vessels)');
@@ -168,7 +168,7 @@ test('Συγχρονισμός: νέα πεδία (keel, draft, home) ταξιδ
   const id = a.ctx.AK.vessels.add('kayak', 'Καγιάκ'); a.ctx.AK.vessels.put(Object.assign({}, a.ctx.AK.vessels.get(id), { draft: 0.2, keel: 0.5, home: { lat: 34.7, lon: 33.0, name: 'Λιμάνι' } }));
   await a.sync(); const b = mk(); await b.sync();
   const kb = b.ctx.AK.vessels.get(id); assert.deepEqual(J([kb.kind, kb.draft, kb.keel, kb.home.name, kb.limits.wind]), ['kayak', 0.2, 0.5, 'Λιμάνι', 10]);
-  assert.ok(!/alkyon-vessels-pend/.test(SRC('v4/store.js')), 'το alkyon-vessels-pend δεν είναι στις ρυθμίσεις που συγχρονίζονται');
+  assert.ok(!/alkyon-vessels-pend/.test(SRC('v4/store.js').match(/var SETS=\[[^\]]*\]/)[0]) /* δηλωμένη αλλαγή m14 (Μ13.43): το store.js το φυλάει τοπικά στην αλλαγή λογαριασμού· στο SETS δεν μπαίνει */, 'το alkyon-vessels-pend δεν είναι στις ρυθμίσεις που συγχρονίζονται');
 });
 
 test('Οθόνη: γραμμή «Σκάφη (N)» στο Προφίλ, κουμπιά +, κάρτα Ακτής, κείμενα από το λεξικό, χωρίς αλλαγή στα αρχεία που δεν αγγίζει', () => {

@@ -170,7 +170,7 @@ test('η σύνδεση έληξε μόνη της (401): η επαφή ΜΕΝΕ
   a.st.uid = ''; assert.equal(a.api.guard(), false); assert.equal(await a.api.pull(), null); assert.equal(a.st.safe.email, 'anna@x.com'); assert.equal(a.st.safe.cuid, 'u1');
   assert.match(a.api.line().t, /Χωρίς λογαριασμό: μόνο υπενθύμιση στο κινητό · Ρύθμιση ›/);
   a.st.uid = 'u1'; assert.equal(a.api.guard(), false); assert.equal(a.st.safe.email, 'anna@x.com');
-  assert.ok(!/alkyon-safe|cClear|tripSignOut/.test(fs.readFileSync(path.join(ROOT, 'v4/store.js'), 'utf8')), 'το store.js δεν αγγίζει την επαφή');
+  const SJ = fs.readFileSync(path.join(ROOT, 'v4/store.js'), 'utf8'); assert.ok(!/cClear|tripSignOut/.test(SJ) && !/(removeItem|rmk|ls\.set)\('alkyon-safe'/.test(SJ), 'το store.js δεν αγγίζει την επαφή'); /* δηλωμένη αλλαγή DOT-M14-FINAL3: το store.js διαλέγει ποια θέση εξόδου διαβάζεται, δεν γράφει επαφή */
 });
 test('αργή απάντηση του ΠΡΟΗΓΟΥΜΕΝΟΥ λογαριασμού δεν γράφεται στο κινητό του νέου', async () => {
   const srv = new Srv(); srv.c.u1 = { ...ANNA }; srv.slow = 30; const a = phone(srv); const p = a.api.pull(); a.st.uid = 'u2'; await p;
@@ -313,7 +313,7 @@ test('παλιά επαφή μόνο με Telegram και στις δύο πλε
   assert.equal(srv.c.u1.name, 'Μαρία'); assert.equal(srv.c.u1.phone, '+3579'); assert.equal(a.st.safe.name, 'Μαρία'); assert.equal(a.st.safe.tgLinked, true);
 });
 test('η έξοδος μένει δεμένη με τον λογαριασμό που την ξεκίνησε· διάβασμα που κολλά ελευθερώνεται και δεν μπλοκάρει άλλον λογαριασμό', async () => {
-  assert.match(TR, /s\.tuid=cUid\(\)\|\|'';/); assert.match(TR, /function tripOwner\(\)\{ var s=load\(\), uid=cUid\(\); if\(!uid\|\|!s\.active\|\|!s\.tuid\|\|s\.tuid===uid\|\|s\.noAlert\) return false; s\.noAlert=true;/); assert.match(TR, /cGuard\(\); tripOwner\(\); setTimeout\(pullContact,400\);/);
+  assert.match(TR, /s\.tuid=cUid\(\)\|\|'';/); assert.match(TR, /if\(!uid\|\|!s\.active\|\|tripMine\(Object\.assign\(\{\},s,\{sosAt:0\}\),uid\)\|\|s\.noAlert\) return false; s\.noAlert=true;/); /* δηλωμένη αλλαγή DOT-M14-REVIEW-01 */ /* εκτελείται στο m14-trip-ack */ assert.match(TR, /cGuard\(\); tripOwner\(\); setTimeout\(pullContact,400\);/);
   assert.match(BLOCK, /if\(cBusy&&cBusy\.uid===uid\) return cBusy\.p;/); assert.match(BLOCK, /rej\(new Error\('timeout'\)\); \},12000\)/);
   const srv = new Srv(); srv.c.u1 = { ...ANNA }; srv.c.u2 = { email: 'bob@x.com', rev: 1 }; srv.slow = 30; const a = phone(srv); const p = a.api.pull(); a.st.uid = 'u2'; const p2 = a.api.pull(); await p; await p2;
   assert.equal(a.st.safe.email, 'bob@x.com', 'το διάβασμα του νέου λογαριασμού δεν περίμενε το παλιό');
@@ -358,7 +358,7 @@ test('Αποσύνδεση με έξοδο και ΧΩΡΙΣ σήμα: η έξο
 test('οι δύο κλήσεις αποσύνδεσης περνούν από το B.tripSignOut· η αποσύνδεση με έξοδο δεν ανοίγει τις ερωτήσεις μετά την έξοδο', () => {
   assert.match(fs.readFileSync(path.join(ROOT, 'v4/account.js'), 'utf8'), /\(B\.tripSignOut\?B\.tripSignOut\(run\):run\(\)\)\.then\(function\(r\)\{ if\(r&&r\.cancel\) return; sh\.close\(\); remount\(\); \}\)/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v4/profile-view.js'), 'utf8'), /\(B\.tripSignOut\?B\.tripSignOut\(run\):run\(\)\)\.then\(function\(r\)\{ r=r\|\|\{\}; if\(r\.cancel\)\{ lock\(false\); msg\.textContent=''; return; \}/);
-  assert.match(TR, /if\(quietEnd\) quietEnd=false;[^\n]*else if\(B\.speciesFill\) B\.speciesFill\(s\.id,next\); else next\(\);/); assert.match(TR, /if\(quietEnd\)\{ keep\(\); return; \}/);
+  assert.match(TR, /quiet=quietEnd; quietEnd=false;/); assert.match(TR, /if\(quiet\) return;[^\n]*if\(B\.speciesFill\) B\.speciesFill\(s\.id,next\); else next\(\);/); assert.match(TR, /if\(s\.recw\.k\|\|quiet\|\|!B\.ask\)\{ keep\(\); return; \}/);
 });
 test('Έναρξη χωρίς λογαριασμό: η γραμμή είναι κουμπί προς την κάρτα επαφής, και μετά την αποθήκευση η Έναρξη ξαναζωγραφίζεται', () => {
   assert.match(TR, /if\(!logged\)\{ lines\.push\(h\('button',\{type:'button',class:'linkbtn tsl warn tsnoacc',text:cl\.t,onclick:openContact\}\)\); \}/);

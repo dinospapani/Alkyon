@@ -63,7 +63,7 @@ function mirrorMain(){ var m=main(); if(!m&&!mirroring) return holdSync(); if(!m
    και ό,τι ανεβαίνει είναι τα κανονικά όρια, ποτέ της εξόδου. Σειρά γραφής: πρώτα το HOLD, μετά τα όρια· στο τέλος πρώτα τα όρια, μετά σβήνει το HOLD. */
 var HOLD='alkyon-limits-hold';
 function holdGet(){ var x=ls.get(HOLD,null); return x&&typeof x==='object'&&Array.isArray(x.tmp)&&x.tmp.length===3&&x.tmp.every(function(v){ return typeof v==='number'&&isFinite(v); })&&(x.had===0||(x.had===1&&!!x.old&&typeof x.old==='object'))?x:null; }
-function holdDel(){ try{ localStorage.removeItem(HOLD); }catch(e){} }
+function holdDel(){ try{ localStorage.removeItem(ls.key?ls.key(HOLD):HOLD); }catch(e){} }
 function trio(L){ return LIMK.map(function(k){ var v=L&&L[k]!=null?num(L[k]):null; return v==null?null:v; }); }
 function same3(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
 function limNow(){ var L=ls.get('alkyon-limits',null); return L&&typeof L==='object'&&!Array.isArray(L)?L:null; }

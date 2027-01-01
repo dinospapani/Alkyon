@@ -57,8 +57,8 @@ test('5 · δύο πηγές: Σπίτι 3 + Αυτοκίνητο 3 → δύο �
 test('6 · (ChatGPT P1) moveMany: αν αποτύχει η δεύτερη, αναιρείται και η πρώτη', () => {
   const a = phone(new FakeServer()), id = hook(a, 10);
   a.S.moveMany(it(a, id), [['-', PH, 5], ['-', PC, 5]]);
-  const real = a.S.move; let n = 0; a.S.move = function () { n++; return n === 2 ? null : real.apply(this, arguments); };
-  assert.equal(a.S.moveMany(it(a, id), [[PH, PB, 5], [PC, PB, 5]]), null); a.S.move = real;
+  const real = a.store.saveMany; a.store.saveMany = () => null; /* δηλωμένη αλλαγή m14 (Μ13.46): όλα με μία εγγραφή, άρα η βλάβη μπαίνει στην εγγραφή· βλάβη σε κάθε βήμα: m14-integrity */
+  assert.equal(a.S.moveMany(it(a, id), [[PH, PB, 5], [PC, PB, 5]]), null); a.store.saveMany = real;
   const b = box(a, id); assert.equal(b[PH], 5); assert.equal(b[PC], 5); assert.equal(b[PB] || 0, 0);
 });
 
@@ -173,8 +173,8 @@ test('21 · (ChatGPT P1) moveMany με αποτυχία στη 2η → αναί�
   const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = hook(a, 10);
   a.S.moveMany(it(a, id), [['-', PH, 5], ['-', PC, 5]]); await both(a, b);
   const before = JSON.stringify(box(b, id));
-  const real = a.S.move; let n = 0; a.S.move = function () { n++; return n === 2 ? null : real.apply(this, arguments); };
-  assert.equal(a.S.moveMany(it(a, id), [[PH, PB, 5], [PC, PB, 5]]), null); a.S.move = real;
+  const real = a.store.saveMany; a.store.saveMany = () => null; /* δηλωμένη αλλαγή m14 (Μ13.46): όλα με μία εγγραφή, άρα η βλάβη μπαίνει στην εγγραφή· βλάβη σε κάθε βήμα: m14-integrity */
+  assert.equal(a.S.moveMany(it(a, id), [[PH, PB, 5], [PC, PB, 5]]), null); a.store.saveMany = real;
   await both(a, b); await both(a, b);
   for (const d of [a, b]) { assert.equal(JSON.stringify(box(d, id)), before); assert.equal(it(d, id).qty, 10); }
 });

@@ -334,7 +334,8 @@ function ledger(it,ev){ ev=ev||(evIndex()[it.id]||[]); if(!ev.length){ var o={};
   var t=0, neg=false; Object.keys(bx).forEach(function(b){ if(bx[b]<0) neg=true; t+=bx[b]; }); return {has:true,box:bx,total:r1(t),neg:neg||t<0,chk:chk}; }
 function stIt(id){ try{ var r=S().get('tackle',id); return r&&!r.deleted?r:null; }catch(e){ return null; } }
 var lastAt=0; function nowAt(){ var t=Date.now(); lastAt=t>lastAt?t:lastAt+1; return lastAt; } /* αύξον ανά κινητό */
-function addEv(o){ o.t='adj'; o.at=o.at||nowAt(); return stPut(o)?o.id:null; }
+function evRec(o){ o.t='adj'; o.at=o.at||nowAt(); return o; }
+function addEv(o){ evRec(o); return stPut(o)?o.id:null; }
 function tok(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 /* το κομμάτι = σύνολο των γεγονότων· μόνο από το κινητό που μόλις έγραψε γεγονός */
 function mirror(id){ var it=stIt(id); if(!it) return; var L=ledger(it); if(!L.has) return; var q=Math.max(0,L.total);
@@ -392,7 +393,9 @@ B.tkStock={
   realBox:function(it,b){ var L=ledger(it); if(b==='~') return '-'; return !(L.box[b]>0)&&!it.boxId&&b===bxKey(it)?'-':b; },
   reconcile:reconcile, boxOf:boxOf, index:evIndex, ledger:ledger, pickBox:pickBox,
   /* c2d-a: πολλές μετακινήσεις ως μία κίνηση· αν μία αποτύχει, αναιρούνται όσες γράφτηκαν (ChatGPT P1) */
-  moveMany:function(it,list){ var ids=[]; for(var i=0;i<list.length;i++){ var id=B.tkStock.move(it,list[i][0],list[i][1],list[i][2]); if(!id){ ids.slice().reverse().forEach(function(x){ B.tkStock.undo(x); }); return null; } ids.push(id); } return ids; },
+  /* m14 (Μ13.46): όλα τα γεγονότα με ΜΙΑ εγγραφή. Πριν γράφονταν ένα ένα και, σε γεμάτο κινητό, αποτύγχανε και η αναίρεση: «τίποτα δεν άλλαξε» ενώ τα μισά είχαν μετακινηθεί */
+  moveMany:function(it,list){ it=stIt(it.id||it)||it; var L=(list||[]).map(function(x){ return [x[0],x[1],r1(x[2])]; }); if(!it||!L.length||L.some(function(x){ return !x[0]||!x[1]||x[0]===x[1]||!(x[2]>0); })) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
+    var ids=null; try{ ids=S().saveMany(STK,L.map(function(x){ return evRec({id:nid('m',it.id),k:'mv',tk:it.id,from:String(x[0]),to:String(x[1]),n:x[2]}); }),{quiet:true}); }catch(e){} if(!ids) return null; mirror(it.id); return ids; },
   isPl:function(x){ return isPlT(x); }, plKey:plKey, plOf:plOfKey, plQty:function(it){ return plQty(it); }, plHolders:plHolders
 };
 /* αλλαγή ποσότητας από άλλο σημείο (καταγραφή ψαριού, παλιά έκδοση από τον συγχρονισμό) → γεγονός ext, αμέσως μετά */
@@ -714,6 +717,7 @@ B.backupSafeMerge=safeMerge;
 var SETK=['alkyon-plan-scen','alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no','alkyon-tk-shop','alkyon-tk-units','alkyon-tk-units-set']; /* m-tk-fix 10: + λίστα αγορών και μονάδες εξοπλισμού (ΟΧΙ στο SETS του store.js: εκεί γράφονται όλα μαζί) · nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο · m-plan-b: σενάρια σχεδίου (alkyon-plan-scen) */
 function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; });
   try{ if(o['alkyon-limits']&&B.vessels&&B.vessels.blobLimits){ var bl9=B.vessels.blobLimits(o['alkyon-limits']); if(bl9) o['alkyon-limits']=bl9; else delete o['alkyon-limits']; } }catch(e){} /* m-start-noboat: ποτέ τα προσωρινά όρια εξόδου στο αντίγραφο */
+  if(o['alkyon-safe']){ var sk=o['alkyon-safe']; o['alkyon-safe']={}; SAFE_KEEP.forEach(function(f){ if(sk[f]!==undefined) o['alkyon-safe'][f]=sk[f]; }); }   /* m14: μόνο η επαφή (ό,τι διαβάζει και η επαναφορά)· η έξοδος, η θέση και η διαδρομή της μπορεί να είναι άλλου λογαριασμού */
   try{ o['alkyon-lure-bags']=bagsGet(); }catch(e){} try{ shLines(); o['alkyon-tk-shop']=shOld(); }catch(e){} /* m-tk-stock-c1: οι ΤΩΡΙΝΕΣ γραμμές στο παλιό κλειδί (παλιά έκδοση) */ /* m-tk-stock-a (agent P1): οι ΤΩΡΙΝΕΣ τσάντες, όχι το παγωμένο παλιό κλειδί· τις διαβάζει και μια παλιά έκδοση */
   return o; }
 B.backup={

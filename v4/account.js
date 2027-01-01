@@ -132,16 +132,20 @@ B.on('store',function(k){ if(k!=='alkyon-bites'||logged()||ls.get(ASK,0)) return
       h('button',{class:'btn full',type:'button',text:T('Όχι τώρα','Not now'),onclick:function(){ sh.close(); }}))}); },1800); });
 
 /* ---------- 1.4.5: δεδομένα άλλου λογαριασμού στο κινητό ---------- */
-var askOpen=false;
-B.on('owner-ask',function(ow){ if(askOpen) return; askOpen=true; var s=C().session()||{}, n=C().localCount(), old=(ow&&ow.email)||T('άλλο λογαριασμό','another account'), sh;
-  function go(ch){ sh.close(); C().ownerChoice(ch).then(function(){ B.toast(ch==='separate'?T('Φορτώθηκαν τα δεδομένα του ','Loaded the data of ')+(s.email||''):T('Τα δεδομένα μπήκαν και σε αυτόν τον λογαριασμό.','The data was added to this account too.'),5000); remount(); }); }
-  setTimeout(function(){ sh=B.sheet({title:T('Δεδομένα άλλου λογαριασμού','Data from another account'),body:h('div',{class:'bform'},
+/* m14: η επιλογή δένεται με ΑΥΤΗ την ερώτηση (tok: ποιανού τα δεδομένα, ποιος λογαριασμός, ποια σύνδεση)· μπήκε άλλος → το παλιό φύλλο κλείνει και ρωτιέται ο τωρινός. Αν δεν χωρά, το φύλλο μένει ανοιχτό και το γράφει. */
+var askCur=null;
+B.on('owner-ask',function(ow){ var tok=C().askTok?C().askTok():null, key=function(t){ return t?[t.src,t.dst,t.n].join('|'):''; }; if(askCur){ if(askCur.key===key(tok)) return; askCur.close(); }
+  var me=askCur={key:key(tok),off:false,close:function(){ me.off=true; if(askCur===me) askCur=null; if(sh) sh.close(); }}, s=C().session()||{}, n=C().localCount(), old=(ow&&ow.email)||T('άλλο λογαριασμό','another account'), sh, msg=h('p',{class:'err',role:'alert'}), bs=[];
+  function go(ch){ if(me.off) return; msg.textContent=''; bs.forEach(function(b){ b.disabled=true; });
+    C().ownerChoice(ch,tok).then(function(){ me.close(); B.toast(ch==='separate'?T('Φορτώθηκαν τα δεδομένα του ','Loaded the data of ')+(s.email||''):T('Τα δεδομένα μπήκαν και σε αυτόν τον λογαριασμό.','The data was added to this account too.'),5000); remount(); },
+      function(e){ if(e&&e.message==='stale'){ me.close(); return; } bs.forEach(function(b){ b.disabled=false; }); msg.textContent=C().state().msg; }); }
+  setTimeout(function(){ if(me.off) return; sh=B.sheet({title:T('Δεδομένα άλλου λογαριασμού','Data from another account'),body:h('div',{class:'bform'},
     h('p',{class:'sub',text:T('Σε αυτό το κινητό υπάρχουν '+n+' εγγραφές (ψάρια, έξοδοι, σημεία, εξοπλισμός) του λογαριασμού ','This phone has '+n+' records (catches, trips, spots, tackle) from the account ')+old+T('. Τώρα συνδέθηκες ως ','. You are now signed in as ')+(s.email||'')+'.'}),
-    h('button',{class:'btn pri full',type:'button',text:T('Κράτα τα χωριστά','Keep them separate'),onclick:function(){ go('separate'); }}),
+    msg,bs[0]=h('button',{class:'btn pri full',type:'button',text:T('Κράτα τα χωριστά','Keep them separate'),onclick:function(){ go('separate'); }}),
     h('p',{class:'foot',text:T('Σβήνονται από το κινητό και φορτώνονται τα δεδομένα του ','They are removed from this phone and the data of ')+(s.email||'')+T('. Μένουν στον λογαριασμό ',' is loaded. They stay in the account ')+old+T(' και επιστρέφουν αν ξανασυνδεθείς με αυτόν.',' and come back if you sign in with it again.')}),
-    h('button',{class:'btn full',type:'button',text:T('Πρόσθεσέ τα και σε αυτόν τον λογαριασμό','Add them to this account too'),onclick:function(){ go('merge'); }}),
+    bs[1]=h('button',{class:'btn full',type:'button',text:T('Πρόσθεσέ τα και σε αυτόν τον λογαριασμό','Add them to this account too'),onclick:function(){ go('merge'); }}),
     h('p',{class:'foot',text:T('Π.χ. αν είναι δικά σου και άλλαξες λογαριασμό.','E.g. if they are yours and you changed account.')}),
-    h('button',{class:'linkbtn',type:'button',text:T('Αποσύνδεση','Sign out'),onclick:function(){ var run=function(){ return C().signOut({}); }; (B.tripSignOut?B.tripSignOut(run):run()).then(function(r){ if(r&&r.cancel) return; sh.close(); remount(); }); }})),onclose:function(){ askOpen=false; }}); },400); });   /* m-safety-contact-app: με έξοδο σε εξέλιξη ρωτά πρώτα· η επαφή ασφαλείας φεύγει από το κινητό */
+    h('button',{class:'linkbtn',type:'button',text:T('Αποσύνδεση','Sign out'),onclick:function(){ var run=function(){ return C().signOut({}); }; (B.tripSignOut?B.tripSignOut(run):run()).then(function(r){ if(r&&r.cancel) return; sh.close(); remount(); }); }})),onclose:function(){ me.off=true; if(askCur===me) askCur=null; }}); },400); });   /* m-safety-contact-app: με έξοδο σε εξέλιξη ρωτά πρώτα· η επαφή ασφαλείας φεύγει από το κινητό */
 
 /* ---------- εκκίνηση ---------- */
 setTimeout(doLink,400);

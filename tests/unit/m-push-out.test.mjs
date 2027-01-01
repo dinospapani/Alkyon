@@ -8,7 +8,7 @@ import { FakeServer, device } from './harness.mjs';
 
 const av = fs.readFileSync(new URL('../../v4/alerts-view.js', import.meta.url), 'utf8');
 const part = (a, b) => { const i = av.indexOf(a), j = av.indexOf(b, i); assert.ok(i > 0 && j > i, a); return av.slice(i, j); };
-const CODE = part('var pushOutG=0', 'function pushWrite(){') + part('function psH(){', 'function dropServer(){');
+const CODE = part('var pushOutG=0', 'function pushWrite(u){') + part('function psH(){', 'function dropServer(){');
 const trip = fs.readFileSync(new URL('../../v4/trip.js', import.meta.url), 'utf8');
 const settle = async () => { for (let i = 0; i < 60; i++) await new Promise(r => setImmediate(r)); };
 
@@ -91,7 +91,7 @@ test('δύο εγγραφές του Α μαζί που αργούν → ακυ�
   const p = phone(); await p.start(); let go; p.hold(new Promise(r => { go = r; })); p.ctx.pushServer(); p.ctx.pushServer(); await settle(); await p.out(); go(); await settle(); assert.equal(reach(p), null);
 });
 test('το τέλος της εξόδου έφτασε μέσα στον τελευταίο συγχρονισμό → δεν κρατιέται η συνδρομή', async () => { const p = phone(); await p.start(); p.B.pushKeep = 'end'; p.B.tripEndPending = () => 0; await p.out(); assert.equal(reach(p), null); });
-test('η πραγματική pushWrite αφήνει το σφάλμα του server να φανεί', () => { const w = part('function pushWrite(){', '/* 1.9.64'); assert.match(w.trim(), /return true; \}\); \}\); \}\); \}$/); });
+test('η πραγματική pushWrite αφήνει το σφάλμα του server να φανεί', () => { const w = part('function pushWrite(u){', '/* 1.9.64'); assert.match(w.trim(), /return true; \}\); \}\); \}\); \}$/); });
 test('ίδιος λογαριασμός (ανανέωση, νέο όνομα) → καμία νέα εγγραφή', async () => { const p = phone(); await p.start(); const w = p.writes(); await p.login('u1'); assert.equal(p.writes(), w); });
 test('store.js: η συνδρομή φεύγει ΠΡΙΝ από την έξοδο στον server, και αν κολλήσει η αποσύνδεση ολοκληρώνεται', async () => {
   const d = device(new FakeServer()), log = [], f = d.ctx.fetch; d.ctx.fetch = async (u, o) => { if (/logout/.test(u)) log.push('logout'); return f(u, o); };

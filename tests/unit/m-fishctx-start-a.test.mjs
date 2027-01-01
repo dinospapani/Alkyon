@@ -25,7 +25,7 @@ async function pair() { const srv = new FakeServer(), a = mk(srv, { seed: true }
 test('Ασφάλεια (μπλοκάρει το release): payload safety_trips / safeLoc / args του ▶ ίδια με το main', () => {
   const s = SRC('v4/trip.js'), h = x => crypto.createHash('sha256').update(x || '').digest('hex').slice(0, 16);
   const fn = name => { const i = s.indexOf('\nfunction ' + name + '('); const j = s.indexOf('\nfunction ', i + 5); return s.slice(i, j); };
-  assert.equal(h(fn('pushTrip')), '350e107dda46f4a0'); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
+  assert.equal(h(fn('pushTrip')), '41b3eaab8bc5f467' /* δηλωμένη αλλαγή m14 (Μ1.57, DOT-M14-REVIEW-01): μόνο ο έλεγχος της απάντησης· το payload φυλάγεται στο m14-trip-ack */); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
   assert.equal(h(s.match(/var args=\{prof:tProf[^\n]*?\};/)[0]), 'c26fbc46e9465769');
 });
 
@@ -119,5 +119,5 @@ test('Κώδικας: η Έναρξη γράφει vesselId + vesselSnap, η σ�
   const t = SRC('v4/trip.js');
   assert.match(t, /B\.vessels\.startSnap\(/); assert.match(t, /flag\('fishstart'\)|flags\.on\('fishstart'\)|B\.flag\('fishstart'/);
   assert.match(SRC('v4/store.js'), /k==='alkyon-limits'&&v&&B\.vessels&&B\.vessels\.blobLimits/); assert.match(SRC('v4/alerts-view.js'), /B\.vessels\.blobLimits\(L0\)/);
-  assert.ok(!/alkyon-vessels-pend/.test(SRC('v4/store.js')));
+  assert.ok(!/alkyon-vessels-pend/.test(SRC('v4/store.js').match(/var SETS=\[[^\]]*\]/)[0]) /* δηλωμένη αλλαγή m14 (Μ13.43): το store.js το φυλάει τοπικά στην αλλαγή λογαριασμού· στο SETS δεν μπαίνει */);
 });

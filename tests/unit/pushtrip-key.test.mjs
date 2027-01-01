@@ -15,16 +15,16 @@ function fn(src, name) { const i = src.indexOf('function ' + name + '('); assert
 
 /* server: answers in order from `plan` — 'ok', 'net' (fetch fails), 'col:<name>' (PGRST204 for that column), '500' */
 function make(plan) {
-  const sent = [], state = { active: true, id: 'trip-1', hbk: 'k'.repeat(48), due: Date.now() + 36e5, last: { lat: 34.7, lon: 32.4, t: Date.now() }, sil: 60 };
+  const sent = [], state = { active: true, id: 'trip-1', tuid: 'u1', hbk: 'k'.repeat(48), due: Date.now() + 36e5, last: { lat: 34.7, lon: 32.4, t: Date.now() }, sil: 60 };
   const ls = { s: state }, load = () => ls.s, save = s => { ls.s = s; };
-  const cl = { session: () => ({ name: 'D' }), rest: async (p, o) => { const body = JSON.parse(o.body); sent.push(body); const a = plan.shift() || 'ok';
+  const cl = { session: () => ({ name: 'D', uid: 'u1' }), rest: async (p, o) => { const body = JSON.parse(o.body); sent.push(body); const a = plan.shift() || 'ok';
     if (a === 'net') throw new TypeError('Failed to fetch');
     if (a.startsWith('col:')) throw new Error(`HTTP 400 {"code":"PGRST204","message":"Could not find the '${a.slice(4)}' column of 'safety_trips' in the schema cache"}`);
     if (a === '500') throw new Error('HTTP 500 boom'); return { ok: true }; } };
   /* r-sos (15/12/2026, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): η pushTrip στέλνει πρώτα και γλώσσα / ζώνη / αριθμό / τύπο εξόδου (safeLoc, locOK)· εδώ ο ψεύτικος
      server τα δέχεται (ίδια σειρά απαντήσεων), οπότε οι έλεγχοι για κλειδί / μπαταρία / βασική μορφή μένουν ίδιοι. */
   /* r-overdue Α2 (15/12, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): η pushTrip ρωτά αν υπάρχει παράταση που δεν έφτασε (extOpen/extWant/dueFor)· εδώ δεν υπάρχει, άρα όπως πριν */
-  const src = 'var extOK=true, srv=\'\'; var hbkOK=true; var locOK=true; var extSup=true; function hasContact(d){ return !!(d.phone||d.email||d.tgLinked); }\n' + ['extOpen', 'alertOn', 'extWant', 'dueFor'].map(n => fn(TRIP, n)).join('\n') + '\n' + fn(TRIP, 'safeLoc') + '\n' + fn(TRIP, 'pushTrip') + '\nreturn {pushTrip, st:()=>({extOK, hbkOK}), loc:()=>locOK};';
+  const src = 'var extOK=true, srv=\'\', ackU=\'\'; var hbkOK=true; var locOK=true; var extSup=true; function hasContact(d){ return !!(d.phone||d.email||d.tgLinked); }\n' + ['extOpen', 'alertOn', 'extWant', 'dueFor', 'pushUid', 'pushSig', 'tripU', 'tripMine' /* m14, δηλωμένη αλλαγή */].map(n => fn(TRIP, n)).join('\n') + '\n' + fn(TRIP, 'safeLoc') + '\n' + fn(TRIP, 'pushTrip') + '\nreturn {pushTrip, st:()=>({extOK, hbkOK}), loc:()=>locOK};';
   const M = new Function('load', 'save', 'Cl', 'T', 'battPct', 'fn', 'nativeSync', 'B', src)(load, save, () => cl, x => x, () => 80, async () => {}, () => {}, { EN: false });
   return { M, sent, load };
 }
