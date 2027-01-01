@@ -37,6 +37,7 @@ def ctx(b, sw=False, **kw):
     c=b.new_context(viewport={'width':390,'height':844}, service_workers='allow' if sw else 'block')
     c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
     c.add_init_script(init(**kw))
+    c.add_init_script("if(localStorage.getItem('alkyon-v4-wxcard-test')==null) localStorage.setItem('alkyon-v4-wxcard-test','true');") # m-wxcard-on: η νέα κάρτα είναι μόνιμη· τα παλιά tests της πάνω κάρτας την κρατούν κλειστή, όποιο τη θέλει γράφει alkyon-v4-wxcard ή -test false
     c.route('**/*open-meteo.com/**',respond)
     c.route(NOT_LOCAL, lambda r: r.abort())
     return c
