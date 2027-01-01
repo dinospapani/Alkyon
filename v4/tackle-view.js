@@ -1540,13 +1540,15 @@ function form(it,opt){
   /* αντίγραφο ανά είδος αξεσουάρ: Φελλός → Βαρίδι → Φελλός τα φέρνει όλα πίσω. Μόνο όταν το είδος το άλλαξες εσύ (όχι νέο μοντέλο Βιβλιοθήκης) */
   var akP=ak.value, akS={}, akIn=null, akW=false;
   function akBack(){ var s0=akIn; akIn=null; if(!s0) return; shV=s0.v; shRaw=s0.raw; shIn.value=s0.t; shOp=false; acS.c=s0.c.slice(); acS.glow=s0.g; acS.act=null; acS.open=false; awExtra=s0.x.slice(); awSel=s0.s.slice(); awQ=Object.assign({},s0.q); awMem=Object.assign({},s0.m); awTouched=s0.d; awMoreW=s0.mw; if(!qt.readOnly) qSet(s0.n===''?null:+s0.n); vis(); }
-  function curCols(){ var o={type:'lure',kind:kd.value,color:co.value}; try{ if(lx) lx.read(o); }catch(x){} return artCols(o); }
+  /* m-tk-rowart: επεξεργασία με νέο χρώμα → η εικόνα δεν κρατά τα παλιά πεδία (πλάτη / κοιλιά…)· ίδιος κανόνας με την αποθήκευση («ξεδιαλεγμένο χρώμα») */
+  function colRead(o){ try{ if(lx) lx.read(o); }catch(x){} if(e&&e.type==='lure'&&e.color&&co.value.trim()!==String(e.color).trim()&&LCK.every(function(k){ return !o[k]||o[k]===(e[k]||lx0[k]); })){ LCK.forEach(function(k){ delete o[k]; }); o.color=co.value.trim(); } return o; }
+  function curCols(){ return artCols(colRead({type:'lure',kind:kd.value,color:co.value})); }
   /* προεπισκόπηση: χωρίς φωτογραφία, το σχέδιο με τα χρώματα που γράφει ο χρήστης */
   var prev=h('span',{class:'tkprev art'});
-  function upd(){ var v=ty.value, o={type:v,kind:v==='acc'?ak.value:kd.value,color:co.value}; if(v==='lure'){ try{ if(lx) lx.read(o); }catch(x){} }
+  function upd(){ var v=ty.value, o={type:v,kind:v==='acc'?ak.value:kd.value,color:co.value}; if(v==='lure') colRead(o);
     var li=libImg({img:libI}); if(li&&v!=='set'){ prev.className='tkprev lib'; prev.replaceChildren(h('img',{src:li,alt:''}),h('small',{text:T('Φωτογραφία: ','Photo: ')+libCredit({img:libI})})); } else { prev.className='tkprev art'; prev.innerHTML=artHtml(o); }
     prev.hidden=!pv.hidden||v==='set'||lcOn();
-    var t=kdPick.querySelector('.tkpk.on .tkpa'); if(t&&v==='lure') t.innerHTML=artOf('lure',kd.value,artCols(o)); }
+    if(v==='lure'){ var ah=artOf('lure',kd.value,artCols(o)); [].forEach.call(kdPick.querySelectorAll('.tkpk.on .tkpa,.tkpsel .tkpa'),function(t){ if(t._ah!==ah){ t._ah=ah; t.innerHTML=ah; } }); } } /* m-tk-rowart (Dinos 30/12): και η γραμμή «✓ … Αλλαγή» που φαίνεται, όχι μόνο το κρυμμένο πλακίδιο */
   phRow.insertBefore(prev,pv);
   /* ===== m-lure-form (Φ1, Dinos 17/12 19:08 · brief claude/alkyon-m-lure-form-brief-2026-12-17.md + Κ1.204) =====
      Μόνο για «Τεχνητό»: κάρτα (μάρκα, «Μοντέλο · Χρώμα», φωτογραφία, «Όχι αυτό; Διάλεξε άλλο»), γραμμές με «Αλλαγή ›»
