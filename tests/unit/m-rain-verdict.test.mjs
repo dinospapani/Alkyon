@@ -14,4 +14,5 @@ test('χωρίς waveOff μένει το wave· waveOff μέσα στο όριο
 test('η αποθήκη του σημείου κρατά το κύμα ανοιχτά',()=>{ const r=new Function('fc','function r1(v){return v;}'+fn(X,'wOf')+fn(X,'cfPack')+'return cfPack(fc);')({tz:0,days:[{hours:[q('09',0.5,1.3),q('10',0.7,null),q('11',null,null)]}]}); assert.deepEqual(r.map(a=>a[4]),[1.3,0.7,null]); });
 test('παλιά αποθήκη (με το μειωμένο κύμα) μετρά ως παλιά και ζητιέται ξανά',()=>{ assert.match(X,/if\(e\.v!==8\) e\.cut=1/); assert.match(X,/o\.v=8/); });
 test('παλιά αποθήκη χωρίς σήμα: κύμα άγνωστο, ποτέ το μειωμένο',()=>{ const h=new Function('e','function lims(){return {wave:1.2};}'+fn(W,'hfc')+'return hfc(e);'), r=[[Date.now(),13,23,180,0.5,5,3]]; assert.equal(h({cut:1,h:r}).days[0].hours[0].wave,null); assert.equal(h({h:r}).days[0].hours[0].wave,0.5); assert.equal(h({cut:1,h:[[Date.now(),13,23,180,1.4,5,3]]}).days[0].hours[0].wave,1.4); });
-test('η ετικέτα «υπολογίζουμε ως εδώ» είναι πάνω από τα βέλη ρεύματος',()=>{ assert.match(SRC('v4/ownzone.js'),/zIndexOffset:\d+/); });
+/* δηλωμένη αλλαγή m-map-declutter (Dinos 1/1/2027 10:24): η μόνιμη ετικέτα «υπολογίζουμε ως εδώ» έφυγε, άρα και ο έλεγχος ότι είναι πάνω από τα βέλη ρεύματος */
+test('οι τελείες δεν έχουν μόνιμη ετικέτα στον χάρτη',()=>{ assert.doesNotMatch(SRC('v4/ownzone.js'),/ozmk|L\.marker/); });

@@ -93,8 +93,9 @@ B.navTiles=function(lat,lon,pad){ if(lat==null||lon==null) return Promise.resolv
 /* οι περιοχές του κόσμου όπου απαγορεύεται το ψάρεμα αναψυχής ή το καλάμι, στη μορφή των ZONES */
 var NWZ=[];
 B.navWorldZones=function(){ return NWZ; };
-function nwZonesFor(lat,lon){ if(B.region&&B.region(lat,lon)) { NWZ=[]; return Promise.resolve(NWZ); }
-  return B.navTiles(lat,lon,0.3).then(function(fs){ NWZ=fs.filter(function(f){ return f._s===2; }).map(function(f){ return {n:f.n,d:[f.c,f.d].filter(Boolean).join(' · '),p:f.g,b:f.b,w:1,i:f.i,se:f.se==='Seasonal'?1:0}; }); return NWZ; }); }
+function nwZonesFor(lat,lon){ if(B.region&&B.region(lat,lon)) { NWZ=[]; zch(); return Promise.resolve(NWZ); }
+  return B.navTiles(lat,lon,0.3).then(function(fs){ NWZ=fs.filter(function(f){ return f._s===2; }).map(function(f){ return {n:f.n,d:[f.c,f.d].filter(Boolean).join(' · '),p:f.g,b:f.b,w:1,i:f.i,se:f.se==='Seasonal'?1:0}; }); zch(); return NWZ; }); }
+function zch(){ try{ if(B.wxPill) B.wxPill.sync(); }catch(e){} } /* ήρθαν άλλες ζώνες → η ετικέτα του σταυρού ξανακρίνει αμέσως */
 B.navWorldZonesFor=nwZonesFor;
 /* m-map-tapcard: φορτώθηκαν ΟΝΤΩΣ τα κομμάτια για το σημείο; (το nwZonesFor σε αποτυχία γυρίζει κενή λίστα, ίδια με «καμία ζώνη») */
 B.navWorldOk=function(lat,lon){ if(B.region&&B.region(lat,lon)) return true; if(!NW.idx||!NW.idx.t) return false; return nwKeys(lat,lon,0).every(function(k){ return !NW.idx.t[k]||!!NW.t[k]; }); };
@@ -105,6 +106,14 @@ B.zoneCheck=function(lat,lon){ var DR=B.dlsZones&&B.dlsZones.restr?B.dlsZones.re
     if(!inside) rs.forEach(function(r){ for(var i=0;i<r.length;i++){ var dd=segDist(pt,r[i],r[(i+1)%r.length]); if(dd<d) d=dd; } });
     var o={z:z,inside:inside,d:inside?0:d,rule:ru}; if(!best||o.d<best.d||(o.d===best.d&&best.rule&&best.rule.k==='info'&&!(ru&&ru.k==='info'))) best=o; });
   return best; };
+/* m-map-declutter: τα περιγράμματα των ζωνών που ισχύουν (ίδιος κανόνας με το zoneCheck) και ακουμπούν το πλαίσιο b = [νότος, δύση, βορράς, ανατολή] */
+B.zonesIn=function(b){ /* μία χαλασμένη ζώνη δεν κρύβει τις υπόλοιπες */ var DR=B.dlsZones&&B.dlsZones.restr?B.dlsZones.restr():[], md=B.zoneMode?B.zoneMode():null, out=[];
+  (window.ZONES||[]).concat(DR||[]).concat(window.ZONES_GR||[]).concat(NWZ||[]).forEach(function(z){ try{ var rs=rings(z.p).filter(function(r){ var q=r._bb; if(!q){ q=r._bb=[1e9,1e9,-1e9,-1e9]; r.forEach(function(p){ if(p[0]<q[0]) q[0]=p[0]; if(p[1]<q[1]) q[1]=p[1]; if(p[0]>q[2]) q[2]=p[0]; if(p[1]>q[3]) q[3]=p[1]; }); } return q[0]<=b[2]&&q[2]>=b[0]&&q[1]<=b[3]&&q[3]>=b[1]; });
+    if(!rs.length) return; var ru=B.zoneRule?B.zoneRule(z,md):null; if(ru&&ru.k==='ok') return; out=out.concat(rs); }catch(e){} });
+  return out; };
+/* υπογραφή όσων κρίνουν το zonesIn: ποιες ζώνες (ταυτότητα γεωμετρίας, όχι πλήθος), ποια μέρα (εποχικοί κανόνες), ποιος τρόπος ψαρέματος */
+var ZID=typeof WeakMap==='function'?new WeakMap():null, ZN=0; function zid(o){ if(!o||typeof o!=='object'||!ZID) return 0; var i=ZID.get(o); if(!i){ i=++ZN; ZID.set(o,i); } return i; }
+B.zonesSig=function(d){ var DR=B.dlsZones&&B.dlsZones.restr?B.dlsZones.restr():[], n=0, h=0; [window.ZONES,DR,window.ZONES_GR,NWZ].forEach(function(L){ (L||[]).forEach(function(z){ n++; h=(h*31+zid(z&&z.p))>>>0; }); h=(h*31+7)>>>0; }); d=d||new Date(); return [n,h,d.getFullYear(),d.getMonth(),d.getDate(),B.zoneMode?JSON.stringify(B.zoneMode()):''].join(); };
 /* 1.13.3: τοπικές απαγορεύσεις των Λιμενικών Αρχών της Ελλάδας (gr-local.js): γεωμετρίες με συντεταγμένες και λιμάνια */
 function gwIn(w,d){ if(!w) return true; d=d||new Date(); var md=('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); return w[0]<=w[1]?(md>=w[0]&&md<=w[1]):(md>=w[0]||md<=w[1]); }
 function gDist(pt,g){ var p=g.p, m=g.m||0, d=1e9, i;

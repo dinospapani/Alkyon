@@ -2423,11 +2423,9 @@ body:has(.sx:not(.stl):not([hidden])) .mobundo{top:calc(var(--safe-t,0px) + 84px
 .wxcard .wcnums.o4 .wcn.own{flex:1.34}.wxcard .wcnums.o4 .wcn:nth-child(4){flex:1.12;border-left:1.5px solid rgba(var(--wt-rgb),.35);padding-left:6px}
 .wxcard .wcn.own i,.wxcard .wcn.own small{color:var(--wt-ink)}.wxcard .wcn.own i{font-weight:800}.wxcard .wcn s{text-decoration:none;font-weight:700;margin-right:1px}
 .wcown:not(.o4){font-size:14px;font-weight:700}
-.wxdep.own b{font-weight:700;font-size:13.5px}.wxdep.warn b{color:#F5C542}.wxdep.two{white-space:pre-line;max-width:190px}
+.wxdep.two{white-space:pre-line;max-width:190px}
 @media (max-width:370px){ .wxcard .wcnums.o4{gap:2px}.wxcard .wcnums.o4 .wcn:first-child{flex:1.3}.wxcard .wcnums.o4 .wcn:nth-child(2){flex:.68}.wxcard .wcnums.o4 .wcn:nth-child(4){flex:1.02;padding-left:4px}.wxcard .wcnums.o4 .wcn b{font-size:21px}.wxcard .wcnums.o4 .wcn i,.wxcard .wcnums.o4 .wcn small{font-size:11.5px} }
 /* m-own-zone */
-.ozmk{pointer-events:auto}.ozl span{position:absolute;transform:translate(-50%,-50%);display:block;white-space:nowrap;text-align:center;padding:5px 10px;min-height:32px;box-sizing:border-box;border-radius:11px;background:rgba(11,27,36,.84);color:#fff}
-.ozl b{display:block;font:700 12.5px/1.25 var(--font)}.ozl i{display:block;font:600 12px/1.25 var(--font)}
 /* ---------- m-map-overlap (26/12/2026): ώρα στους σταθμούς όταν ο χάρτης δείχνει άλλη ώρα · η πινέζα πρόγνωσης γυρίζει γύρω από το σημείο της ---------- */
 .wstt{position:absolute;left:50%;top:31px;translate:-50% 0;margin-top:1px;padding:1px 6px 2px;border-radius:7px;background:rgba(11,27,36,.88);color:#fff;font:600 12px/1.2 var(--font);white-space:nowrap;text-shadow:none;text-align:center}
 .wstt b{font:800 13px/1.2 var(--font)}
@@ -2503,3 +2501,38 @@ html.nightred .tgmob{background:#1a0000;box-shadow:0 0 0 3px #fff}
 /* <<< m-trip-gear */
 /* m-wave-tell: «Πώς είναι;» δίπλα στο «Κύμα Alkyon» */
 .wcask{flex:none;min-height:44px;min-width:44px;padding:0 12px;margin:4px 0 0;border:1.5px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+
+/* ---------- m-map-declutter (Dinos 1/1/2027): μία ετικέτα στον σταυρό, εισαγωγή για τις τελείες ---------- */
+.wxpill{display:flex;flex-direction:column;align-items:stretch;gap:2px;pointer-events:auto;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.wxpill:focus-visible{outline:3px solid var(--accent,#a84328);outline-offset:2px}
+.wxpill .wpx{display:none}
+.wxpill .wp1,.wcx .wp1{display:flex;align-items:center;gap:5px}
+.wxpill .wp2,.wxpill .wp3{font:600 13px/1.25 var(--font);padding-left:5px}
+.wxpill .wp2{color:#3D5560}.wxpill .wp3>span{display:block}.wxpill .wp3 i,.wcx .wp3 i{font-style:normal}.wxpill .wp3 i{display:none}
+.wxpill .wp3.warn{color:#8A5A00;font-weight:750}
+:is(.wxpill,.wcx) .wp2{display:flex;align-items:center;gap:5px}:is(.wxpill,.wcx) :is(.wp2,.wp3) b{font-weight:800;font-size:14px}.wxpill .wp2 b{color:#0B1B24}.wxpill.away .wp2 b{color:#fff}.wxpill .wp2 .wpv.warn b{color:#8A5A00}.wxpill .wp2 .wpv.bad b{color:#B3261E}.wxpill.away .wp2 .wpv.warn b{color:#F5C542}.wxpill.away .wp2 .wpv.bad b{color:#FF9B8A}
+:is(.wxpill,.wcx) .wps{flex-direction:row;gap:4px;white-space:nowrap}:is(.wxpill,.wcx) .wps em{font:700 12.5px/1.2 var(--font)}:is(.wxpill,.wcx) .wps.ok{padding:0 8px}
+.wxpill.away .wp2{color:#D5DEE8}.wxpill.away .wp3.warn{color:#F5C542}
+.wxpill.two{flex-wrap:nowrap}.wxpill.two .wp1{flex-wrap:wrap;row-gap:2px}
+.wxpill.edge{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 7px;max-width:calc(100vw - 16px)}
+.wxpill:is(.edge,.off) .wpx{display:block;font:750 13px/1.25 var(--font);padding-left:5px}.wxpill.edge .wp2,.wxpill.edge .wp3{padding-left:0}.wxpill.edge .wp3>span{display:inline}.wxpill.edge .wp3 i{display:inline}.wxpill.edge .wp3{white-space:normal}.wxpill.edge .wp3>span{white-space:nowrap}.wxpill.edge,.wxpill.edge.two{justify-content:flex-start;padding-right:9px}
+.wxcard .wcx{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;width:100%;min-height:44px;margin:0 0 2px;padding:5px 8px;border:0;border-bottom:1px solid rgba(var(--wt-rgb),.18);background:none;color:inherit;font:650 14px/1.25 var(--font);text-align:left}
+.wxcard .wcx[hidden]{display:none}.wcx .wp2,.wcx .wp3{font:600 13px/1.25 var(--font)}
+.wcx .wps{flex:none;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font:800 14px/1 var(--font);color:#fff;background:#6B7780}
+.wcx .wps.ok{background:#12804F;padding:0 8px}.wcx .wps.warn{background:#F5C542;color:#1b1300}.wcx .wps.bad{background:#C62828}.wcx .wps.night{background:#1B2A55}
+.wcx .wpv{display:inline-flex;align-items:center;gap:2px}.wcx .wpa,.wcx .wpi{display:inline-flex}.wcx .wpi svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.wcx .wpd{font-style:normal;opacity:.45}.wcx .wpt{font-weight:800}
+.wcx .wpv.warn,.wcx .wpg.warn,.wcx .wp3.warn{color:var(--wc-warn);font-weight:800}.wcx .wpv.bad,.wcx .wpg.bad{color:var(--wc-bad);font-weight:800}
+.wpsh{margin:6px 0 10px}.wpsh>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.wpsh dt{font-size:15px}.wpsh dd{margin:0;font-weight:750;font-size:16px;text-align:right}.wpsh dd.bad{color:var(--poor)}.wpsh .wpa{display:inline-block;margin-right:5px;vertical-align:-2px}.wpsh .wpa svg{display:block}
+.wcx .wpx{font:750 13px/1.25 var(--font)}
+.wpshv{font-weight:700;margin:2px 0 4px}.wpdq,.lozq{min-height:44px;text-align:left}
+.ozin{position:fixed;z-index:12;box-sizing:border-box;width:min(276px,calc(100vw - 24px));padding:4px 8px 12px 16px;border-radius:18px;background:#fff;color:#0B1B24;box-shadow:0 6px 22px rgba(10,30,45,.45),0 0 0 1px rgba(11,27,36,.18);font:500 14px/1.36 var(--font)}
+.ozin .ozih{display:flex;align-items:center;justify-content:space-between;gap:8px}.ozin .ozih b{font-size:15px;font-weight:800}.ozin button{min-height:44px;padding:0 10px;border:0;background:none;color:#A33A1E;font:800 15px var(--font)}
+.ozin p{margin:0;padding-right:8px}
+.ozin .ozia{position:absolute;left:calc(var(--ax) - 1.25px);top:-21px;height:21px;width:2.5px;background:#0B1B24}.ozin .ozia::before{content:"";position:absolute;left:50%;top:-9px;width:9px;height:9px;margin-left:-7px;border:2.5px solid #0B1B24;border-radius:50%;background:#fff}
+.ozin.up .ozia{top:auto;bottom:-21px}.ozin.up .ozia::before{top:auto;bottom:-9px}
+html.nightred .ozin{background:#120000;color:#ff8a78;box-shadow:0 0 0 1px #ff5a45}html.nightred .ozin button{color:#ff8a78}
+/* κόκκινη νύχτα: σκούρο φόντο, ανοιχτά γράμματα· αλλιώς το «πάνω από το όριό σου» έβγαινε κόκκινο πάνω σε κόκκινο */
+html.nightred :is(.wxpill,.wxpill.away,.wxpill.past){background:#120000;color:#fff;box-shadow:0 0 0 2px #ff8a78}
+html.nightred .wxpill .wp2,html.nightred .wxpill .wp2 b{color:#fff}
+html.nightred .wxpill :is(.wpv,.wpg,.wp3):is(.warn,.bad),html.nightred .wxpill .wp3.warn{color:#FFE08A}
+html.nightred :is(.wxpill,.wcx) .wps,html.nightred :is(.wxpill,.wcx) .wps *{background:#fff;color:#120000}
