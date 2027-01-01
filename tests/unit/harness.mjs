@@ -71,8 +71,8 @@ export class FakeServer {
 export function device(server, { uid = 'u1', now = () => Date.now(), patch = (src) => src } = {}) {   /* patch: m-sync-stock, για «παλιά έκδοση» της εφαρμογής */
   const mem = new Map();
   const quota = { limit: Infinity };
-  const localStorage = { getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => { if (String(v).length > quota.limit) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } mem.set(k, String(v)); }, removeItem: k => mem.delete(k), clear: () => mem.clear() };
-  const ls = { get(k, d) { const v = localStorage.getItem(k); try { return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); } };
+  const localStorage = { getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => { if (String(v).length > quota.limit) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } mem.set(k, String(v)); }, removeItem: k => mem.delete(k), clear: () => mem.clear(), key: i => [...mem.keys()][i] ?? null, get length() { return mem.size; } };
+  const ls = { get(k, d) { const v = localStorage.getItem(k); try { return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }, raw: k => localStorage.getItem(k) };
   const emitted = [];
   const AK = { T: (a) => a, ls, emit: (n) => emitted.push(n), prof: () => 'boat', EN: false, toast() {}, pest: () => false };
   const fetchFn = async (url, opt = {}) => {

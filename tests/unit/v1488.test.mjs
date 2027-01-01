@@ -73,7 +73,7 @@ test('GPS diagnostic: every stage counts, on Android, iOS and in the app', () =>
   assert.ok(pl.includes('r.put("diag"') && sw.includes('"diag": d'), 'the counters travel with the points');
   for (const k of ['js', 'jsAcc', 'jsNear', 'nat', 'natAcc', 'mNear', 'mJump', 'mg', 'half', 'end', 'raw', 'stops', 'cut', 'out', 'eps', 'gapMax', 'gaps60', 'kmRaw']) assert.ok(new RegExp('\\b' + k + ':').test(fn(TRIP, 'gpsDiag')), 'trip diagnostic field ' + k);
   assert.ok(TRIP.includes("if(tk.gps) rec.gps=tk.gps"), 'stored with the trip'); assert.ok(/setTimeout\(function\(\)\{ go\('timeout'\); \},5000\)/.test(TRIP), 'the end of the trip waits up to 5 s for the background points');
-  assert.ok(fn(TRIP, 'trackOut').includes('dwell(t.pts)') && fn(TRIP, 'trackOut').includes('pathM(dw.pts)'), 'stops are removed before the line is saved and before the distance is measured');
+  assert.ok(fn(TRIP, 'takeTrack').includes('dwell(t.pts)') && fn(TRIP, 'takeTrack').includes('pathM(dw.pts)'), 'stops are removed before the line is saved and before the distance is measured');
   assert.ok(rd('v4/profile-view.js').includes('B.gpsVerdict(g,t.endMs-t.startMs)'), 'shown in Admin with the same rule');
 });
 

@@ -170,7 +170,7 @@ test('η σύνδεση έληξε μόνη της (401): η επαφή ΜΕΝΕ
   a.st.uid = ''; assert.equal(a.api.guard(), false); assert.equal(await a.api.pull(), null); assert.equal(a.st.safe.email, 'anna@x.com'); assert.equal(a.st.safe.cuid, 'u1');
   assert.match(a.api.line().t, /Χωρίς λογαριασμό: μόνο υπενθύμιση στο κινητό · Ρύθμιση ›/);
   a.st.uid = 'u1'; assert.equal(a.api.guard(), false); assert.equal(a.st.safe.email, 'anna@x.com');
-  assert.ok(!/alkyon-safe|cClear|tripSignOut/.test(fs.readFileSync(path.join(ROOT, 'v4/store.js'), 'utf8')), 'το store.js δεν αγγίζει την επαφή');
+  const SJ = fs.readFileSync(path.join(ROOT, 'v4/store.js'), 'utf8'); assert.ok(!/cClear|tripSignOut/.test(SJ) && !/(removeItem|rmk|ls\.set)\('alkyon-safe'/.test(SJ), 'το store.js δεν αγγίζει την επαφή'); /* δηλωμένη αλλαγή DOT-M14-FINAL3: το store.js διαλέγει ποια θέση εξόδου διαβάζεται, δεν γράφει επαφή */
 });
 test('αργή απάντηση του ΠΡΟΗΓΟΥΜΕΝΟΥ λογαριασμού δεν γράφεται στο κινητό του νέου', async () => {
   const srv = new Srv(); srv.c.u1 = { ...ANNA }; srv.slow = 30; const a = phone(srv); const p = a.api.pull(); a.st.uid = 'u2'; await p;
