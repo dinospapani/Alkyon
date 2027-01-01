@@ -185,3 +185,4 @@ test('επιστροφή παλίρροιας: γράφει σημάδι, συν
   const c = app({ bites: [q, fish(2)] }); c.Z.boot(); await till(() => c.sheets.length); assert.deepEqual([J(c.b(0).tz0.kt), c.b(0).tide, c.sheets.length, c.b(1).tz], [['tide', 'cur'], 'up', 1, 120]);
   const d = app({ bites: [q] }), sy = d.AK.cloud.sync; d.AK.cloud.sync = () => sy().then(() => { d.AK.ls.set('alkyon-sess', { access_token: 'b', uid: 'u2' }); }); const s = d.mem.get('alkyon-bites'); d.Z.boot(); await new Promise(r => setTimeout(r, 60)); assert.equal(d.mem.get('alkyon-bites'), s);
 });
+test('φόρμα: αλλαγή ώρας ή θέσης σβήνει και την πίεση / ρεύμα της παλιάς στιγμής, για να ξαναϋπολογιστούν', () => { assert.match(SRC('v4/bite-form.js'), /if\(moved\)\{ HK\.forEach[^\n]*delete rec\.cond; delete rec\.condNeed; delete rec\.cdyn; delete rec\.pdyn;/); });
