@@ -8,7 +8,20 @@ function S(){ return B.store; }
 function bc(b){ return Math.max(1,Math.floor(+b.cnt)||1); }
 function ms(b){ return Date.parse((b.date||'1970-01-01')+'T'+(b.time||'12:00')+':00'); }
 function inRange(dateStr){ if(st.range==='all') return true; if(st.range==='custom'&&st.tab!=='spots'){ var cr=ls.get('alkyon-v4-logcr',{})||{}; return (!cr.a||dateStr>=cr.a)&&(!cr.b||dateStr<=cr.b); } var d=Date.parse(dateStr+'T12:00:00'); if(st.range==='year') return dateStr.slice(0,4)===String(new Date().getFullYear()); return Date.now()-d<=(+st.range)*86400000; }
-function seeAll(){ return st.range==='all'?null:h('button',{class:'btn sm seeall',type:'button',text:T('Δες όλα','Show all'),onclick:function(){ st.range='all'; ls.set('alkyon-v4-logrange','all'); draw(); }}); } /* 1.9.15 */
+/* m-log-newyear (Dinos 1/1/2027): την 1/1 το «Φέτος» είναι άδειο και όσα έγραψες φαίνονταν χαμένα. Όσο η καρτέλα δεν έχει τίποτα φετινό και έχει παλιότερα, ανοίγει στο «Όλα».
+   Δεν αποθηκεύεται: με την πρώτη φετινή εγγραφή, το επόμενο άνοιγμα είναι πάλι «Φέτος». Αν διαλέξεις εσύ «Φέτος», μένει «Φέτος» */
+var yrHand=false;
+function autoOff(){ if(st.auto){ st.auto=false; st.range='year'; } }
+function tabDates(){ var bd=function(b){ return B.effort?B.effort.dateOf(b):b.date; }, td=function(t){ return t.date; };
+  if(st.tab==='fish') return S().raw('bites').filter(function(b){ return !b.gear; }).map(bd);
+  if(st.tab==='trips') return S().raw('trips').map(td);
+  if(st.tab==='gear') return B.gearDates?B.gearDates():[];
+  if(st.tab==='stats') return S().bites().filter(function(b){ return !b.gear; }).map(bd).concat(S().raw('trips').map(td));
+  return []; }
+function autoRange(){ if(st.range!=='year'||yrHand) return; var y=String(new Date().getFullYear()), old=false, L=tabDates();
+  for(var i=0;i<L.length;i++){ var k=String(L[i]||'').slice(0,4); if(k===y) return; if(/^\d{4}$/.test(k)&&k<y) old=true; }
+  if(old){ st.range='all'; st.auto=true; } }
+function seeAll(){ return st.range==='all'?null:h('button',{class:'btn sm seeall',type:'button',text:T('Δες όλα','Show all'),onclick:function(){ st.auto=false; st.range='all'; ls.set('alkyon-v4-logrange','all'); draw(); }}); } /* 1.9.15 */
 var RANGES=[['all',T('Όλα','All')],['7',T('7 μέρες','7 days')],['30',T('30 μέρες','30 days')],['year',T('Φέτος','This year')]];
 function nrm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
 /* 1.10.6: στα ελληνικά, δεδομένα που γράφτηκαν στα αγγλικά (είδος, δόλωμα, σημείο) φαίνονται με το ελληνικό όνομα */
@@ -46,13 +59,14 @@ function sizeTxt(b){ var n=bc(b), a=[]; if(b.sz&&{s:1,m:1,l:1}[b.sz]) a.push({s:
 
 function draw(){
   if(!root) return;
+  autoRange();
   var page=h('div',{class:'page'+(quiet?' quiet':'')});
   page.append(h('div',{class:'top'},h('h1',{class:'lt',text:T('Ημερολόγιο','Logbook')}),h('div',{class:'topacts'},h('a',{class:'iconbtn',href:'#guide','aria-label':T('Οδηγός: είδη, μεγέθη, νόμοι','Guide: species, sizes, laws'),title:T('Οδηγός','Guide'),html:B.iconSvg('book')}),syncBtn()))); /* 1.14.35: ο Οδηγός εδώ, όπου γράφεις ψάρια */
-  page.append(B.seg([['trips',T('Έξοδοι','Trips')],['spots',T('Σημεία','Spots')],['fish',T('Ψάρια','Catches')],['gear',T('Εργαλεία','Gear')],['stats',T('Στατιστικά','Stats')]],st.tab,function(v){ st.tab=v; ls.set('alkyon-v4-logtab',v); draw(); },T('Όψη ημερολογίου','Logbook view'))); page.lastChild.classList.add('lseg'); /* 1.9.15: χωράνε και οι 5 */
+  page.append(B.seg([['trips',T('Έξοδοι','Trips')],['spots',T('Σημεία','Spots')],['fish',T('Ψάρια','Catches')],['gear',T('Εργαλεία','Gear')],['stats',T('Στατιστικά','Stats')]],st.tab,function(v){ autoOff(); st.tab=v; ls.set('alkyon-v4-logtab',v); draw(); },T('Όψη ημερολογίου','Logbook view'))); page.lastChild.classList.add('lseg'); /* 1.9.15: χωράνε και οι 5 */
   /* στάδιο 8 (#46, 29/11/2026): το διάστημα ως μενού (μία γραμμή σε κάθε οθόνη), όχι 5 κουμπιά που έβγαιναν εκτός οθόνης */
   var rsel=h('select',{class:'select rngsel','aria-label':T('Διάστημα','Period')});
   RANGES.concat([['custom',T('Από–Έως','From–To')]]).forEach(function(r){ rsel.append(h('option',{value:r[0],text:r[1],selected:st.range===r[0]})); });
-  rsel.value=st.range; rsel.addEventListener('change',function(){ try{ rsel.blur(); }catch(x){} /* period-focus (Dinos 2/12 20:29): στο Android το select κρατούσε το πορτοκαλί πλαίσιο εστίασης μετά την επιλογή */ st.range=rsel.value; ls.set('alkyon-v4-logrange',st.range); draw(); });
+  rsel.value=st.range; rsel.addEventListener('change',function(){ try{ rsel.blur(); }catch(x){} /* period-focus (Dinos 2/12 20:29): στο Android το select κρατούσε το πορτοκαλί πλαίσιο εστίασης μετά την επιλογή */ st.auto=false; st.range=rsel.value; yrHand=st.range==='year'; ls.set('alkyon-v4-logrange',st.range); draw(); });
   var chips=h('label',{class:'rngrow'},h('span',{class:'rngic','aria-hidden':'true',html:'<svg viewBox="0 0 24 24" class="rngic"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'}),h('span',{class:'rnglab',text:T('Διάστημα','Period')}),rsel); /* 2/12: σε κουτί σαν την αναζήτηση */
   if(st.tab!=='spots') page.append(chips);
   if(st.range==='custom'){ var cr=ls.get('alkyon-v4-logcr',{})||{}, ia=h('input',{type:'date',value:cr.a||'','aria-label':T('Από','From')}), ib=h('input',{type:'date',value:cr.b||'','aria-label':T('Έως','To')});
@@ -593,8 +607,8 @@ function lostAnalysis(page,bs){
   if(!shown) return null; if(page) page.append(c); return c;
 }
 B.biteDetail=detail; B.tripDetail=function(t){ tripDetail(t); };   /* tackle-loss: και για τα tests */
-B.view('log',{title:T('Ημερολόγιο','Logbook'),mount:function(el){ root=el; st.tab=ls.get('alkyon-v4-logtab',st.tab)||st.tab; st.range=ls.get('alkyon-v4-logrange',st.range)||st.range; draw(); },unmount:function(){ root=null; },resume:function(){ st.tab=ls.get('alkyon-v4-logtab',st.tab)||st.tab; st.range=ls.get('alkyon-v4-logrange',st.range)||st.range; draw(); }});
+B.view('log',{title:T('Ημερολόγιο','Logbook'),mount:function(el){ root=el; st.tab=ls.get('alkyon-v4-logtab',st.tab)||st.tab; autoOff(); st.range=ls.get('alkyon-v4-logrange',st.range)||st.range; draw(); },unmount:function(){ root=null; },resume:function(){ st.tab=ls.get('alkyon-v4-logtab',st.tab)||st.tab; autoOff(); st.range=ls.get('alkyon-v4-logrange',st.range)||st.range; draw(); }});
 B.on('store',function(k){ if(root&&/^alkyon-(bites|trips|spots|sess|gear|tackle)$/.test(k)) redraw(); });   /* m-sync-live: + tackle (τα ονόματα τεχνητών στο Ημερολόγιο· πριν ερχόταν μόνο επειδή ο συγχρονισμός εξέπεμπε όλα τα είδη) */
 /* 1.10.5: άλλη καρτέλα του Ημερολογίου (π.χ. μετά από «Παλιά ρίψη» → Εργαλεία) */
-B.logTab=function(v){ st.tab=v; ls.set('alkyon-v4-logtab',v); if(root) redraw(); };
+B.logTab=function(v){ if(v!==st.tab) autoOff(); st.tab=v; ls.set('alkyon-v4-logtab',v); if(root) redraw(); };
 })();
