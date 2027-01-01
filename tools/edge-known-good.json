@@ -1,11 +1,14 @@
 {
-  "_": "m-deploy-gate: εκδόσεις server που ανέβηκαν σωστά ΠΡΙΝ υπάρξει αυτόματη καταγραφή (από τα logs του edge-deploy, γραμμή «✅ … τρέχει <build> (<sha>)»). Οι νεότερες γράφονται μόνες τους ως artifact «edge-deployed-<sha>». blocked = ποτέ επιστροφή εκεί, με λόγο.",
+  "_": "m-deploy-gate: εκδόσεις server που ανέβηκαν σωστά ΠΡΙΝ υπάρξει αυτόματη καταγραφή (από τα logs του edge-deploy, γραμμή «✅ … τρέχει <build> (<sha>)»). Οι νεότερες γράφονται μόνες τους ως artifact «edge-deployed-<sha>». blocked = ποτέ επιστροφή εκεί, με λόγο. db_ok = άλλαξε SQL από τότε και ελέγχθηκε ότι η παλιά έκδοση ταιριάζει· ισχύει μόνο για το ίδιο σύνολο SQL (sql = tools/edge_db.py).",
   "known": [
     {"fn": "quick-processor", "sha": "91703889173537c107ce04c256f6a210a477c4c8", "build": "98aad91ccbb7", "run": 52240317487, "date": "2026-12-28", "until": "2027-04-01"},
     {"fn": "watch", "sha": "91703889173537c107ce04c256f6a210a477c4c8", "build": "227c5e6620df", "run": 52240317487, "date": "2026-12-28", "until": "2027-04-01"},
     {"fn": "quick-processor", "sha": "d4749bb0fd529ca3fc0c9088c1f4b866ee2142ac", "build": "0fd1d137f409", "run": 51751132776, "date": "2026-12-25", "until": "2027-04-01"},
     {"fn": "watch", "sha": "d4749bb0fd529ca3fc0c9088c1f4b866ee2142ac", "build": "729da87690dd", "run": 51751132776, "date": "2026-12-25", "until": "2027-04-01"},
     {"fn": "vf-collect", "sha": "173a894a1eae196c86bbd07ba7e2c839b9d6d25d", "build": "8ab2e0468cb9", "run": 50955779429, "date": "2026-12-22", "until": "2027-04-01"}
+  ],
+  "db_ok": [
+    {"fn": "vf-collect", "build": "8ab2e0468cb9", "sql": "4ab61fdcd230d327", "date": "2027-01-01", "why": "μετά το 173a894a μπήκαν μόνο safety-srv, safety-contact και ρόλος vf_reader· τα δύο πρώτα δεν αγγίζουν vf_* ή job_state, το τρίτο δίνει μόνο ανάγνωση στον vf_reader"}
   ],
   "blocked": []
 }

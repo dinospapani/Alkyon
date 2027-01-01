@@ -4,7 +4,9 @@
 # ΜΟΝΟ με το χέρι (Actions › «Alkyon edge deploy» › Run workflow), ποτέ σε push. Μόνο από το main.
 # Πριν: το SHA είναι στο main · ΠΛΗΡΕΣ πράσινο «Alkyon tests» στο ίδιο ακριβώς SHA (tools/ci_gate.py, m-deploy-gate 1/1/2027) · build_edge.py --check.
 # Μετά: η function δίνει στο ?build το αποτύπωμα του αρχείου του SHA (tools/edge-build.py)· αλλιώς κόκκινο.
-# Επιστροφή σε παλιά έκδοση: rollback + sha. Δεν ζητά νέο CI, αλλά δέχεται ΜΟΝΟ έκδοση που αποδεδειγμένα είχε ανέβει σωστά (tools/edge_guard.py).
+# Επιστροφή σε παλιά έκδοση: rollback + sha. Δεν ζητά νέο CI, αλλά δέχεται ΜΟΝΟ έκδοση που αποδεδειγμένα είχε ανέβει σωστά (tools/edge_guard.py)
+#   και ταιριάζει με τη σημερινή βάση (tools/edge_db.py).
+# «Re-run» παλιού deploy δεν γίνεται: θα έτρεχε την παλιά πύλη. Πάντα νέο «Run workflow».
 # Δοκιμή χωρίς deploy: dry_run. Περνά όλη την πύλη και ετοιμάζει τα αρχεία, χωρίς κλειδί· το job «deploy» δεν ξεκινά καν.
 # Το κλειδί είναι το secret EDGE_DEPLOY_TOKEN ΜΟΝΟ στο environment «edge-prod» (δέχεται μόνο main), όχι secret όλου του repo (m-deploy-gate, κρίση Dot 1/1/2027).
 name: Alkyon edge deploy
@@ -37,6 +39,8 @@ permissions:
 env:
   PROJECT: sgfohmqwdwtkhtrebnix
   BASE_URL: https://sgfohmqwdwtkhtrebnix.supabase.co/functions/v1
+  DB_URL: https://sgfohmqwdwtkhtrebnix.supabase.co/rest/v1
+  DB_PUBLIC_KEY: sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA   # το δημόσιο κλειδί της εφαρμογής (v4/store.js), όχι μυστικό
   INPUT_SHA: ${{ inputs.sha }}
   TARGET: ${{ inputs.target }}
   ROLLBACK: ${{ inputs.rollback }}
