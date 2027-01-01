@@ -22,7 +22,7 @@ test('workflow: μόνο με εντολή· SHA στο main· πράσινο CI
   const w = R('.github/workflows/edge-deploy.yml');
   assert.match(w, /^on:\n  workflow_dispatch:/m); assert.doesNotMatch(w, /^\s+push:/m);
   assert.match(w, /merge-base --is-ancestor "\$S" origin\/main/);
-  assert.match(w, /workflows\/tests\.yml\/runs\?head_sha=/);
+  assert.match(w, /ci_gate\.py" --repo "\$GITHUB_REPOSITORY" --sha "\$\{\{ steps\.sha\.outputs\.sha \}\}"/);   // m-deploy-gate: πλήρες CI, όχι απλώς πράσινο
   assert.match(w, /python3 build_edge\.py --check/);
   assert.match(w, /--no-verify-jwt/);
   assert.match(w, /python3 tools\/edge-build\.py "\$src"/);

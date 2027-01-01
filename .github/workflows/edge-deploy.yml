@@ -2,7 +2,7 @@
 # m-wave-1b (Dinos 20/12 15:47 «Ναι», εξαίρεση στον κανόνα «μόνο η Κύρια αλλάζει workflows»): τρίτη επιλογή «vf-collect» (συλλέκτης επαλήθευσης
 #   προγνώσεων, αυτόνομο αρχείο vf-collect-index.ts). Το «both» μένει quick-processor + watch· το vf-collect ανεβαίνει ΜΟΝΟ όταν επιλεγεί ρητά.
 # ΜΟΝΟ με το χέρι (Actions › «Alkyon edge deploy» › Run workflow), ποτέ σε push. Χρειάζεται το GitHub secret SUPABASE_ACCESS_TOKEN.
-# Πριν: το SHA είναι στο main · «Alkyon tests» πράσινο για αυτό το SHA · build_edge.py --check.
+# Πριν: το SHA είναι στο main · ΠΛΗΡΕΣ πράσινο «Alkyon tests» στο ίδιο ακριβώς SHA (tools/ci_gate.py, m-deploy-gate 1/1/2027) · build_edge.py --check.
 # Μετά: η function δίνει στο ?build το αποτύπωμα του αρχείου του SHA (tools/edge-build.py)· αλλιώς κόκκινο.
 # Επιστροφή σε παλιά έκδοση: Run workflow με sha = το παλιό SHA (το log γράφει ποια έκδοση έτρεχε πριν).
 name: Alkyon edge deploy
@@ -48,11 +48,12 @@ jobs:
           [[ "$S" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Χρειάζεται ΠΛΗΡΕΣ SHA (40 χαρακτήρες): $S"; exit 1; }
           git merge-base --is-ancestor "$S" origin/main || { echo "::error::Το $S δεν είναι στο main"; exit 1; }
           echo "sha=$S" >> "$GITHUB_OUTPUT"; git checkout -q "$S"
-      - name: Πράσινο «Alkyon tests» για το SHA
+      - name: ΠΛΗΡΕΣ πράσινο «Alkyon tests» στο ίδιο SHA
         if: ${{ !inputs.rollback }}
         run: |
-          C=$(gh api "repos/${{ github.repository }}/actions/workflows/tests.yml/runs?head_sha=${{ steps.sha.outputs.sha }}&status=success&per_page=1" --jq '.total_count')
-          [ "${C:-0}" -ge 1 ] || { echo "::error::Δεν υπάρχει πράσινο «Alkyon tests» για ${{ steps.sha.outputs.sha }}"; exit 1; }
+          # η πύλη από το commit του ίδιου του workflow, όχι από το SHA που ανεβαίνει (ένα παλιό SHA δεν φέρνει παλιά πύλη)
+          git show "$GITHUB_SHA:tools/ci_gate.py" > "$RUNNER_TEMP/ci_gate.py"
+          python3 -I "$RUNNER_TEMP/ci_gate.py" --repo "$GITHUB_REPOSITORY" --sha "${{ steps.sha.outputs.sha }}"
       - name: build_edge.py --check (τα αρχεία του server ταιριάζουν με τις πηγές)
         run: python3 build_edge.py --check
       - name: Προηγούμενη έκδοση (για επιστροφή)
