@@ -1,5 +1,5 @@
 /* Alkyon 4 · m-map-wxcard α (22/12/2026 · Dinos 21/12 22:04 «Εκδοχή 3», 22/12 11:07 «Ναι για όλα», 22/12 22:01 «Οκ»):
-   ετικέτα καιρού ΠΑΝΩ στον σταυρό του Χάρτη και βάθος ΚΑΤΩ από αυτόν. Πίσω από ρύθμιση συσκευής `alkyon-v4-wxcard` (κλειστή από προεπιλογή)·
+   ετικέτα καιρού ΠΑΝΩ στον σταυρό του Χάρτη και βάθος ΚΑΤΩ από αυτόν. Μόνιμη για όλους από το m-wxcard-on (1/1/2027)·
    η πάνω κάρτα (wxtop.js) μένει όπως είναι.
    - Στο τώρα: λευκή · σύμβολο ✓ / ! / ✕ / ☾ + σταθερός άνεμος + κύμα + ρεύμα (αν είναι ανοιχτά τα Ρεύματα), με βέλη «προς τα πού πάει».
    - Εκτός τώρα: σκούρα (navy), μπροστά η ώρα («Τετ 14:00»)· το ρεύμα φεύγει. Ώρα που πέρασε: γκρι, «πέρασε» αντί για σύμβολο, καμία κρίση. «?» όταν δεν φτάνουν τα δεδομένα.
@@ -15,7 +15,8 @@ var B=window.AK; if(!B) return; var T=B.T, EN=B.EN, HR=3600000;
 var KEY='alkyon-v4-wxcard', pill=null, dep=null, raf=0, lastHtml='', lastCls='', lastDep='', depKey='', depVal, depL=null, depT=0, depSeq=0;
 var ICO={w:'M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3',h:'M2 15c3 0 3-5 6.5-5s3.5 5 7 5 3.5-5 6.5-5',c:'M3 8h13m-4-4 4 4-4 4M21 16H8m4 4-4-4 4-4'}; /* m-map-wxcard-c Β12: τι είναι κάθε τιμή (άνεμος, κύμα, ρεύμα) */
 function ico(k){ return '<span class="wpi" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="'+ICO[k]+'"/></svg></span>'; }
-var EN_=null; function enabled(){ if(EN_==null){ try{ EN_=B.ls.get(KEY,false)===true; }catch(e){ EN_=false; } } return EN_; } /* αλλάζει μόνο από το set(): όχι localStorage σε κάθε καρέ */
+/* m-wxcard-on (Dinos 1/1/2027 19:50, και 26/12 19:40 «Να είναι μόνιμο»): η νέα κάρτα είναι μόνιμη για όλους, χωρίς διακόπτη· παλιό αποθηκευμένο «κλειστή» δεν μετρά. Μόνο τα tests της παλιάς εμφάνισης την κλείνουν, με το `alkyon-v4-wxcard-test` */
+var EN_=null; function enabled(){ if(EN_==null){ try{ EN_=B.ls.get(KEY+'-test',false)===true?B.ls.get(KEY,false)===true:true; }catch(e){ EN_=true; } } return EN_; } /* μία ανάγνωση: όχι localStorage σε κάθε καρέ */
 function bc(c){ return document.body.classList.contains(c); }
 function eligible(){ return bc('mapon')&&bc('mapclean')&&!bc('mappick')&&!bc('replaying')&&!bc('ruling')&&!bc('secton')&&!bc('nocross')&&!bc('ontrip')&&!bc('maptrip'); }
 function num(x,d){ return B.num?B.num(x,d):(EN?x.toFixed(d):x.toFixed(d).replace('.',',')); }

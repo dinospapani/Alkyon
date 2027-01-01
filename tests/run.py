@@ -112,6 +112,7 @@ def ctx(b, sw=False, touch=False, **kw):
     c=b.new_context(viewport={'width':390,'height':844}, service_workers='allow' if sw else 'block', has_touch=touch)
     c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
     c.add_init_script(init(**kw)); c.add_init_script(SCJS); c.add_init_script(C3JS) # c3: βοηθός δοκιμών για το νέο φύλλο «Ψάρεμα και εργαλεία»
+    c.add_init_script("if(localStorage.getItem('alkyon-v4-wxcard-test')==null) localStorage.setItem('alkyon-v4-wxcard-test','true');") # m-wxcard-on: η νέα κάρτα είναι μόνιμη· τα παλιά tests της πάνω κάρτας την κρατούν κλειστή, όποιο τη θέλει γράφει alkyon-v4-wxcard ή -test false
     c.route('**/*open-meteo.com/**',respond)
     c.route(NOT_LOCAL, lambda r: r.abort())
     return c
@@ -13681,6 +13682,21 @@ with sync_playwright() as p:
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), n=()=>[document.querySelectorAll('.leaflet-ownz-pane path').length,document.querySelectorAll('.ozin').length*0], o={}; AK.ownZone.sheet(); await W(700); const s=document.querySelector('.sheet.on'); o.sheet=s?s.innerText:''; AK.closeSheet(); await W(600);
           AK.wxTop.to(AK.wxTop.nowMs()+80*3600000); await W(900); o.late=n(); AK.wxTop.to(AK.wxTop.nowMs()); await W(900); o.back=n(); document.body.classList.add('ontrip'); await W(900); o.trip=n(); document.body.classList.remove('ontrip'); await W(900); const f=AK.flag; AK.flag=k=>k==='ownzone'?false:f(k); AK.ownZone.sync(); await W(600); o.off=n(); AK.flag=f; AK.ownZone.sync(); await W(600); o.on=n(); return o; }""")
         check('m-own-zone (%s %d): εξήγηση· πέρα από 72 h, σε έξοδο ή με κλειστό διακόπτη φεύγουν οι τελείες'%(_og,_ow), ('ασφαλής ζώνη' if g else 'safe zone') in r['sheet'] and r['late']==[0,0] and r['trip']==[0,0] and r['off']==[0,0] and r['back'][0]>0 and r['on'][0]>0 and not pg._errs, [r,pg._errs])
+        c.close()
+    print('# m-wxcard-on (Dinos 1/1/2027 19:50): η νέα κάρτα καιρού μόνιμη κάτω για όλους, χωρίς διακόπτη, και σε όποιον την είχε κλείσει')
+    for _wog,_wow,_woh,_wos in (('el',390,844,None),('en',360,640,'false'),('el',320,640,'false'),('el',360,780,'130'),('el',844,390,None)):
+        c=ctx(b,lang=_wog,touch=True); _wbClock(c); c.add_init_script(_wbI); c.add_init_script("localStorage.setItem('alkyon-v4-wxcard-test','false'); localStorage.setItem('alkyon-acct-seen',String(Date.now()));"+("localStorage.setItem('alkyon-v4-wxcard','false');" if _wos=='false' else '')); c.route('**/*open-meteo.com/**',_wbresp); pg=page(c); pg.set_viewport_size({'width':_wow,'height':_woh})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        if _wos=='130': pg.evaluate("()=>{ document.documentElement.style.fontSize='130%'; }")
+        pg.evaluate(_wbON); _won='m-wxcard-on (%s %dx%d %s)'%(_wog,_wow,_woh,_wos)
+        _woQ="()=>{ const v=q=>{ const e=document.querySelector(q); return !!e&&e.getClientRects().length>0; }, k=document.querySelector('.wxcard'), r=k&&k.getBoundingClientRect(), n=document.querySelector('.nav').getBoundingClientRect(); return {card:v('.wxcard'),pill:v('.wxpill'),top:v('.wxtop'),low:!!r&&r.bottom>innerHeight/2&&r.top>0,fit:!!r&&r.left>=0&&r.right<=innerWidth&&k.scrollWidth<=k.clientWidth+1,nav:!!r&&r.bottom<=n.top+24}; }"
+        q=pg.evaluate(_woQ); check(_won+': κάτω κάρτα και ετικέτα φαίνονται, η πάνω όχι, μέσα στην οθόνη', q=={'card':True,'pill':True,'top':False,'low':True,'fit':True,'nav':True}, q)
+        if os.environ.get('ALK_SHOTS'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'on-%s%d-%s-1.png'%(_wog,_wow,_wos)))
+        pg.locator('.wxcard .wchand').click(); pg.wait_for_timeout(700); q=pg.evaluate("()=>{ const k=document.querySelector('.wxcard'), r=k.getBoundingClientRect(), x=AK.crossXY, m=document.querySelector('.mapbox,#lmap').getBoundingClientRect(); return [AK.wxCard.open(),r.top>=m.top+x.y||[...k.querySelectorAll('.wcx')].some(e=>e.offsetHeight>0)||(e=>!!e&&e.getClientRects().length>0&&e.getBoundingClientRect().bottom<=r.top+1)(document.querySelector('.wxpill')),[...k.querySelectorAll('.wcver,.wcday b,.wcs,.wcn b')].filter(e=>e.offsetHeight&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)]; }")
+        check(_won+': ανοίγει, η τιμή του σταυρού μένει ορατή (στον χάρτη ή στη γραμμή της κάρτας), τίποτα κομμένο', q==[True,True,[]], q)
+        if os.environ.get('ALK_SHOTS'): pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'on-%s%d-%s-2.png'%(_wog,_wow,_wos)))
+        t=pg.evaluate("async()=>{ location.hash='#profile'; await new Promise(z=>setTimeout(z,900)); AK.mapSettings(); await new Promise(z=>setTimeout(z,500)); return [...document.querySelectorAll('.sheet.on .tg b')].map(e=>e.textContent); }"); check(_won+': Ρυθμίσεις › Χάρτης χωρίς διακόπτες κάρτας καιρού', len(t)==3 and not any('Κάρτα' in x or 'card' in x for x in t) and not any('δοκιμή' in x or 'trial' in x for x in t) and not pg._errs, [t,pg._errs])
+        if os.environ.get('ALK_SHOTS') and _wow==390: pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'on-settings.png'))
         c.close()
     print('# m-map-declutter (Dinos 1/1/2027 10:16, 10:24): μία ετικέτα στον σταυρό που δεν κρύβει θέση, ζώνη ή πινέζα· εισαγωγή μία φορά· πάτημα, σύρσιμο')
     import math as _mdm
