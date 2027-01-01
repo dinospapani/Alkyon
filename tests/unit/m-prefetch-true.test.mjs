@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT } from './harness.mjs';
+/* m-log-newyear: το «τώρα» των δοκιμών είναι πάντα μεσημέρι· στις 23:49–24:00 το «+11 λεπτά» περνούσε στην επόμενη μέρα και έπεφταν (CI 53057803582) */
+const NOON = new Date().setHours(12, 0, 0, 0) - Date.now(), REAL = Date.now.bind(Date); Date.now = () => REAL() + NOON;
 const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), P = { lat: 34.7, lon: 32.4 }, MIN = 60e3;
 const iso = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fcOf = (h = {}, skip = []) => ({ days: [0, 1, 2].map(i => ({ date: iso(Date.now() + i * 864e5), hours: Array.from({ length: 24 }, (_, hr) => Object.assign({ hr, wave: 0.4, gust: 9 }, h)).filter(q => !skip.includes(q.hr)) })) });

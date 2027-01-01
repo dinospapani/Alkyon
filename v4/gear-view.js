@@ -474,6 +474,7 @@ function gsPaint(first){
 }
 B.gearStats=function(page,inRange){ gsHost=h('div',{class:'gstats'}); gsRange=inRange; page.append(gsHost); gsPaint(true); };
 
+B.gearDates=function(){ return G().items.map(function(i){ var t=(i.set&&i.set.ta)||(i.haul&&i.haul.ta)||0; return t?String(new Date(t).getFullYear()):''; }).filter(Boolean); }; /* m-log-newyear */
 B.gearLog=function(page,inRange){
   var gv=ls.get('alkyon-v4-gearview','list');
   /* 1.10.5: δίχτυ, παραγάδι, κλουβί καταγράφονται και από εδώ */
