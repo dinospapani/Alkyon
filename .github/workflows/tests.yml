@@ -62,7 +62,7 @@ jobs:
             cp /tmp/im/impact-map.json times-in/impact-map.json; echo "χάρτης επηρεασμού από το run $id"
           elif [ -s tests/impact-map.json ]; then cp tests/impact-map.json times-in/impact-map.json; echo "χάρτης επηρεασμού από το repo"; fi
       # m-ci-speed-c (σημείο 5): σε push σε branch τρέχουν μόνο οι ενότητες που επηρεάζονται (ΜΕΡΙΚΟ, όχι για merge)·
-      # main, Run workflow, «[full-ci]» στο μήνυμα του commit, κοινό ή άγνωστο αρχείο → ΠΛΗΡΕΣ (8 κομμάτια)
+      # main, Run workflow, «[full-ci]» στο μήνυμα του commit, κοινό ή άγνωστο αρχείο → ΠΛΗΡΕΣ (12 κομμάτια, FULL_SHARDS στο tools/impact.py)
       - name: Πλήρες ή μερικό CI (tools/impact.py)
         id: imp
         env:
@@ -88,7 +88,7 @@ jobs:
     strategy:
       fail-fast: false        # ένα κόκκινο κομμάτι δεν σταματά τα άλλα: βλέπουμε όλες τις αποτυχίες
       matrix:
-        shard: ${{ fromJson(needs.fast.outputs.shards) }}   # m-ci-speed-b/c: 8 κομμάτια στο πλήρες, λιγότερα στο μερικό
+        shard: ${{ fromJson(needs.fast.outputs.shards) }}   # m-ci-speed-b/c/d: 12 κομμάτια στο πλήρες, λιγότερα στο μερικό
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -100,16 +100,24 @@ jobs:
           cache: 'pip'                                   # small-1203: cache του pip (κλειδί: αυτό το αρχείο, όπου είναι η έκδοση του playwright)
           cache-dependency-path: .github/workflows/tests.yml
       - run: pip install playwright==1.63.0   # m-ci-pw (20/12): νεότερος Playwright — δοκιμή για τα κολλημένα αιτήματα χωρίς δίκτυο (goto timeout)
-      # small-1203: ο Chromium του Playwright από cache (ίδια έκδοση με το pip)· οι βιβλιοθήκες του συστήματος μπαίνουν πάντα
+      # small-1203: ο Chromium του Playwright από cache (ίδια έκδοση με το pip)· οι βιβλιοθήκες και οι γραμματοσειρές του συστήματος ελέγχονται πάντα (tools/pw-deps.sh)
       - uses: actions/cache@v4
         id: pwcache
         with:
           path: ~/.cache/ms-playwright
           key: playwright-1.63.0-chromium-${{ runner.os }}
       - if: steps.pwcache.outputs.cache-hit != 'true'
-        run: python -m playwright install --with-deps chromium
-      - if: steps.pwcache.outputs.cache-hit == 'true'
-        run: python -m playwright install-deps chromium
+        run: python -m playwright install chromium
+      # m-ci-speed-d: τα ίδια πακέτα συστήματος με πριν, αλλά από cache όταν υπάρχει (στο #2084 το apt ενός κομματιού πήρε 5:25 αντί ~10″).
+      # Το βήμα βγαίνει κόκκινο αν λείπει έστω ένα: χωρίς τις γραμματοσειρές τα κείμενα θα είχαν άλλο πλάτος στα tests.
+      - id: osv
+        run: echo "os=${ImageOS:-linux}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pw-debs
+          key: pw-debs-1.63.0-${{ steps.osv.outputs.os }}-${{ runner.arch }}
+      - name: Βιβλιοθήκες και γραμματοσειρές του Chromium
+        run: bash tools/pw-deps.sh
       - uses: actions/download-artifact@v4
         with:
           name: times-in
@@ -175,6 +183,15 @@ jobs:
           name: impact-map
           path: impact-map.json
           if-no-files-found: ignore
+      # m-ci-speed-d: μόνο πληροφορία (ουρά, προετοιμασία, εκτέλεση, εκτίμηση)· ποτέ δεν αλλάζει το αποτέλεσμα του CI
+      - name: Χρόνοι του CI
+        if: always() && needs.browser.result != 'skipped'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > jobs.json
+          python tools/ci_report.py jobs.json shard-[0-9]*.json
       - name: Όλα τα jobs πέρασαν
         if: needs.fast.result != 'success' || needs.browser.result != 'success'
         run: |

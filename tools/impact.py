@@ -19,6 +19,8 @@ import fnmatch, json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(HERE)
 MAP = os.path.join(REPO, 'tests', 'impact-map.json')
 TIMES = os.path.join(REPO, 'tests', 'shard-times.json')
+# m-ci-speed-d (1/1/2027, Dot 9,5 GO): κομμάτια του ΠΛΗΡΟΥΣ CI. Επιστροφή στο παλιό: 8. Όχι 16 όσο η ομάδα Χάρτη (~21′) δεν σπάει.
+FULL_SHARDS = 12
 # κοινά: αλλαγή → πλήρες CI
 FULL = ['tests/run.py', 'tests/run_env.py', 'tests/shard.py', 'tests/gotoretry.py', 'tests/fakeom.py', 'tests/server.mjs',
         'tests/*.json', 'tests/fixtures/*', 'tests/import-fixtures/*', '.github/workflows/*', 'tools/impact.py', 'tools/*.py', 'tools/*.mjs',
@@ -115,7 +117,7 @@ def main():
     else:
         files = changed(opt('--base', 'origin/main'))
     mode, why, secs = decide(files, imap, os.environ.get('CI_MSG', ''), opt('--event', 'push'), opt('--ref', ''))
-    n = 8 if mode == 'full' else shards_for(secs)
+    n = FULL_SHARDS if mode == 'full' else shards_for(secs)
     print('CI: %s · %d κομμάτια' % ('ΠΛΗΡΕΣ' if mode == 'full' else 'ΜΕΡΙΚΟ', n))
     for w in why:
         print('  ' + w)
