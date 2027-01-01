@@ -180,8 +180,10 @@ $P -c "create table if not exists public.app_admins (user_id uuid primary key); 
 $P -f "$ROOT/sql/2027-01-01-wave-reports.sql" >/dev/null
 $P -f "$ROOT/sql/2027-01-01-wave-reports.sql" >/dev/null   # idempotent
 $P -t -A -f "$ROOT/tests/sql/wave-reports.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //' | tee /dev/stderr | { ! grep -q "FAIL\|ERROR"; }
+$P -f "$ROOT/sql/2027-01-01-wave-reports-open.sql" >/dev/null
+$P -f "$ROOT/sql/2027-01-01-wave-reports.sql" >/dev/null   # ξανά το βασικό ΜΕΤΑ το άνοιγμα: δεν κλείνει τίποτα
+$P -t -A -c "select case when (select open from public.wave_cfg) and has_function_privilege('anon','public.wave_report_add(jsonb)','execute') and has_function_privilege('anon','public.wave_report_delete(text)','execute') then 'ok   re-running the base script after opening keeps sending and deletion' else 'FAIL: wave-reports re-run after open' end" | tee /dev/stderr | grep -q '^ok'
 # δύο πραγματικές συνδέσεις: η αναφορά κρατά τη συναλλαγή ανοιχτή 2″, η διαγραφή περιμένει και τη σβήνει (ποτέ «διαγράφηκε» ενώ μπαίνει μετά)
-$P -c "update public.wave_cfg set open = true" >/dev/null
 WRP="jsonb_build_object('v',1,'id','RACE-0000-0000-0001','pic',2,'ht',1,'at',to_char(now() at time zone 'utc','YYYY-MM-DD\"T\"HH24'),'ans',to_char(now() at time zone 'utc','YYYY-MM-DD\"T\"HH24'),'area',jsonb_build_array(34.7,32.4),'open',0.9,'sw',null,'per',6,'wind',12,'dir',jsonb_build_array(5,5,5),'age',3,'seen',0,'from','map','fac',1,'ver','1','alg','')"
 ( $P -t -A -c "begin; select public.wave_report_add($WRP); select pg_sleep(2); commit;" > "$D/wr1.out" 2>&1 ) & WR=$!
 sleep 0.7; $P -t -A -c "select public.wave_report_delete('RACE-0000-0000-0001')" > "$D/wr2.out" 2>&1; wait $WR
@@ -189,6 +191,6 @@ $P -t -A -c "select case when (select count(*) from public.wave_reports) = 0 and
 grep -q '"ok": true' "$D/wr1.out" && grep -q '"ok": true' "$D/wr2.out" || { echo "FAIL: wave race answers: $(cat "$D/wr1.out" "$D/wr2.out")"; exit 1; }
 $P -f "$ROOT/sql/2027-01-01-wave-reports-rollback.sql" >/dev/null
 $P -f "$ROOT/sql/2027-01-01-wave-reports-rollback.sql" >/dev/null   # idempotent
-$P -t -A -c "select case when to_regprocedure('public.wave_report_add(jsonb)') is null and to_regprocedure('public.wave_report_delete(text)') is not null and not (select open from public.wave_cfg) then 'ok   wave-reports rollback stops sending and keeps deletion' else 'FAIL: wave-reports rollback' end" | tee /dev/stderr | grep -q '^ok'
+$P -t -A -c "select case when to_regprocedure('public.wave_report_add(jsonb)') is null and has_function_privilege('anon','public.wave_report_delete(text)','execute') and not (select open from public.wave_cfg) then 'ok   wave-reports rollback stops sending and keeps deletion' else 'FAIL: wave-reports rollback' end" | tee /dev/stderr | grep -q '^ok'
 $P -f "$ROOT/sql/2027-01-01-wave-reports.sql" >/dev/null
-$P -t -A -c "select case when to_regprocedure('public.wave_report_add(jsonb)') is not null and not (select open from public.wave_cfg) and has_function_privilege('anon','public.wave_report_add(jsonb)','execute') and not has_function_privilege('anon','public.wave_reports_clean()','execute') then 'ok   wave-reports re-applies after a rollback, still closed' else 'FAIL: wave-reports re-apply' end" | tee /dev/stderr | grep -q '^ok'
+$P -t -A -c "select case when to_regprocedure('public.wave_report_add(jsonb)') is not null and not (select open from public.wave_cfg) and not has_function_privilege('anon','public.wave_report_add(jsonb)','execute') and not has_function_privilege('anon','public.wave_reports_clean()','execute') then 'ok   wave-reports re-applies after a rollback, still closed' else 'FAIL: wave-reports re-apply' end" | tee /dev/stderr | grep -q '^ok'

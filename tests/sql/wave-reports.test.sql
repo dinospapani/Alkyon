@@ -1,17 +1,18 @@
 -- m-wave-send: αναφορές κύματος. Τρέχει πάνω στο 2027-01-01-wave-reports.sql, σε προσωρινή βάση.
 \set ON_ERROR_STOP 1
 create schema if not exists wt; grant usage on schema wt to anon, authenticated;
-create or replace function wt.ok(c boolean, m text) returns void language plpgsql as $$ begin if c then raise notice 'ok   %', m; else raise notice 'FAIL: %', m; end if; end $$;
+create or replace function wt.ok(c boolean, m text) returns void language plpgsql as $$ begin if c then raise notice 'ok   %', m; else raise exception 'FAIL: %', m; end if; end $$;
 create or replace function wt.rep(code text, x jsonb default '{}') returns jsonb language sql as $$
   select jsonb_build_object('v',1,'id',code,'pic',2,'ht',1,'at',to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24'),'ans',to_char(now() at time zone 'utc','YYYY-MM-DD"T"HH24'),'area',jsonb_build_array(34.7,32.4),'open',0.9,'sw',0.5,'per',6,'wind',12,'dir',jsonb_build_array(5,5,null),'age',3,'seen',1,'from','trip','fac',1,'ver','1.14.398','alg','w2a','here',1,'res','same') || x $$;
 create or replace function wt.denied(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when insufficient_privilege then return true; end $$;
 insert into public.app_admins (user_id) values ('00000000-0000-0000-0000-0000000000ad') on conflict do nothing;
 
 set role anon;
-select wt.ok(public.wave_report_add(wt.rep('AAAA-BBBB-CCCC-0001')) = '{"ok":false,"why":"closed"}', 'starts closed: nothing is accepted');
+select wt.ok(wt.denied('select public.wave_report_add(''{}'')') and wt.denied('select public.wave_report_delete(''x'')'), 'before the opening script nobody outside can call anything');
 reset role;
+select wt.ok(public.wave_report_add(wt.rep('AAAA-BBBB-CCCC-0001')) = '{"ok":false,"why":"closed"}', 'starts closed: nothing is accepted');
 select wt.ok((select count(*) from public.wave_reports) = 0, 'closed: no row written');
-update public.wave_cfg set open = true;
+\ir ../../sql/2027-01-01-wave-reports-open.sql
 
 set role anon;
 select wt.ok(public.wave_report_add(wt.rep('AAAA-BBBB-CCCC-0001')) = '{"ok":true}', 'anon can add');
@@ -35,7 +36,8 @@ reset role; reset test.uid;
 
 set role anon;
 select wt.ok(public.wave_report_add(wt.rep('BAD0-0000-0000-0001', x)) = '{"ok":false,"why":"bad"}', 'rejected: ' || x::text) from (values
-  ('{"lat":34.712}'::jsonb), ('{"uid":"u"}'), ('{"ua":"iPhone"}'), ('{"ht":4}'), ('{"pic":9}'), ('{"pic":"x"}'), ('{"from":"web"}'), ('{"v":2}'), ('{"area":[34.7]}'), ('{"area":"34"}'), ('{"area":[134,32]}'), ('{"dir":[9,0,0]}'), ('{"at":"2020-01-01T00"}'), ('{"at":"2027-13-45T00"}'), ('{"ans":null}'), ('{"open":null}'), ('{"open":1e40}'), ('{"ver":"<b>"}'), ('{"alg":"a b"}'), ('{"res":"x"}'), ('{"id":"SHORT"}'), ('{"id":null}'), ('{"seen":null}')) t(x);
+  ('{"lat":34.712}'::jsonb), ('{"uid":"u"}'), ('{"ua":"iPhone"}'), ('{"ht":4}'), ('{"pic":9}'), ('{"pic":"x"}'), ('{"from":"web"}'), ('{"v":2}'), ('{"area":[34.7]}'), ('{"area":"34"}'), ('{"area":[134,32]}'), ('{"dir":[9,0,0]}'), ('{"at":"2020-01-01T00"}'), ('{"at":"2027-13-45T00"}'), ('{"ans":null}'), ('{"open":null}'), ('{"open":1e40}'), ('{"ver":"<b>"}'), ('{"alg":"a b"}'), ('{"res":"x"}'), ('{"id":"SHORT"}'), ('{"id":null}'), ('{"seen":null}'), ('{"seen":2}'), ('{"dir":null}'), ('{"area":null}'), ('{"dir":"5"}'), (jsonb_build_object('ans', to_char((now() - interval '2 hours') at time zone 'utc','YYYY-MM-DD"T"HH24'))), (jsonb_build_object('at', to_char((now() - interval '7 days') at time zone 'utc','YYYY-MM-DD"T"HH24')))) t(x);
+select wt.ok(public.wave_report_add(wt.rep('BAD0-0000-0000-0001') - 'dir') = '{"ok":false,"why":"bad"}' and public.wave_report_add(wt.rep('BAD0-0000-0000-0001') - 'seen') = '{"ok":false,"why":"bad"}', 'rejected: missing fields');
 select wt.ok(public.wave_report_add(null) = '{"ok":false,"why":"bad"}' and public.wave_report_add('[]') = '{"ok":false,"why":"bad"}' and public.wave_report_add(wt.rep('BAD0-0000-0000-0001', jsonb_build_object('ver', repeat('1', 5000)))) = '{"ok":false,"why":"bad"}', 'rejected: null, array, huge');
 select wt.ok(public.wave_report_add(wt.rep('AREA-0000-0000-0001', '{"area":[34.7891,-5.4321]}')) = '{"ok":true}', 'finer position accepted only after coarsening');
 reset role;

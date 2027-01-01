@@ -1,6 +1,6 @@
 -- Alkyon · m-wave-send (Μ8.41): αναφορές κύματος που στέλνει ο χρήστης με πάτημα. ΔΕΝ έχει τρέξει στην παραγωγή (θέλει δικό του «ναι» Dinos).
 -- Ασφαλές να ξανατρέξει. Καμία στήλη λογαριασμού, συσκευής ή IP. Ο κωδικός δεν γράφεται πουθενά, μόνο το SHA-256 του.
--- Ξεκινά ΚΛΕΙΣΤΟ: wave_cfg.open=false. Άνοιγμα, με δικό του «ναι»: update public.wave_cfg set open=true;
+-- Ξεκινά ΚΛΕΙΣΤΟ: wave_cfg.open=false και κανένα δικαίωμα κλήσης απ' έξω. Άνοιγμα, με δικό του «ναι»: sql/2027-01-01-wave-reports-open.sql
 -- ⚠ ΜΕΤΑ ΑΠΟ ΕΠΑΝΑΦΟΡΑ ΤΗΣ ΒΑΣΗΣ ΑΠΟ ΑΝΤΙΓΡΑΦΟ: delete from public.wave_reports; (αλλιώς θα γύριζαν αναφορές που έχουν διαγραφεί)
 begin;
 
@@ -78,15 +78,16 @@ begin
   if exists (select 1 from public.wave_gone g where g.h = hh) then return '{"ok":false,"why":"gone"}'; end if;
   if exists (select 1 from public.wave_reports r where r.h = hh) then return '{"ok":true}'; end if;   -- ξανά η ίδια: μία γραμμή
   begin
-    if p->>'at' !~ '^\d{4}-\d\d-\d\dT\d\d$' or p->>'ans' !~ '^\d{4}-\d\d-\d\dT\d\d$' or jsonb_array_length(p->'area') <> 2 or jsonb_array_length(p->'dir') <> 3 then return '{"ok":false,"why":"bad"}'; end if;
+    if p->>'at' !~ '^\d{4}-\d\d-\d\dT\d\d$' or p->>'ans' !~ '^\d{4}-\d\d-\d\dT\d\d$' or jsonb_array_length(p->'area') is distinct from 2 or jsonb_array_length(p->'dir') is distinct from 3 or coalesce(p->>'seen', '') not in ('0', '1') then return '{"ok":false,"why":"bad"}'; end if;
     t0 := ((p->>'at') || ':00:00+00')::timestamptz; t1 := ((p->>'ans') || ':00:00+00')::timestamptz;
-    if t0 is null or t1 is null or t0 < now() - interval '60 days' or t1 < now() - interval '60 days' or t0 > now() + interval '2 hours' or t1 > now() + interval '2 hours' then return '{"ok":false,"why":"bad"}'; end if;
+    -- ως 6 μέρες πίσω: λιγότερο από τις 7 που θυμόμαστε μια διαγραφή, άρα διαγραμμένη αναφορά δεν ξαναμπαίνει ποτέ
+    if t0 is null or t1 is null or t0 < now() - interval '6 days' or t1 < t0 or t1 > now() + interval '2 hours' then return '{"ok":false,"why":"bad"}'; end if;
     insert into public.wave_reports (h, pic, ht, at, ans, lat, lon, open, sw, per, wind, dwv, dsw, dwd, age, seen, src, fac, ver, alg, here, res) values (
       hh, (p->>'pic')::smallint, (p->>'ht')::smallint, t0, t1,
       floor((p->'area'->>0)::numeric * 10 + 0.000001) / 10, floor((p->'area'->>1)::numeric * 10 + 0.000001) / 10,   -- ποτέ πιο ακριβές από 0,1°
       (p->>'open')::numeric, (p->>'sw')::numeric, (p->>'per')::smallint, (p->>'wind')::smallint,
       (p->'dir'->>0)::smallint, (p->'dir'->>1)::smallint, (p->'dir'->>2)::smallint,
-      (p->>'age')::smallint, (p->>'seen')::int = 1, p->>'from', (p->>'fac')::numeric, p->>'ver', p->>'alg', (p->>'here')::smallint, p->>'res');
+      (p->>'age')::smallint, p->>'seen' = '1', p->>'from', (p->>'fac')::numeric, p->>'ver', p->>'alg', (p->>'here')::smallint, p->>'res');
     if not public.wave_tick('add', 500) then raise exception using errcode = 'P8041'; end if;
   exception
     when sqlstate 'P8041' then return '{"ok":false,"why":"later"}';
@@ -111,7 +112,11 @@ begin
 end $$;
 
 revoke all on function public.wave_hash(text), public.wave_tick(text, int), public.wave_reports_clean(), public.wave_report_add(jsonb), public.wave_report_delete(text) from public, anon, authenticated;
-grant execute on function public.wave_report_add(jsonb), public.wave_report_delete(text) to anon, authenticated;
+-- δεύτερη εκτέλεση αφού έχει ανοίξει: να μη χαθεί η αποστολή, και ποτέ η διαγραφή όσο υπάρχουν αναφορές
+do $$ begin
+  if (select c.open from public.wave_cfg c) then grant execute on function public.wave_report_add(jsonb) to anon, authenticated; end if;
+  if (select c.open from public.wave_cfg c) or exists (select 1 from public.wave_reports) then grant execute on function public.wave_report_delete(text) to anon, authenticated; end if;
+end $$;
 
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then

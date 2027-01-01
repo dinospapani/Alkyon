@@ -439,7 +439,7 @@ function privGroup(page,s){ var nbl=(ls.get('alkyon-comm-block',[])||[]).length;
     B.contrib?row('stats',T('Βοήθησε την πρόγνωση','Help the forecast'),B.contrib.on()?T('Συμμετέχεις ανώνυμα · ευχαριστούμε','Taking part anonymously · thank you'):T('Ανώνυμα στοιχεία τσιμπημάτων','Anonymous bite data'),null,function(){ B.contrib.sheet(); }):null,
     /* stage2 (28/11/2026): συγκατάθεση για τα στιγμιότυπα πρόγνωσης ανά έξοδο */
     (s&&B.snapConsent)?row('stats',T('Ακρίβεια της πρόγνωσης','Forecast accuracy'),B.snapConsent.on()?T('Κρατά τι πρόβλεπε σε κάθε έξοδο','Keeps what it predicted for each trip'):T('Ανενεργό','Off'),null,function(){ B.snapConsent.sheet(); }):null,
-    (B.waveTell&&B.waveTell.any())?row('stats',T('Αναφορές κύματος','Wave reports'),B.waveTell.count()?T('Έστειλες ','You sent ')+B.waveTell.count()+T(' · δες ή διάγραψε',' · see or delete'):T('Από άλλον λογαριασμό σε αυτό το κινητό','From another account on this phone'),null,function(){ B.waveTell.list(function(){ if(root) draw(); }); }):null, /* m-wave-send */
+    (B.waveTell&&B.waveTell.any())?row('stats',T('Αναφορές κύματος','Wave reports'),B.waveTell.count()?B.waveTell.sum():T('Από άλλον λογαριασμό σε αυτό το κινητό','From another account on this phone'),null,function(){ B.waveTell.list(function(){ if(root) draw(); }); }):null, /* m-wave-send */
     (window.AKN&&window.AKN.crash)?crashRow():null,
     nbl?row('block',T('Αποκλεισμένοι χρήστες','Blocked users'),String(nbl),null,blockedSheet):null])); }
 /* m-crash (Dinos 15/12/2026 21:54): αναφορές καταρρεύσεων (Sentry ΕΕ), ανοιχτές από προεπιλογή· μόνο στην εφαρμογή Android/iPhone */
