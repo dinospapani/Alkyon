@@ -29,7 +29,7 @@ test('θέσεις «…»: 7 συνεχόμενες μέρες (και στην
   for (const t of [new Date(2026, 11, 27, 6), new Date(2027, 2, 26, 12), new Date(2026, 9, 23, 20)]) { const b = el.blank(+t); assert.equal(b.length, 7); b.forEach((d, i) => { assert.equal(d.lv, -1); const w = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i); assert.equal(d.ms, +w); }); }
 });
 test('ο κρυφός άνεμος: όχι με εξοικονόμηση δεδομένων, όχι σε έξοδο ή nocross· κύμα σε νέα περιοχή μία φορά', () => {
-  const Q = cut(X, 'function quiet(){', 'function quietSt('); assert.match(Q, /!trip\(\)&&!bc\('nocross'\)&&pillOn\(\)&&!saveD\(\)/); assert.match(Q, /start\(\{hidden:true\}\)/);
+  const Q = cut(X, 'function quiet(){', 'function quietSt('); assert.match(Q, /\(!trip\(\)\|\|tcW\(\)\)&&!bc\('nocross'\)&&pillOn\(\)&&!saveD\(\)/); assert.match(Q, /start\(\{hidden:true\}\)/);
   const O = cut(S, "window.addEventListener('online',function(){ if(REG", '});'); assert.match(O, /REG\.at=0/); assert.ok(!/REG=null/.test(O)); assert.match(O, /if\(on\) later\(\); else seaMoved\(\)/);
   const M = cut(S, 'function seaMoved(', '/* 1.14.62: προφόρτωση'); assert.match(M, /saveData/); assert.match(M, /<=24/); assert.match(M, /<=32/); assert.match(M, /covers\(REG,b\)&&REG\.at>0\)\) return/);
 });

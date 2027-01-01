@@ -26,7 +26,7 @@ test('παλιά εγγραφή που δεν ανανεώθηκε δεν απο
   const b = env(store); b.B.crossFc(35.5, 33.0); await sleep(680); const Q = JSON.parse(store['alkyon-crossfc']); assert.equal(Q.length, 2); assert.equal(Q.find(e => e.k === '34.85,33.65').v, undefined); assert.equal(Q.find(e => e.k === '35.50,33.00').v, 8); });
 test('«…» μόνο όσο τρέχει αίτημα (ως 20″)· αποτυχία, χωρίς σήμα, παλιά δεδομένα → «?»', () => {
   const C = R('v4/wxcard.js'), F = C.slice(C.indexOf('var pfW='), C.indexOf('/* ο σταυρός μέσα σε ριγέ')); let now = 1e6, f = { k: 'a', loading: true, offline: false };
-  const ctx = { B: { crossLL: { lat: 1, lng: 2 }, crossFc: () => f }, Date: { now: () => now }, setTimeout: () => 0, sync() {} }; vm.createContext(ctx); vm.runInContext(F, ctx); const w = s => vm.runInContext('waiting(' + JSON.stringify(s) + ')', ctx);
+  const ctx = { onMe: () => false, B: { crossLL: { lat: 1, lng: 2 }, crossFc: () => f }, Date: { now: () => now }, setTimeout: () => 0, sync() {} }; vm.createContext(ctx); vm.runInContext(F, ctx); const w = s => vm.runInContext('waiting(' + JSON.stringify(s) + ')', ctx);
   assert.equal(w({ wst: '' }), true); now += 19000; assert.equal(w({ wst: '' }), true); now += 2000; assert.equal(w({ wst: '' }), false, 'μετά από 20″');
   f = { k: 'b', loading: true, offline: false }; assert.equal(w({ wst: '' }), true, 'άλλο σημείο: από την αρχή'); f = { k: 'b', loading: false }; assert.equal(w({ wst: '' }), false); assert.equal(w({ wst: 'load' }), true); f = { k: 'b', loading: false, offline: true }; assert.equal(w({ wst: 'load' }), false); assert.equal(w(null), false);
   assert.match(C, /wait=!staleR&&/); });
