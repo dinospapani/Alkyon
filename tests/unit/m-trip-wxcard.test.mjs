@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './harness.mjs';
 const M = { exports: {} }; new Function('module', 'exports', 'window', fs.readFileSync(path.join(ROOT, 'v4/tripwx.js'), 'utf8'))(M, M.exports, {});
-const { gpsLost, homeMin, backBy, line, fab, isBoat } = M.exports, H = 3600000, MIN = 60000, T = Date.parse('2027-01-01T16:00:00Z'), now = T + 5 * MIN;
+const { gpsLost, homeMin, backBy, line, fab, isBoat, okTo } = M.exports, H = 3600000, MIN = 60000, T = Date.parse('2027-01-01T16:00:00Z'), now = T + 5 * MIN;
 const BOAT = { k: 'boat', sub: '' }, SHORE = { k: 'shore', sub: '' };
 /* hrs({2:{lv:2,k:'gust'}}) = 24 ώρες από τώρα, όλες καλές εκτός από όσες δίνονται· null = λείπει */
 const hrs = (o = {}, n = 25) => Array.from({ length: n }, (_, i) => i in o ? (o[i] && { ms: T + i * H, lv: 0, k: '', ...o[i] }) : { ms: T + i * H, lv: 0, k: '' }).filter(Boolean);
@@ -63,3 +63,9 @@ test('οθόνη: φορτώνεται με τον Χάρτη, είναι στο
   for(const f of ['v4/lazy.js','v4/sw.js']){ const t=R(f); if(!(t.indexOf("'tripwx.js'")>0&&t.indexOf("'tripwx.js'")<t.indexOf("'tripcard.js'"))) throw new Error(f); }
   if(!/B\.flag\('tripcard'\)/.test(C)||!/tripcard:/.test(R('v4/flags.js'))) throw new Error('διακόπτης');
   if(/ls\.set\(|localStorage|extTo|trip\.due\s*=/.test(C)) throw new Error('γράφει κατάσταση'); if(/homeFar[^;]*\*1\.1|hav\(/.test(C)) throw new Error('ευθεία αντί για θαλάσσια διαδρομή'); });
+
+test('DOT P0-1: «ως» ποτέ πέρα από συνεχόμενες ελεγμένες πράσινες ώρες', ()=>{ const g={lv:0,k:''}, mk=a=>a.map((q,i)=>q&&{ms:T+i*H,...q}).filter(Boolean);
+  assert.deepEqual(okTo(mk([g,g,{lv:1,k:'night',n:true},g]),now,false),{ms:T+2*H,k:'night'}); assert.deepEqual(okTo(mk([g,g,null,g,g]),now,false),{ms:T+2*H,k:'gap'}); assert.deepEqual(okTo(mk([g,{...g,miss:true},g]),now,false),{ms:T+H,k:'na'}); assert.deepEqual(okTo(mk([g,{lv:-1,k:''},g]),now,false),{ms:T+H,k:'na'});
+  assert.deepEqual(okTo(mk([g,g,g]),now,false),{ms:T+3*H,k:'end'}); assert.deepEqual(okTo(mk([g,{lv:1,k:'gust'}]),now,false),{ms:T+H,k:'gust'}); assert.equal(okTo(mk([null,g]),now,false),null); assert.equal(okTo(mk([{...g,miss:true},g]),now,false),null); assert.equal(okTo([],now,false),null);
+  const N={lv:1,k:'night'}; assert.deepEqual(okTo(mk([N,N,g,{lv:2,k:'wind'}]),now,true),{ms:T+3*H,k:'wind'}); assert.deepEqual(okTo(mk([N,null,g]),now,true),{ms:T+H,k:'gap'}); assert.equal(okTo(mk([N]),now,false),null); });
+test('DOT P1: μη μηχανοκίνητα: κάτω από 60′ / 90′ «τώρα», και η σειρά μετρά νωρίτερα από την ώρα του κινδύνου', ()=>{ assert.deepEqual(backBy({bad:T+3*H,now,boat:false}),{k:'leave',bad:T+3*H,act:false}); assert.equal(backBy({bad:now+50*MIN,now,boat:false}).act,true); assert.equal(backBy({bad:now+80*MIN,now,boat:false,night:true}).act,true); });
