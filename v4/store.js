@@ -32,7 +32,7 @@ function save(k,obj,opt){
   if(!obj.id&&!data.prof&&(k==='trips'||k==='bites')) data.prof=B.prof();
   if(k==='bites'&&B.lureSnapFix&&(data.tk||data.tkSp)) B.lureSnapFix(data); /* m-lure-hooks (κριτική #8): αντίγραφο των χαρακτηριστικών του τεχνητού εκείνης της στιγμής */
   /* m-store-guard: αν το κινητό αρνηθεί την εγγραφή, τίποτα δεν αλλάζει και επιστρέφει null (ποτέ ψεύτικο «Αποθηκεύτηκε») */
-  if(!canSave(k,[id])||!put(k,raw(k).filter(function(x){ return x.id!==id; }).concat([data]))){ failed(k,Object.assign({},opt||{},{obj:data}),function(){ return save(k,obj,opt); }); return null; }
+  if(!canSave(k,[id],[data])||!put(k,raw(k).filter(function(x){ return x.id!==id; }).concat([data]))){ failed(k,Object.assign({},opt||{},{obj:data}),function(){ return save(k,obj,opt); }); return null; }
   ls.set('alkyon-tomb',tombs().filter(function(t){ return !(t.k===k&&t.id===id); }));
   B.emit('store',lk(k)); sched(); return id;
 }
@@ -40,7 +40,7 @@ function save(k,obj,opt){
 function saveMany(k,list,opt){
   var now=Date.now(), ids={}, L=list.map(function(o){ var id=o.id||newId(); ids[id]=1; return Object.assign({},o,{id:id,_u:SM.nextU(prevU(k,o.id,o),now)}); });
   if(!L.length) return [];
-  if(!canSave(k,Object.keys(ids))||!put(k,raw(k).filter(function(x){ return !ids[x.id]; }).concat(L))){ failed(k,opt,function(){ return saveMany(k,list,opt); }); return null; }
+  if(!canSave(k,Object.keys(ids),L)||!put(k,raw(k).filter(function(x){ return !ids[x.id]; }).concat(L))){ failed(k,opt,function(){ return saveMany(k,list,opt); }); return null; }
   ls.set('alkyon-tomb',tombs().filter(function(t){ return !(t.k===k&&ids[t.id]); }));
   B.emit('store',lk(k)); sched(); return L.map(function(o){ return o.id; });
 }
@@ -48,7 +48,7 @@ function remove(k,id,opt){
   var u=SM.nextU(prevU(k,id,null),Date.now());
   /* m-tomb (Μ13.36, Dot 30/12): ΜΙΑ εγγραφή αποφασίζει. Στη λίστα, στη θέση του στοιχείου μπαίνει μικρό σημείωμα διαγραφής (_del). Δεν γράφτηκε → false: τίποτα δεν άλλαξε και τίποτα δεν θα σβηστεί αργότερα
      (πριν: πρώτα το σημάδι· αν αποτύγχαναν και η λίστα και η επιστροφή του, έμενε κρυφό σημάδι και το heal() έσβηνε το στοιχείο μετά). Γράφτηκε → true: ισχύει ήδη παντού (raw, tombs, συγχρονισμός), και το unstub() / heal() το μεταφέρει στα σημάδια όποτε χωρέσει. */
-  var ok=canSave(k)&&put(k,raw(k).filter(function(x){ return x.id!==id; }).concat([{id:id,_u:u,deleted:true,_del:1}])); if(ok) unstub();
+  var ok=canSave(k,[id])&&put(k,raw(k).filter(function(x){ return x.id!==id; }).concat([{id:id,_u:u,deleted:true,_del:1}])); if(ok) unstub();
   if(!ok){ failed(k,opt,function(){ return remove(k,id,opt); }); return false; }
   if(k==='bites'&&S()){ storage('DELETE','photos/'+S().uid+'/'+id+'.jpg').catch(function(){}); }
   B.emit('store',lk(k)); sched(); return true;
@@ -64,7 +64,7 @@ function get(k,id){ return raw(k).filter(function(x){ return x.id===id; })[0]||n
 /* m-store-guard: μία ορατή ειδοποίηση όταν δεν γράφτηκε κάτι. opt.retry = τι κάνει το «Δοκίμασε ξανά» (π.χ. ξανά «Αποθήκευση» της φόρμας)· αλλιώς ξανά η ίδια εγγραφή.
    opt.quiet = ο καλών δείχνει δικό του μήνυμα. Ένα φύλλο τη φορά. */
 var failSh=null;
-function failed(k,opt,again){ opt=opt||{}; try{ B.emit('storefail',{k:k}); }catch(e){} if(opt.quiet) return; if(failSh) return;
+function failed(k,opt,again){ opt=opt||{}; try{ B.emit('storefail',{k:k}); }catch(e){} if(opt.quiet) return; if(Date.now()-ownNo<1500){ ownTell(); return; } if(failSh) return;
   try{ var h=B.h, body=h('div',{class:'bform sgfail'},
       h('p',{class:'p',text:T('Δεν ήταν δυνατή η αποθήκευση. Συνήθως έχει γεμίσει ο χώρος της εφαρμογής στο κινητό. Ελευθέρωσε λίγο χώρο (π.χ. κάνε αντίγραφο και σβήσε παλιές διαδρομές) και δοκίμασε ξανά. Ό,τι έγραψες είναι ακόμα στη φόρμα.','Could not save. Usually the app storage on your phone is full. Free some space (e.g. back up and delete old tracks) and try again. What you entered is still in the form.')}),
       h('button',{type:'button',class:'btn pri full',text:T('Δοκίμασε ξανά','Try again'),onclick:function(){ var s0=failSh; failSh=null; try{ s0&&s0.close(); }catch(e){} setTimeout(function(){ if(opt.retry) opt.retry(); else { var r=again(); if(r) B.toast(T('Αποθηκεύτηκε.','Saved.')); } },60); }}),
@@ -239,21 +239,38 @@ function ownerCheck(s){ commOwn(s.uid); if(!clrFinish()) return 'full'; var o=ow
 /* οι οθόνες το μαθαίνουν αφού τελειώσει η αλλαγή, ποτέ στη μέση της */
 function acctTell(){ setTimeout(function(){ setKeys().concat(KINDS.map(lk)).forEach(function(k){ B.emit('store',k); }); },0); }
 /* ανήκουν τα δεδομένα του κινητού στον συνδεδεμένο; Όποιος στέλνει κάτι δικό του έξω από τον συγχρονισμό (συμμετοχή, αντίγραφο, ειδοποιήσεις) ρωτά πρώτα εδώ. Χωρίς γραμμένο ιδιοκτήτη: όχι */
-function mine(uid){ var s=S(), o=owner(); return !!s&&(uid===undefined||s.uid===uid)&&!!o&&o.uid===s.uid&&!o.del&&ls.get(OCLR,null)===null; }
-function setOwner(s){ var o=owner(); if(o&&o.uid===s.uid&&!o.del) return true; try{ strictSet(OWN,{uid:s.uid,email:s.email||''}); }catch(e){ return false; } o=owner(); return !!o&&o.uid===s.uid&&!o.del; }
+function mine(uid){ var s=S(), o=owner(); return !!s&&(uid===undefined||s.uid===uid)&&!!o&&o.uid===s.uid&&!o.del&&ls.get(OCLR,null)===null&&!mixed(s.uid,o.uid); }
+/* στο κινητό υπάρχουν ακόμη όσα έγραψε άλλος (δεν χώρεσε το κουτί του ή δεν σβήστηκε το σημάδι): ως τότε τα δεδομένα είναι μικτά και δεν στέλνονται πουθενά */
+function mixed(u,src){ var f=ls.get(OFOR,null); return !!f&&f.u!==u&&f.src===src; }
+function setOwner(s){ var o=owner(); if(o&&o.uid===s.uid&&!o.del) return true; try{ strictSet(OWN,{uid:s.uid,email:s.email||'',at:Date.now()}); }   /* at: γράφτηκε από αυτή την έκδοση (v4/trip.js tripBind) */
+ catch(e){ return false; } o=owner(); return !!o&&o.uid===s.uid&&!o.del; }
 /* ο λογαριασμός u δεν υπάρχει πια: ό,τι έμεινε στο κινητό δεν υπάρχει πουθενά αλλού → όλα μετρούν ως «δεν ανέβηκαν», και ο επόμενος λογαριασμός ρωτιέται πάντα */
-function ownerGone(u){ var o=owner(); if(!o||o.uid!==u) return; resetSyncMarks(); rmk(SETST); ls.set(OWN,{uid:u,email:o.email||'',del:1}); }
+function ownerGone(u){ var o=owner(); if(!o||o.uid!==u) return; resetSyncMarks(); rmk(SETST); ls.set(OWN,{uid:u,email:o.email||'',at:o.at||Date.now(),del:1}); }
 function fGet(){ var f=ls.get(OFOR,null), o=owner(); if(!f) return null; if(f.src!==(o&&o.uid||'')){ rmk(OFOR); return null; } return f; }
 function fKeys(){ return setKeys().filter(function(k){ return k!=='alkyon-trip-live'; }).concat(LOCALK); }
 function rawSnap(){ var r={}; fKeys().forEach(function(k){ r[k]=localStorage.getItem(k); }); return r; }
 /* πριν γραφτεί κάτι με συνδεδεμένο που δεν είναι ο ιδιοκτήτης: μένει γραμμένο ότι είναι δικό του. → false: δεν γράφτηκε, άρα ούτε η εγγραφή πρέπει να γραφτεί */
-function fMark(s,k,ids){ if(!s) return true; var o=owner(), f=fGet(); if(o&&o.uid===s.uid) return !f||f.u===s.uid||foreignOut();   /* γύρισε ο ιδιοκτήτης: τα ξένα φεύγουν πριν γράψει ο ίδιος κάτι */
+function fMark(s,k,ids,recs){ if(!s) return true; var o=owner(), f=fGet(); if(o&&o.uid===s.uid) return !f||f.u===s.uid||foreignOut();   /* γύρισε ο ιδιοκτήτης: τα ξένα φεύγουν πριν γράψει ο ίδιος κάτι */
   if(f&&f.u!==s.uid){ if(!foreignOut()) return false; f=null; }
   if(!(o&&o.uid)&&setOwner(s)){ rmk(OFOR); return true; }
   var ch=!f; if(!f) f={src:o&&o.uid||'',u:s.uid,ids:{},set:rawSnap()};
-  if(ids){ var a=f.ids[k]=f.ids[k]||[], R=raw(k); ids.forEach(function(id){ if(a.indexOf(id)<0&&!R.some(function(x){ return x&&x.id===id; })){ a.push(id); ch=true; } }); }   /* αλλαγή σε εγγραφή που υπήρχε: μένει του ιδιοκτήτη της */
+  if(ids){ var a=f.ids[k]=f.ids[k]||[], R=raw(k), D=tombs(), G=k==='stock'?raw('tackle'):[], his=f.ids.tackle||[];
+    /* εγγραφή που υπήρχε (ή που έσβησε ο ιδιοκτήτης) είναι του ιδιοκτήτη: δεν αλλάζει, δεν σβήνεται και δεν μετακινείται πριν από ρητή επιλογή */
+    if(ids.some(function(id){ return a.indexOf(id)<0&&(R.some(function(x){ return x&&x.id===id; })||D.some(function(t){ return t&&t.k===k&&t.id===id; })); })
+      ||(recs||[]).some(function(x){ return G.some(function(y){ return y&&x&&x.tk===y.id&&his.indexOf(y.id)<0; }); })){ if(o&&o.uid) ownNo=Date.now(); return false; }
+    ids.forEach(function(id){ if(a.indexOf(id)<0){ a.push(id); ch=true; } }); }
   if(!ch) return true; try{ strictSet(OFOR,f); return true; }catch(e){ return false; } }
-function canSave(k,ids){ return clrFinish()&&fMark(S(),k,ids); }
+var ownNo=0;   /* πότε αρνήθηκε αλλαγή σε στοιχείο του ιδιοκτήτη */
+function canSave(k,ids,recs){ ownNo=0; return clrFinish()&&fMark(S(),k,ids,recs); }
+function ownTell(){ setTimeout(function(){ try{ B.toast(T('Δεν άλλαξε: ανήκει στον προηγούμενο λογαριασμό.','Not changed: it belongs to the previous account.'),7000,{label:T('Διάλεξε','Choose'),fn:function(){ sync(true); }}); }catch(e){} },60); }   /* μετά το μήνυμα της οθόνης που το ζήτησε */
+/* ρυθμίσεις, όσο το κινητό ανήκει σε άλλον: ό,τι προσθέτει ή ορίζει ο συνδεδεμένος κρατιέται για τον ίδιο· αλλαγή ή σβήσιμο σε στοιχείο λίστας του ιδιοκτήτη θα χανόταν στην επιστροφή του → δεν γράφεται, και το λέει */
+function loses(a,b){ if(a===null||a===undefined) return false; if(b===null||b===undefined) return true; if(Array.isArray(a)) return a.some(function(x){ return !(Array.isArray(b)&&b.some(function(y){ return canon(y)===canon(x); })); });
+  return typeof a==='object'&&typeof b==='object'?Object.keys(a).some(function(k){ return loses(a[k],b[k]); }):false; }
+var fSet=null;
+function setOK(k,v){ if(!fSet){ if(!SETS||!COMMK||!LOCALK) return true; fSet={}; fKeys().forEach(function(x){ fSet[x]=1; }); } if(!fSet[k]) return true; var s=S(), o=owner(); if(!s||!(o&&o.uid!==s.uid||mixed(s.uid,o&&o.uid||''))) return true; var tap=!navigator.userActivation||navigator.userActivation.isActive, f, a=null;
+  if(!clrFinish()||!fMark(s)){ if(tap) setTimeout(function(){ try{ B.toast(T('Δεν αποθηκεύτηκε: ο χώρος της εφαρμογής στο κινητό γέμισε.','Not saved: the app storage on your phone is full.'),6000); }catch(e){} },60); return false; }
+  f=fGet(); if(!f||f.u!==s.uid||k==='alkyon-limits') return true; try{ a=JSON.parse(f.set[k]===undefined?null:f.set[k]); }catch(e){} if(!loses(a,v)) return true; if(tap) ownTell(); return false; }
+var set0=ls.set; ls.set=function(k,v){ return setOK(k,v)?set0.call(ls,k,v):false; };
 /* τι πρόσθεσε ο b πάνω στο a (ποτέ στοιχεία που είχε ήδη ο ιδιοκτήτης) */
 function added(a,b){ if(Array.isArray(b)){ var A=Array.isArray(a)?a:[], r=b.filter(function(x){ return !A.some(function(y){ return canon(y)===canon(x)||(x&&y&&x.id!=null&&x.id===y.id); }); }); return r.length?r:undefined; }
   if(b&&typeof b==='object'){ var P=a&&typeof a==='object'&&!Array.isArray(a)?a:{}, o={}, n=0; Object.keys(b).forEach(function(k){ if(canon(b[k])===canon(P[k])) return; var v=added(P[k],b[k]); if(v!==undefined){ o[k]=v; n++; } }); return n?o:undefined; }
@@ -556,7 +573,7 @@ setTimeout(function(){ if(localCount()) persistOnce(); },4000);
 
 /* 1.14.83 (P0.2): μία εγγραφή από αντίγραφο ασφαλείας. 'restored' | 'new' | 'skip-deleted' | 'skip-newer' | 'skip' */
 function restoreRec(k,it){ var st=loadSt(), r=SM.restoreRec(st,k,it);
-  if(r==='restored'){ if(!canSave(k,[it.id])) return 'fail'; storeSt(st); B.emit('store',lk(k)); sched(); }
+  if(r==='restored'){ if(!canSave(k,[it.id],[it])) return 'fail'; storeSt(st); B.emit('store',lk(k)); sched(); }
   else if(r==='new'&&!save(k,it)) return 'fail';   /* m14 (Μ13.46): δεν γράφτηκε → δεν μετρά ως επαναφορά */
   return r; }
 B.storeFail=function(k,opt){ failed(k,opt||{},function(){ return null; }); };

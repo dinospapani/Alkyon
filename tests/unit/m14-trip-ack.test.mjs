@@ -11,21 +11,21 @@ const cut = (a, b) => { const i = TR.indexOf(a), j = TR.indexOf(b, i); assert.ok
 const J = x => JSON.parse(JSON.stringify(x));
 const settle = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); };
 const DUE = Date.now() + 36e5;
-const trip = (id, o = {}) => ({ id, hbk: 'k-' + id, active: true, due: DUE, onSrv: 0, pgStart: 0, pgEnd: 0, name: 'Άννα', email: 'a@test.invalid', ...o });
+const trip = (id, o = {}) => ({ id, hbk: 'k-' + id, active: true, due: DUE, onSrv: 0, pgStart: 0, pgEnd: 0, name: 'Άννα', email: 'a@test.invalid', tuid: 'A', ...o });
 
 function app(s0) {
   const st = { s: J(s0), uid: 'A', pend: [], reqs: [], calls: [], gps: [], ln: [] };
   const mk = (kind, body) => new Promise((ok, no) => st.reqs.push({ kind, body, uid: st.uid, ok: v => ok(v || { ok: true, json: async () => [] }), no: m => no(m ? new Error(m) : new TypeError('Failed to fetch')) }));
-  const cl = { session: () => (st.uid ? { uid: st.uid, name: 'D' } : null), owner: () => (st.own ? { uid: st.own } : null), rest: (p, o = {}) => (o.as !== undefined && o.as !== st.uid ? Promise.reject(new Error('account changed')) : mk(p, o.body ? JSON.parse(o.body) : null)) };
+  const cl = { session: () => (st.uid ? { uid: st.uid, name: 'D' } : null), owner: () => (st.own ? { uid: st.own, ...(st.at ? { at: st.at } : {}) } : null), rest: (p, o = {}) => (o.as !== undefined && o.as !== st.uid ? Promise.reject(new Error('account changed')) : mk(p, o.body ? JSON.parse(o.body) : null)) };
   const load = () => J(st.s), save = s => { st.s = J(s); };
-  const ls = { get: (k, d) => (k === 'alkyon-trip-pend' ? st.pend : k === 'alkyon-trip-pendu' ? J(st.pendu || d) : k === 'alkyon-safe' ? J(st.s) : d), set: (k, v) => { if (k === 'alkyon-trip-pend') st.pend = v; if (k === 'alkyon-trip-pendu') st.pendu = J(v); if (k === 'alkyon-safe') st.s = J(v); } };
+  const ls = { get: (k, d) => (k === 'alkyon-trip-pend' ? st.pend : k === 'alkyon-trip-pendu' ? J(st.pendu || d) : k === 'alkyon-safe' ? J(st.s) : k === 'alkyon-trip-pendmig' ? st.mig || d : d), set: (k, v) => { if (st.deny && st.deny.includes(k)) return false; if (k === 'alkyon-trip-pendmig') st.mig = v; if (k === 'alkyon-trip-pend') st.pend = v; if (k === 'alkyon-trip-pendu') st.pendu = J(v); if (k === 'alkyon-safe') st.s = J(v); } };
   const B = { EN: false, LANG: 'el', cloud: cl, pad: n => String(n).padStart(2, '0'), condAt: () => new Promise(r => { st.cond = r; }) };
   B.toast = () => {}; B.tripSheet = () => {};
   const LN = { addListener: (e, f) => { st.tap = f; }, cancel: async () => {}, schedule: async x => { st.ln.push(x.notifications); } };
   const src = `var extOK=true, srv='', hbkOK=true, locOK=true, extSup=true, extP=null, EN=false, KEY='alkyon-safe', PEND='alkyon-trip-pend', QP='', PUBK='', lastTrack=0, dueKey=null, DUE_ID=1, DUE_LEAD=15*60000;
     function hasContact(d){ return !!(d.email||d.tgLinked); } function chanOk(d){ return hasContact(d); } function wNoDue(s){ return !!(s&&s.fromWatch&&s.noAlert); } function LNp(){ return LN; } function hm(ms){ return String(ms); }
     ${cut('function cName(s)', 'function extAt(')} ${cut('function who(s)', 'function extLine(')} ${cut('function sendExt()', 'function extTo(')}
-    ${cut('function pushUid()', 'var hbkOK=true;')} ${cut('function safeLoc(s)', '/* άμεση ειδοποίηση επαφής')} ${cut('var pendMem={};', 'function retryEnd(')} function cUid(){ return pushUid(); } ${cut('function tripBind()', "try{ tripBind(); }")} ${cut('function endPending()', 'var endEl')} ${cut('function trackPos()', '/* m-watch-return α')} ${cut('function cond0Fill()', 'function bms(')}
+    ${cut('function pushUid()', 'var hbkOK=true;')} ${cut('function safeLoc(s)', '/* άμεση ειδοποίηση επαφής')} ${cut('var pendMem={};', 'function retryEnd(')} function cUid(){ return pushUid(); } ${cut("var PMIG=", "try{ tripBind(true); }")} ${cut('function endPending()', 'var endEl')} ${cut('function trackPos()', '/* m-watch-return α')} ${cut('function cond0Fill()', 'function bms(')}
     ${cut('function dueSync()', 'B.tripDuePlan=')}
     ${cut("(function(){ var ln=LNp(); if(!ln||!ln.addListener)", "B.on('trip',dueSync);")}
     return {pushTrip,trackPos,cond0Fill,dueSync,pendFlush,pendAdd,tripOwner,tripBind,endPending,tripGen};`;
@@ -96,21 +96,21 @@ test('⚠ Α στέλνει → σφάλμα στήλης → στο μεταξ�
   const { st, M, posts } = app(trip('t', { tuid: 'A' })); const a = M.pushTrip(); st.uid = 'B'; posts()[0].no(SCHEMA); await a; assert.equal(posts().length, 1); assert.ok(!st.reqs.some(r => r.uid === 'B')); assert.equal(st.s.synced, false); assert.deepEqual(st.calls, []);
   const c = app(trip('t', { tuid: 'A' })), b = c.M.pushTrip(); c.posts()[0].no(SCHEMA); await settle(); assert.equal(c.posts().length, 2, 'ο ίδιος: η εφεδρική μορφή φεύγει όπως πριν'); c.posts()[1].ok(); await b; assert.equal(c.st.s.synced, true);
 });
-test('⚠ έξοδος του Α με συνδεδεμένο τον Β: δεν στέλνεται ούτε ενεργή ούτε το τέλος της· με τον Α στέλνεται· χωρίς σημάδι μετρά ο ιδιοκτήτης του κινητού', async () => {
-  for (const o of [{ tuid: 'A' }, { tuid: 'A', active: false, synced: false, onSrv: 1 }, { tuid: undefined }]) { const { st, M, posts } = app(trip('t', o)); st.own = 'A'; st.uid = 'B'; await M.pushTrip(); assert.equal(st.reqs.length, 0); assert.equal(st.s.synced, false); assert.equal(M.endPending(), 0);
+test('⚠ έξοδος του Α με συνδεδεμένο τον Β: δεν στέλνεται ούτε ενεργή ούτε το τέλος της· με τον Α στέλνεται· χωρίς σημάδι δένεται στο πρώτο άνοιγμα με τον ιδιοκτήτη που είχε ήδη γράψει η παλιά έκδοση', async () => {
+  for (const o of [{ tuid: 'A' }, { tuid: 'A', active: false, synced: false, onSrv: 1 }, { tuid: undefined }]) { const { st, M, posts } = app(trip('t', o)); st.own = 'A'; st.uid = 'B'; M.tripBind(true); await M.pushTrip(); assert.equal(st.reqs.length, 0); assert.equal(st.s.synced, false); assert.equal(M.endPending(), 0);
     st.uid = 'A'; const p = M.pushTrip(); posts()[0].ok(); await p; assert.equal(st.s.synced, true); assert.equal(st.s.tuid, 'A'); }
 });
 test('⚠ SOS: το στέλνει όποιος το πάτησε, και πάνω σε έξοδο άλλου· SOS του Α δεν φεύγει με τον Β· αργή αποτυχία του Α δεν σβήνει το «έφτασε» του Β', async () => {
   let x = app(trip('t', { tuid: 'A', noAlert: true, sosAt: 5, sosU: 'B' })); x.st.uid = 'B'; let p = x.M.pushTrip(); assert.equal(x.posts()[0].body.start_sent, true); x.posts()[0].ok(); await p; assert.equal(x.st.s.synced, true); assert.equal(x.st.s.tuid, 'A');
   x = app(trip('t', { tuid: 'A', noAlert: true, sosAt: 5, sosU: 'A', synced: true })); x.st.uid = 'B'; await x.M.pushTrip(); assert.equal(x.st.reqs.length, 0); assert.equal(x.st.s.synced, false, 'ποτέ «στάλθηκε»');
-  x = app(trip('t', { noAlert: true, sosAt: 5 })); p = x.M.pushTrip(); x.st.uid = 'B'; const q = x.M.pushTrip(); x.posts()[1].ok(); await q; x.posts()[0].no(); await p; assert.equal(x.st.s.synced, true);
+  x = app(trip('t', { noAlert: true, sosAt: 5, sosU: 'A' })); p = x.M.pushTrip(); x.st.uid = 'B'; x.st.s.sosU = 'B'; const q = x.M.pushTrip(); x.posts()[1].ok(); await q; x.posts()[0].no(); await p; assert.equal(x.st.s.synced, true);
   x = app(trip('t', { noAlert: true })); await x.M.pushTrip(); assert.equal(x.st.reqs.length, 0, 'χωρίς ειδοποίηση και χωρίς SOS: τίποτα, όπως πριν');
 });
 test('⚠ ουρά: έξοδος του Α δεν κλείνει με τον Β ούτε περνά για κλεισμένη· κλείνει όταν γυρίσει ο Α· αλλαγή λογαριασμού στη μέση την κρατά στην ουρά', async () => {
   const { st, M } = app(trip('n', { active: false, synced: true })); M.pendAdd('old', 'A'); st.uid = 'B'; await M.pendFlush(); assert.equal(st.reqs.length, 0); assert.deepEqual(st.pend, ['old']); assert.equal(M.endPending(), 0);
   st.uid = 'A'; assert.equal(M.endPending(), 1); let p = M.pendFlush(); await settle(); st.uid = 'B'; st.reqs.forEach(r => r.ok()); await p; assert.deepEqual(st.pend, ['old']); assert.ok(st.reqs.every(r => r.uid === 'A'));
   st.uid = 'A'; p = M.pendFlush(); for (let i = 0; i < 4; i++) { st.reqs.forEach(r => r.ok()); await settle(); } await p; assert.deepEqual(st.pend, []);
-  const y = app(trip('n', { active: false })); y.st.pend = ['παλιά']; y.st.own = 'A'; y.M.tripBind(); y.st.own = 'B'; y.st.uid = 'B'; await y.M.pendFlush(); assert.equal(y.st.reqs.length, 0, 'παλιά εγγραφή χωρίς σημάδι δένεται με τον τότε ιδιοκτήτη, όχι με τον νέο');
+  const y = app(trip('n', { active: false })); y.st.pend = ['παλιά']; y.st.own = 'A'; y.M.tripBind(true); y.st.own = 'B'; y.st.uid = 'B'; await y.M.pendFlush(); assert.equal(y.st.reqs.length, 0, 'παλιά εγγραφή χωρίς σημάδι δένεται με τον τότε ιδιοκτήτη, όχι με τον νέο');
 });
 test('⚠ έξοδος του Α που συνέχισε χωρίς ειδοποίηση με τον Β: όταν ξαναμπεί ο Α ξαναστέλνεται, και αν τελείωσε στο μεταξύ στέλνεται το τέλος', async () => {
   for (const end of [false, true]) { const { st, M, posts } = app(trip('t', { tuid: 'A', synced: true, onSrv: 1 })); st.uid = 'B'; assert.equal(M.tripOwner(), true); assert.equal(st.s.noAlert, true); if (end) st.s.active = false; await M.pushTrip(); assert.equal(st.reqs.length, 0);
@@ -129,4 +129,22 @@ test('⚠ «Γύρισα» από ειδοποίηση: κλείνει μόνο 
 test('⚠ «Γύρισα» που περιμένει τα σημεία του παρασκηνίου δεν κλείνει έξοδο που ξεκίνησε στο μεταξύ', () => {
   const mk = new Function('load', 'NT', 'mergeQ', 'setTimeout', 'log', `var endHow=''; ${cut('function back(endAt,merged){', '  /* 1.14.48: endAt')} log.push(1); } return back;`);
   for (const [nw, n] of [[trip('new'), 0], [trip('t', { hbk: 'k2' }), 0], [null, 1]]) { let s = trip('t'), go; const log = []; mk(() => s, () => true, () => ({ then: f => { go = f; } }), () => {}, log)(); if (nw) s = nw; go(); assert.equal(log.length, n); }
+});
+/* ---------- DOT-M14-REVIEW-02 §2: άγνωστος ιδιοκτήτης ---------- */
+const again = (x, uid, own, at) => { const y = app(x.st.s); Object.assign(y.st, { pend: J(x.st.pend), pendu: x.st.pendu && J(x.st.pendu), mig: x.st.mig, uid, own, at }); y.M.tripBind(true); return y; };
+test('⚠ ουρά: το σημάδι δεν γράφτηκε + επανεκκίνηση + νέος λογαριασμός (ή και ο ίδιος) → κανένα PATCH / SELECT, και η έξοδος μένει στην ουρά', async () => {
+  const x = app(trip('n', { active: false, synced: true })); x.st.own = 'A'; x.M.tripBind(true); x.st.deny = ['alkyon-trip-pendu']; x.M.pendAdd('old', 'A'); assert.deepEqual(x.st.pend, ['old']); assert.equal(x.st.pendu, undefined);
+  for (const [uid, own, at] of [['B', 'B', 9], ['B', 'A', undefined], ['B', '', undefined], ['A', 'A', undefined]]) { const y = again(x, uid, own, at); y.M.tripOwner(); y.M.pendFlush(); await settle(); assert.equal(y.st.reqs.length, 0, uid + '/' + own); assert.deepEqual(y.st.pend, ['old']); assert.equal(y.M.endPending(), 0); }
+  x.st.deny = null; x.M.tripOwner(); assert.deepEqual(x.st.pendu, { old: 'A' }, 'με χώρο, πριν κλείσει η εφαρμογή, το σημάδι γράφεται'); const z = again(x, 'B', 'B', 9); z.M.pendFlush(); await settle(); assert.equal(z.st.reqs.length, 0);
+  const a = again(x, 'A', 'B', 9), p = a.M.pendFlush(); for (let i = 0; i < 4; i++) { a.st.reqs.forEach(r => r.ok()); await settle(); } await p; assert.deepEqual(a.st.pend, [], 'γνωστός Α: κλείνει όταν γυρίσει'); assert.ok(a.st.reqs.length && a.st.reqs.every(r => r.uid === 'A'));
+});
+test('⚠ παλιά ουρά και παλιά έξοδος χωρίς σημάδι: χωρίς ιδιοκτήτη, ή με ιδιοκτήτη που γράφτηκε μόλις τώρα, δεν αποδίδονται σε κανέναν· με ιδιοκτήτη παλιάς έκδοσης πάνε σε αυτόν', async () => {
+  for (const [own, at] of [['', undefined], ['B', 9]]) { const x = app(trip('t', { tuid: undefined, synced: false, onSrv: 1 })); Object.assign(x.st, { pend: ['old'], uid: 'B', own, at }); x.M.tripBind(true); assert.equal(x.st.s.tuid, undefined); x.st.own = 'B'; x.st.at = 9; assert.equal(x.M.tripOwner(), true); x.M.pushTrip(); await settle(); x.M.pendFlush(); await settle(); assert.equal(x.st.reqs.length, 0); assert.deepEqual(x.st.pend, ['old']);
+    assert.equal(x.st.s.naU, '?', 'κρατιέται ως άγνωστου'); x.M.pendAdd('t', x.st.s.naU); x.M.pendFlush(); await settle(); assert.equal(x.st.reqs.length, 0); assert.deepEqual(x.st.pend, ['old', 't']); }
+  const y = app(trip('t', { tuid: undefined })); Object.assign(y.st, { pend: ['old'], uid: 'A', own: 'A' }); y.M.tripBind(true); assert.equal(y.st.s.tuid, 'A'); assert.deepEqual(y.st.pendu, { old: 'A' });
+  const d = app(trip('t', { tuid: undefined })); Object.assign(d.st, { pend: ['old'], uid: 'A', own: 'A', deny: ['alkyon-trip-pendu'] }); d.M.tripBind(true); assert.equal(d.st.mig, undefined, 'η μεταφορά δεν μετρά ως έγινε αν δεν γράφτηκε'); d.M.pendFlush(); await settle(); assert.equal(d.st.reqs.length, 0);
+});
+test('χωρίς λογαριασμό: τίποτα δεν στέλνεται, η έξοδος μένει όπως είναι· την παίρνει ο ιδιοκτήτης του κινητού όταν συνδεθεί, όχι άλλος· SOS πάνω σε έξοδο άγνωστου το στέλνει όποιος το πάτησε', async () => {
+  for (const [uid, ok] of [['A', true], ['B', false]]) { const x = app(trip('t', { tuid: '' })); x.st.uid = ''; x.st.own = 'A'; x.M.tripBind(true); x.M.pushTrip(); await settle(); assert.equal(x.st.reqs.length, 0); assert.equal(x.st.s.active, true); assert.ok(!x.st.s.noAlert); x.st.uid = uid; x.M.tripOwner(); const p = x.M.pushTrip(); assert.equal(x.posts().length, ok ? 1 : 0); x.posts().forEach(r => r.ok()); await p; }
+  const s = app(trip('t', { tuid: undefined, sosAt: 5, sosU: 'B' })); s.st.uid = 'B'; const p = s.M.pushTrip(); assert.equal(s.posts().length, 1); s.posts()[0].ok(); await p; assert.equal(s.st.s.synced, true);
 });

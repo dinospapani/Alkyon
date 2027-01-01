@@ -210,10 +210,9 @@ function coCheck(){ var s=load(), cl=Cl(); if(!coOK||!cl||!s.active||!s.onSrv||n
    ενώ η δική της αποστολή είχε αποτύχει, και δεν ξαναστελνόταν. pushSig = έξοδος + γενιά (hbk: νέο σε κάθε Έναρξη, και με ίδιο id) + όσα κρίνουν την ειδοποίηση. */
 function pushUid(){ try{ return (Cl()&&Cl().session()||{}).uid||''; }catch(e){ return ''; } }
 function pushSig(s){ return [s.id,s.hbk||'',s.active?1:0,dueFor(s),s.sosAt||0].join('|'); }
-/* m14 (DOT-M14-REVIEW-01): η έξοδος ανήκει στον λογαριασμό που την ξεκίνησε (tuid)· το SOS σε όποιον το πάτησε (sosU)· χωρίς σημάδι, σε αυτόν που έχει τα δεδομένα του κινητού. Με άλλον συνδεδεμένο δεν στέλνεται τίποτα γι' αυτήν. */
-function ownU(){ try{ var c=Cl(), o=c&&c.owner&&c.owner(); return o&&o.uid||''; }catch(e){ return ''; } }
-function tripU(s){ return s.sosAt&&s.sosU?s.sosU:s.tuid||ownU(); }
-function tripMine(s,u){ var o=tripU(s); return !o||o===u; }
+/* m14 (DOT-M14-REVIEW-01): η έξοδος ανήκει στον λογαριασμό που την ξεκίνησε (tuid)· το SOS σε όποιον το πάτησε (sosU)· χωρίς σημάδι είναι άγνωστο ποιανού είναι: μένει στο κινητό και δεν στέλνεται με κανέναν. Με άλλον συνδεδεμένο δεν στέλνεται τίποτα γι' αυτήν. */
+function tripU(s){ return s.sosAt&&s.sosU?s.sosU:s.tuid||''; }
+function tripMine(s,u){ return !!u&&tripU(s)===u; }
 function tripGen(s){ return String(s.hbk||'').slice(0,8); }   /* γενιά της Έναρξης, όχι ολόκληρο το κλειδί */
 var ackU='';   /* ποια κατάσταση επιβεβαιώθηκε τελευταία, και με ποιον λογαριασμό */
 var hbkOK=true;
@@ -469,7 +468,7 @@ function pendAdd(id,u){ if(!id) return; if(u){ pendMem[id]=u; var m=pendMap(), L
 /* m-safety-end2 (22/12/2026, Dinos 11:07 «Ναι»): πριν το PATCH είχε όρο status=eq.active και μετρούσε ως επιτυχία και τις 0 γραμμές· έξοδος που ο server είχε
    ήδη κάνει «alerted» δεν έκλεινε ποτέ και έβγαινε από την ουρά. Τώρα: (1) alerted → done ΜΕ μήνυμα «επέστρεψε» στην επαφή (είχε ειδοποιηθεί)·
    (2) active → done σιωπηλά, όπως πριν· (3) ΑΝΑΓΝΩΣΗ της γραμμής: βγαίνει από την ουρά μόνο αν δεν υπάρχει ή δεν είναι πια active / alerted. */
-function pendMine(cl,id){ var m=ls.get('alkyon-trip-pendu',{})||{}, u=(typeof pendMem==='object'&&pendMem[id])||m[id]||'', o=!u&&cl.owner&&cl.owner(); u=u||(o&&o.uid)||''; return !u||u===((cl.session&&cl.session()||{}).uid||''); }
+function pendMine(cl,id){ var u=pendMem[id]||pendMap()[id]||'', me=(cl.session&&cl.session()||{}).uid||''; return !!u&&u===me; }   /* χωρίς σημάδι: μένει στην ουρά, κανένα αίτημα */
 function pendOne(cl,id,as){ var q='safety_trips?id=eq.'+encodeURIComponent(id), P=function(cond,body){ return cl.rest(q+cond,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(body),as:as}); };
   return P('&status=eq.alerted',{status:'done'}).then(function(){ return P('&status=eq.active',{status:'done',done_sent:true}); })
     .then(function(){ return cl.rest(q+'&select=status',{as:as}); }).then(function(r){ return r&&r.json?r.json():null; })
@@ -505,7 +504,7 @@ function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; 
 function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }
 
 function start(o){
-  var d=load(); try{ var nid=o.id||''; if(d.id&&d.id!==nid&&(d.active||d.synced!==true)&&!(d.noAlert&&!d.sosAt&&!d.naU)) pendAdd(d.id,d.naU||tripU(d)); }catch(e){}
+  var d=load(); try{ var nid=o.id||''; if(d.id&&d.id!==nid&&(d.active||d.synced!==true)&&!(d.noAlert&&!d.sosAt&&!d.naU)) pendAdd(d.id,d.naU||tripU(d)||(d.tuid===undefined?'?':'')); }catch(e){}
   var s=Object.assign({},d,{prof:(o.prof&&B.PROF[o.prof])?o.prof:(B.profBase?B.profBase():'boat'),active:true,id:o.id||'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,extN:null,dueAsk:0,onSrv:0,sosAt:0,sosU:'',naU:'',pgStart:0,pgEnd:0,hbu:0,last:null,start:(o.start>0&&o.start<=Date.now())?o.start:Date.now(),fromWatch:o.fromWatch?1:0,startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
   /* m-fishctx-start α (Dinos 20/12 20:30): η έξοδος κρατά από την Έναρξη το σκάφος της και στιγμιότυπο των ορίων του (vesselSnap). Όσο τρέχει, τα όρια αλλάζουν μόνο προς το αυστηρότερο
      (vessels.js: tripLimits)· αλλαγή ★ ή ορίων από άλλη συσκευή δεν τη χαλαρώνει. Το payload προς τον server δεν αλλάζει. */
@@ -1487,11 +1486,19 @@ B.tripContact={pull:pullContact,edit:cEdit,flush:cFlush,stat:function(){ return 
 /* ChatGPT P0: έξοδος που ξεκίνησε με άλλον λογαριασμό (π.χ. μετά από «Αποσύνδεση έτσι κι αλλιώς») δεν περνά ποτέ στον λογαριασμό που μπήκε μετά: εδώ συνεχίζει χωρίς ειδοποίηση επαφής
    (το pushTrip δεν στέλνει έξοδο με noAlert· το payload και το pushTrip δεν αλλάζουν). Έξοδοι πριν από το 1.14.375 δεν έχουν tuid και μένουν όπως ήταν. */
 /* m14: naU = ποιανού είναι η έξοδος που εδώ συνέχισε χωρίς ειδοποίηση. Όταν ξαναμπεί ο ίδιος, η ειδοποίηση (ή το τέλος που δεν στάλθηκε) ξαναρχίζει· πριν, η έξοδός του έμενε ανοιχτή στον server */
-function tripBind(){ var s=load(), u=ownU(), m=pendMap(), ch=false; if(!u) return; if(s.id&&(s.tuid===undefined||(s.tuid===''&&u===cUid()))){ s.tuid=u; save(s); } (ls.get(PEND,[])||[]).forEach(function(id){ if(!m[id]){ m[id]=pendMem[id]||u; ch=true; } }); if(ch) ls.set('alkyon-trip-pendu',m); }
+/* m14 (DOT-M14-REVIEW-02): μεταφορά παλιών εγγραφών χωρίς σημάδι, ΜΙΑ φορά, στο πρώτο άνοιγμα αυτής της έκδοσης (boot) και μόνο αν το κινητό έχει ιδιοκτήτη γραμμένο από παλιότερη έκδοση (χωρίς at): γράφτηκε πριν, από δικό του συγχρονισμό.
+   Ιδιοκτήτης που γράφτηκε τώρα δεν λέει ποιανού ήταν η παλιά έξοδος. Χωρίς τέτοια απόδειξη, ή αν το σημάδι δεν γραφτεί: άγνωστη, μένει στο κινητό, δεν στέλνεται.
+   tuid '' = ξεκίνησε χωρίς λογαριασμό (όχι άγνωστη): την παίρνει ο ιδιοκτήτης του κινητού όταν συνδεθεί ο ίδιος. */
+var PMIG='alkyon-trip-pendmig';
+function tripBind(boot){ var s=load(), o=null, u, m, n=0, L=ls.get(PEND,[])||[]; try{ o=Cl()&&Cl().owner?Cl().owner():B.cloud&&B.cloud.owner&&B.cloud.owner(); }catch(e){} u=o&&!o.del&&o.uid||'';
+  if(boot&&!ls.get(PMIG,0)){ if(u&&!o.at){ if(s.id&&s.tuid===undefined){ s.tuid=u; save(s); } m=pendMap(); L.forEach(function(id){ if(!m[id]){ m[id]=u; n++; } }); if(n&&ls.set('alkyon-trip-pendu',m)===false) return; } ls.set(PMIG,1); }
+  else { m=pendMap(); L.forEach(function(id){ if(!m[id]&&pendMem[id]){ m[id]=pendMem[id]; n++; } }); if(n) ls.set('alkyon-trip-pendu',m); }   /* σημάδι που δεν είχε χωρέσει */
+  if(s.id&&s.tuid===''&&u&&u===cUid()){ s.tuid=u; save(s); } }
 function tripOwner(){ tripBind(); var s=load(), uid=cUid(); if(uid&&s.naU&&s.naU===uid){ delete s.naU; s.noAlert=false; s.synced=false; save(s); pushTrip(); return false; }
-  if(!uid||!s.active||tripMine(Object.assign({},s,{sosAt:0}),uid)||s.noAlert) return false; s.noAlert=true; if(s.tuid) s.naU=s.tuid; s.synced=undefined; save(s);
+  if(!uid||!s.active||tripMine(Object.assign({},s,{sosAt:0}),uid)||s.noAlert) return false; s.noAlert=true; if(s.tuid||s.tuid===undefined) s.naU=s.tuid||'?';   /* '?' = άγνωστου: μένει στην ουρά όταν ξεκινήσει άλλη έξοδος, δεν στέλνεται */
+  s.synced=undefined; save(s);
   B.toast(T('Η έξοδος ξεκίνησε με άλλον λογαριασμό: εδώ συνεχίζει μόνο με την υπενθύμιση στο κινητό. Το SOS λειτουργεί.','This trip was started with another account: here it continues with the phone reminder only. SOS still works.'),10000); return true; }
-try{ tripBind(); }catch(e){}   /* πριν αλλάξει ο ιδιοκτήτης του κινητού: παλιές έξοδοι χωρίς σημάδι είναι δικές του */
+try{ tripBind(true); }catch(e){}   /* πριν αλλάξει ο ιδιοκτήτης του κινητού: παλιές έξοδοι χωρίς σημάδι είναι δικές του */
 B.on('store',function(k){ if(k!=='alkyon-sess') return; if(!Cl()) return; cGuard(); tripOwner(); setTimeout(pullContact,400); });
 setTimeout(function(){ if(Cl()){ cGuard(); tripOwner(); pullContact(); } },3500);
 document.addEventListener('visibilitychange',function(){ if(document.hidden||!Cl()) return; var d=load(); if(d.cpend||Date.now()-(cSeen.t||0)>600000) setTimeout(pullContact,1500); if(d.active&&Date.now()-coAt>60000) setTimeout(coCheck,2500); });
