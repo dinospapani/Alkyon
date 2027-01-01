@@ -1,10 +1,89 @@
 {
  "area": "bh_22p00_m77p80",
- "pass": false,
- "error": "max() iterable argument is empty",
- "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 315, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 180, in main\n    items = s2_items(); B, G, R, (tr, crs, shp), ns = s2_composite(items)\n            ^^^^^^^^^^\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 57, in s2_items\n    best = max(tiles, key=lambda t: (round(cov.get(t, 0), 2), tiles[t]))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: max() iterable argument is empty\n",
- "log": [
-  "S2: λήψεις 0 πλακίδια {}",
-  "S2: κάλυψη κελιού ανά πλακίδιο {}"
- ]
+ "bbox": [
+  22.0,
+  -77.8,
+  22.15,
+  -77.6
+ ],
+ "scenes": 6,
+ "atl24_points": 1520122,
+ "model": "multi",
+ "coef": [
+  147.139719693033,
+  -27.729011510272393,
+  27.892167178107634,
+  -1.5622842443346396,
+  -139.56281518985753
+ ],
+ "m1": 54.05216833819959,
+ "m0": -50.60191972648595,
+ "train": 50627,
+ "test": 52955,
+ "rmse": 0.48,
+ "bias": -0.04,
+ "mae": 0.27,
+ "by_depth": {
+  "0-5": {
+   "n": 48808,
+   "rmse": 0.35
+  },
+  "5-10": {
+   "n": 4113,
+   "rmse": 0.61
+  },
+  "10-15": {
+   "n": 30,
+   "rmse": 10.77
+  }
+ },
+ "pass": true,
+ "vs_emodnet": {
+  "n": 538310,
+  "median_diff_m": 1.03
+ },
+ "seen_cells": 1824615,
+ "depth_cells": 1672955,
+ "seconds": 853,
+ "shape": [
+  1707,
+  2102
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  830080.0,
+  0.0,
+  -10.0,
+  2453360.0
+ ],
+ "crs": "EPSG:32617",
+ "app": {
+  "id": "bh_22p00_m77p80",
+  "n": 22.15,
+  "w": -77.8,
+  "st": 9.259259259259259e-05,
+  "px": [
+   2160,
+   1620
+  ],
+  "rmse": 0.48,
+  "by_depth": {
+   "0-5": {
+    "n": 48808,
+    "rmse": 0.35
+   },
+   "5-10": {
+    "n": 4113,
+    "rmse": 0.61
+   },
+   "10-15": {
+    "n": 30,
+    "rmse": 10.77
+   }
+  },
+  "bias": -0.04,
+  "scenes": 6,
+  "test": 52955
+ }
 }

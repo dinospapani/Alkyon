@@ -497,28 +497,32 @@
 "why": "RMSE 2.14 > 2 m"
 },
 "bh_21p80_m77p50": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.23,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_21p80_m77p60": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.88,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_21p80_m77p80": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.82,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_21p80_m78p00": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.71,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_21p80_m80p30": {
 "rmse": 0.8,
@@ -528,10 +532,11 @@
 "why": null
 },
 "bh_21p95_m77p80": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.56,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_21p95_m78p00": {
 "rmse": NaN,
@@ -555,10 +560,11 @@
 "why": null
 },
 "bh_22p00_m77p80": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.48,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_22p00_m78p00": {
 "rmse": NaN,
@@ -603,10 +609,11 @@
 "why": "RMSE 2.5 > 2 m"
 },
 "bh_22p15_m72p80": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.06,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_22p15_m74p10": {
 "rmse": 5.63,
@@ -630,10 +637,11 @@
 "why": null
 },
 "bh_22p15_m77p80": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.74,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_22p15_m78p00": {
 "rmse": 2.34,
@@ -678,10 +686,11 @@
 "why": null
 },
 "bh_22p30_m72p80": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.62,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_22p30_m73p00": {
 "rmse": 0.89,
@@ -1062,10 +1071,11 @@
 "why": "RMSE 2.1 > 2 m"
 },
 "bh_22p80_m79p80": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.4,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_22p80_m80p00": {
 "rmse": 1.47,
@@ -1383,16 +1393,18 @@
 "why": null
 },
 "bh_23p65_m77p60": {
-"st": "err",
-"t": "2026-12-24T22:35:39Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.96,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_23p65_m77p80": {
-"st": "err",
-"t": "2026-12-24T22:35:39Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.85,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_23p65_m78p00": {
 "rmse": NaN,
@@ -1423,16 +1435,18 @@
 "why": null
 },
 "bh_23p80_m77p60": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.02,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_23p80_m77p80": {
-"st": "err",
-"t": "2026-12-24T22:35:39Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.03,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_23p80_m78p00": {
 "rmse": 0.77,
@@ -1463,16 +1477,18 @@
 "why": null
 },
 "bh_23p95_m77p60": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.02,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_23p95_m77p80": {
-"st": "err",
-"t": "2026-12-24T22:39:53Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.61,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_23p95_m78p00": {
 "rmse": 0.63,
@@ -1524,16 +1540,18 @@
 "why": null
 },
 "bh_24p00_m77p60": {
-"st": "err",
-"t": "2026-12-24T22:35:39Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 1.22,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_24p00_m77p80": {
-"st": "err",
-"t": "2026-12-24T22:35:39Z",
-"try": 2,
-"why": "max() iterable argument is empty"
+"rmse": 0.6,
+"st": "pass",
+"t": "2027-01-01T01:35:43Z",
+"try": 3,
+"why": null
 },
 "bh_24p00_m78p00": {
 "rmse": 0.97,

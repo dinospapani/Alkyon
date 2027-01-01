@@ -1,10 +1,93 @@
 {
  "area": "bh_23p80_m77p80",
- "pass": false,
- "error": "max() iterable argument is empty",
- "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 315, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 180, in main\n    items = s2_items(); B, G, R, (tr, crs, shp), ns = s2_composite(items)\n            ^^^^^^^^^^\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 57, in s2_items\n    best = max(tiles, key=lambda t: (round(cov.get(t, 0), 2), tiles[t]))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: max() iterable argument is empty\n",
- "log": [
-  "S2: λήψεις 0 πλακίδια {}",
-  "S2: κάλυψη κελιού ανά πλακίδιο {}"
- ]
+ "bbox": [
+  23.8,
+  -77.8,
+  23.95,
+  -77.6
+ ],
+ "scenes": 10,
+ "atl24_points": 727353,
+ "model": "stumpf",
+ "coef": [
+  114.51694175466957,
+  -22.00643153714979,
+  21.880542542398906,
+  -0.741885870273439,
+  -109.57387127601692
+ ],
+ "m1": 3.290779403675755,
+ "m0": -2.352726119006776,
+ "train": 12066,
+ "test": 11281,
+ "rmse": 1.03,
+ "bias": -0.12,
+ "mae": 0.28,
+ "by_depth": {
+  "0-5": {
+   "n": 11173,
+   "rmse": 0.27
+  },
+  "5-10": {
+   "n": 63,
+   "rmse": 7.11
+  },
+  "10-15": {
+   "n": 32,
+   "rmse": 11.67
+  },
+  "15-25": {
+   "n": 13,
+   "rmse": 16.64
+  }
+ },
+ "pass": true,
+ "seen_cells": 1023593,
+ "depth_cells": 999826,
+ "seconds": 934,
+ "shape": [
+  1710,
+  2077
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  825710.0,
+  0.0,
+  -10.0,
+  2652870.0
+ ],
+ "crs": "EPSG:32617",
+ "app": {
+  "id": "bh_23p80_m77p80",
+  "n": 23.95,
+  "w": -77.8,
+  "st": 9.259259259259259e-05,
+  "px": [
+   2160,
+   1620
+  ],
+  "rmse": 1.03,
+  "by_depth": {
+   "0-5": {
+    "n": 11173,
+    "rmse": 0.27
+   },
+   "5-10": {
+    "n": 63,
+    "rmse": 7.11
+   },
+   "10-15": {
+    "n": 32,
+    "rmse": 11.67
+   },
+   "15-25": {
+    "n": 13,
+    "rmse": 16.64
+   }
+  },
+  "bias": -0.12,
+  "scenes": 10,
+  "test": 11281
+ }
 }

@@ -1,10 +1,97 @@
 {
  "area": "bh_22p30_m72p80",
- "pass": false,
- "error": "max() iterable argument is empty",
- "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 315, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 180, in main\n    items = s2_items(); B, G, R, (tr, crs, shp), ns = s2_composite(items)\n            ^^^^^^^^^^\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 57, in s2_items\n    best = max(tiles, key=lambda t: (round(cov.get(t, 0), 2), tiles[t]))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: max() iterable argument is empty\n",
- "log": [
-  "S2: λήψεις 0 πλακίδια {}",
-  "S2: κάλυψη κελιού ανά πλακίδιο {}"
- ]
+ "bbox": [
+  22.3,
+  -72.8,
+  22.45,
+  -72.6
+ ],
+ "scenes": 8,
+ "atl24_points": 455580,
+ "model": "stumpf",
+ "coef": [
+  45.80841883172748,
+  -5.003916998642902,
+  4.7043901391688,
+  -0.5444364345947029,
+  -40.18553611493646
+ ],
+ "m1": 38.53351727097016,
+ "m0": -35.941214893517824,
+ "train": 17613,
+ "test": 14394,
+ "rmse": 1.62,
+ "bias": -0.19,
+ "mae": 0.79,
+ "by_depth": {
+  "0-5": {
+   "n": 11829,
+   "rmse": 1.17
+  },
+  "5-10": {
+   "n": 1455,
+   "rmse": 1.63
+  },
+  "10-15": {
+   "n": 770,
+   "rmse": 2.48
+  },
+  "15-25": {
+   "n": 340,
+   "rmse": 6.15
+  }
+ },
+ "pass": true,
+ "vs_emodnet": {
+  "n": 297709,
+  "median_diff_m": 0.28
+ },
+ "seen_cells": 867288,
+ "depth_cells": 436353,
+ "seconds": 582,
+ "shape": [
+  1693,
+  2086
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  726400.0,
+  0.0,
+  -10.0,
+  2484620.0
+ ],
+ "crs": "EPSG:32618",
+ "app": {
+  "id": "bh_22p30_m72p80",
+  "n": 22.407962962962962,
+  "w": -72.8,
+  "st": 9.259259259259259e-05,
+  "px": [
+   1655,
+   1166
+  ],
+  "rmse": 1.62,
+  "by_depth": {
+   "0-5": {
+    "n": 11829,
+    "rmse": 1.17
+   },
+   "5-10": {
+    "n": 1455,
+    "rmse": 1.63
+   },
+   "10-15": {
+    "n": 770,
+    "rmse": 2.48
+   },
+   "15-25": {
+    "n": 340,
+    "rmse": 6.15
+   }
+  },
+  "bias": -0.19,
+  "scenes": 8,
+  "test": 14394
+ }
 }

@@ -1,10 +1,97 @@
 {
  "area": "bh_21p80_m77p80",
- "pass": false,
- "error": "max() iterable argument is empty",
- "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 315, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 180, in main\n    items = s2_items(); B, G, R, (tr, crs, shp), ns = s2_composite(items)\n            ^^^^^^^^^^\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 57, in s2_items\n    best = max(tiles, key=lambda t: (round(cov.get(t, 0), 2), tiles[t]))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: max() iterable argument is empty\n",
- "log": [
-  "S2: λήψεις 0 πλακίδια {}",
-  "S2: κάλυψη κελιού ανά πλακίδιο {}"
- ]
+ "bbox": [
+  21.8,
+  -77.8,
+  21.95,
+  -77.6
+ ],
+ "scenes": 6,
+ "atl24_points": 581930,
+ "model": "multi",
+ "coef": [
+  -17.685537921803586,
+  4.229100450125058,
+  -2.794965517122674,
+  -1.4221470485967223,
+  17.99365214582118
+ ],
+ "m1": -3.0681948007250552,
+ "m0": 3.9804288834711548,
+ "train": 28590,
+ "test": 29849,
+ "rmse": 0.82,
+ "bias": -0.1,
+ "mae": 0.36,
+ "by_depth": {
+  "0-5": {
+   "n": 29729,
+   "rmse": 0.48
+  },
+  "5-10": {
+   "n": 71,
+   "rmse": 6.61
+  },
+  "10-15": {
+   "n": 30,
+   "rmse": 10.79
+  },
+  "15-25": {
+   "n": 19,
+   "rmse": 18.37
+  }
+ },
+ "pass": true,
+ "vs_emodnet": {
+  "n": 913,
+  "median_diff_m": -0.02
+ },
+ "seen_cells": 1751498,
+ "depth_cells": 1604894,
+ "seconds": 773,
+ "shape": [
+  1707,
+  2104
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  830540.0,
+  0.0,
+  -10.0,
+  2431200.0
+ ],
+ "crs": "EPSG:32617",
+ "app": {
+  "id": "bh_21p80_m77p80",
+  "n": 21.95,
+  "w": -77.8,
+  "st": 9.259259259259259e-05,
+  "px": [
+   2160,
+   1620
+  ],
+  "rmse": 0.82,
+  "by_depth": {
+   "0-5": {
+    "n": 29729,
+    "rmse": 0.48
+   },
+   "5-10": {
+    "n": 71,
+    "rmse": 6.61
+   },
+   "10-15": {
+    "n": 30,
+    "rmse": 10.79
+   },
+   "15-25": {
+    "n": 19,
+    "rmse": 18.37
+   }
+  },
+  "bias": -0.1,
+  "scenes": 6,
+  "test": 29849
+ }
 }
