@@ -35,8 +35,21 @@ elif '/environments/' in u:
 elif re.search(r'actions/runs/\\d+$',u): print(json.dumps(d['druns'][u.rsplit('/',1)[1]]))
 else: sys.exit(9)
 `;
-const fake = (o) => { const D = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-')); fs.writeFileSync(path.join(D, 'd.json'), JSON.stringify({ size: 100, ...o })); fs.writeFileSync(path.join(D, 'gh'), FAKE, { mode: 0o755 }); return D; };
-const out = (D, r) => ({ ok: r.status === 0, rc: r.status, out: r.stdout + r.stderr, log: fs.existsSync(path.join(D, 'log')) ? fs.readFileSync(path.join(D, 'log'), 'utf8') : '' });
+// ψεύτικη βάση (curl): db = { πίνακας: [στήλες] }· 42501 = υπάρχει αλλά δεν επιτρέπεται
+const CURL = `#!/usr/bin/env python3
+import sys,json,re,os
+D=os.path.dirname(os.path.abspath(__file__)); d=json.load(open(D+'/d.json')); u=sys.argv[-1]; open(D+'/dblog','a').write(' '.join(sys.argv[1:])+'\\n')
+def out(s,b): print(json.dumps(b)+'\\n'+str(s),end=''); sys.exit(0)
+if d.get('dbraw'): out(*d['dbraw'])
+m=re.search(r'/rest/v1/(\\w+)\\?select=([^&]*)&limit=0$',u); db=d.get('db') or {'job_state':['name','info','x']}
+if m[1] not in db: out(404,{'code':'PGRST205','message':'no table '+m[1]})
+for c in m[2].split(','):
+    if c not in db[m[1]]: out(400,{'code':'42703','message':'column '+c+' does not exist'})
+if d.get('dbopen'): out(200,[])
+out(401,{'code':'42501','message':'permission denied'})
+`;
+const fake = (o) => { const D = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-')); fs.writeFileSync(path.join(D, 'd.json'), JSON.stringify({ size: 100, ...o })); fs.writeFileSync(path.join(D, 'gh'), FAKE, { mode: 0o755 }); fs.writeFileSync(path.join(D, 'curl'), CURL, { mode: 0o755 }); return D; };
+const out = (D, r) => ({ ok: r.status === 0, rc: r.status, out: r.stdout + r.stderr, dblog: fs.existsSync(path.join(D, 'dblog')) ? fs.readFileSync(path.join(D, 'dblog'), 'utf8') : '', log: fs.existsSync(path.join(D, 'log')) ? fs.readFileSync(path.join(D, 'log'), 'utf8') : '' });
 const gate = ({ runs = [run()], arts = { 1: [proof()] }, jobs = { 1: JOBS }, sha = SHA, raw = null, size = 100, zips = { 5: [['full-ci.json', JSON.stringify(body())]] } } = {}) => {
   const D = fake({ runs, arts, jobs, raw, size, zips });
   return out(D, spawnSync('python3', ['-I', path.join(ROOT, 'tools/ci_gate.py'), '--repo', REPO, '--sha', sha], { encoding: 'utf8', env: { ...process.env, PATH: D + ':' + process.env.PATH } }));
@@ -107,23 +120,25 @@ test('η απόδειξη γράφεται από το complete και ελέγ�
 // ---- ολόκληρη η πύλη (edge_gate.sh) σε προσωρινό git repo, με τα πραγματικά εργαλεία
 const git = (d, ...a) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
 const ENVOK = { name: 'edge-prod', deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } }, MAIN = [{ name: 'main', type: 'branch' }];
-const ts = (x) => { const raw = `// @ts-nocheck\n${x}\n`, h = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12); return [`// @ts-nocheck\nglobalThis.__ALKYON_EDGE_BUILD = '${h}';\n${x}\n`, h]; };
+const DBSRC = "const u = 'job_state?select=name,info&name=eq.1';";
+const ts = (x0) => { const x = x0 + '\n' + DBSRC; const raw = `// @ts-nocheck\n${x}\n`, h = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12); return [`// @ts-nocheck\nglobalThis.__ALKYON_EDGE_BUILD = '${h}';\n${x}\n`, h]; };
 const W = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-')), ops = path.join(W, 'seed'); fs.mkdirSync(path.join(ops, 'tools'), { recursive: true });
-for (const f of ['ci_gate.py', 'edge_guard.py', 'edge_gate.sh', 'edge_release.sh', 'edge-build.py']) fs.copyFileSync(path.join(ROOT, 'tools', f), path.join(ops, 'tools', f));
+for (const f of ['ci_gate.py', 'edge_guard.py', 'edge_db.py', 'edge_gate.sh', 'edge_release.sh', 'edge-build.py']) fs.copyFileSync(path.join(ROOT, 'tools', f), path.join(ops, 'tools', f));
 fs.writeFileSync(path.join(ops, 'build_edge.py'), 'print("OK")\n'); const H = {}, C = {};
 git(ops, 'init', '-q', '-b', 'main');
 for (const v of ['a', 'b', 'c']) { H[v] = {}; for (const [fn, f] of [['quick-processor', 'quick-processor-index.ts'], ['watch', 'watch-edge-index.ts'], ['vf-collect', 'vf-collect-index.ts']]) { const [t, h] = ts(v + fn); fs.writeFileSync(path.join(ops, f), t); H[v][fn] = h; }
   fs.writeFileSync(path.join(ops, 'tools/edge-known-good.json'), JSON.stringify(v === 'a' ? { known: [], blocked: [] } : { known: [{ fn: 'quick-processor', sha: C.a, build: H.a['quick-processor'], run: 7, date: '2026-12-25', until: '2099-01-01' }], blocked: [] }));
+  fs.mkdirSync(path.join(ops, 'sql'), { recursive: true }); fs.mkdirSync(path.join(ops, 'tests'), { recursive: true }); fs.writeFileSync(path.join(ops, 'sql/a.sql'), 'create table job_state();'); fs.writeFileSync(path.join(ops, 'tests/t.sql'), v);
   git(ops, 'add', '-A'); git(ops, 'commit', '-qm', v); C[v] = git(ops, 'rev-parse', 'HEAD'); }
 git(ops, 'checkout', '-q', '-b', 'side'); fs.writeFileSync(path.join(ops, 'x'), ''); git(ops, 'add', '-A'); git(ops, 'commit', '-qm', 'side'); C.side = git(ops, 'rev-parse', 'HEAD'); git(ops, 'checkout', '-q', 'main');
 let N = 0;
-const full = (e = {}, g = {}, known = null) => {
-  const ws = path.join(W, 'w' + N++); fs.mkdirSync(ws); git(W, 'clone', '-q', ops, path.join(ws, 'ops')); if (known) fs.writeFileSync(path.join(ws, 'ops/tools/edge-known-good.json'), JSON.stringify(known));
+const full = (e = {}, g = {}, known = null, from = ops) => {
+  const ws = path.join(W, 'w' + N++); fs.mkdirSync(ws); git(W, 'clone', '-q', from, path.join(ws, 'ops')); if (g.before) g.before(path.join(ws, 'ops')); if (known) fs.writeFileSync(path.join(ws, 'ops/tools/edge-known-good.json'), JSON.stringify(known));
   const sha = e.INPUT_SHA || C.c, D = fake({ runs: [run({ head_sha: sha })], arts: { 1: [proof({ name: `full-ci-${sha}-a1`, workflow_run: { id: 1, head_sha: sha } })] }, jobs: { 1: JOBS }, zips: { 5: [['full-ci.json', JSON.stringify(body({ sha }))]], ...(g.zips || {}) }, env: ENVOK, pol: MAIN, ...g, ...(g.zips ? { zips: { 5: [['full-ci.json', JSON.stringify(body({ sha }))]], ...g.zips } } : {}) }), go = path.join(ws, 'out'); fs.writeFileSync(go, '');
-  const r = spawnSync('bash', [path.join(ws, 'ops/tools/edge_gate.sh')], { cwd: ws, encoding: 'utf8', env: { ...process.env, PATH: D + ':' + process.env.PATH, GITHUB_WORKSPACE: ws, GITHUB_OUTPUT: go, GITHUB_REPOSITORY: REPO, GITHUB_REF: 'refs/heads/main', GITHUB_SHA: C.c, INPUT_SHA: '', TARGET: 'quick-processor', ROLLBACK: 'false', DRY_RUN: 'false', ...e } });
+  const r = spawnSync('bash', [path.join(ws, 'ops/tools/edge_gate.sh')], { cwd: ws, encoding: 'utf8', env: { ...process.env, PATH: D + ':' + process.env.PATH, GITHUB_WORKSPACE: ws, GITHUB_OUTPUT: go, GITHUB_REPOSITORY: REPO, GITHUB_REF: 'refs/heads/main', GITHUB_SHA: C.c, GITHUB_RUN_ATTEMPT: '1', DB_URL: 'https://db/rest/v1', DB_PUBLIC_KEY: 'sb_publishable_t', EDGE_WAIT: '0', INPUT_SHA: '', TARGET: 'quick-processor', ROLLBACK: 'false', DRY_RUN: 'false', ...e } });
   return { ...out(D, r), sha: fs.readFileSync(go, 'utf8').trim(), ws };
 };
-const deny = (e, g, rx, k) => { const r = full(e, g, k); assert.notEqual(r.rc, 0, r.out); assert.equal(r.sha, '', 'δεν βγάζει SHA'); assert.match(r.out, rx); return r; };
+const deny = (e, g, rx, k, from) => { const r = full(e, g, k, from); assert.notEqual(r.rc, 0, r.out); assert.equal(r.sha, '', 'δεν βγάζει SHA'); assert.match(r.out, rx); return r; };
 test('πύλη ολόκληρη: main + πλήρες CI + environment μόνο main → περνά με το σωστό SHA', () => {
   const r = full(); assert.equal(r.rc, 0, r.out); assert.equal(r.sha, 'sha=' + C.c); assert.equal(full({ TARGET: 'both', INPUT_SHA: C.b }).sha, 'sha=' + C.b);
 });
@@ -155,6 +170,44 @@ test('P0 επιστροφή: οι νέες αναβάσεις καταγράφο
   for (const o of [{ head_branch: 'm-x' }, { conclusion: 'failure' }, { status: 'in_progress' }, { path: '.github/workflows/tests.yml' }, { event: 'push' }, { head_repository: { full_name: 'x/y' } }]) deny(E, g(o), /ΔΕΝ/);
   for (const o of [{ sha: C.a }, { run: 8 }, { v: 0 }, { fns: {} }, { fns: { 'quick-processor': '000000000000' } }]) deny(E, g({}, o), /ΔΕΝ/); deny(E, g({}, {}, { expired: true }), /ΔΕΝ/); deny({ ...E, TARGET: 'both' }, g(), /watch .*ΔΕΝ/);
 });
+// ---- P1α: παλιά πολιτική σε επανεκτέλεση
+const clone = () => { const d = path.join(W, 'o' + N++); git(W, 'clone', '-q', ops, d); return d; };
+const put = (d, f, x) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), x); git(d, 'add', '-A'); git(d, 'commit', '-qm', f); return git(d, 'rev-parse', 'HEAD'); };
+test('P1 επανεκτέλεση: «Re-run» ποτέ πραγματικό deploy, ούτε επιστροφή· πριν από κάθε ερώτηση στο GitHub', () => {
+  for (const GITHUB_RUN_ATTEMPT of ['2', '17', '', '01', '1 ']) { assert.equal(deny({ GITHUB_RUN_ATTEMPT }, {}, /Re-run/).log, ''); deny({ GITHUB_RUN_ATTEMPT, ROLLBACK: 'true', INPUT_SHA: C.a }, {}, /Re-run/); }
+  assert.equal(full({ GITHUB_RUN_ATTEMPT: '2', DRY_RUN: 'true' }).rc, 0, 'η δοκιμή δεν έχει κλειδί');
+});
+test('P1 πολιτική: αν η πύλη ή η λίστα άλλαξε στο main μετά την έναρξη, σταματά· άλλη αλλαγή του main δεν ενοχλεί', () => {
+  for (const f of ['tools/edge-known-good.json', 'tools/edge_guard.py', 'tools/edge_db.py', 'tools/edge_gate.sh', 'tools/edge_release.sh', 'tools/edge-build.py', 'tools/ci_gate.py', '.github/workflows/edge-deploy.yml', 'tools/edge-new.json']) { const o = clone(); assert.equal(deny({}, { before: () => put(o, f, 'νέο') }, /πολιτική του deploy άλλαξε/, null, o).log, '', f); }
+  const o = clone(), r = full({ INPUT_SHA: C.c }, { before: () => put(o, 'v4/x.js', '1') }, null, o); assert.equal(r.rc, 0, r.out);
+  const gone = clone(); deny({}, { before: () => fs.renameSync(gone, gone + 'x') }, /δεν διαβάστηκε το τωρινό main/, null, gone);
+});
+// ---- P1β: συμβατότητα με τη σημερινή βάση
+const RB = { ROLLBACK: 'true' }, KG = (sha, h, o = {}) => ({ known: [{ fn: 'quick-processor', sha, build: h, run: 7, date: 'x', until: '2099-01-01' }], blocked: [], ...o });
+test('P1 βάση: ίδια SQL και όλοι οι πίνακες / στήλες υπάρχουν → περνά, χωρίς να διαβάσει γραμμή· κανονικό deploy δεν ρωτά τη βάση', () => {
+  const r = full({ ...RB, INPUT_SHA: C.a }); assert.equal(r.rc, 0, r.out); assert.match(r.out, /ταιριάζει με τη σημερινή βάση/); assert.match(r.out, /1 πίνακες και 2 στήλες/);
+  assert.equal((r.dblog.match(/&limit=0\n/g) || []).length, 2); assert.equal((r.dblog.match(/https:/g) || []).length, 2); assert.doesNotMatch(r.dblog, /-X|--data|-d |rpc/); assert.ok(full({ ...RB, INPUT_SHA: C.a }, { dbopen: true }).ok); assert.equal(full().dblog, '');
+});
+test('P1 βάση: λείπει στήλη ή πίνακας, χαλασμένη ή αμφίβολη απάντηση → άρνηση', () => {
+  const E = { ...RB, INPUT_SHA: C.a }; deny(E, { db: { job_state: ['name'] } }, /column info does not exist[\s\S]*δεν αποδεικνύεται/); deny(E, { db: { x: [] } }, /δεν υπάρχει ή δεν ελέγχεται/);
+  for (const dbraw of [[200, []], [401, { message: 'Invalid API key' }], [401, { code: '42501' }], [404, {}], [500, {}], [200, 'x'], [200, [{ name: 1 }]]]) deny(E, { dbraw }, /::error::Κανένα deploy/);
+  deny({ ...E, DB_PUBLIC_KEY: 'sb_secret_x' }, {}, /μόνο το δημόσιο κλειδί/); deny({ ...E, DB_PUBLIC_KEY: '' }, {}, /μόνο το δημόσιο κλειδί/); deny({ ...E, DB_URL: 'http://db' }, {}, /μόνο https/);
+});
+test('P1 βάση: άλλαξε SQL από τότε → μόνο με γραπτό έλεγχο για ίδια function, ίδιο build, ίδιο σύνολο SQL', () => {
+  const h = H.a['quick-processor'], o = clone(); put(o, 'sql/b.sql', 'alter table job_state drop column info;'); const head = git(o, 'rev-parse', 'HEAD'), E = { ...RB, INPUT_SHA: C.a, GITHUB_SHA: head };
+  const r = deny(E, {}, /άλλαξαν 1 αρχεία SQL.*sql\/b\.sql/, KG(C.a, h), o), sql = r.out.match(/\(sql ([0-9a-f]{16})\)/)[1], ok = { fn: 'quick-processor', build: h, sql, date: 'd', why: 'w' };
+  const go = full(E, {}, KG(C.a, h, { db_ok: [ok] }), o); assert.equal(go.rc, 0, go.out); for (const x of [{ fn: 'watch' }, { build: '000000000000' }, { sql: '0'.repeat(16) }]) deny(E, {}, /δεν υπάρχει γραπτός έλεγχος/, KG(C.a, h, { db_ok: [{ ...ok, ...x }] }), o);
+  deny(E, { db: { job_state: ['name'] } }, /info does not exist/, KG(C.a, h, { db_ok: [ok] }), o);
+  const ch = clone(); put(ch, 'sql/a.sql', 'x'); deny({ ...E, GITHUB_SHA: git(ch, 'rev-parse', 'HEAD') }, {}, /sql\/a\.sql/, KG(C.a, h), ch); const rm = clone(); fs.rmSync(path.join(rm, 'sql/a.sql')); put(rm, 'sql/c.sql', 'x'); deny({ ...E, GITHUB_SHA: git(rm, 'rev-parse', 'HEAD') }, {}, /sql\/a\.sql, sql\/c\.sql/, KG(C.a, h), rm);
+});
+test('P1 βάση: τι διαβάζει ο κώδικας (πίνακες, στήλες, φίλτρα, json, or) και οι πραγματικές functions', () => {
+  const py = (src) => JSON.parse(spawnSync('python3', ['-c', `import sys,json; sys.path.insert(0,'${path.join(ROOT, 'tools')}'); import edge_db as E; T,r=E.contract(sys.stdin.read()); print(json.dumps([{k:sorted(v) for k,v in T.items()},sorted(r)]))`], { input: src, encoding: 'utf8' }).stdout);
+  assert.deepEqual(py("sb(`t1?id=eq.${f(x)}&select=a,p:data->>prof,b&order=c.desc&limit=1`)")[0], { t1: ['a', 'b', 'c', 'data', 'id'] }); assert.deepEqual(py("sb(F, 't2?u=eq.' + encodeURIComponent(us.id) + '&s=is.null&select=*')")[0], { t2: ['s', 'u'] });
+  assert.deepEqual(py("sb(`t3?or=(a.is.null,and(b.eq.true,c.lt.${x}))&and=(or(cond->>k.is.null,d.not.is.null))`)")[0], { t3: ['a', 'b', 'c', 'cond', 'd'] }); assert.deepEqual(py("fetch('https://x/y?q=1'); sb('rpc/fn_a', {})"), [{}, ['fn_a']]);
+  const q = py(fs.readFileSync(path.join(ROOT, 'quick-processor-index.ts'), 'utf8'))[0], w = py(fs.readFileSync(path.join(ROOT, 'watch-edge-index.ts'), 'utf8'))[0], v = py(fs.readFileSync(path.join(ROOT, 'vf-collect-index.ts'), 'utf8'));
+  for (const c of ['alerted_at', 'due_at', 'fail_due', 'hb_key', 'silence_sent', 'user_id']) assert.ok(q.safety_trips.includes(c), c); assert.ok(Object.keys(q).length >= 17); assert.ok(w.watch_links.includes('code') && w.records.includes('data')); assert.ok(v[0].vf_runs.includes('run_utc') && v[1].includes('vf_store_run'));
+  const e = fs.readFileSync(path.join(ROOT, '.github/workflows/edge-deploy.yml'), 'utf8'), k = e.match(/DB_PUBLIC_KEY: (\S+)/)[1]; assert.ok(fs.readFileSync(path.join(ROOT, 'v4/store.js'), 'utf8').includes(k)); assert.match(e, /DB_URL: https:\/\/sgfohmqwdwtkhtrebnix\.supabase\.co\/rest\/v1\n/);
+});
 test('deploy: χωρίς κλειδί σταματά· η εγγραφή γράφει ό,τι πραγματικά τρέχει, και λάθος build → κόκκινο', () => {
   const r = full({ TARGET: 'both' }), B = path.join(r.ws, 'bin'); fs.mkdirSync(B); const sh = (n, b) => fs.writeFileSync(path.join(B, n), '#!/bin/bash\n' + b, { mode: 0o755 });
   sh('npx', `echo "$@" >> ${r.ws}/npx`); sh('curl', `case "$*" in *watch*) echo '{"build":"'$W'"}';; *) echo '{"build":"${H.c['quick-processor']}"}';; esac`);
@@ -166,6 +219,7 @@ test('deploy: χωρίς κλειδί σταματά· η εγγραφή γρά�
 test('tools/edge-known-good.json: έγκυρες εγγραφές, χωρίς διπλές', () => {
   const k = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/edge-known-good.json'), 'utf8')); assert.ok(Array.isArray(k.blocked));
   for (const x of k.known) { assert.match(x.sha, /^[0-9a-f]{40}$/); assert.match(x.build, /^[0-9a-f]{12}$/); assert.ok(['quick-processor', 'watch', 'vf-collect'].includes(x.fn)); assert.match(x.until, /^\d{4}-\d\d-\d\d$/); } assert.equal(new Set(k.known.map((x) => x.fn + x.sha)).size, k.known.length);
+  for (const x of k.db_ok) { assert.ok(k.known.some((y) => y.fn === x.fn && y.build === x.build)); assert.match(x.sql, /^[0-9a-f]{16}$/); assert.ok(x.why.length > 20 && /^\d{4}-\d\d-\d\d$/.test(x.date)); }
 });
 test('workflow edge-deploy: κλειδί μόνο στο βήμα Deploy, μόνο από το environment, κανένα ${{ inputs }} μέσα σε εντολές', () => {
   const e = fs.readFileSync(path.join(ROOT, '.github/workflows/edge-deploy.yml'), 'utf8'), y = e.slice(e.indexOf('\njobs:')), g = y.slice(0, y.indexOf('\n  deploy:')), d = y.slice(y.indexOf('\n  deploy:'));
