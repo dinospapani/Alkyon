@@ -9,7 +9,7 @@ q "create table public.zz (id int primary key, a text, b int default 1); create 
 a=$(st); q "insert into public.zz values (1, 'x', 2)"; [ -n "$a" ] && [ "$a" = "$(st)" ] && echo "ok   edge-db-state: same database, same code; rows do not change it" || { echo "FAIL: edge-db-state not stable"; exit 1; }
 [ "$a" = "$(PGOPTIONS='-c search_path=public' st)" ] && echo "ok   edge-db-state: independent of search_path" || { echo "FAIL: edge-db-state depends on search_path"; exit 1; }
 n=0
-while IFS= read -r s; do [ -n "$s" ] || continue; q "$s"; b=$(st); [ -n "$b" ] && [ "$a" != "$b" ] || { echo "FAIL: edge-db-state misses: $s"; exit 1; }; a=$b; n=$((n+1)); done <<'Q'
+while IFS= read -r s; do [ -n "$s" ] || continue; q "$s"; b=$(st); if [ "$s" = 'create role zz_owner' ]; then a=$b; continue; fi; [ -n "$b" ] && [ "$a" != "$b" ] || { echo "FAIL: edge-db-state misses: $s"; exit 1; }; a=$b; n=$((n+1)); done <<'Q'
 alter table public.zz add column c int
 alter table public.zz alter column b set default 2
 alter table public.zz alter column a set not null
@@ -35,6 +35,17 @@ create function public.zzf(p int, q int) returns int language sql as 'select 2'
 create view public.zzv as select id from public.zz
 create or replace view public.zzv as select id from public.zz where id > 1
 insert into supabase_migrations.schema_migrations values ('zz')
+create role zz_owner
+alter function public.zzf(int) owner to zz_owner
+alter table public.zz owner to zz_owner
+alter role zz_owner bypassrls
+alter role zz_owner set statement_timeout = '1s'
+grant zz_owner to service_role
+revoke zz_owner from service_role
+grant create on schema public to zz_owner
+revoke create on schema public from zz_owner
+alter default privileges in schema public grant select on tables to zz_owner
+alter default privileges in schema public revoke select on tables from zz_owner
 Q
 echo "ok   edge-db-state: $n of $n schema, rpc, grant, policy and migration changes change the code"
-q "drop view public.zzv; drop table public.zz cascade; drop function public.zzf(int), public.zzf(int, int), public.zzt()"
+q "drop view public.zzv; drop table public.zz cascade; drop function public.zzf(int), public.zzf(int, int), public.zzt(); drop role zz_owner"
