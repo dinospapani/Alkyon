@@ -175,3 +175,5 @@ $P -f "$ROOT/sql/2026-12-24-safety-contact-rollback.sql" >/dev/null   # idempote
 $P -t -A -c "select case when not exists (select 1 from pg_trigger where tgname in ('safety_contacts_guard','safety_trips_closed_guard')) and to_regprocedure('public.safety_contact_set(jsonb,integer)') is null and to_regclass('public.safety_quiet') is null and exists (select 1 from information_schema.columns where table_name = 'safety_contacts' and column_name = 'rev') then 'ok   safety-contact rollback removes the rules and keeps the columns' else 'FAIL: safety-contact rollback' end" | tee /dev/stderr | grep -q '^ok'
 $P -f "$ROOT/sql/2026-12-24-safety-contact.sql" >/dev/null
 $P -t -A -c "select case when (select count(*) from pg_trigger where tgname in ('safety_contacts_guard','safety_trips_closed_guard')) = 2 and to_regprocedure('public.safety_contact_set(jsonb,integer)') is not null then 'ok   safety-contact re-applies after a rollback' else 'FAIL: safety-contact re-apply' end" | tee /dev/stderr | grep -q '^ok'
+# 1/1/2027 m-deploy-gate: κωδικός κατάστασης βάσης για την επιστροφή του server (μόνο ανάγνωση)
+bash "$ROOT/tests/sql/edge-db-state.test.sh" "$P" "$ROOT"

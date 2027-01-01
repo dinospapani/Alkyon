@@ -5,7 +5,7 @@
 # Πριν: το SHA είναι στο main · ΠΛΗΡΕΣ πράσινο «Alkyon tests» στο ίδιο ακριβώς SHA (tools/ci_gate.py, m-deploy-gate 1/1/2027) · build_edge.py --check.
 # Μετά: η function δίνει στο ?build το αποτύπωμα του αρχείου του SHA (tools/edge-build.py)· αλλιώς κόκκινο.
 # Επιστροφή σε παλιά έκδοση: rollback + sha. Δεν ζητά νέο CI, αλλά δέχεται ΜΟΝΟ έκδοση που αποδεδειγμένα είχε ανέβει σωστά (tools/edge_guard.py)
-#   και ταιριάζει με τη σημερινή βάση (tools/edge_db.py).
+#   και έχει ρητή επιβεβαίωση για τη σημερινή βάση (tools/edge_db.py): τρέξε το tools/edge-db-state.sql στο Supabase SQL Editor και βάλε το «db-…» στο db_state.
 # «Re-run» παλιού deploy δεν γίνεται: θα έτρεχε την παλιά πύλη. Πάντα νέο «Run workflow».
 # Δοκιμή χωρίς deploy: dry_run. Περνά όλη την πύλη και ετοιμάζει τα αρχεία, χωρίς κλειδί· το job «deploy» δεν ξεκινά καν.
 # Το κλειδί είναι το secret EDGE_DEPLOY_TOKEN ΜΟΝΟ στο environment «edge-prod» (δέχεται μόνο main), όχι secret όλου του repo (m-deploy-gate, κρίση Dot 1/1/2027).
@@ -26,6 +26,10 @@ on:
         description: 'Επιστροφή σε έκδοση που είχε ήδη ανέβει σωστά (δεν ζητά νέο CI)'
         type: boolean
         default: false
+      db_state:
+        description: 'Μόνο σε επιστροφή: το «db-…» από το tools/edge-db-state.sql (ισχύει 60 λεπτά)'
+        required: false
+        default: ''
       dry_run:
         description: 'Μόνο δοκιμή: όλοι οι έλεγχοι, κανένα deploy'
         type: boolean
@@ -44,6 +48,7 @@ env:
   INPUT_SHA: ${{ inputs.sha }}
   TARGET: ${{ inputs.target }}
   ROLLBACK: ${{ inputs.rollback }}
+  DB_STATE: ${{ inputs.db_state }}
   DRY_RUN: ${{ inputs.dry_run }}
 jobs:
   gate:   # χωρίς environment και χωρίς κανένα secret

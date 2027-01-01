@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Alkyon · m-deploy-gate P1 (Dinos 1/1/2027, κρίση Dot): ταιριάζει η παλιά έκδοση του server με τη ΣΗΜΕΡΙΝΗ βάση; Τρέχει μόνο σε επιστροφή.
+"""Alkyon · m-deploy-gate P1 (Dinos 1/1/2027, κρίση Dot): ρητή επιβεβαίωση ότι η παλιά έκδοση του server δουλεύει με τη ΣΗΜΕΡΙΝΗ βάση.
+Τρέχει σε ΚΑΘΕ επιστροφή. Άγνωστο, παλιό ή ελλιπές → άρνηση.
 
-  edge_db.py --ops ΦΑΚΕΛΟΣ --src ΦΑΚΕΛΟΣ --sha S --base B --build fn=αποτύπωμα [--build …]
-  1. SQL: από το S ως το B δεν άλλαξε κανένα αρχείο SQL της βάσης (όχι tests/). Αν άλλαξε, χρειάζεται γραπτός έλεγχος στο «db_ok» του
-     tools/edge-known-good.json για αυτή τη function, αυτό το αποτύπωμα και ΑΚΡΙΒΩΣ αυτό το σύνολο SQL. Κάθε νέο SQL θέλει νέο έλεγχο.
-  2. Ζωντανή βάση: κάθε πίνακας και στήλη που ΔΙΑΒΑΖΕΙ ή φιλτράρει η παλιά έκδοση υπάρχει. Δημόσιο κλειδί της εφαρμογής, limit=0: καμία
-     γραμμή δεν διαβάζεται, τίποτα δεν γράφεται. Σε κάθε πίνακα ζητά και μία στήλη που δεν υπάρχει· αν η βάση δεν το πει, ο έλεγχος δεν μετρά.
-Δεν καλύπτει το 2: στήλες που μόνο ΓΡΑΦΟΝΤΑΙ, συναρτήσεις rpc (δεν καλούνται, θα έτρεχαν), κανόνες και triggers. Αυτά τα πιάνει μόνο το 1.
-Σφάλμα ή αμφιβολία → άρνηση.
+  edge_db.py --ops ΦΑΚΕΛΟΣ --src ΦΑΚΕΛΟΣ --base B --build fn=αποτύπωμα [--build …]      (DB_STATE, DB_URL, DB_PUBLIC_KEY από το περιβάλλον)
+  1. Φρέσκος κωδικός βάσης (DB_STATE): όποιος ζητά την επιστροφή τρέχει εκείνη την ώρα το tools/edge-db-state.sql (μόνο ανάγνωση) και δίνει
+     το «db-<ώρα>-<αποτύπωμα>». Ισχύει 60 λεπτά. Το αποτύπωμα αλλάζει με κάθε αλλαγή σε στήλες, constraints, triggers, rpc, δικαιώματα ή
+     migrations, και αν έγινε εκτός Git.
+  2. Γραπτός έλεγχος «db_ok» στο tools/edge-known-good.json για αυτή τη function, αυτό το build, ΑΥΤΗ την κατάσταση βάσης και αυτά τα αρχεία SQL,
+     που δηλώνει ότι είδε και τα πέντε: writes, rpc, grants, constraints, migrations. Άλλαξε κάτι από αυτά → νέος έλεγχος.
+  3. Επιπλέον, ζωντανά: υπάρχουν οι πίνακες και οι στήλες που ΔΙΑΒΑΖΕΙ η παλιά έκδοση. Δημόσιο κλειδί, limit=0: καμία γραμμή, καμία εγγραφή.
+Ο κωδικός είναι δήλωση ανθρώπου: η πύλη δεν έχει κλειδί βάσης για να τον ξαναϋπολογίσει. Το 3 δεν αποδεικνύει συμβατότητα, μόνο βρίσκει ό,τι λείπει.
 """
-import hashlib, json, os, re, subprocess, sys, time
+import datetime, hashlib, json, os, re, subprocess, sys, time
 
 FILES = {'quick-processor': 'quick-processor-index.ts', 'watch': 'watch-edge-index.ts', 'vf-collect': 'vf-collect-index.ts'}
 OPS = r'(?:eq|neq|gt|gte|lt|lte|like|ilike|is|in|not|cs|cd|ov)'
 GHOST = 'alkyon_no_such_column'
+CHECKED = ['constraints', 'grants', 'migrations', 'rpc', 'writes']
+MAX_MIN, STATE_SQL = 60, 'tools/edge-db-state.sql'
 SKIP = {'select', 'order', 'limit', 'offset', 'on_conflict', 'columns', 'or', 'and'}
 
 
@@ -38,7 +42,7 @@ def contract(src):
             elif k in ('order', 'on_conflict', 'columns'):
                 c.update(n for n in (re.match(r'[a-z_]\w*', x) and re.match(r'[a-z_]\w*', x)[0] for x in v.split(',')) if n)
             elif k in ('or', 'and'):
-                c.update(re.findall(r'(?<![\w.>])([a-z_]\w*)(?:->>?\w+)*\.(?:not\.)?%s\.' % OPS, v))
+                c.update(re.findall(r'(?<![\w.])([a-z_]\w*)(?:->>?\w+)*\.(?:not\.)?%s\.' % OPS, v))
             elif k not in SKIP and re.fullmatch(r'[a-z_]\w*(?:->>?\w+)*', k) and re.match(OPS + r'\.', v):
                 c.add(k.split('->')[0])
     return T, rpc
@@ -68,7 +72,7 @@ def sql(ops, ref):
     for l in git(ops, 'ls-tree', '-r', '-z', ref).split('\0'):
         if l:
             meta, p = l.split('\t', 1)
-            if p.lower().endswith('.sql') and not p.startswith('tests/'):
+            if p.lower().endswith('.sql') and not p.startswith('tests/') and p != STATE_SQL:
                 out[p] = meta.split()[2]
     if not out:
         raise RuntimeError('δεν βρέθηκε κανένα SQL στο ' + ref[:8])
@@ -110,27 +114,38 @@ def live(base, key, table, cols, q=ask):
     return 'πίνακας «%s»: %s %s %s' % (table, s, c, m[:160])
 
 
-def check(ops, src, sha, base, builds, url, key, q=ask):
-    ok, log = True, []
-    old, now = sql(ops, sha), sql(ops, base)
-    diff, sid = sorted(p for p in set(old) | set(now) if old.get(p) != now.get(p)), sql_id(now)
+def fresh(code, now=None):
+    """Το αποτύπωμα μέσα στον κωδικό, μόνο αν βγήκε την τελευταία ώρα."""
+    m = re.fullmatch(r'db-([0-9]{12})-([0-9a-f]{24})', code)
+    if not m:
+        raise RuntimeError('η επιστροφή χρειάζεται «db_state»: τρέξε το %s στο Supabase SQL Editor και βάλε το αποτέλεσμα' % STATE_SQL)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    age = (now - datetime.datetime.strptime(m[1] + '+0000', '%Y%m%d%H%M%z')).total_seconds() / 60
+    if not -2 <= age <= MAX_MIN:
+        raise RuntimeError('ο κωδικός «db_state» δεν είναι της τελευταίας ώρας (%d λεπτά). Τρέξε ξανά το %s' % (age, STATE_SQL))
+    return m[2]
+
+
+def confirmed(x, fn, b, state, sid):
+    return (x.get('fn'), x.get('build'), x.get('state'), x.get('sql')) == (fn, b, state, sid) and sorted(x.get('checked') or []) == CHECKED and len(x.get('why') or '') > 20
+
+
+def check(ops, src, base, builds, state, url, key, q=ask):
+    ok, log, sid = True, [], sql_id(sql(ops, base))
     K = json.load(open(os.path.join(ops, 'tools/edge-known-good.json'), encoding='utf-8'))
     for fn, b in sorted(builds.items()):
-        if not diff:
-            log.append('%s: κανένα SQL δεν άλλαξε από τότε' % fn)
+        r = [x for x in K.get('db_ok', []) if confirmed(x, fn, b, state, sid)]
+        if r:
+            log.append('%s %s: γραπτός έλεγχος %s (%s): %s' % (fn, b, r[0]['date'], r[0]['by'], r[0]['why']))
         else:
-            r = [x for x in K.get('db_ok', []) if (x['fn'], x['build'], x['sql']) == (fn, b, sid)]
-            if r:
-                log.append('%s: %d αρχεία SQL άλλαξαν, ελέγχθηκε %s: %s' % (fn, len(diff), r[0]['date'], r[0]['why']))
-            else:
-                ok = False
-                log.append('%s %s: άλλαξαν %d αρχεία SQL και δεν υπάρχει γραπτός έλεγχος (sql %s): %s' % (fn, b, len(diff), sid, ', '.join(diff)))
+            ok = False
+            log.append('%s %s: ΑΓΝΩΣΤΗ συμβατότητα, δεν υπάρχει πλήρης γραπτός έλεγχος για τη σημερινή βάση (state %s, sql %s)' % (fn, b, state, sid))
         T, rpc = contract(open(os.path.join(src, FILES[fn]), encoding='utf-8').read())
         if not T:
             raise RuntimeError('δεν βρέθηκε κανένας πίνακας στο ' + FILES[fn])
         bad = [w for w in (live(url, key, t, c, q) for t, c in sorted(T.items())) if w]
         ok = ok and not bad
-        log += ['%s: %s' % (fn, w) for w in bad] or ['%s: στη ζωντανή βάση υπάρχουν %d πίνακες και %d στήλες που διαβάζει%s' % (fn, len(T), sum(map(len, T.values())), ' · δεν ελέγχονται ζωντανά οι rpc: ' + ', '.join(sorted(rpc)) if rpc else '')]
+        log += ['%s: %s' % (fn, w) for w in bad] or ['%s: δεν λείπει τίποτα από %d πίνακες και %d στήλες που διαβάζει (όχι απόδειξη συμβατότητας)%s' % (fn, len(T), sum(map(len, T.values())), ' · rpc, μόνο από τον γραπτό έλεγχο: ' + ', '.join(sorted(rpc)) if rpc else '')]
     return ok, log
 
 
@@ -139,10 +154,10 @@ def main(a):
     url, key = os.environ['DB_URL'], os.environ['DB_PUBLIC_KEY']
     if not url.startswith('https://') or not key.startswith('sb_publishable_'):
         raise RuntimeError('μόνο https και μόνο το δημόσιο κλειδί')
-    ok, log = check(g('--ops'), g('--src'), g('--sha'), g('--base'), dict(a[i + 1].split('=', 1) for i, x in enumerate(a) if x == '--build'), url, key)
+    ok, log = check(g('--ops'), g('--src'), g('--base'), dict(a[i + 1].split('=', 1) for i, x in enumerate(a) if x == '--build'), fresh(os.environ.get('DB_STATE', '')), url, key)
     for l in log:
         print('  ' + l)
-    print('✅ ταιριάζει με τη σημερινή βάση' if ok else '::error::Κανένα deploy: η παλιά έκδοση δεν αποδεικνύεται ότι ταιριάζει με τη σημερινή βάση')
+    print('✅ υπάρχει ρητή επιβεβαίωση για αυτή την έκδοση και τη σημερινή κατάσταση της βάσης' if ok else '::error::Κανένα deploy: δεν υπάρχει ρητή επιβεβαίωση ότι η παλιά έκδοση δουλεύει με τη σημερινή βάση')
     return 0 if ok else 1
 
 

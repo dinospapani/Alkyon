@@ -1,5 +1,5 @@
 {
-  "_": "m-deploy-gate: εκδόσεις server που ανέβηκαν σωστά ΠΡΙΝ υπάρξει αυτόματη καταγραφή (από τα logs του edge-deploy, γραμμή «✅ … τρέχει <build> (<sha>)»). Οι νεότερες γράφονται μόνες τους ως artifact «edge-deployed-<sha>». blocked = ποτέ επιστροφή εκεί, με λόγο. db_ok = άλλαξε SQL από τότε και ελέγχθηκε ότι η παλιά έκδοση ταιριάζει· ισχύει μόνο για το ίδιο σύνολο SQL (sql = tools/edge_db.py).",
+  "_": "m-deploy-gate: εκδόσεις server που ανέβηκαν σωστά ΠΡΙΝ υπάρξει αυτόματη καταγραφή (από τα logs του edge-deploy, γραμμή «✅ … τρέχει <build> (<sha>)»). Οι νεότερες γράφονται μόνες τους ως artifact «edge-deployed-<sha>». blocked = ποτέ επιστροφή εκεί, με λόγο. db_ok = ρητός έλεγχος ότι αυτό το build δουλεύει με ΑΥΤΗ την κατάσταση βάσης (state από tools/edge-db-state.sql, sql από tools/edge_db.py). Χωρίς αυτόν δεν γίνεται επιστροφή· κάθε αλλαγή στη βάση ή στα SQL θέλει νέο.",
   "known": [
     {"fn": "quick-processor", "sha": "91703889173537c107ce04c256f6a210a477c4c8", "build": "98aad91ccbb7", "run": 52240317487, "date": "2026-12-28", "until": "2027-04-01"},
     {"fn": "watch", "sha": "91703889173537c107ce04c256f6a210a477c4c8", "build": "227c5e6620df", "run": 52240317487, "date": "2026-12-28", "until": "2027-04-01"},
@@ -8,7 +8,11 @@
     {"fn": "vf-collect", "sha": "173a894a1eae196c86bbd07ba7e2c839b9d6d25d", "build": "8ab2e0468cb9", "run": 50955779429, "date": "2026-12-22", "until": "2027-04-01"}
   ],
   "db_ok": [
-    {"fn": "vf-collect", "build": "8ab2e0468cb9", "sql": "4ab61fdcd230d327", "date": "2027-01-01", "why": "μετά το 173a894a μπήκαν μόνο safety-srv, safety-contact και ρόλος vf_reader· τα δύο πρώτα δεν αγγίζουν vf_* ή job_state, το τρίτο δίνει μόνο ανάγνωση στον vf_reader"}
+    {"fn": "quick-processor", "build": "98aad91ccbb7", "state": "5bd2a3cb3fac3230dc07b7e1", "sql": "4ab61fdcd230d327", "date": "2027-01-01", "by": "Claude", "checked": ["writes", "rpc", "grants", "constraints", "migrations"], "why": "είναι το build που τρέχει σήμερα στον server με αυτή τη βάση (dry-run #30)· κατάλογος βάσης διαβάστηκε 1/1/2027 22:47, ο service_role έχει όλα τα δικαιώματα που χρειάζεται"},
+    {"fn": "watch", "build": "227c5e6620df", "state": "5bd2a3cb3fac3230dc07b7e1", "sql": "4ab61fdcd230d327", "date": "2027-01-01", "by": "Claude", "checked": ["writes", "rpc", "grants", "constraints", "migrations"], "why": "είναι το build που τρέχει σήμερα στον server με αυτή τη βάση (dry-run #30)· κατάλογος βάσης διαβάστηκε 1/1/2027 22:47, ο service_role έχει όλα τα δικαιώματα που χρειάζεται"},
+    {"fn": "quick-processor", "build": "0fd1d137f409", "state": "5bd2a3cb3fac3230dc07b7e1", "sql": "4ab61fdcd230d327", "date": "2027-01-01", "by": "Claude", "checked": ["writes", "rpc", "grants", "constraints", "migrations"], "why": "όλες οι εγγραφές του στη βάση είναι ίδιες στον κώδικα με του build 98aad91ccbb7 που τρέχει σήμερα με αυτή τη βάση· δεν καλεί rpc· ίδιος κατάλογος και δικαιώματα"},
+    {"fn": "watch", "build": "729da87690dd", "state": "5bd2a3cb3fac3230dc07b7e1", "sql": "4ab61fdcd230d327", "date": "2027-01-01", "by": "Claude", "checked": ["writes", "rpc", "grants", "constraints", "migrations"], "why": "όλες οι εγγραφές του στη βάση είναι ίδιες στον κώδικα με του build 227c5e6620df που τρέχει σήμερα με αυτή τη βάση· δεν καλεί rpc· ίδιος κατάλογος και δικαιώματα"},
+    {"fn": "vf-collect", "build": "8ab2e0468cb9", "state": "5bd2a3cb3fac3230dc07b7e1", "sql": "4ab61fdcd230d327", "date": "2027-01-01", "by": "Claude", "checked": ["writes", "rpc", "grants", "constraints", "migrations"], "why": "είναι το build που τρέχει σήμερα στον server με αυτή τη βάση (dry-run #32)· κατάλογος βάσης διαβάστηκε 1/1/2027 22:47, ο service_role έχει όλα τα δικαιώματα που χρειάζεται· οι 4 rpc (vf_db_mb, vf_grid_wet, vf_store_run, vf_store_obs) έχουν τις παραμέτρους που στέλνει"}
   ],
   "blocked": []
 }

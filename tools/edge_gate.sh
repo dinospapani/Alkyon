@@ -2,7 +2,7 @@
 # Alkyon · m-deploy-gate: όλη η πύλη του edge-deploy. Τρέχει στο job «gate» (χωρίς κλειδιά) και ΞΑΝΑ στο job «deploy» πριν από το κλειδί,
 # ώστε ένα «re-run» μέρες μετά να μην περνά με παλιά απάντηση. Οι τιμές του χρήστη έρχονται ΜΟΝΟ ως μεταβλητές περιβάλλοντος.
 # Πολιτική = η ΣΗΜΕΡΙΝΗ του main: το «re-run» ξανατρέχει τον παλιό κώδικα του workflow (παλιά πύλη, παλιά λίστα blocked), γι' αυτό δεν επιτρέπεται.
-# Είσοδος: INPUT_SHA, TARGET, ROLLBACK, DRY_RUN · φάκελοι: ops (ο κώδικας του workflow), src (το SHA που θα ανέβει, φτιάχνεται εδώ)
+# Είσοδος: INPUT_SHA, TARGET, ROLLBACK, DRY_RUN, DB_STATE (μόνο σε επιστροφή) · φάκελοι: ops (ο κώδικας του workflow), src (το SHA που θα ανέβει, φτιάχνεται εδώ)
 set -euo pipefail
 die() { echo "::error::Κανένα deploy: $1"; exit 1; }
 OPS="$GITHUB_WORKSPACE/ops"; SRC="$GITHUB_WORKSPACE/src"
@@ -34,7 +34,7 @@ git -C "$OPS" worktree add -q --detach "$SRC" "$S"
 B=(); for f in "${FNS[@]}"; do b=$(bash "$OPS/tools/edge_release.sh" build "$f"); B+=(--build "$f=$b"); done
 # 5. Πλήρες πράσινο CI στο ίδιο SHA, ή (επιστροφή) απόδειξη ότι αυτή η έκδοση είχε ήδη ανέβει σωστά
 if [ "$ROLLBACK" = true ]; then python3 -I "$OPS/tools/edge_guard.py" rollback --repo "$GITHUB_REPOSITORY" --sha "$S" "${B[@]}"
-  python3 -I "$OPS/tools/edge_db.py" --ops "$OPS" --src "$SRC" --sha "$S" --base "$BASE" "${B[@]}"   # και ταιριάζει με τη σημερινή βάση
+  python3 -I "$OPS/tools/edge_db.py" --ops "$OPS" --src "$SRC" --base "$BASE" "${B[@]}"   # και ρητή επιβεβαίωση για τη σημερινή βάση (DB_STATE)
 else python3 -I "$OPS/tools/ci_gate.py" --repo "$GITHUB_REPOSITORY" --sha "$S"; fi
 echo "sha=$S" >> "$GITHUB_OUTPUT"
 echo "✅ Η πύλη πέρασε για $S"
