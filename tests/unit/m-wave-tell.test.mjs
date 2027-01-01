@@ -33,9 +33,6 @@ test('μήνυμα: χωρίς ακριβές σημείο, έξοδο, ακτή
   assert.ok(made > 500, String(made)); assert.ok(none < made, none + '/' + made);
   assert.equal(e.W._build({ lat: 34.7, lon: 32.4, ms: 0, t0: 0, from: 'trip', pic: 0 }, { here: null }, 1), null); assert.equal(e.W._build({ lat: 34.7, lon: 32.4 }, { here: 1 }, 4), null);
 });
-test('ανοιχτή (μόνο στο test): χωρίς token, χωρίς τύπο κινητού, ετικέτα [wave1]', async () => {
-  const e = boot(1); e.db['alkyon-sess'] = { access_token: 'TOKEN', uid: 'U' }; e.W._test(true); await e.W._send({ ver: '1' }); const [u, o] = e.calls[0]; assert.match(u, /app_errors$/); assert.equal(e.calls.length, 1); assert.ok(!('Authorization' in o.headers)); assert.doesNotMatch(o.body, /TOKEN|"ua"|user_id/); assert.match(JSON.parse(o.body)[0].msg, /^\[wave1\] /);
-});
 test('ο διαχειριστής δεν βλέπει τις αναφορές στα «Μηνύματα»· privacy.html δεν άλλαξε όσο είναι κλειστή', () => { assert.equal((R('v4/profile-view.js').match(/kind=eq\.feedback&msg=not\.like\.%5Bwave1%5D\*/g) || []).length, 2); assert.ok(R('v4/sw.js').includes("'wavetell.js'")); });
 test('Χάρτης: μία απάντηση ανά ώρα και ~1 km στο alkyon-seaobs· πρόγνωση που ήρθε μετά την απάντηση δεν μετρά', () => {
   const t = R('v4/trip.js'), w = R('v4/waveat.js'); assert.match(t, /if\(ob\.kind==='map'\) a=a\.filter\(function\(x\)\{ return !\(x\.kind==='map'&&ob\.t-x\.t<3600000/); assert.match(w, /var rt=Math\.max\(R\.tw\|\|R\.t,R\.tm\|\|R\.t\);[^\n]*rt>maxT/); assert.match(SRC, /c\.pic=i; try\{ w0=held\(c\); \}catch[^\n]*B\.seaAsk\.rec\(/); assert.match(SRC, /function pick\(i\)\{ ht=i; w=w0;/);

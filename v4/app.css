@@ -2038,3 +2038,10 @@ button.li.altrip{width:100%;margin:12px 0 0;background:var(--surface);border:0;b
 .wtd dl,.wtc{margin:0}.wtd dl>div,.wtc>div{white-space:nowrap;display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
 .wtd dt,.wtc dt{font-size:14px}.wtd dd{white-space:normal}.wtd dd,.wtc dd{margin:0;font-size:14px;font-weight:700;text-align:right}.wtc dt,.wtc dd{font-size:17px}.wtc{margin:0 0 10px}
 .ncsaved .wtmore{margin:8px 0 0}
+
+/* m-wave-send (1/1/2027): αναφορές κύματος, κωδικός και διαγραφή */
+.wtbox{margin:0 0 12px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface-2)}.wtbox>b{display:block;font-size:17px;margin:0 0 6px}.wtbox .sub{margin:6px 0}
+.wtcr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wtcode{font:700 17px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;user-select:all;-webkit-user-select:all}
+.wtcr .btn.sm.wtcp,.wtdel .btn.sm{width:auto;height:auto;min-height:44px;margin:0;padding:8px 14px;white-space:normal}
+.wtdel{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0}.wtdel .wtx,.wtdel .wty{color:var(--poor);border:1.5px solid currentColor;background:transparent}.wtdel .wty{background:#B3261E;color:#fff;border-color:#B3261E}
+.wtr{margin:0 0 12px}.wtr>b{font-size:17px}.wtv{margin:2px 0 8px;font-size:16px}.wtst{margin:6px 0 0;font-size:15px;font-weight:700}.wtst:empty,.wtlist>.sub:empty,.wtbox .sub:empty{display:none}
