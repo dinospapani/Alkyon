@@ -1,0 +1,44 @@
+{
+ "area": "wp0p100_2p65_101p50",
+ "bbox": [
+  2.65,
+  101.5,
+  2.8,
+  101.7
+ ],
+ "scenes": 1,
+ "atl24_points": 1654,
+ "model": "stumpf",
+ "coef": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "m1": 0.0,
+ "m0": 0.0,
+ "train": 0,
+ "test": 0,
+ "rmse": NaN,
+ "bias": NaN,
+ "mae": NaN,
+ "by_depth": {},
+ "pass": false,
+ "seen_cells": 21911,
+ "depth_cells": 0,
+ "seconds": 440,
+ "shape": [
+  681,
+  2229
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  777940.0,
+  0.0,
+  -10.0,
+  309840.0
+ ],
+ "crs": "EPSG:32647"
+}
