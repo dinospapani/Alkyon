@@ -73,7 +73,7 @@ test('ύψος μπάρας = πόσο κοντά στο όριο (το χειρ
 
 test('δεμένη στη ρύθμιση του σταυρού, φορτώνεται με τον Χάρτη, η πάνω κάρτα κρύβεται μόνο εκτός εξόδου και τίποτα δεν γυρίζει μόνο του', ()=>{
   const c=R('v4/wxcard.js'), css=R('v4/map.css'), top=R('v4/wxtop.js');
-  assert.match(c,/function enabled\(\)\{[^}]*B\.wxPill\.on\(\)/); assert.match(c,/!bc\('ontrip'\)&&!bc\('maptrip'\)/);
+  assert.match(c,/function enabled\(\)\{[^}]*B\.wxPill\.on\(\)/); assert.match(c,/\(!\(bc\('ontrip'\)\|\|bc\('maptrip'\)\)\|\|tcWant\(\)\)/);
   assert.match(R('v4/lazy.js'),/'wxpill\.js','wxcard\.js'/); assert.match(R('v4/sw.js'),/'wxpill\.js', 'wxcard\.js'/);
   assert.match(css,/body\.wxcardon \.wxtop:not\(\.trip\)\{display:none\}/); assert.match(css,/body\.mapon\.wxcardon[^{]*\.omcred\{display:flex!important/); /* η αναφορά πηγής μένει ορατή */
   assert.ok(!/setTimeout\([^)]*(now|setOpen)\(/.test(c)); /* κανένα χρονόμετρο που γυρίζει στο «τώρα» ή κλείνει την κάρτα */

@@ -58,3 +58,8 @@ test('σκάφος ή όχι, και κεντρικό κουμπί: γκρι σ�
   assert.equal(go({ 4: { lv: 2, k: 'gust' } }, { m: SHORE }).back.k, 'leave');
   assert.equal(fab(go({}), false, false), 'go'); assert.equal(fab(go({}), true, false), 'neutral'); assert.equal(fab(go({}, { fix: null }), false, false), 'neutral'); assert.equal(fab(go({ 4: { lv: 2, k: 'gust' } }), false, true), 'late');
 });
+
+test('οθόνη: φορτώνεται με τον Χάρτη, είναι στο SHELL, έχει διακόπτη ασφαλείας, δεν αγγίζει due ή μηνύματα', async ()=>{ const fs=await import('node:fs'), R=f=>fs.readFileSync(new URL('../../'+f,import.meta.url),'utf8'), C=R('v4/tripcard.js');
+  for(const f of ['v4/lazy.js','v4/sw.js']){ const t=R(f); if(!(t.indexOf("'tripwx.js'")>0&&t.indexOf("'tripwx.js'")<t.indexOf("'tripcard.js'"))) throw new Error(f); }
+  if(!/B\.flag\('tripcard'\)/.test(C)||!/tripcard:/.test(R('v4/flags.js'))) throw new Error('διακόπτης');
+  if(/ls\.set\(|localStorage|extTo|trip\.due\s*=/.test(C)) throw new Error('γράφει κατάσταση'); if(/homeFar[^;]*\*1\.1|hav\(/.test(C)) throw new Error('ευθεία αντί για θαλάσσια διαδρομή'); });

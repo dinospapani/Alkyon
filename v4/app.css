@@ -2045,3 +2045,6 @@ button.li.altrip{width:100%;margin:12px 0 0;background:var(--surface);border:0;b
 .wtcr .btn.sm.wtcp,.wtdel .btn.sm:is(.wtx,.wty,.btn){width:auto;height:auto;min-height:44px;margin:0;padding:8px 14px;white-space:normal}
 .wtdel{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0}.wtdel .btn.sm.wtx,.wtdel .btn.sm.wty{box-shadow:none!important;color:var(--poor);border:1.5px solid currentColor;background:transparent}.wtdel .btn.sm.wty{background:#B3261E;color:#fff;border-color:#B3261E}
 .wtr{margin:0 0 12px}.wtr>b{font-size:17px}.wtv{margin:2px 0 8px;font-size:16px}.wtst{margin:6px 0 0;font-size:15px;font-weight:700}.wtst:empty,.wtlist>.sub:empty,.wtbox .sub:empty{display:none}
+
+/* m-trip-wxcard Ε: κεντρικό κουμπί εξόδου γκρι σε προειδοποίηση, MOB ή άγνωστο· η καθυστέρηση μένει κόκκινη */
+.nav .fab.fabon.neu:not(.late){background:#55646d;box-shadow:0 10px 22px -8px rgba(0,0,0,.5),0 0 0 5px var(--bg)}

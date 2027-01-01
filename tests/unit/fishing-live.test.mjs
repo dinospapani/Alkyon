@@ -72,7 +72,7 @@ test('fishing-live: choices on the trip top bar (panel stays slim, rule 1.14.80)
   assert.doesNotMatch(m, /fishLive\.row\(/, 'no extra row in the FISHING panel');
   assert.match(m, /\['score',T\('Βαθμός ώρας','Hour score'\)\],\['port',T\('Απόσταση από λιμάνι','Distance from port'\)\],\['prot',T\('Προστασία εξόδου','Trip protection'\)\]/);
   assert.match(m, /var MEK='alkyon-v4-mebar', MEDEF=\['gust','wave','lim'\];/, 'defaults unchanged');
-  assert.match(m, /var cells=\[cell\(T\('ΤΑΧΥΤΗΤΑ','SPEED'\),kn!=null\?B\.num\(kn,1\):'–','kn'\)\];/);
+  assert.match(m, /var cells=TC&&TC\.foot\(\)\?\[\]:\[cell\(T\('ΤΑΧΥΤΗΤΑ','SPEED'\),kn!=null\?B\.num\(kn,1\):'–','kn'\)\];/);
   assert.doesNotMatch(f, /hourScore|scoreCore|AlkyonScore\.|PF\.|PP\./);
   assert.match(SRC('v4/index.html'), /<script src="fishlive\.js"><\/script>/); assert.match(SRC('v4/sw.js'), /'fishlive\.js', /);
   assert.match(SRC('v4/help.js'), /Λειτουργία ψαρέματος: στην έξοδο, πάτα την πάνω μπάρα/); assert.match(SRC('v4/help.js'), /Fishing mode: on a trip, tap the top bar/);
