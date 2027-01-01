@@ -101,3 +101,23 @@ test('άλλαξε λογαριασμός όσο έτρεχε: ο άλλος δ�
 test('μετά τις 60 μέρες κρύβεται η γραμμή· το άνοιγμα δεν ξαναγράφει καμία εγγραφή (θα σκέπαζε αλλαγή άλλου κινητού)', async () => { const a = app({ bites: [fish(1)] }); await a.Z.run(); assert.ok(a.Z.row()); const x = a.b(0); a.S.save('bites', Object.assign({}, x, { tz0: Object.assign({}, x.tz0, { at: 1 }) })); const s = a.mem.get('alkyon-bites'); a.Z.boot(); assert.equal(a.Z.row(), null); assert.equal(a.mem.get('alkyon-bites'), s); });
 test('αναίρεση: πρώτα συγχρονισμός· χωρίς σήμα ή με αποτυχία δεν αλλάζει τίποτα· δουλεύει και με κλειστό διακόπτη', async () => { const a = app({ bites: [fish(1)] }); await a.Z.run(); a.AK.flags._on({}); const s = a.mem.get('alkyon-bites'); a.nav.onLine = false; assert.equal(await a.Z.undoSafe(), null); a.nav.onLine = true; a.flags.syncErr = true; assert.equal(await a.Z.undoSafe(), null); assert.equal(a.mem.get('alkyon-bites'), s);
   a.flags.syncErr = false; const n = a.flags.synced, sy = a.AK.cloud.sync; a.AK.cloud.sync = () => { a.S.save('bites', Object.assign({}, a.b(0), { notes: 'από άλλο κινητό' })); return sy(); }; assert.ok(a.Z.row()); assert.equal((await a.Z.undoSafe()).b, 1); assert.ok(a.flags.synced > n); assert.deepEqual([a.b(0).tz, a.b(0).notes], [120, 'από άλλο κινητό']); });
+/* m-tz-auto (Dinos 1/1/2027 06:49): χωρίς ερώτηση και μήνυμα, μόνο με ΔΥΟ διακόπτες στον ίδιο λογαριασμό */
+const till = async f => { for (let i = 0; i < 200 && !f(); i++) await new Promise(r => setTimeout(r, 5)); await new Promise(r => setTimeout(r, 20)); };
+const me = a => ({ who: [a.AK.flagId('u1')] });
+test('αυτόματα: γίνεται χωρίς ερώτηση και χωρίς μήνυμα, μένει η γραμμή αναίρεσης, και η αναίρεση δεν ξαναγίνεται μόνη της', async () => {
+  const a = app({ bites: [fish(1)], trips: [trip('t1')] }); a.AK.flags._on({ tzrepair: me(a), tzauto: me(a) }); a.Z.boot(); await till(() => a.X.mine().st === 'done');
+  assert.deepEqual([a.b(0).tz, a.t(0).startMs, a.X.mine().st], [180, OLD - 2 * H, 'done']); assert.deepEqual([a.sheets.length, a.toasts], [0, []]); assert.ok(a.Z.row());
+  assert.deepEqual([(await a.Z.undoSafe()).b, a.b(0).tz], [1, 120]); assert.equal(a.X.todoB().length, 0);
+});
+test('αυτόματα: μόνο ο ένας από τους δύο διακόπτες, ή σε άλλον λογαριασμό, δεν αλλάζει τίποτα μόνος του', async () => {
+  for (const [on, ask] of [[a => ({ tzauto: me(a) }), 0], [a => ({ tzrepair: me(a) }), 1], [a => ({ tzrepair: me(a), tzauto: { who: [a.AK.flagId('u2')] } }), 1], [a => ({ tzrepair: { who: [a.AK.flagId('u2')] }, tzauto: me(a) }), 0]]) {
+    const a = app({ bites: [fish(1)] }), s = a.mem.get('alkyon-bites'); a.AK.flags._on(on(a)); a.Z.boot(); await new Promise(r => setTimeout(r, 40)); assert.equal(a.mem.get('alkyon-bites'), s); assert.equal(a.sheets.length, ask); }
+});
+test('αυτόματα: το «Όχι, άφησέ τα» ισχύει· όποιος έκλεισε το μήνυμα 3 φορές διορθώνεται· γεμάτος χώρος λέγεται', async () => {
+  const mk = (st, o) => { const a = app(Object.assign({ bites: [fish(1)] }, o)); a.AK.flags._on({ tzrepair: me(a), tzauto: me(a) }); if (st) a.AK.ls.set('alkyon-v4-tzfix', { u1: st }); a.Z.boot(); return a; };
+  const n = mk({ st: 'no', n: 1 }); await new Promise(r => setTimeout(r, 40)); assert.equal(n.b(0).tz, 120); const x = mk({ st: '', n: 3 }); await till(() => x.b(0).tz === 180); assert.equal(x.b(0).tz, 180); assert.equal(x.sheets.length, 0);
+  const f = mk(null, { quota: (k, v) => k === 'alkyon-bites' && JSON.stringify(v).includes('tz0') }); await till(() => f.toasts.length); assert.equal(f.b(0).tz, 120); assert.match(f.toasts[0], /γέμισε ο χώρος/);
+});
+test('αυτόματα: χωρίς καιρό ή συγχρονισμό δεν αλλάζει τίποτα, δεν λέει τίποτα, και συνεχίζει άλλη φορά', async () => {
+  const a = app({ bites: [fish(1)] }); a.flags.syncErr = true; a.AK.flags._on({ tzrepair: me(a), tzauto: me(a) }); a.Z.boot(); await till(() => a.X.mine().z === 1); assert.deepEqual([a.b(0).tz, a.toasts, a.X.mine().st], [120, [], 'go']);
+});

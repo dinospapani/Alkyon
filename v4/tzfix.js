@@ -2,6 +2,8 @@
    43 παλιά ψάρια θερινής ώρας γράφτηκαν χειμώνα με tz 120 αντί 180 (η φόρμα διορθώθηκε στο 1.14.261): η ώρα που έγραψε ο ψαράς είναι σωστή, η ΣΤΙΓΜΗ
    είναι 1 ώρα αργότερα, άρα και ο καιρός. Μαζί 27 έξοδοι που έφτιαξε το tripfill.js, ακριβώς ±60′ γύρω από αυτά.
    - ΚΛΕΙΣΤΟ: ξεκινά μόνο με B.flagOn('tzrepair') (flags.json "on", ανά λογαριασμό) ΚΑΙ με το «Διόρθωση τώρα» του χρήστη.
+   - ΑΥΤΟΜΑΤΑ (m-tz-auto, Dinos 1/1/2027 06:49: οι testers είναι φίλοι, χωρίς μήνυμα): με δεύτερο κλειστό διακόπτη 'tzauto' στον ίδιο λογαριασμό γίνεται χωρίς ερώτηση
+     και χωρίς μήνυμα. Μένουν η γραμμή «Αναίρεση διόρθωσης» και το μήνυμα για γεμάτο χώρο. «Όχι, άφησέ τα» ή αναίρεση από πριν ισχύουν και εδώ.
    - Διπλός έλεγχος: κλειστή λίστα (αποτυπώματα των id, όχι τα id: το repo είναι δημόσιο) ΚΑΙ κανόνας. Αν δεν συμφωνούν, η εγγραφή δεν αγγίζεται.
    - Πρώτα έρχεται όλος ο νέος καιρός, μετά ΜΙΑ αποθήκευση με όλα τα πεδία και αντίγραφο των παλιών (tz0 στο ψάρι, ms0 στην έξοδο).
    - Ποτέ δεν αλλάζουν: ημερομηνία, ώρα, είδος, κιλά, μήκος, θέση, σημειώσεις, φωτογραφίες, seaObs, win, cond1, βαρόμετρο.
@@ -20,6 +22,8 @@ function num(v){ return typeof v==='number'&&isFinite(v)?v:null; }
 function off(ms){ return -new Date(ms).getTimezoneOffset(); }
 function born(id){ var n=parseInt(String(id||'').slice(0,8),36); return n>1.6e12&&n<2.1e12?n:null; }
 function fixed(o){ return !!(o&&o.st==='done'); }
+
+function auto(){ return B.flagOn('tzrepair')&&B.flagOn('tzauto'); }
 
 /* ---------- ποια ---------- */
 function rule(b){ if(b.gear||b.src==='watch'||b.tzn||b.tz0||num(b.tz)==null||!b.date||!b.time||num(b.lat)==null||num(b.lon)==null) return false;
@@ -121,7 +125,7 @@ function undoSafe(){ if(navigator.onLine===false||!sess()) return Promise.resolv
 function nB(n){ return n+(n===1?T(' ψάρι',' catch'):T(' ψάρια',' catches')); }
 function nT(n){ return n+(n===1?T(' έξοδο',' trip'):T(' εξόδους',' trips')); }
 function both(b,t){ return b&&t?nB(b)+T(' και ',' and ')+nT(t):b?nB(b):nT(t); }
-function say(R){ if(!R) return; if(!quiet()){ setTimeout(function(){ say(R); },5000); return; }   /* ποτέ πάνω σε έξοδο, MOB ή ανοιχτό φύλλο */
+function say(R){ if(!R||(auto()&&!R.full)) return; if(!quiet()){ setTimeout(function(){ say(R); },5000); return; }   /* ποτέ πάνω σε έξοδο, MOB ή ανοιχτό φύλλο */
   var ok=R.b||R.t, left=R.left||R.leftT, st=mine().st, m=ok?T('Διορθώσαμε ','Corrected ')+both(R.b,R.t)+T('. Αναίρεση: στο τέλος του Ημερολογίου.','. Undo: at the end of the Logbook.'):'';
   if(R.full) m=T('Η διόρθωση σταμάτησε: γέμισε ο χώρος της εφαρμογής στο κινητό. Ό,τι έγινε έχει σωθεί.','The correction stopped: the app storage on your phone is full. What was done is saved.');
   else if(left&&st==='stuck') m+=(m?' ':'')+T('Κάποια ψάρια δεν διορθώθηκαν και έμειναν όπως ήταν.','Some catches could not be corrected and were left as they were.');
@@ -137,9 +141,10 @@ function ask(nb,nt){ shown=true; var st=mine(), P=function(t){ return h('p',{cla
     h('button',{class:'btn full',type:'button',text:T('Όχι, άφησέ τα','No, leave them'),onclick:function(){ done=true; var s=mine(); s.st='no'; setMine(s); sh.close(); }}))}); return sh; }
 var bt=0;
 function boot(){ clearTimeout(bt); if(shown||busy) return; if(row.has()) B.emit('store','alkyon-bites');
-  if(!B.flagOn('tzrepair')||!sess()) return; var st=mine(); if(st.st==='no'||st.st==='stuck'||(st.st!=='go'&&(st.n||0)>=MAXASK)) return;
+  if(!B.flagOn('tzrepair')||!sess()) return; var st=mine(); if(st.st==='no'||st.st==='stuck'||(!auto()&&st.st!=='go'&&(st.n||0)>=MAXASK)) return;
   var nb=todoB().length, nt=todoT(true).length; if(!nb&&!nt) return;
   if(navigator.onLine===false||!quiet()){ bt=setTimeout(boot,20000); return; }
+  if(auto()&&st.st!=='go'){ st.st='go'; setMine(st); }
   if(st.st==='go'){ shown=true; run().then(say); return; }   /* το είχε δεχτεί και διακόπηκε */
   ask(nb,nt); }
 /* γραμμή στο τέλος των Εξόδων και των Ψαριών, για 60 μέρες */

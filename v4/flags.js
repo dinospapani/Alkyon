@@ -16,6 +16,7 @@ function vnum(v){ var m=/^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(v||''); return m?(+m
 function cur(){ return vnum(window.ALKYON_VERSION); }
 var off={}, onL={};
 /* m-tz-repair: διακόπτες ΚΛΕΙΣΤΟΙ από την αρχή. Ανοίγουν μόνο με "on":{"tzrepair":{"from":"1.14.x","who":["…"]}}: who = αποτυπώματα λογαριασμών (B.flagId), ή "*" για όλους.
+   'tzauto' (m-tz-auto): μαζί με το tzrepair, η διόρθωση γίνεται χωρίς ερώτηση και χωρίς μήνυμα.
    Χωρίς αρχείο, χωρίς who ή με παλιό αρχείο (> 7 μέρες): κλειστό. */
 function fid(t){ t='tzfix1|'+t; var a=0xdeadbeef, b=0x41c6ce57, i, c; for(i=0;i<t.length;i++){ c=t.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677); }
   a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909); b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909); return (4294967296*(2097151&b)+(a>>>0)).toString(36); }
