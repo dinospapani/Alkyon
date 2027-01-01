@@ -64,7 +64,7 @@ test('συνδέσεις: φορτώνει μετά το core.js, στο SHELL �
   assert.match(R('v4/trip.js'), /function seaWorth\(lat,lon,trip\)\{ if\(lat==null\|\|lon==null\|\|\(B\.flag&&!B\.flag\('seaask'\)\)\) return false;/);
   assert.match(R('v4/condat.js'), /function ocRun\(max\)\{ if\(\(B\.flag&&!B\.flag\('oldcond'\)\)\|\|ocBusy/);
   assert.match(R('v4/trip-extra.js'), /if\(\(B\.flag&&!B\.flag\('snaps'\)\)\|\|snBusy/);
-  const F = JSON.parse(R('flags.json')); assert.deepEqual([F.v, F.off], [1, {}]);
-  /* m-tz-repair (Dinos 1/1/2027 06:41 «Ναι»): το "on" ανοίγει μόνο για έναν λογαριασμό, ποτέ για όλους */
-  assert.deepEqual(Object.keys(F.on || {}), ['tzrepair']); assert.equal(F.on.tzrepair.who.length, 1); assert.ok(!F.on.tzrepair.who.includes('*')); assert.equal(F.on.tzrepair.from, '1.14.397');
+  /* το "off" είναι ελεύθερο (επείγον κλείσιμο χωρίς αλλαγή test). m-tz-repair (Dinos 1/1/2027 06:41 «Ναι»): το "on" λείπει, ή ανοίγει μόνο για έναν λογαριασμό, ποτέ για όλους */
+  const F = JSON.parse(R('flags.json')); assert.equal(F.v, 1); assert.equal(typeof F.off, 'object');
+  if (F.on) { assert.deepEqual(Object.keys(F.on), ['tzrepair']); assert.equal(F.on.tzrepair.who.length, 1); assert.ok(!F.on.tzrepair.who.includes('*')); assert.equal(F.on.tzrepair.from, '1.14.397'); }
 });

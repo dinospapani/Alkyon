@@ -30,7 +30,7 @@ function app({ bites = [], trips = [], listB, listT, on = { who: ['*'] }, wx, ui
   AK.cloud.sync = () => { ls.set('alkyon-sync-full', { uid, t: Date.now() }); flags.synced = (flags.synced || 0) + 1; return Promise.resolve(); }; AK.cloud.state = () => ({ err: !!flags.syncErr });
   AK.flags._on(on ? { tzrepair: on } : {});
   vm.runInContext(SRC('v4/tzfix.js'), w); const Z = AK.tzFix; Z._.set({ b: listB || bites.map(b => b.id), t: listT || trips.map(t => t.id), gap: 1 });
-  return { AK, Z, X: Z._, S: AK.store, doc, nav, toasts, sheets, calls, flags, mem, val, b: i => AK.store.get('bites', bites[i].id), t: i => AK.store.get('trips', trips[i].id) };
+  return { AK, win: w, Z, X: Z._, S: AK.store, doc, nav, toasts, sheets, calls, flags, mem, val, b: i => AK.store.get('bites', bites[i].id), t: i => AK.store.get('trips', trips[i].id) };
 }
 const FX = app().AK.tzh.FX, drop = (o, ...k) => { o = J(o); k.flat().forEach(x => delete o[x]); return o; };
 
@@ -39,7 +39,7 @@ test('διακόπτης: κλειστός χωρίς αρχείο, χωρίς w
   const a = app({ on: null }), F = a.AK; assert.equal(F.flagOn('tzrepair'), false); F.flags._on({ tzrepair: {} }); assert.equal(F.flagOn('tzrepair'), false);
   F.flags._on({ tzrepair: { who: [F.flagId('άλλος')] } }); assert.equal(F.flagOn('tzrepair'), false); F.flags._on({ tzrepair: { who: [F.flagId('u1')] } }); assert.equal(F.flagOn('tzrepair'), true);
   F.flags._on({ tzrepair: { who: ['*'], from: '9.0.0' } }); assert.equal(F.flagOn('tzrepair'), false, 'χωρίς γνωστή έκδοση → κλειστό');
-  F.flags._on({ tzrepair: { who: ['*'] } }); F.flags._set({ tzrepair: {} }); assert.equal(F.flagOn('tzrepair'), false); const on = JSON.parse(SRC('flags.json')).on; F.flags._set({}); F.flags._on(on); assert.equal(F.flagOn('tzrepair'), false, 'το αληθινό αρχείο δεν ανοίγει σε άλλον λογαριασμό');
+  F.flags._on({ tzrepair: { who: ['*'] } }); F.flags._set({ tzrepair: {} }); assert.equal(F.flagOn('tzrepair'), false); const on = JSON.parse(SRC('flags.json')).on; a.win.ALKYON_VERSION = '1.14.397'; F.flags._set({}); F.flags._on({ tzrepair: { who: ['*'], from: '1.14.397' } }); assert.equal(F.flagOn('tzrepair'), true); F.flags._on(on); assert.equal(F.flagOn('tzrepair'), false, 'το αληθινό αρχείο δεν ανοίγει σε άλλον λογαριασμό');
 });
 test('κανόνας: τι ΔΕΝ πιάνει', () => {
   const { X } = app(), no = (n, x) => assert.equal(X.rule(fish(1, x)), false, n); assert.equal(X.rule(fish(1)), true);
