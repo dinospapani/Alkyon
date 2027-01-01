@@ -143,13 +143,90 @@ def groups(lines, common, secs):
     return list(out.values()), pre
 
 
+WAIT_JS = re.compile(r'await [Ww]\((\d+)\)')
+BROWSER_CALLS = {'click', 'fill', 'evaluate', 'tap', 'screenshot', 'new_context', 'new_page'}
+
+
+def estimate(lines, secs, want):
+    """m-ci-speed-d (1/1/2027): εκτίμηση σε δευτερόλεπτα για ενότητες που ΔΕΝ έχουν μετρηθεί ακόμη (νέες σε κλάδο).
+    Πριν έπαιρναν όλες 15″: η m-map-offwx κράτησε 317″ και το κομμάτι της τελείωνε ~5′ μετά τα άλλα.
+    Μετρά σταθερές αναμονές, πλοηγήσεις και κλήσεις στον browser, με τους βρόχους και τις βοηθητικές συναρτήσεις.
+    Οι συντελεστές βγήκαν από τους 508 πραγματικούς χρόνους του run #2084. Επηρεάζει ΜΟΝΟ το μοίρασμα, ποτέ ποιες ενότητες τρέχουν."""
+    def parse(src):
+        try:
+            return ast.parse(textwrap.dedent(src))
+        except SyntaxError:
+            return None
+
+    def defs_of(tree):
+        d = {}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.FunctionDef):
+                d[n.name] = n
+            elif isinstance(n, ast.Assign) and isinstance(n.value, ast.Lambda) and isinstance(n.targets[0], ast.Name):
+                d[n.targets[0].id] = n.value
+        return d
+
+    def times_of(it):
+        if isinstance(it, (ast.Tuple, ast.List)):
+            return max(1, len(it.elts))
+        if isinstance(it, ast.Call) and getattr(it.func, 'id', '') == 'range' and it.args and all(isinstance(a, ast.Constant) and isinstance(a.value, int) for a in it.args):
+            return max(1, len(range(*[a.value for a in it.args])))
+        return 2
+
+    def cost(tree, defs, stack=()):
+        f = [0.0, 0.0, 0.0]   # αναμονές σε δευτερόλεπτα, πλοηγήσεις, κλήσεις
+
+        def walk(n, m):
+            for ch in ast.iter_child_nodes(n):
+                if isinstance(ch, (ast.FunctionDef, ast.Lambda)):
+                    continue   # μετρά όταν καλείται
+                if isinstance(ch, ast.Call):
+                    attr, name = getattr(ch.func, 'attr', None), getattr(ch.func, 'id', None)
+                    if attr == 'wait_for_timeout' and ch.args:
+                        v = getattr(ch.args[0], 'value', None)
+                        f[0] += m * (v / 1000 if isinstance(v, (int, float)) else 0.5)
+                    elif attr in ('goto', 'reload'):
+                        f[1] += m
+                    elif attr in BROWSER_CALLS:
+                        f[2] += m
+                    if name in defs and name not in stack and len(stack) < 6:
+                        for i, x in enumerate(cost(defs[name], defs, stack + (name,))):
+                            f[i] += m * x
+                if isinstance(ch, ast.Constant) and isinstance(ch.value, str):
+                    f[0] += m * sum(int(x) for x in WAIT_JS.findall(ch.value)) / 1000
+                walk(ch, m * times_of(ch.iter) if isinstance(ch, ast.For) else m)
+        walk(tree, 1)
+        return f
+
+    want = list(want)
+    if not want:
+        return {}
+    whole = parse('\n'.join(lines))
+    glob = defs_of(whole) if whole else {}
+    out = {}
+    for k in want:
+        tree = parse('\n'.join(lines[i] for i in secs[k]['lines']))
+        if tree is None:
+            out[k] = DEFAULT_SEC
+            continue
+        w, nav, calls = cost(tree, dict(glob, **defs_of(tree)))
+        out[k] = int(min(900, max(DEFAULT_SEC, 12 + 0.37 * w + 1.1 * nav + 0.35 * calls)))
+    return out
+
+
 def plan(n, only=None):
     lines = load()
     common, secs, summary = sections(lines)
     tm = json.load(open(TIMES, encoding='utf-8')) if os.path.exists(TIMES) else {}
 
+    new = estimate(lines, secs, [k for k, s in enumerate(secs) if s['title'][:40] not in tm])
+    for k, s in enumerate(secs):
+        s['new'] = k in new
+        s['sec'] = new[k] if k in new else tm[s['title'][:40]]
+
     def dur(s):
-        return tm.get(s['title'][:40], DEFAULT_SEC)
+        return s['sec']
 
     gs, pre = groups(lines, common, secs)
     if only is not None:   # m-ci-speed-c (σημείο 5): μόνο οι ομάδες με τουλάχιστον μία επιλεγμένη ενότητα (ολόκληρη η ομάδα, για τα κοινά ονόματα)
@@ -194,8 +271,8 @@ def run_shard(k, n, out, match=None, only_file=None):
             src[a] = ind + '_shT(%r); ' % secs[i]['title'][:40] + src[a].lstrip()
     ids = [secs[i]['id'] for i in mine]
     S = summary[0]
-    hook = ("_shT(None); import json as _shj; _shj.dump({'shard':%d,'of':%d,'ids':%r,'ok':OK[0],'fail':len(FAIL),'failed':FAIL,'goto_retries':GOTO_RETRY,'times':_shTD,'files':{k:sorted(v) for k,v in _shFD.items()}},"
-            "open(%r,'w',encoding='utf-8'),ensure_ascii=False)") % (k, n, ids, out)
+    hook = ("_shT(None); import json as _shj; _shj.dump({'shard':%d,'of':%d,'ids':%r,'ok':OK[0],'fail':len(FAIL),'failed':FAIL,'goto_retries':GOTO_RETRY,'est':%d,'sec':_shT0(),'new':%r,'times':_shTD,'files':{k:sorted(v) for k,v in _shFD.items()}},"
+            "open(%r,'w',encoding='utf-8'),ensure_ascii=False)") % (k, n, ids, bins[k][0] if k < len(bins) else 0, {secs[i]['title'][:40]: secs[i]['sec'] for i in mine if secs[i]['new']}, out)
     src.insert(S, hook)
     print('# shard %d/%d: %d ενότητες, ~%d″ (εκτίμηση)' % (k, n, len(mine), bins[k][0]))
     g = {'__file__': RUN, '__name__': '__main__'}
@@ -218,6 +295,8 @@ def run_shard(k, n, out, match=None, only_file=None):
             TD[last[0]] = TD.get(last[0], 0) + round(now - last[1])
         last[0], last[1] = title, now
     g['_shT'], g['_shTD'] = mark, TD
+    t0 = _t.time()
+    g['_shT0'] = lambda: round(_t.time() - t0)   # m-ci-speed-d: πραγματικός χρόνος του κομματιού, δίπλα στην εκτίμηση
     # m-ci-speed-c: διάγνωση των goto timeout — αρχείο δικτύου του Chromium (net-log), μόνο όταν ALK_NETLOG=1 (commit με «[netlog]»)
     if os.environ.get('ALK_NETLOG') == '1':
         try:
