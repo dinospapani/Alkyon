@@ -98,7 +98,7 @@ test('«μέσα στα όρια από»: θέλει ΤΡΕΙΣ συνεχόμ�
 test('ώρα με φως έξω από το 07–17 εκτός ορίων → η μέρα «! 18ω», όχι «✓»· νυχτερινή ώρα δεν μετρά· μέρα με καταιγίδα δεν δίνει σκέτο ✓ σε καμία ώρα (στον κώδικα)', ()=>{ const C=load(false);
   const {t0,s,at}=ser((h,d)=>d===1&&h===18?{lv:2,k:'wind',n:false}:d===2&&h===19?{lv:2,k:'wind',n:true}:{lv:0}); const D=C._model(s,t0,at,noUnc,noSd);
   assert.equal(D[1].lv,1); assert.equal(D[1].k,'ext'); assert.equal(C._daySym(D[1]).t,'!'); assert.equal(C._daySym(D[1]).h,18); assert.deepEqual([...D[1].segs],[0,0,0]); assert.equal(D[2].lv,0); assert.equal(C._daySym(D[2]).t,'✓');
-  const c=R('v4/wxcard.js'); assert.match(c,/if\(q\.lv===0&&SDAY\[dayStart\(s\.ms\[i\]\)\]\) return \{lv:1,k:'sday'/); assert.match(c,/if\(d\.storm&&d\.sms!=null\) W\.to\(d\.sms\)/); assert.match(R('v4/wxpill.js'),/B\.wxCard\.stormDay\(ms\)\)\{ lvv=1; cz=\{k:'cap',lv:1\}/); });
+  const c=R('v4/wxcard.js'); assert.match(c,/if\(\(q\.lv===0\|\|q\.a\)&&SDAY\[dayStart\(s\.ms\[i\]\)\]\) return \{lv:1,k:'sday'/); assert.match(c,/if\(d\.storm&&d\.sms!=null\) W\.to\(d\.sms\)/); assert.match(R('v4/wxpill.js'),/B\.wxCard\.stormDay\(ms\)\)\{ lvv=1; cz=\{k:'cap',lv:1\}/); });
 
 test('νύχτα μέσα στο 07–17 (Αθήνα τον Δεκέμβρη στις 07:00) με καιρό μέσα στα όρια δεν βάφει τη μέρα «!»', ()=>{ const C=load(false), {t0,s,at}=ser(h=>h===7?{lv:1,k:'night',n:true}:{lv:0}); let D=C._model(s,t0,at,noUnc,noSd); assert.deepEqual([...D[1].segs],[0,0,0]); assert.equal(D[1].lv,0); assert.equal(C._daySym(D[1]).t,'✓');
   const all=ser(()=>({lv:1,k:'night',n:true})); D=C._model(all.s,all.t0,all.at,noUnc,noSd); assert.equal(D[1].past,true); assert.equal(C._daySym(D[1]).t,'–'); /* όλες οι ώρες νύχτα: ποτέ «✓» */ });
@@ -109,4 +109,4 @@ test('σήμερα: καταιγίδα που μόλις πέρασε (ως 3 ώ
   ({t0,s,at}=ser((h,d)=>d===0&&h===18?{lv:2,k:'wind',n:false}:{lv:0})); D=C._model(s,t0+17*3600000,at,noUnc,noSd); assert.equal(C._daySym(D[0]).t,'!'); assert.equal(C._daySym(D[0]).h,18); });
 
 test('παλιά δεδομένα: κανένα «✓» στις μέρες και στο συμπέρασμα, καμία «μέσα στα όρια από» (στον κώδικα)', ()=>{ const c=R('v4/wxcard.js');
-  assert.match(c,/if\(staleR&&sy\.c==='ok'\|\|staleR&&sy\.c==='okind'\) sy=\{t:'\?',h:null,c:'na'\}/); assert.match(c,/isStale\(W\)\)\{ if\(q\.lv===0\|\|q\.k==='night'\) v=\{cls:'na'/); assert.match(R('v4/map.css'),/\.wxcard \.wcstale\{[^}]*background:#F5C542/); });
+  assert.match(c,/if\(staleR&&sy\.c==='ok'\|\|staleR&&sy\.c==='okind'\) sy=\{t:'\?',h:null,c:'na'\}/); assert.match(c,/\(isStale\(W\)\|\|q\.a\)\)\{ if\(q\.a\|\|q\.lv===0\|\|q\.k==='night'\) v=\{cls:'na'/) /* m-map-offwx (δηλωμένη αλλαγή): και όταν παλιές είναι μόνο οι ριπές ή το κύμα */; assert.match(R('v4/map.css'),/\.wxcard \.wcstale\{[^}]*background:#F5C542/); });

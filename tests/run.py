@@ -13221,13 +13221,73 @@ with sync_playwright() as p:
             except Exception: pass
         _wfwait("()=>/Ξαναδοκιμάζει…|Trying again…/.test(document.querySelector('.wcver').textContent)"); q2=pg.evaluate(_wfQ); _wfs('2fail')
         check('m-wind-fresh (%s %d ×%s): απέτυχε με σήμα → «…%s», χωρίς μήνυμα, μένει ο παλιός άνεμος'%(_wfg,_wfw,_wfz,_wfL('Ξαναδοκιμάζει…','Trying again…')), q2['ver']==_wfL('? Παλιά δεδομένα, χωρίς «✓». Ξαναδοκιμάζει…','? Old data, no “✓”. Trying again…') and q2['fit'] and abs(q2['w']-5)<0.2 and not re.search('Δεν ήρθε νεότερος|Could not refresh',q2['toast']), q2)
-        c.set_offline(True); _wfwait("()=>/σύνδεση|connection/.test(document.querySelector('.wcver').textContent)"); q3=pg.evaluate(_wfQ); _wfs('3off')
-        check('m-wind-fresh (%s %d ×%s): χωρίς σήμα → το κείμενο με τη σύνδεση, κανένα «✓»'%(_wfg,_wfw,_wfz), q3['ver']==_wfL('? Παλιά δεδομένα · δεν δίνεται «✓». Χρειάζεται σύνδεση.','? Old data · no “✓” is given. A connection is needed.') and q3['fit'] and not q3['on'], q3)
+        c.set_offline(True); _wfwait("()=>/πριν από|h ago/.test(document.querySelector('.wcver').textContent)"); q3=pg.evaluate(_wfQ); _wfs('3off')
+        check('m-wind-fresh (%s %d ×%s): χωρίς σήμα → πόσο παλιά είναι (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-map-offwx Ε7), κανένα «✓»'%(_wfg,_wfw,_wfz), q3['ver']==_wfL('? Πρόγνωση πριν από 8 ώρες, χωρίς «✓».','? Forecast from 8 h ago, no “✓”.') and q3['fit'] and not q3['on'], q3)
         _wfS['st']='ok'; _wfS['kn']=6; _wbOff[0]+=20; pg.evaluate("()=>{ window.__adv+=20000; }"); c.set_offline(False); _wfwait("()=>/^✓/.test(document.querySelector('.wcver').textContent)",35000); q4=pg.evaluate(_wfQ); _wfs('4ok')
         check('m-wind-fresh (%s %d ×%s): γύρισε το σήμα → νέος άνεμος μόνος του, ξανά «✓», «· %s»'%(_wfg,_wfw,_wfz,_wfL('ενημερώθηκε','updated')), q4['ver'].startswith('✓') and not q4['stale'] and abs(q4['w']-6)<0.2 and _wfL('· ενημερώθηκε','· updated') in q4['hd'] and _wfL('ΤΩΡΑ','NOW') in q4['hd'] and not pg._errs, [q4,pg._errs])
         # 4,5 ώρες μετά: πιο δυνατός άνεμος → «✕», αθόρυβα
         _wfS['kn']=20; _wbOff[0]+=4*3600+1200; pg.evaluate("()=>{ window.__adv+=(4*3600+1200)*1000; }"); _wfwait("()=>/^✕/.test(document.querySelector('.wcver').textContent)"); q5=pg.evaluate(_wfQ); _wfs('5bad')
         check('m-wind-fresh (%s %d ×%s): 4 ώρες και 20′ μετά, χωρίς άγγιγμα → νέος άνεμος 20 kn, «✕» και «· %s»'%(_wfg,_wfw,_wfz,_wfL('ενημερώθηκε','updated')), q5['ver'].startswith('✕') and abs(q5['w']-20)<0.3 and _wfL('· ενημερώθηκε','· updated') in q5['hd'] and not pg._errs, [q5,pg._errs])
+        c.close()
+    _wbOff[0]=0.0
+    print('# m-map-offwx (Dinos 30/12 18:03, 18:19): ο Χάρτης χωρίς σήμα δείχνει τον τελευταίο καιρό από το κινητό, με τη δική του ώρα· «✓» μόνο όσο είναι φρέσκος, «?» όταν παλιώσει, «✕» μένει')
+    # αληθινό άνοιγμα ξανά: η εφαρμογή γράφει στην IndexedDB, κλείνει, και ανοίγει χωρίς σήμα h ώρες μετά (localStorage __h, __off). Κανένα αίτημα δεν περνά όσο λείπει το σήμα
+    _moS={'off':False,'slow':False,'kn':5}
+    def _mogo(route):
+        if _moS['off'] or _moS.get('dead'): route.abort(); return True
+        if _moS['slow']: _wfS['h'].append(route); return True
+        return False
+    def _moom(route):
+        if not _mogo(route): _wbresp(route)
+    def _most(route):
+        if not _mogo(route): _wfS.update(st='ok',kn=_moS['kn']); _wfst(route)
+    _moI="{ const D=Date, R=D.now.bind(D), O=%d+(+localStorage.getItem('__h')||0)*3600000; window.Date=class Date extends D{ constructor(...a){ if(a.length) super(...a); else super(R()+O); } static now(){ return R()+O; } }; window.ALKYON_WIND_STATIC='https://wf.test/cy-wind.json'; window.ALKYON_WIND_URL='https://wf.test/wind-grid'; window.__sig=localStorage.getItem('__off')!=='1'; Object.defineProperty(Navigator.prototype,'onLine',{configurable:true,get:()=>window.__sig}); }"
+    _moDB="()=>new Promise(r=>{ const q=indexedDB.open('alkyon-wx'); q.onsuccess=()=>{ const d=q.result; if(!d.objectStoreNames.contains('p')){ d.close(); r([]); return; } const a=d.transaction('p').objectStore('p').getAll(); a.onsuccess=()=>{ d.close(); r(a.result.map(x=>[x.id,x.full,x.uid,Math.round((Date.now()-x.at)/60000)])); }; a.onerror=()=>r([]); }; q.onerror=()=>r([]); })"
+    _moR="()=>{ const $=q=>document.querySelector(q), v=$('.wcver'), c=$('.wxcard'); if(!v) return {ver:'',top:document.querySelector('div.wxtop')?document.querySelector('div.wxtop').textContent:'',days:[],pill:'',w:null,src:(window.AlkyonWindMap&&AlkyonWindMap.meta().src)||'',err:window.AlkyonWindErr||'',body:document.body.className}; const s=AK.wxTop.series(), i=AK.wxTop.idx(), e=$('.wcstale'), h=$('.wchd').getBoundingClientRect(), r=e.getBoundingClientRect(), k=c.getBoundingClientRect(); return {ver:v?v.textContent:'',off:e.hidden?'':e.textContent,aria:v.getAttribute('aria-label')||'',hd:$('.wchl').textContent,days:[...c.querySelectorAll('.wcday .wcs')].map(e=>e.textContent),pill:$('.wxpill')&&!$('.wxpill').hidden?$('.wxpill').textContent:'',w:s?s.w[i]:null,h:s?s.h[i]:null,g:s?s.g[i]:null,lv:s?s.lv[i]:null,src:(window.AlkyonWindMap&&AlkyonWindMap.meta().src)||'',toast:($('.toast.on')||{}).textContent||'',fit:v.scrollWidth<=v.clientWidth+1&&c.scrollWidth<=c.clientWidth&&(e.hidden||(r.right<=k.right&&r.left>=k.left&&$('.wchl').getBoundingClientRect().width>40&&r.height<30)),err:window.AlkyonWindErr||''}; }"
+    for _mog,_mow,_moz in (('el',360,1),('en',360,1),('el',320,1.3),('en',320,1.3)):
+        _moL=(lambda a,bb: a) if _mog=='el' else (lambda a,bb: bb); _moS.update(off=False,slow=False,dead=False,kn=5); _wfS.clear(); _wfS.update(st='ok',kn=5,h=[])
+        c=ctx(b,lang=_mog); _mor=_wbd.datetime.now(_wbd.timezone.utc); _moO=(_mor.replace(hour=5,minute=3,second=0,microsecond=0)-_mor).total_seconds(); _wbOff[0]=_moO; _moT=_mor.replace(hour=5,minute=0,second=0,microsecond=0).astimezone().strftime('%H:%M')   # 05:00 UTC στη ζώνη της συσκευής: 07:00 Κύπρος, 05:00 στο CI
+        c.add_init_script(_moI%round(_moO*1000)); c.add_init_script(_wbI); c.add_init_script(_wbK); c.route('**/*open-meteo.com/**',_moom); c.route('https://wf.test/**',_most)
+        def _moopen(h,off,ll=(34.42,32.90)):
+            _moS['off']=off; _wbOff[0]=_moO+h*3600; pg=page(c); pg.set_viewport_size({'width':_mow,'height':780}); pg.goto(BASE+'/v4/'); pg.evaluate("([h,o])=>{ localStorage.setItem('__h',h); localStorage.setItem('__off',o?'1':'0'); }",[h,off]); pg.goto(BASE+'/v4/?x=%s#map'%h); pg.wait_for_timeout(3500)
+            pg.evaluate(_wbON); pg.evaluate(_wbSEA,list(ll)); pg.evaluate("()=>{ const d=document.querySelector('.wxcard .wcday'); if(!AK.wxCard.open()&&d) d.click(); AK.wxTop.now(); }"); pg.wait_for_timeout(1500)
+            if _moz!=1: pg.add_style_tag(content='.wxcard .wcver{font-size:20.8px!important}.wxcard .wcstale{font-size:15.6px!important}.wxcard .wchl{font-size:18.2px!important}'); pg.wait_for_timeout(500)   # όπως τα μεγάλα γράμματα του κινητού
+            return pg
+        def _mowait(pg,js,ms=15000):
+            try: pg.wait_for_function(js,timeout=ms); return True
+            except Exception: return False
+        _mos=lambda pg,k: os.environ.get('ALK_SHOTS') and pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'mo-%s-%s%d.png'%(k,_mog,_mow)))
+        pg=_moopen(0,False); _mowait(pg,"()=>/^✓/.test(document.querySelector('.wcver').textContent)"); q0=pg.evaluate(_moR); pg.wait_for_timeout(3500); d0=pg.evaluate(_moDB); _mos(pg,'0on'); pg.close()
+        check('m-map-offwx (%s %d ×%s): με σήμα «✓» και γράφτηκαν άνεμος, κύμα και ριπές στο κινητό'%(_mog,_mow,_moz), q0['ver'].startswith('✓') and not q0['off'] and sorted(x[0] for x in d0)==['last:pt','last:sea','last:wind'] and all(x[1] for x in d0), [q0,d0])
+        for _moh,_mok in ((1,'ok'),(4,'?'),(9,'?')):
+            pg=_moopen(_moh,True); _mowait(pg,"()=>/^[✓?]/.test(document.querySelector('.wcver').textContent)"); q=pg.evaluate(_moR); _mos(pg,'%dh'%_moh)
+            check('m-map-offwx (%s %d ×%s): άνοιγμα χωρίς σήμα %d ώρες μετά → άνεμος και κύμα φαίνονται, «%s», %s, χωράει, κανένα μήνυμα λάθους'%(_mog,_mow,_moz,_moh,_moL('Χωρίς σήμα','No signal'),'«✓»' if _mok=='ok' else '«?», κανένα «✓» πουθενά'),
+                  q['src']=='saved' and abs(q['w']-5)<0.2 and q['h'] is not None and q['off']==_moL('Χωρίς σήμα · ','No signal · ')+_moT and q['off'] in q['aria'] and q['fit'] and not q['toast'] and (q['ver'].startswith('✓') if _mok=='ok' else (re.match(_moL(r'^\? Πρόγνωση πριν από %d ώρες, χωρίς «✓»\.$'%_moh,r'^\? Forecast from %d h ago, no “✓”\.$'%_moh),q['ver']) and '✓' not in ''.join(q['days'])+q['pill'] and '!' not in q['pill'])) and not pg._errs, [q,pg._errs])
+            if _moh==9:   # άλλη περιοχή χωρίς αποθηκευμένο, και πίσω· μετά γυρίζει το σήμα
+                pg.evaluate(_wbSEA,[36.2,28.6]); _mowait(pg,"()=>/^(Χωρίς αποθηκευμένο|No saved)/.test(document.querySelector('.wcver').textContent)"); n=pg.evaluate(_moR); _mos(pg,'none')
+                check('m-map-offwx (%s %d ×%s): χωρίς σήμα σε μέρος που δεν αποθηκεύτηκε → «%s», καμία τιμή ανέμου'%(_mog,_mow,_moz,_moL('Χωρίς αποθηκευμένο καιρό εδώ. Χρειάζεται σήμα.','No saved weather here. Signal needed.')), n['ver']==_moL('Χωρίς αποθηκευμένο καιρό εδώ. Χρειάζεται σήμα.','No saved weather here. Signal needed.') and n['w'] is None and n['fit'], n)
+                pg.evaluate(_wbSEA,[34.42,32.90]); _mowait(pg,"()=>/^\\?/.test(document.querySelector('.wcver').textContent)"); _moS.update(off=False,kn=6); pg.evaluate("()=>{ window.__sig=true; window.dispatchEvent(new Event('online')); }"); _mowait(pg,"()=>/^✓/.test(document.querySelector('.wcver').textContent)",40000); r=pg.evaluate(_moR); _mos(pg,'back')
+                check('m-map-offwx (%s %d ×%s): γύρισε το σήμα → νέος καιρός μόνος του, «✓», χωρίς «%s»'%(_mog,_mow,_moz,_moL('Χωρίς σήμα','No signal')), r['ver'].startswith('✓') and r['src']!='saved' and abs(r['w']-6)<0.2 and not r['off'] and not pg._errs, [r,pg._errs])
+            pg.close()
+        if (_mog,_mow)==('el',360):
+            # δυνατός άνεμος αποθηκευμένος → «✕» μένει· αργό σήμα → μετά από 4″ το αποθηκευμένο, και η κλήση που έρχεται αργά το αντικαθιστά· παλιά πάνω κάρτα· πάνω από 24 ώρες τίποτα
+            _moS['kn']=20; pg=_moopen(10,False); _mowait(pg,"()=>/^✕/.test(document.querySelector('.wcver').textContent)"); pg.wait_for_timeout(3500); pg.close(); pg=_moopen(17,True); _mowait(pg,"()=>/^✕/.test(document.querySelector('.wcver').textContent)"); q=pg.evaluate(_moR); _mos(pg,'over'); 
+            check('m-map-offwx: αποθηκευμένος δυνατός άνεμος 7 ώρες παλιός → «✕» μένει, όχι «?»', q['ver'].startswith('✕') and q['lv']==2 and q['off'], q)
+            pg.evaluate("()=>{ AK.wxPill.set(false); }"); pg.wait_for_timeout(1200); t=pg.evaluate("()=>[(document.querySelector('.wtsrct')||{}).textContent,(document.querySelector('.wtlimst')||{}).textContent]"); _mos(pg,'top'); check('m-map-offwx: και η παλιά πάνω κάρτα γράφει «Χωρίς σήμα · ώρα»', bool(re.search(r'Χωρίς σήμα · (\S+ \d+/\d+ )?\d\d:\d\d$',t[0] or '')), t); pg.evaluate("()=>AK.wxPill.set(true)"); pg.close()
+            _moS.update(slow=True); pg=_moopen(15,False); q=pg.evaluate(_moR); ok1=q['src']=='saved' and abs(q['w']-20)<0.3 and re.match(r'^Αποθηκευμένος · (\S+ \d+/\d+ )?\d\d:\d\d$',q['off']) and 'ΤΩΡΑ' not in q['hd']; _mos(pg,'slow'); _moS.update(slow=False,kn=6); _wfS.update(st='ok',kn=6)
+            for r in _wfS['h']:
+                try: (_wbresp if 'open-meteo' in r.request.url else _wfst)(r)
+                except Exception: pass
+            _wfS['h']=[]; _mowait(pg,"()=>AlkyonWindMap.meta().src!=='saved'&&document.querySelector('.wcstale').hidden",40000); z=pg.evaluate(_moR); check('m-map-offwx: σήμα που δεν απαντά → μετά από 4″ ο αποθηκευμένος άνεμος, με «Αποθηκευμένος · ώρα» και όχι «ΤΩΡΑ»· η απάντηση που ήρθε αργά τον αντικαθιστά', ok1 and not z['off'] and z['src']!='saved' and abs(z['w']-6)<0.3 and not pg._errs, [q,z,pg._errs]); pg.close()
+            pg=_moopen(44,True); q=pg.evaluate(_moR); _mos(pg,'26h'); check('m-map-offwx: πάνω από 24 ώρες δεν φαίνεται τίποτα', q['w'] is None and '✓' not in q['ver']+''.join(q['days'])+q.get('top','') and q['src']!='saved' and 'Χωρίς αποθηκευμένο καιρό εδώ' in q['ver']+q.get('top','') and 'Χωρίς σήμα' in (q.get('off') or '')+q.get('top','') and not pg._errs, [q,pg._errs])
+            # νεκρό σήμα (το κινητό λέει «online», τίποτα δεν περνά) 2 ώρες μετά· κάρτα σημείου· «Θα βγω» σε άλλο μέρος και μετά χωρίς σήμα εκεί
+            pg.close(); _moS['kn']=5; pg=_moopen(24,False); _mowait(pg,"()=>/^✓/.test(document.querySelector('.wcver').textContent)"); pg.wait_for_timeout(3500)
+            pl=pg.evaluate("async()=>{ const t=Date.now(), fc=await PF.getForecast(36.2,28.6,undefined,{days:7}); return await AK.wxStore.plan({lat:36.2,lon:28.6},'k',{fc,ft:AlkyonWx.ftOf(36.2,28.6,t)}); }"); pg.close()
+            _moS['dead']=True; pg=_moopen(26.05,False); _mowait(pg,"()=>!document.querySelector('.wcstale').hidden"); q=pg.evaluate(_moR); _mos(pg,'dead')
+            check('m-map-offwx: «online» που δεν απαντά, 2 ώρες μετά → «Αποθηκευμένος · 07:00», ποτέ «ΤΩΡΑ»', q['src']=='saved' and re.match(r'^Αποθηκευμένος · \d\d:\d\d$',q['off']) and 'ΤΩΡΑ' not in q['hd'] and q['off'] in q['aria'] and q['fit'], q)
+            pg.mouse.click(60,190); pg.wait_for_timeout(3000); t=pg.evaluate("()=>{ const e=document.querySelector('.ptt'); return e?e.innerText:'χωρίς κάρτα'; }"); _mos(pg,'point'); check('m-map-offwx: η κάρτα σημείου γράφει από πότε είναι ο καιρός', bool(re.search(r'καιρός \d\d:\d\d',t)), t[:900]); pg.close(); _moS['dead']=False
+            pg=_moopen(27,True,(36.2,28.6)); q=pg.evaluate(_moR); _mos(pg,'plan'); check('m-map-offwx: «Θα βγω» 3 ώρες πριν σε άλλο μέρος → χωρίς σήμα εκεί φαίνονται άνεμος, κύμα και ριπές του σχεδίου', pl['k']=='full' and q['w'] is not None and q['h'] is not None and q['g'] is not None and q['src']=='saved' and q['off'].startswith('Χωρίς σήμα · '), [pl,q])
+            check('m-map-offwx: πριν από την Αποσύνδεση η αποθήκη έχει εγγραφές', len(pg.evaluate(_moDB))>=5); pg.evaluate("()=>AK.wxStore.out('')"); pg.wait_for_timeout(500); check('m-map-offwx: Αποσύνδεση → η αποθήκη αδειάζει', pg.evaluate(_moDB)==[], pg.evaluate(_moDB)); pg.close()
         c.close()
     _wbOff[0]=0.0
     print('# m-map-wxcard-c (Dinos 25/12 12:24, 12:29): ανοιχτή κάρτα καιρού: κουμπιά στην κάρτα, όρια κάτω από τους αριθμούς, ποτέ πάνω στο βάθος, η ώρα κρατιέται')
