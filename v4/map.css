@@ -2510,14 +2510,16 @@ html.nightred .tgmob{background:#1a0000;box-shadow:0 0 0 3px #fff}
 .wxpill .wp2,.wxpill .wp3{font:600 13px/1.25 var(--font);padding-left:5px}
 .wxpill .wp2{color:#3D5560}.wxpill .wp3>span{display:block}.wxpill .wp3 i,.wcx .wp3 i{font-style:normal}.wxpill .wp3 i{display:none}
 .wxpill .wp3.warn{color:#8A5A00;font-weight:750}
+:is(.wxpill,.wcx) .wp2{display:flex;align-items:center;gap:5px}:is(.wxpill,.wcx) :is(.wp2,.wp3) b{font-weight:800;font-size:14px}.wxpill .wp2 b{color:#0B1B24}.wxpill.away .wp2 b{color:#fff}.wxpill .wp2 .wpv.warn b{color:#8A5A00}.wxpill .wp2 .wpv.bad b{color:#B3261E}.wxpill.away .wp2 .wpv.warn b{color:#F5C542}.wxpill.away .wp2 .wpv.bad b{color:#FF9B8A}
+:is(.wxpill,.wcx) .wps{flex-direction:row;gap:4px;white-space:nowrap}:is(.wxpill,.wcx) .wps em{font:700 12.5px/1.2 var(--font)}:is(.wxpill,.wcx) .wps.ok{padding:0 8px}
 .wxpill.away .wp2{color:#D5DEE8}.wxpill.away .wp3.warn{color:#F5C542}
 .wxpill.two{flex-wrap:nowrap}.wxpill.two .wp1{flex-wrap:wrap;row-gap:2px}
 .wxpill.edge{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 7px;max-width:calc(100vw - 16px)}
-.wxpill.edge .wpx{display:block;font:750 13px/1.25 var(--font);padding-left:5px}.wxpill.edge .wp2,.wxpill.edge .wp3{padding-left:0}.wxpill.edge .wp3>span{display:inline}.wxpill.edge .wp3 i{display:inline}
+.wxpill:is(.edge,.off) .wpx{display:block;font:750 13px/1.25 var(--font);padding-left:5px}.wxpill.edge .wp2,.wxpill.edge .wp3{padding-left:0}.wxpill.edge .wp3>span{display:inline}.wxpill.edge .wp3 i{display:inline}.wxpill.edge .wp3{white-space:normal}.wxpill.edge .wp3>span{white-space:nowrap}.wxpill.edge,.wxpill.edge.two{justify-content:flex-start;padding-right:9px}
 .wxcard .wcx{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;width:100%;min-height:44px;margin:0 0 2px;padding:5px 8px;border:0;border-bottom:1px solid rgba(var(--wt-rgb),.18);background:none;color:inherit;font:650 14px/1.25 var(--font);text-align:left}
 .wxcard .wcx[hidden]{display:none}.wcx .wp2,.wcx .wp3{font:600 13px/1.25 var(--font)}
 .wcx .wps{flex:none;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font:800 14px/1 var(--font);color:#fff;background:#6B7780}
-.wcx .wps.ok{background:#12804F}.wcx .wps.warn{background:#F5C542;color:#1b1300}.wcx .wps.bad{background:#C62828}.wcx .wps.night{background:#1B2A55}
+.wcx .wps.ok{background:#12804F;padding:0 8px}.wcx .wps.warn{background:#F5C542;color:#1b1300}.wcx .wps.bad{background:#C62828}.wcx .wps.night{background:#1B2A55}
 .wcx .wpv{display:inline-flex;align-items:center;gap:2px}.wcx .wpa,.wcx .wpi{display:inline-flex}.wcx .wpi svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.wcx .wpd{font-style:normal;opacity:.45}.wcx .wpt{font-weight:800}
 .wcx .wpv.warn,.wcx .wpg.warn,.wcx .wp3.warn{color:var(--wc-warn);font-weight:800}.wcx .wpv.bad,.wcx .wpg.bad{color:var(--wc-bad);font-weight:800}
 .wpsh{margin:6px 0 10px}.wpsh>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.wpsh dt{font-size:15px}.wpsh dd{margin:0;font-weight:750;font-size:16px;text-align:right}.wpsh dd.bad{color:var(--poor)}.wpsh .wpa{display:inline-block;margin-right:5px;vertical-align:-2px}.wpsh .wpa svg{display:block}
@@ -2531,6 +2533,6 @@ html.nightred .tgmob{background:#1a0000;box-shadow:0 0 0 3px #fff}
 html.nightred .ozin{background:#120000;color:#ff8a78;box-shadow:0 0 0 1px #ff5a45}html.nightred .ozin button{color:#ff8a78}
 /* κόκκινη νύχτα: σκούρο φόντο, ανοιχτά γράμματα· αλλιώς το «πάνω από το όριό σου» έβγαινε κόκκινο πάνω σε κόκκινο */
 html.nightred :is(.wxpill,.wxpill.away,.wxpill.past){background:#120000;color:#fff;box-shadow:0 0 0 2px #ff8a78}
-html.nightred .wxpill .wp2{color:#fff}
+html.nightred .wxpill .wp2,html.nightred .wxpill .wp2 b{color:#fff}
 html.nightred .wxpill :is(.wpv,.wpg,.wp3):is(.warn,.bad),html.nightred .wxpill .wp3.warn{color:#FFE08A}
 html.nightred :is(.wxpill,.wcx) .wps,html.nightred :is(.wxpill,.wcx) .wps *{background:#fff;color:#120000}

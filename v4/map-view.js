@@ -619,7 +619,7 @@ B.tlShow=function(ms,obs){ if(!map) return; tl.ms=ms; tl.obs=!!obs; var x=B.tlEx
   if(x.kind==='cloud'&&csat.box){ if(obs){ var k=csat.fr.indexOf(ms); csatShow(k<0?csat.fr.length-1:k); } if(csat.ov) csat.ov.setOpacity(csatOp()); }
   if(rfc.data&&rfc.kind){ var D=rfc.data; if(!obs&&ms>=D.t[0]&&ms<=D.t[D.t.length-1]+3600e3) rfcShow(rfcIdxOf(ms)); else rfcHide(); } else rfcVeil(); }; /* και χωρίς καθόλου δεδομένα: οι κουκκίδες ακολουθούν την ώρα (ραντάρ → πρόγνωση) */
 B.tlCol={rain:function(v){ return rfcCol(v); },cloud:function(v){ return cldCol(v); }};
-function drawOverlays(){
+function drawOverlays(){ try{ if(B.wxPill) B.wxPill.sync(); }catch(e){} /* ήρθαν ή άλλαξαν ζώνες → η ετικέτα του σταυρού ξανακρίνει */
   if(!map) return;
   Object.keys(ov).forEach(function(k){ if(ov[k]){ map.removeLayer(ov[k]); ov[k]=null; } });
   drawSat(); drawGibs(); drawRain(); drawRainFc(); drawCloudSat(); if(B.seaRep) B.seaRep.draw(map); /* 1.9.17 */

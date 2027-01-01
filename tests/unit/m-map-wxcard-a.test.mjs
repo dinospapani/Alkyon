@@ -11,9 +11,9 @@ const NOW={w:5,d:90,g:8,h:0.4,hd:200,cur:{kn:0.6,dir:120},lv:0,cz:{k:'',lv:0},dh
 
 test('κλειστή από προεπιλογή· ανοίγει μόνο με τη ρύθμιση', ()=>{ const {P}=load(false); assert.equal(P.on(),false); P.set(true); assert.equal(P.on(),true); assert.equal(P.KEY,'alkyon-v4-wxcard'); });
 test('τώρα, μέσα στα όρια: ✓ + άνεμος + κύμα + ρεύμα, χωρίς ώρα και χωρίς ριπές', ()=>{ const {P}=load(false); const r=P._build(NOW);
-  assert.equal(txt(r.html),'✓·→5 kn·→0.4 m·→0,6 kn'); assert.equal(r.cls,'ok'); assert.ok(!/ριπές/.test(r.html)); assert.match(r.say,/^μέσα στα όριά σου, άνεμος 5 kn, κύμα 0,4 m, ρεύμα 0,6 kn$/); });
+  assert.equal(txt(r.html),'✓καιρός·→5 kn·→0.4 m·→0,6 kn'); assert.equal(r.cls,'ok'); assert.ok(!/ριπές/.test(r.html)); assert.match(r.say,/^ο καιρός είναι μέσα στα όριά σου, άνεμος 5 kn, κύμα 0,4 m, ρεύμα 0,6 kn$/); });
 test('εκτός τώρα: σκούρα, η ώρα μπροστά, το ρεύμα φεύγει', ()=>{ const {P}=load(true); const r=P._build({...NOW,dh:26});
-  assert.match(r.cls,/^away /); assert.ok(txt(r.html).startsWith('Wed 14:00·✓·')); assert.ok(!/0\.6 kn/.test(r.html)); });
+  assert.match(r.cls,/^away /); assert.ok(txt(r.html).startsWith('Wed 14:00·✓weather·')); assert.ok(!/0\.6 kn/.test(r.html)); });
 test('ριπές ΜΟΝΟ όταν φταίνε, δίπλα στον άνεμο', ()=>{ const {P}=load(true); const r=P._build({...NOW,g:22,lv:1,cz:{k:'gust',lv:1}});
   assert.match(txt(r.html),/5 kn gusts 22 kn/); assert.match(r.html,/class="wpg warn"/); assert.equal(r.cls,'warn'); assert.match(r.say,/gusts 22 kn/);
   const w=P._build({...NOW,g:22,lv:1,cz:{k:'wave',lv:1}}); assert.ok(!/gusts/.test(w.html)); assert.match(w.html,/class="wpv warn"[^>]*>.*0\.4 m/); });
@@ -27,7 +27,7 @@ test('ώρα που πέρασε: γκρι, «πέρασε» αντί για σ�
   const b=P._build({...NOW,dh:-5,g:30,lv:2,cz:{k:'gust',lv:2}}); assert.ok(!/✕|ριπές|!/.test(txt(b.html))); });
 test('ανεπαρκή δεδομένα (όχι παρελθόν): «?», ποτέ ☾ ή ✓· μέρες 5–7: «ενδεικτική» στο aria και κλάση ind', ()=>{ const {P}=load(false); const r=P._build({...NOW,dh:120,lv:-1,cz:{k:'',lv:-1},ind:true});
   assert.match(txt(r.html),/·\?·/); assert.ok(!/✓|☾/.test(r.html)); assert.match(r.cls,/^away ind na$/); assert.match(r.say,/χωρίς συμπέρασμα.*ενδεικτική εκτίμηση/); });
-test('στεριά: χωρίς κύμα και χωρίς ρεύμα', ()=>{ const {P}=load(true); const r=P._build({...NOW,land:true}); assert.equal(txt(r.html),'✓·→5 kn'); });
+test('στεριά: χωρίς κύμα και χωρίς ρεύμα', ()=>{ const {P}=load(true); const r=P._build({...NOW,land:true}); assert.equal(txt(r.html),'✓weather·→5 kn'); });
 test('χωρίς δεδομένα ριπών: το λέει στο aria', ()=>{ const {P}=load(true); const r=P._build({...NOW,g:null,lv:1,cz:{k:'miss',lv:1}}); assert.match(r.say,/no gust data/); });
 test('βάθος: «βάθος ≈ 42 m», τίποτα σε στεριά / χωρίς τιμή', ()=>{ const {P}=load(true); assert.equal(P._depTxt(42.4),'depth ≈ 42 m'); assert.equal(P._depTxt(null),''); assert.equal(P._depTxt(0),''); });
 test('πηγαίος κώδικας: φορτώνεται με τον χάρτη, είναι στο SHELL, διακόπτης στις ρυθμίσεις, το B.wxTop δίνει cause', ()=>{
