@@ -39,7 +39,7 @@ test('διακόπτης: κλειστός χωρίς αρχείο, χωρίς w
   const a = app({ on: null }), F = a.AK; assert.equal(F.flagOn('tzrepair'), false); F.flags._on({ tzrepair: {} }); assert.equal(F.flagOn('tzrepair'), false);
   F.flags._on({ tzrepair: { who: [F.flagId('άλλος')] } }); assert.equal(F.flagOn('tzrepair'), false); F.flags._on({ tzrepair: { who: [F.flagId('u1')] } }); assert.equal(F.flagOn('tzrepair'), true);
   F.flags._on({ tzrepair: { who: ['*'], from: '9.0.0' } }); assert.equal(F.flagOn('tzrepair'), false, 'χωρίς γνωστή έκδοση → κλειστό');
-  F.flags._on({ tzrepair: { who: ['*'] } }); F.flags._set({ tzrepair: {} }); assert.equal(F.flagOn('tzrepair'), false); assert.deepEqual(JSON.parse(SRC('flags.json')), { v: 1, off: {} });
+  F.flags._on({ tzrepair: { who: ['*'] } }); F.flags._set({ tzrepair: {} }); assert.equal(F.flagOn('tzrepair'), false); const on = JSON.parse(SRC('flags.json')).on; F.flags._set({}); F.flags._on(on); assert.equal(F.flagOn('tzrepair'), false, 'το αληθινό αρχείο δεν ανοίγει σε άλλον λογαριασμό');
 });
 test('κανόνας: τι ΔΕΝ πιάνει', () => {
   const { X } = app(), no = (n, x) => assert.equal(X.rule(fish(1, x)), false, n); assert.equal(X.rule(fish(1)), true);
