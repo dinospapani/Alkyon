@@ -85,7 +85,7 @@ function calc(a,now,o){
   else if(down.some(function(k){ return GKEY[k]==='vf'; })) put('vf','warn','The guard reports a problem in the collection.','Ο φύλακας αναφέρει πρόβλημα στη συλλογή.');
   else put('vf','ans','The guard reports no problem.','Ο φύλακας δεν αναφέρει πρόβλημα.');
   /* καιρός, βάθη */
-  [['wx','It answers. That does not prove the forecast is fresh.','Απαντά. Δεν αποδεικνύει ότι η πρόγνωση είναι φρέσκια.'],['depth','It answers. Only the catalogue is checked, not every area.','Απαντά. Ελέγχεται μόνο ότι υπάρχει ο κατάλογος, όχι κάθε περιοχή.']].forEach(function(x){ var r=a[x[0]], j=live(r,now)&&!o.offline?r.j:null;
+  [['wx','This does not prove the forecast is fresh.','Αυτό δεν αποδεικνύει ότι η πρόγνωση είναι φρέσκια.'],['depth','Only the catalogue is checked, not every area.','Ελέγχεται μόνο ότι υπάρχει ο κατάλογος, όχι κάθε περιοχή.']].forEach(function(x){ var r=a[x[0]], j=live(r,now)&&!o.offline?r.j:null;
     if(j&&j.ok===true) put(x[0],'ans',x[1],x[2]); else if(j&&j.ok===false) put(x[0],'bad','It answers that something is wrong.','Απαντά ότι κάτι δεν πάει καλά.');
     else if(!o.offline&&lost(r,any)) put(x[0],'bad','It does not answer, while other parts do.','Δεν απαντά, ενώ άλλα κομμάτια απαντούν.'); else unk(x[0],r); });
   /* ραντάρ, άνεμος: ηλικία εγγραφής */

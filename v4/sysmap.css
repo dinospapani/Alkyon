@@ -17,7 +17,7 @@
 .smfix{margin:0 0 12px;padding-left:22px;display:grid;gap:8px;line-height:1.45}
 .smchips{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}.smchips .chip{min-height:44px;white-space:normal;text-align:left}
 .smraw{width:100%;margin-top:8px;font:13px/1.4 monospace;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px}
-.sm3d{position:relative;height:calc(100dvh - 330px);min-height:420px;border-radius:18px;overflow:hidden;background:linear-gradient(#0B2D3B,#06171F 70%);color:#E6F1F2}
+.sm3d{position:relative;height:420px;min-height:320px;border-radius:18px;overflow:hidden;background:linear-gradient(#0B2D3B,#06171F 70%);color:#E6F1F2}
 .sm3d[hidden],.smlist[hidden]{display:none}
 .smstage{position:absolute;inset:0 0 62px;overflow:hidden}
 .sm3d canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
@@ -26,7 +26,8 @@
 .smlab i{font-style:normal;font-weight:800;color:#9BB5BE}.smlab i.ok{color:#3DBE85}.smlab i.ans{color:#C6D7DC}.smlab i.warn{color:#F5C542}.smlab i.bad{color:#FF8A78}.smlab i.unk{color:#E6F1F2}
 .smlab.on{background:#E6F1F2;color:#06171F;text-shadow:none}.smlab.on i{color:#06171F}
 .smfl{position:absolute;left:0;top:0;font-size:13px;font-weight:600;color:#7BE3F0;white-space:nowrap;pointer-events:none;text-shadow:0 0 5px #06171F;visibility:hidden}
+.smhint{position:absolute;left:10px;top:10px;max-width:34%;font-size:12px;line-height:1.2;color:#C6D7DC;pointer-events:none;visibility:hidden}
 .smzoom{position:absolute;right:10px;top:10px;display:grid;gap:8px}.smzoom .iconbtn{width:44px;height:44px;background:#0D2A36;color:#E6F1F2;border:1px solid #5A7A8C;border-radius:12px;font-size:20px}
 .smbar{position:absolute;left:10px;right:10px;bottom:9px;display:flex;gap:8px}.smbar .btn{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.15}.smbar .btn{min-height:44px;background:#0D2A36;color:#E6F1F2;border:1px solid #5A7A8C}.smbar .btn[aria-pressed=true]{border:2px solid #fff}
 .smhist .row b{white-space:normal;text-align:left}
-@media(max-height:520px){.sm3d{height:calc(100dvh - 110px);min-height:240px;margin:0 56px}.smfl{display:none}}
+@media(max-height:520px){.sm3d{height:calc(100dvh - 120px);min-height:200px;margin:0 56px}.smfl{display:none}}
