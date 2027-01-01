@@ -2542,12 +2542,21 @@ html.nightred :is(.wxpill,.wcx) .wps,html.nightred :is(.wxpill,.wcx) .wps *{back
 .wtlim.tcl{display:block;margin:6px 10px 8px;padding:7px 12px;border-radius:12px;min-height:54px;box-sizing:border-box;font:800 15px/1.25 var(--font);text-align:left;white-space:normal;overflow-wrap:anywhere;background:#3b4a54;color:#fff;border:2px solid transparent}
 .wtlim.tcl[hidden]{display:none}
 .wtlim.tcl i{display:block;font:800 13px/1.2 var(--font);font-style:normal;letter-spacing:.03em;opacity:.85}.wtlim.tcl b{display:block;font-weight:800}.wtlim.tcl span{display:block;font:700 14px/1.25 var(--font);margin-top:1px}
+.wtlim.tcl em{display:block;font:700 13px/1.25 var(--font);font-style:normal;opacity:.92}.wtlim.tcl em.ns{display:none}
+/* πολύ μεγάλα γράμματα ή χαμηλή οθόνη: φεύγουν πρώτα είδος / ταχύτητα / ετικέτα, μετά ολόκληρο το πάνελ στο ΨΑΡΕΥΩ (η γραμμή λέει και την ώρα), μετά η μεγάλη σημείωση. Η κρίσιμη ένδειξη δεν κόβεται ποτέ */
+.wxtop.tcz1 .mcpanel.tcp :is(.mpkind,.mph,.mprow,.mpc:not(.tca):not(.late):not(.soon):not(:last-of-type)),.wxtop.tcz1 .wtlim.tcl i{display:none}
+.wxtop.tcz2 .mcpanel.tcp:not(:has(.mpext)){display:none!important}.wxtop.tcz3 .wtlim.tcl em.nl{display:none}.wxtop.tcz3 .wtlim.tcl em.ns{display:block}
+.tzprobe{position:absolute;left:-999px;top:0;visibility:hidden;font-size:100px;line-height:1;white-space:nowrap}
+html.tzbig .wxcard .wcday b,html.tzbig .wxcard .wcs{font-size:calc(11.5px / var(--tzk,1))}html.tzbig .wxcard :is(.wcnow,.wcnow b,.wcnow span,.wcsrc button,.wcback,.wcwin){font-size:calc(13px / var(--tzk,1))}
+html.tzbig body.mapclean.wxtopon .seabar .mobbtn.mobbtn.mobbtn,html.tzbig .seabar .mobbtn.mobbtn *{font-size:calc(15px / var(--tzk,1))!important}
+html.tzbig .nav :is(a,button):not(.fab),html.tzbig .nav :is(a,button):not(.fab) *{font-size:calc(11px / var(--tzk,1))!important}
+html.tzbig .nav .fab .fabt{font-size:calc(11px / var(--tzk,1))}
 .wtlim.tcl.green{background:#0E5A3A}.wtlim.tcl.night{background:#1B2A55}.wtlim.tcl.red{background:#C62828}.wtlim.tcl.grey{background:#3b4a54}
 .wtlim.tcl.yellow{background:#2b2410;border-color:#F5C542;color:#FFE08A}.wtlim.tcl.only{min-height:0}
 .mcpanel.tcp{display:flex!important;align-items:flex-end;gap:10px;flex-wrap:wrap}
 .mcpanel.tcp .mpc{flex:0 1 auto;min-width:0}.mcpanel.tcp .mpc:last-of-type{margin-left:auto}
 .mcpanel.tcp .mpkind{flex:none;align-self:center;padding:5px 10px;border-radius:10px;background:#123545;color:#ffd166;font:800 13px/1.2 var(--font)}
-.mcpanel.tcp .mpc.tca{background:#F5C542;border-radius:10px;padding:3px 8px}.mcpanel.tcp .mpc.tca :is(b,i,small){color:#1b1300!important}.mcpanel.tcp .mpc.tca.sm b{font-size:17px}
+.mcpanel.tcp .mpc.tca{background:#F5C542;border-radius:10px;padding:3px 8px;margin-top:-3px;margin-bottom:-3px}.mcpanel.tcp .mpc.tca :is(b,i,small){color:#1b1300!important}.mcpanel.tcp .mpc.tca.sm b{font-size:17px}
 .mcpanel.tcp .mprow,.mcpanel.tcp .mpto,.mcpanel.tcp .mpns{flex:1 0 100%}
 body.tripcard .mclay,body.tripcard .mapbar>.bellb{display:none!important}
 body.maptrip.tripcard .fishbtns{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--wxcardh,70px) + 34px)}
@@ -2563,8 +2572,10 @@ body.maptrip.tripcard:not(.fishl) :is(.trwrap,.rtwrap){bottom:calc(var(--nav-h,6
 .tcnav{position:fixed;left:12px;right:88px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--wxcardh,70px) + 34px);z-index:30;max-width:480px;padding:8px 10px;border-radius:14px;background:#0D2A36;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4);font:700 15px/1.3 var(--font)}
 .tcnav[hidden]{display:none}.tcnav.mob{background:#C62828}
 .tcnav .mpnav{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;background:none;color:inherit;padding:0;margin:0}.tcnav .mpnm{flex:1 1 auto;min-width:0;font-weight:800;font-size:16px}.tcnav .mpin{flex:1 0 100%;order:5;min-width:0;white-space:normal;color:inherit;font-weight:800}
-.tcnav .mpar svg{width:22px;height:22px;fill:currentColor}.tcnav .mpstop{min-width:44px;min-height:44px;border:0;border-radius:11px;background:rgba(255,255,255,.18);color:inherit;font:800 16px var(--font)}
+.tcnav .mpar svg{width:22px;height:22px;fill:currentColor}.tcnav{padding-right:60px}.tcnav.min .mpns small,.tcnav.min .mpns span:not(.w){display:none}.tcnav .mpstop{position:absolute;right:8px;top:8px;min-width:44px;min-height:44px;border:0;border-radius:11px;background:rgba(255,255,255,.18);color:inherit;font:800 16px var(--font)}
 .tcnav .mpns small,.tcnav .mpns span,.tcnav .mpns b{display:block;color:inherit;font:700 13px/1.3 var(--font)}
 body.tripcard.fishl .tcnav{left:88px;right:12px}
 body.gpslost .mk.me{filter:grayscale(1) opacity(.75)}
 .mobok.ask{flex-wrap:wrap}.mobok.ask .mobq{flex:1 1 40%;display:flex;align-items:center;font-size:18px}.mobok.ask .mobyes{order:9;flex:1 0 100%;background:transparent;color:#fff}.mobok [hidden]{display:none!important}
+/* μία μπάρα πλοήγησης: με τη δική μας πάνω από την κάρτα κρύβεται η παλιά· χωρίς πάνελ («η οθόνη αλλάζει μόνη της» κλειστό) η παλιά κατεβαίνει πάνω από την κάρτα, όχι κάτω από την πάνω γραμμή */
+body.mapclean.tripcard.tcnavon .dtbar{display:none!important}body.mapclean.maptrip.tripcard .dtbar{top:auto;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--wxcardh,70px) + 34px);left:12px;right:88px}

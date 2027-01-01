@@ -17,7 +17,7 @@ function homeMin(o){ if(!o||!num(o.len)||o.len<0||!num(o.kn)||!(o.kn>0)||!num(o.
 /* Γ · «Ξεκίνα επιστροφή έως»: η νωρίτερη ώρα από (α) χάλασμα − 60′, νύχτα − 90′ (κανόνας της Πρόγνωσης) και (β) χάλασμα − διάρκεια − 30′.
    o = {bad: ms που χαλάει, night, home: λεπτά ή null, boat: επιστροφή με σκάφος, fix: ώρα στίγματος, now}
    → by: «έως» ms · now: η ώρα πέρασε · turn: μόνο η ώρα που χαλάει (σκάφος που δεν ξέρουμε, χωρίς GPS) · leave: ακτή ή όχθη, «να έχεις φύγει πριν» */
-function backBy(o){ if(!o||!num(o.bad)) return null; if(o.bad<=o.now) return {k:'now',bad:o.bad}; if(!o.boat) return {k:'leave',bad:o.bad};
+function backBy(o){ if(!o||!num(o.bad)) return null; if(o.bad<=o.now) return {k:'now',bad:o.bad}; if(!o.boat) return {k:'leave',bad:o.bad,act:o.bad-(o.night?90:60)*MIN<=o.now}; /* ακτή, καγιάκ, κατάδυση: δεν ξέρουμε πόσο χρόνο θέλουν· ποτέ «φύγε την ώρα που χαλάει». act: μένει κάτω από 60′ / 90′ */
   var a=o.bad-(o.night?90:60)*MIN; if(!num(o.home)||o.home<0||gpsLost(o.fix,o.now)) return {k:'turn',bad:o.bad,act:a<=o.now}; /* act: ακόμη και με τον απλό κανόνα έπρεπε να έχεις ξεκινήσει */
   var t=Math.floor(Math.min(a,o.bad-o.home*MIN-BUF)/MIN)*MIN; return t<=o.now?{k:'now',bad:o.bad}:{k:'by',ms:t,bad:o.bad}; }
 /* ποια μέσα γυρίζουν με δική τους ταχύτητα: μόνο το σκάφος (m = medium() του storm-trip.js) */
@@ -28,7 +28,7 @@ function line(o){ var now=o.now, n0=floorH(now), by={}, hs=(o.hours||[]).filter(
   var due=num(o.due)?o.due:null, end=due!=null&&due>now?due:now+(due!=null?3:24)*H, cur=by[n0]||null, lost=gpsLost(o.fix,now), boat=isBoat(o.m), st=o.storm||{k:'ok'}, c=[];
   /* γνωστή υπέρβαση: μετρά και με στοιχεία που λείπουν */
   var bad=hs.filter(function(q){ return q.ms>n0&&q.ms<=end&&q.lv===2&&q.k!=='storm'; })[0]||null, out=!!(cur&&cur.lv===2&&cur.k!=='storm');
-  function leave(ms,night){ var b=backBy({bad:ms,night:night,home:o.home,boat:boat,fix:o.fix,now:now}); return {back:b,at:b.k==='by'?b.ms:b.k==='now'||b.act?now:b.k==='leave'?ms:ms-(night?90:60)*MIN}; }
+  function leave(ms,night){ var b=backBy({bad:ms,night:night,home:o.home,boat:boat,fix:o.fix,now:now}); return {back:b,at:b.k==='by'?b.ms:b.k==='now'||b.act?now:ms-(night?90:60)*MIN}; }
   var sAt=num(st.at)?st.at:st.ep&&num(st.ep.at)?st.ep.at:null;
   if(out) c.push({k:'out',p:1,at:0}); if(st.k==='storm'&&st.stage===3) c.push({k:'storm',p:1,at:1});
   /* μελλοντικοί κίνδυνοι: πρώτος εκείνος με την πιο επείγουσα ώρα ΑΝΑΧΩΡΗΣΗΣ, όχι σταθερή σειρά */
@@ -43,9 +43,13 @@ function line(o){ var now=o.now, n0=floorH(now), by={}, hs=(o.hours||[]).filter(
   c.sort(function(a,b){ return a.p-b.p||a.at-b.at; });
   var m=c[0], tone={out:'red',storm:'yellow',later:'yellow',na:'grey',near:'yellow',night:'night',ok:'green'}[m.k]; if(m.k==='night'&&na) tone='grey';
   var r={k:m.k,tone:tone,also:c.slice(1).map(function(x){ return x.k; }),why:m.why||'',gps:lost?'lost':'ok',until:end}; c.forEach(function(x){ if(x.k==='later'){ r.bad=x.bad; r.back=x.back; r.badWhy=x.why; } if(x.k==='na') r.na=x.why; }); return r; }
+/* ως πού φτάνει το «μέσα στα όρια» (P0 Dot, 1/1/2027 21:55): μόνο ΣΥΝΕΧΟΜΕΝΕΣ ώρες που ελέγχθηκαν, από την τρέχουσα. Σταματά στην πρώτη ώρα που λείπει, δεν έχει κρίση, έχει στοιχεία που λείπουν, ή δεν είναι πράσινη.
+   night=false: σταματά και στο σκοτάδι. night=true (είναι ήδη νύχτα): οι νυχτερινές ώρες μέσα στα όρια μετρούν. → {ms: τέλος, k: γιατί σταματά ('night'|'gap'|'na'|'end'|αιτία)} ή null αν ούτε η τρέχουσα ώρα δεν ελέγχθηκε */
+function okTo(hours,now,night){ var by={}, t=floorH(now), q; (hours||[]).forEach(function(h){ if(h&&num(h.ms)) by[h.ms]=h; }); function good(h){ return !!h&&!h.miss&&(h.lv===0||(night&&h.lv===1&&h.k==='night')); } if(!good(by[t])) return null;
+  var last=t; while(good(by[last+H])) last+=H; q=by[last+H]; var more=false; for(var m in by) if(+m>last+H) more=true; return {ms:last+H,k:!q?(more?'gap':'end'):q.lv<0?'na':q.miss&&q.lv<2?'na':q.k||'lim'}; }
 /* Ε · κεντρικό κουμπί: πράσινο μόνο όταν η γραμμή είναι πράσινη ή νύχτα μέσα στα όρια, χωρίς τίποτε άλλο· η καθυστέρηση μένει κόκκινη */
 function fab(l,mob,late){ return late?'late':!mob&&l&&(l.k==='ok'||l.k==='night')&&!l.also.length?'go':'neutral'; }
-var API={gpsLost:gpsLost,homeMin:homeMin,waveK:waveK,backBy:backBy,isBoat:isBoat,line:line,fab:fab,FIX:FIX};
+var API={okTo:okTo,gpsLost:gpsLost,homeMin:homeMin,waveK:waveK,backBy:backBy,isBoat:isBoat,line:line,fab:fab,FIX:FIX};
 if(typeof module!=='undefined'&&module.exports){ module.exports=API; return; }
 G.AlkyonTripWx=API;
 })(typeof window!=='undefined'?window:globalThis);

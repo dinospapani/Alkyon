@@ -638,6 +638,8 @@ function recResume(force){ if(sMem) endSave(sMem); var s=load(), k0; if(s.active
 /* το τέλος της εξόδου στο κινητό. Γεμάτο: ξαναγράφεται χωρίς τα κενά πεδία, άρα μικρότερη από πριν (χωρά πάντα). Αν το κινητό δεν δέχεται τίποτα: στη μνήμη, ώστε ο server να μάθει την επιστροφή τώρα */
 function endSave(s){ var ok=function(){ var z=ls.get(KEY,null)||{}; return z.id===s.id&&!z.active&&!!z.recw; }, m;
   sMem=null; ls.set(KEY,s); if(!ok()){ m={}; Object.keys(s).forEach(function(k){ var v=s[k]; if(v||v===false||k==='tuid'||k==='gown') m[k]=v; }); ls.set(KEY,m); } if(!ok()) sMem=JSON.parse(JSON.stringify(s)); B.emit('trip'); return !sMem; }
+/* Dinos 1/1/2027 22:38: «έκλεισε» γράφεται μόνο όταν ο τερματισμός επιβεβαιώθηκε στο κινητό (endSave ξαναδιαβάζει)· αλλιώς ζητά νέα αποθήκευση. Ξαναδοκιμάζει και μόνο του κάθε λεπτό (recResume) */
+function endAsk(){ B.toast('⚠ '+T('Το τέλος της εξόδου δεν γράφτηκε στο κινητό. Ελευθέρωσε χώρο και δοκίμασε ξανά την αποθήκευση, πριν κλείσεις την εφαρμογή.','The end of the trip was not saved on the phone. Free some space and try saving again before you close the app.'),20000,{label:T('Δοκίμασε ξανά','Try again'),fn:function(){ var z=load(); if(z.active) return; /* στο μεταξύ άρχισε νέα έξοδος */ if(sMem&&!endSave(sMem)){ setTimeout(endAsk,300); return; } B.toast(T('Η έξοδος έκλεισε και γράφτηκε στο κινητό.','The trip ended and was saved on the phone.'),6000); try{ recResume(true); }catch(e){} }}); }
 function back(endAt,merged){
   /* 1.14.83: πρώτα τα σημεία του native GPS (σβηστή οθόνη), μετά το κλείσιμο της διαδρομής */
   if(!merged&&NT()&&load().active){ var w0=load(), once=false, go=function(how){ if(once) return; once=true; var w1=load(); if(w1.id!==w0.id||w1.hbk!==w0.hbk) return; /* m14: στο μεταξύ ξεκίνησε άλλη έξοδος: δεν κλείνει αυτή */ endHow=how; back(endAt,true); }; endHow='';
@@ -648,7 +650,7 @@ function back(endAt,merged){
   var s=load(); if(!s.active) return; if(NOW<=s.start) NOW=Date.now(); var d=NOW-s.start, sm=summary(s);
   if(TMEM&&TMEM.id===s.id) tset(TMEM);   /* σημεία που ήταν μόνο στη μνήμη */
   s.active=false; s.recw={e:NOW}; if(d>=20*60000||sm.n>0||sm.miss>0||(Array.isArray(s.tkLoss)&&s.tkLoss.length)) s.recw.k=1;
-  if(!endSave(s)) B.toast('⚠ '+T('Η έξοδος έκλεισε, αλλά δεν γράφτηκε στο κινητό. Ελευθέρωσε χώρο πριν κλείσεις την εφαρμογή.','The trip ended, but it was not saved on the phone. Free some space before you close the app.'),12000);
+  if(!endSave(s)) endAsk();
   /* m-safety-1 (ChatGPT P1): αν το τέλος της εξόδου δεν φτάσει στον server, ο server τη θεωρεί ακόμη ανοιχτή → πες το καθαρά (ξαναστέλνεται μόνο του με το σήμα) */
   (function(q){ var warn=!!(q.onSrv&&alertOn(q)&&chanOk(q)); Promise.resolve(pushTrip()).then(function(){ var z=load(); if(warn&&z.id===q.id&&!z.active&&z.synced===false) B.toast('⚠ '+T('Το τέλος δεν έφτασε στον server. Ξαναδοκιμάζω. Η επαφή σου μπορεί να ειδοποιηθεί μετά τις ','The end did not reach the server. Retrying. Your contact may still be alerted after ')+hm(dueFor(q)+DUE_GRACE)+'.',12000); pendFlush().then(endPaint,endPaint); }); })(s);
   clearInterval(timer); timer=null; watch(); nativeStop();
