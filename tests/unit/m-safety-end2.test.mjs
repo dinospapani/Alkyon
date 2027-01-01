@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './harness.mjs';
 const TR = fs.readFileSync(path.join(ROOT, 'v4/trip.js'), 'utf8');
-const src = TR.slice(TR.indexOf('function pendOne(cl,id){'), TR.indexOf('function retryEnd(){'));
+const src = TR.slice(TR.indexOf('function pendMine(cl,id){') /* δηλωμένη αλλαγή DOT-M14-REVIEW-01 */, TR.indexOf('function retryEnd(){'));
 function world(rows, { failGet = false, failPatch = false } = {}) {
   const st = { rows, pend: rows.map(r => r.id), calls: [] };
   const cl = { rest: async (p, o = {}) => { st.calls.push((o.method || 'GET') + ' ' + p);

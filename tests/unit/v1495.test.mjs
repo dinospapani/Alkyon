@@ -189,7 +189,7 @@ test('app: when the trip gets registered later (SOS on a trip without an alert, 
   assert.match(fn('pushTrip'), /if\(s\.noAlert&&s\.sosAt\) base\.start_sent=true;/);
   assert.match(fn('pushTrip'), /else save\(q\);\s*nativeSync\(\);/, 'right after the row reached the server');
   assert.match(fn('nativeSync'), /var s=load\(\); if\(s\.active&&NATW===s\.id\+'\|0'&&hbWant\(s\)\) nativeStart\(s,true\);/, 'only an upgrade, only for the trip this page started the service for');
-  assert.match(fn('sos'), /s\.sosAt=Date\.now\(\); save\(s\);/); assert.match(fn('sos'), /trackPos\(\)\.then\(/); assert.match(fn('trackPos'), /return pushTrip\(\);/);
+  assert.match(fn('sos'), /s\.sosAt=Date\.now\(\); s\.sosU=pushUid\(\); save\(s\);/ /* δηλωμένη αλλαγή DOT-M14-REVIEW-01 */); assert.match(fn('sos'), /trackPos\(\)\.then\(/); assert.match(fn('trackPos'), /return pushTrip\(\);/);
   /* το αποτέλεσμα της παράδοσης δεν πατά τη διάγνωση της εκκίνησης */
   assert.match(fn('natSt'), /t\.d\[up\?'nu':'ns'\]=v;/); assert.match(fn('gpsDiag'), /if\(d\.nu\) o\.nu=d\.nu;/);
 });

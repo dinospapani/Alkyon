@@ -59,8 +59,8 @@ test('#3 υπενθυμίσεις: Τ−15, Τ πάντα· +⅓ και +⅔ τ�
   assert.ok(TR.includes("ln.cancel({notifications:DUE_IDS.map(function(i){ return {id:i}; })})"), 'σβήνονται όλες όταν αλλάζει η ώρα ή τελειώνει η έξοδος');
 });
 test('#3 «Γύρισα» ισχύει μόνο για την ίδια ώρα επιστροφής και για ενεργή έξοδο', () => {
-  assert.ok(TR.includes("else if(a.actionId==='back'&&same) setTimeout(function(){ if(load().active) back(); },400);")); /* δηλωμένη αλλαγή m14 (Μ1.58): same = ίδια ώρα που ισχύει ΚΑΙ ίδια ώρα που ζητήθηκε */
-  assert.ok(TR.includes("var same=+x.due===dueFor(s)&&(x.req==null||+x.req===s.due);"));
+  assert.ok(TR.includes("else if(a.actionId==='back'&&same) setTimeout(function(){ if(ok()) back(); else dueSheet(); },400);")); /* δηλωμένη αλλαγή DOT-M14-REVIEW-01 */ /* ξαναελέγχεται και μετά την αναμονή· εκτελείται στο m14-trip-ack */
+  assert.ok(TR.includes("return !!z.active&&z.id===x.id&&x.g===tripGen(z)&&+x.due===dueFor(z)&&(x.req==null||+x.req===z.due)&&pushUid()===u0; }, same=ok();"));
 });
 test('#2 προειδοποίηση και δοκιμή μόνο στην εγκατεστημένη εφαρμογή· η δοκιμή δεν στέλνει τίποτα χωρίς άδεια', () => {
   assert.ok(TR.includes("if(LNp()){ if(nfSt==='off') lines.push("));
@@ -74,7 +74,7 @@ test('ChatGPT P1 (β): οι υπενθυμίσεις γράφουν απόλυτ
   assert.ok(TR.includes("var warn=!!(q.onSrv&&alertOn(q)&&chanOk(q));") && TR.includes('z.synced===false'));
 });
 test('γ: μόνιμη ένδειξη όσο ο server δεν ξέρει το τέλος· ξαναδοκιμάζει κάθε λεπτό· σβήνει μόνο όταν δεν εκκρεμεί τίποτα', () => {
-  assert.ok(TR.includes("function endPending(){ var s=load(); if(!Cl()) return 0; var a=(s.id&&!s.active&&s.synced===false&&s.onSrv&&!(s.noAlert&&!s.sosAt))?1:0; return a+((ls.get(PEND,[])||[]).length?1:0); }"));
+  assert.ok(TR.includes("function endPending(){ var s=load(); if(!Cl()) return 0; var a=(s.id&&!s.active&&s.synced===false&&s.onSrv&&!(s.noAlert&&!s.sosAt)&&tripMine(s,pushUid()))?1:0; return a+((ls.get(PEND,[])||[]).some(function(id){ return pendMine(Cl(),id); })?1:0); }")); /* δηλωμένη αλλαγή DOT-M14-REVIEW-01 */ /* μόνο του συνδεδεμένου */
   assert.ok(TR.includes("if(!endTm) endTm=setInterval(function(){ if(document.hidden) return; retryEnd(); },60000);"));
   assert.ok(TR.includes("setTimeout(endPaint,1200);"), 'και μετά από επανεκκίνηση');
   assert.ok(TR.includes("setTimeout(pendFlush,8000); setTimeout(endPaint,9500);"));

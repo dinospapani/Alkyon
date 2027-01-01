@@ -15,20 +15,22 @@ const trip = (id, o = {}) => ({ id, hbk: 'k-' + id, active: true, due: DUE, onSr
 
 function app(s0) {
   const st = { s: J(s0), uid: 'A', pend: [], reqs: [], calls: [], gps: [], ln: [] };
-  const mk = (kind, body) => new Promise((ok, no) => st.reqs.push({ kind, body, uid: st.uid, ok: v => ok(v || { ok: true, json: async () => [] }), no: () => no(new TypeError('Failed to fetch')) }));
-  const cl = { session: () => (st.uid ? { uid: st.uid, name: 'D' } : null), rest: (p, o = {}) => mk(p, o.body ? JSON.parse(o.body) : null) };
+  const mk = (kind, body) => new Promise((ok, no) => st.reqs.push({ kind, body, uid: st.uid, ok: v => ok(v || { ok: true, json: async () => [] }), no: m => no(m ? new Error(m) : new TypeError('Failed to fetch')) }));
+  const cl = { session: () => (st.uid ? { uid: st.uid, name: 'D' } : null), owner: () => (st.own ? { uid: st.own } : null), rest: (p, o = {}) => (o.as !== undefined && o.as !== st.uid ? Promise.reject(new Error('account changed')) : mk(p, o.body ? JSON.parse(o.body) : null)) };
   const load = () => J(st.s), save = s => { st.s = J(s); };
-  const ls = { get: (k, d) => (k === 'alkyon-trip-pend' ? st.pend : k === 'alkyon-safe' ? J(st.s) : d), set: (k, v) => { if (k === 'alkyon-trip-pend') st.pend = v; if (k === 'alkyon-safe') st.s = J(v); } };
+  const ls = { get: (k, d) => (k === 'alkyon-trip-pend' ? st.pend : k === 'alkyon-trip-pendu' ? J(st.pendu || d) : k === 'alkyon-safe' ? J(st.s) : d), set: (k, v) => { if (k === 'alkyon-trip-pend') st.pend = v; if (k === 'alkyon-trip-pendu') st.pendu = J(v); if (k === 'alkyon-safe') st.s = J(v); } };
   const B = { EN: false, LANG: 'el', cloud: cl, pad: n => String(n).padStart(2, '0'), condAt: () => new Promise(r => { st.cond = r; }) };
-  const LN = { cancel: async () => {}, schedule: async x => { st.ln.push(x.notifications); } };
+  B.toast = () => {}; B.tripSheet = () => {};
+  const LN = { addListener: (e, f) => { st.tap = f; }, cancel: async () => {}, schedule: async x => { st.ln.push(x.notifications); } };
   const src = `var extOK=true, srv='', hbkOK=true, locOK=true, extSup=true, extP=null, EN=false, KEY='alkyon-safe', PEND='alkyon-trip-pend', QP='', PUBK='', lastTrack=0, dueKey=null, DUE_ID=1, DUE_LEAD=15*60000;
     function hasContact(d){ return !!(d.email||d.tgLinked); } function chanOk(d){ return hasContact(d); } function wNoDue(s){ return !!(s&&s.fromWatch&&s.noAlert); } function LNp(){ return LN; } function hm(ms){ return String(ms); }
     ${cut('function cName(s)', 'function extAt(')} ${cut('function who(s)', 'function extLine(')} ${cut('function sendExt()', 'function extTo(')}
-    ${cut('function pushUid()', 'var hbkOK=true;')} ${cut('function safeLoc(s)', '/* άμεση ειδοποίηση επαφής')} ${cut('function pendAdd(id)', 'function retryEnd(')} ${cut('function trackPos()', '/* m-watch-return α')} ${cut('function cond0Fill()', 'function bms(')}
+    ${cut('function pushUid()', 'var hbkOK=true;')} ${cut('function safeLoc(s)', '/* άμεση ειδοποίηση επαφής')} ${cut('var pendMem={};', 'function retryEnd(')} function cUid(){ return pushUid(); } ${cut('function tripBind()', "try{ tripBind(); }")} ${cut('function endPending()', 'var endEl')} ${cut('function trackPos()', '/* m-watch-return α')} ${cut('function cond0Fill()', 'function bms(')}
     ${cut('function dueSync()', 'B.tripDuePlan=')}
-    return {pushTrip,trackPos,cond0Fill,dueSync};`;
-  const M = new Function('load', 'save', 'ls', 'Cl', 'T', 'battPct', 'fn', 'nativeSync', 'B', 'getPos', 'navigator', 'LN', 'fetch', src)(load, save, ls, () => (st.uid ? cl : null), a => a, () => 80,
-    (...a) => { st.calls.push(a); return Promise.resolve(); }, () => {}, B, () => new Promise(r => st.gps.push(r)), { onLine: true }, LN, () => mk('ext', null).then(() => ({ status: 200, json: async () => ({ ok: true, sent: 1 }) })));
+    ${cut("(function(){ var ln=LNp(); if(!ln||!ln.addListener)", "B.on('trip',dueSync);")}
+    return {pushTrip,trackPos,cond0Fill,dueSync,pendFlush,pendAdd,tripOwner,tripBind,endPending,tripGen};`;
+  const M = new Function('load', 'save', 'ls', 'Cl', 'T', 'battPct', 'fn', 'nativeSync', 'B', 'getPos', 'navigator', 'LN', 'fetch', 'setTimeout', 'back', 'dueSheet', 'extTo', src)(load, save, ls, () => (st.uid ? cl : null), a => a, () => 80,
+    (...a) => { st.calls.push(a); return Promise.resolve(); }, () => {}, B, () => new Promise(r => st.gps.push(r)), { onLine: true }, LN, () => mk('ext', null).then(() => ({ status: 200, json: async () => ({ ok: true, sent: 1 }) })), (fn, ms) => { st.tm = { fn, ms }; }, () => { st.back = (st.back || 0) + 1; }, () => { st.sheet = (st.sheet || 0) + 1; }, async () => { st.ext = (st.ext || 0) + 1; });
   const posts = () => st.reqs.filter(r => r.kind === 'safety_trips');
   return { st, M, posts };
 }
@@ -85,5 +87,46 @@ test('παράταση που εκκρεμεί ή απέτυχε: οι υπεν�
 });
 test('Ασφάλεια: το payload και η σειρά των αιτημάτων της pushTrip είναι ίδια με το main 963ba89 (άλλαξε μόνο τι σημαίνει η απάντηση)', () => {
   const p = TR.slice(TR.indexOf('function pushTrip(noExt){')), i = p.indexOf('var base={id:s.id'), seg = p.slice(i, p.indexOf('\n    .then(function(){', i));
-  assert.equal(crypto.createHash('sha256').update(seg).digest('hex').slice(0, 16), '6f392398106a53c0');
+  assert.equal(seg.split(',as:who0').length, 2, 'η μόνη διαφορά: ποιος λογαριασμός επιτρέπεται να το στείλει'); assert.equal(crypto.createHash('sha256').update(seg.replace(',as:who0', '')).digest('hex').slice(0, 16), '6f392398106a53c0');
+});
+
+/* ---------- DOT-M14-REVIEW-01 §3: κάθε αποστολή, νέα προσπάθεια και ουρά δεμένη με λογαριασμό και γενιά εξόδου ---------- */
+const SCHEMA = 'HTTP 400 {"code":"PGRST204","message":"Could not find the \'em\' column"}';
+test('⚠ Α στέλνει → σφάλμα στήλης → στο μεταξύ μπήκε ο Β: καμία εφεδρική αποστολή της εξόδου του Α με τον Β', async () => {
+  const { st, M, posts } = app(trip('t', { tuid: 'A' })); const a = M.pushTrip(); st.uid = 'B'; posts()[0].no(SCHEMA); await a; assert.equal(posts().length, 1); assert.ok(!st.reqs.some(r => r.uid === 'B')); assert.equal(st.s.synced, false); assert.deepEqual(st.calls, []);
+  const c = app(trip('t', { tuid: 'A' })), b = c.M.pushTrip(); c.posts()[0].no(SCHEMA); await settle(); assert.equal(c.posts().length, 2, 'ο ίδιος: η εφεδρική μορφή φεύγει όπως πριν'); c.posts()[1].ok(); await b; assert.equal(c.st.s.synced, true);
+});
+test('⚠ έξοδος του Α με συνδεδεμένο τον Β: δεν στέλνεται ούτε ενεργή ούτε το τέλος της· με τον Α στέλνεται· χωρίς σημάδι μετρά ο ιδιοκτήτης του κινητού', async () => {
+  for (const o of [{ tuid: 'A' }, { tuid: 'A', active: false, synced: false, onSrv: 1 }, { tuid: undefined }]) { const { st, M, posts } = app(trip('t', o)); st.own = 'A'; st.uid = 'B'; await M.pushTrip(); assert.equal(st.reqs.length, 0); assert.equal(st.s.synced, false); assert.equal(M.endPending(), 0);
+    st.uid = 'A'; const p = M.pushTrip(); posts()[0].ok(); await p; assert.equal(st.s.synced, true); assert.equal(st.s.tuid, 'A'); }
+});
+test('⚠ SOS: το στέλνει όποιος το πάτησε, και πάνω σε έξοδο άλλου· SOS του Α δεν φεύγει με τον Β· αργή αποτυχία του Α δεν σβήνει το «έφτασε» του Β', async () => {
+  let x = app(trip('t', { tuid: 'A', noAlert: true, sosAt: 5, sosU: 'B' })); x.st.uid = 'B'; let p = x.M.pushTrip(); assert.equal(x.posts()[0].body.start_sent, true); x.posts()[0].ok(); await p; assert.equal(x.st.s.synced, true); assert.equal(x.st.s.tuid, 'A');
+  x = app(trip('t', { tuid: 'A', noAlert: true, sosAt: 5, sosU: 'A', synced: true })); x.st.uid = 'B'; await x.M.pushTrip(); assert.equal(x.st.reqs.length, 0); assert.equal(x.st.s.synced, false, 'ποτέ «στάλθηκε»');
+  x = app(trip('t', { noAlert: true, sosAt: 5 })); p = x.M.pushTrip(); x.st.uid = 'B'; const q = x.M.pushTrip(); x.posts()[1].ok(); await q; x.posts()[0].no(); await p; assert.equal(x.st.s.synced, true);
+  x = app(trip('t', { noAlert: true })); await x.M.pushTrip(); assert.equal(x.st.reqs.length, 0, 'χωρίς ειδοποίηση και χωρίς SOS: τίποτα, όπως πριν');
+});
+test('⚠ ουρά: έξοδος του Α δεν κλείνει με τον Β ούτε περνά για κλεισμένη· κλείνει όταν γυρίσει ο Α· αλλαγή λογαριασμού στη μέση την κρατά στην ουρά', async () => {
+  const { st, M } = app(trip('n', { active: false, synced: true })); M.pendAdd('old', 'A'); st.uid = 'B'; await M.pendFlush(); assert.equal(st.reqs.length, 0); assert.deepEqual(st.pend, ['old']); assert.equal(M.endPending(), 0);
+  st.uid = 'A'; assert.equal(M.endPending(), 1); let p = M.pendFlush(); await settle(); st.uid = 'B'; st.reqs.forEach(r => r.ok()); await p; assert.deepEqual(st.pend, ['old']); assert.ok(st.reqs.every(r => r.uid === 'A'));
+  st.uid = 'A'; p = M.pendFlush(); for (let i = 0; i < 4; i++) { st.reqs.forEach(r => r.ok()); await settle(); } await p; assert.deepEqual(st.pend, []);
+  const y = app(trip('n', { active: false })); y.st.pend = ['παλιά']; y.st.own = 'A'; y.M.tripBind(); y.st.own = 'B'; y.st.uid = 'B'; await y.M.pendFlush(); assert.equal(y.st.reqs.length, 0, 'παλιά εγγραφή χωρίς σημάδι δένεται με τον τότε ιδιοκτήτη, όχι με τον νέο');
+});
+test('⚠ έξοδος του Α που συνέχισε χωρίς ειδοποίηση με τον Β: όταν ξαναμπεί ο Α ξαναστέλνεται, και αν τελείωσε στο μεταξύ στέλνεται το τέλος', async () => {
+  for (const end of [false, true]) { const { st, M, posts } = app(trip('t', { tuid: 'A', synced: true, onSrv: 1 })); st.uid = 'B'; assert.equal(M.tripOwner(), true); assert.equal(st.s.noAlert, true); if (end) st.s.active = false; await M.pushTrip(); assert.equal(st.reqs.length, 0);
+    st.uid = 'A'; M.tripOwner(); assert.equal(st.s.noAlert, false); assert.equal(posts()[0].body.status, end ? 'done' : 'active'); assert.equal(posts()[0].uid, 'A'); }
+});
+test('η κλήση έναρξης του Α που απέτυχε δεν γράφει τίποτα σε νέα έξοδο, νέα γενιά ή με άλλον λογαριασμό', () => {
+  const s = TR.slice(TR.indexOf('function pushTrip(noExt){')); assert.match(s, /z0=function\(k\)\{ var z=load\(\); if\(z\.id===q\.id&&z\.hbk===q\.hbk&&pushUid\(\)===who0\)/); assert.equal(s.slice(0, 9000).split("z0('pg").length, 3);
+});
+test('⚠ «Γύρισα» από ειδοποίηση: κλείνει μόνο την έξοδο που τη βγάζει, και ξαναελέγχεται πριν κλείσει (400 ms)', async () => {
+  const t0 = trip('t', { hbk: 'aaaaaaaa11' }), tap = (x, g = 'aaaaaaaa') => x.st.tap({ actionId: 'back', notification: { extra: { alkDue: 1, id: 't', g, due: DUE, req: DUE } } });
+  let x = app(t0); tap(x); assert.equal(x.st.tm.ms, 400); x.st.tm.fn(); assert.equal(x.st.back, 1);
+  for (const ch of [s => { s.s = trip('new', { due: DUE }); }, s => { s.s.hbk = 'bbbbbbbb22'; }, s => { s.s.due = DUE + 6e5; }, s => { s.uid = 'B'; }, s => { s.s.active = false; }]) { x = app(t0); tap(x); ch(x.st); x.st.tm.fn(); assert.equal(x.st.back, undefined, 'άλλαξε μέσα στα 400 ms → δεν κλείνει τίποτα'); }
+  x = app(trip('t', { hbk: 'bbbbbbbb22' })); tap(x); x.st.tm.fn(); assert.equal(x.st.back, undefined, 'ίδιο id και ίδια ώρα, άλλη Έναρξη'); assert.equal(x.st.sheet, 1);
+  x = app(t0); tap(x, undefined); tap({ st: { tap: x.st.tap } }, null); x.st.tm.fn(); assert.equal(x.st.back, undefined, 'ειδοποίηση παλιάς έκδοσης χωρίς γενιά: ανοίγει το φύλλο');
+});
+test('⚠ «Γύρισα» που περιμένει τα σημεία του παρασκηνίου δεν κλείνει έξοδο που ξεκίνησε στο μεταξύ', () => {
+  const mk = new Function('load', 'NT', 'mergeQ', 'setTimeout', 'log', `var endHow=''; ${cut('function back(endAt,merged){', '  /* 1.14.48: endAt')} log.push(1); } return back;`);
+  for (const [nw, n] of [[trip('new'), 0], [trip('t', { hbk: 'k2' }), 0], [null, 1]]) { let s = trip('t'), go; const log = []; mk(() => s, () => true, () => ({ then: f => { go = f; } }), () => {}, log)(); if (nw) s = nw; go(); assert.equal(log.length, n); }
 });

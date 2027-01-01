@@ -313,7 +313,7 @@ test('παλιά επαφή μόνο με Telegram και στις δύο πλε
   assert.equal(srv.c.u1.name, 'Μαρία'); assert.equal(srv.c.u1.phone, '+3579'); assert.equal(a.st.safe.name, 'Μαρία'); assert.equal(a.st.safe.tgLinked, true);
 });
 test('η έξοδος μένει δεμένη με τον λογαριασμό που την ξεκίνησε· διάβασμα που κολλά ελευθερώνεται και δεν μπλοκάρει άλλον λογαριασμό', async () => {
-  assert.match(TR, /s\.tuid=cUid\(\)\|\|'';/); assert.match(TR, /function tripOwner\(\)\{ var s=load\(\), uid=cUid\(\); if\(!uid\|\|!s\.active\|\|!s\.tuid\|\|s\.tuid===uid\|\|s\.noAlert\) return false; s\.noAlert=true;/); assert.match(TR, /cGuard\(\); tripOwner\(\); setTimeout\(pullContact,400\);/);
+  assert.match(TR, /s\.tuid=cUid\(\)\|\|'';/); assert.match(TR, /if\(!uid\|\|!s\.active\|\|tripMine\(Object\.assign\(\{\},s,\{sosAt:0\}\),uid\)\|\|s\.noAlert\) return false; s\.noAlert=true;/); /* δηλωμένη αλλαγή DOT-M14-REVIEW-01 */ /* εκτελείται στο m14-trip-ack */ assert.match(TR, /cGuard\(\); tripOwner\(\); setTimeout\(pullContact,400\);/);
   assert.match(BLOCK, /if\(cBusy&&cBusy\.uid===uid\) return cBusy\.p;/); assert.match(BLOCK, /rej\(new Error\('timeout'\)\); \},12000\)/);
   const srv = new Srv(); srv.c.u1 = { ...ANNA }; srv.c.u2 = { email: 'bob@x.com', rev: 1 }; srv.slow = 30; const a = phone(srv); const p = a.api.pull(); a.st.uid = 'u2'; const p2 = a.api.pull(); await p; await p2;
   assert.equal(a.st.safe.email, 'bob@x.com', 'το διάβασμα του νέου λογαριασμού δεν περίμενε το παλιό');

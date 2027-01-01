@@ -11,13 +11,16 @@ function sess(){ try{ return C()&&C().session&&C().session(); }catch(e){ return 
 /* m14 (Μ13.44, ⚠ απόρρητο): η συγκατάθεση και το «τι στάλθηκε» ανήκουν σε ΕΝΑΝ λογαριασμό. Πριν ήταν του κινητού: με «Ναι» του Α, ψάρια του Α έφευγαν με τον λογαριασμό του Β.
    Άλλος λογαριασμός → του προηγούμενου φυλάγονται χωριστά (alkyon-contrib~<uid>), του νέου ξαναβγαίνουν ή ξεκινούν κενά (θα ρωτηθεί ο ίδιος). Αν μια εγγραφή αποτύχει, μένει ΚΛΕΙΣΤΟ. */
 var OWNK='alkyon-contrib-own', BOXK='alkyon-contrib~', DELK='alkyon-contrib-del~', KS=[K,SENT,ASKED,ASKED+'2'], gen=0;
+/* m14 (DOT-M14-REVIEW-01): η ανάκληση (DELK~uid) μένει ώσπου να σβηστούν ΚΑΙ να έχει τελειώσει κάθε αποστολή που είχε ήδη φύγει (fly): μια αργή αποστολή μπορεί να γραφτεί μετά τη διαγραφή.
+   Το σβήσιμο γίνεται μόνο με τη σύνδεση του ίδιου· αν έχει μπει άλλος, περιμένει να γυρίσει. off = έκλεισε σε αυτό το άνοιγμα, ακόμη κι αν το κινητό αρνήθηκε την εγγραφή. */
+var off={}, fly={}, wiping=null;
 function rm(k){ try{ localStorage.removeItem(k); }catch(e){ ls.set(k,null); } }
 function who(){ var s=sess(); return s&&s.uid||''; }
 function acct(){ var u=who(); if(!u) return; var o=ls.get(OWNK,null); if(o===u) return;
   if(!o){ var ow=C().owner&&C().owner(); o=ow&&ow.uid||u; }   /* παλιά έκδοση: το «Ναι» είναι του λογαριασμού που έχει τα δεδομένα */
   if(o!==u){ gen++; var bx={}, nx=ls.get(BOXK+u,null)||{}; KS.forEach(function(k){ var v=ls.get(k,null); if(v!==null) bx[k]=v; rm(k); }); ls.set(BOXK+o,bx); KS.forEach(function(k){ if(nx[k]!=null) ls.set(k,nx[k]); }); rm(BOXK+u); }
   ls.set(OWNK,u); }
-function on(){ acct(); var u=who(); return ls.get(K,null)===true&&(!u||ls.get(OWNK,null)===u); }
+function on(){ acct(); var u=who(); return ls.get(K,null)===true&&!off[u]&&(!u||(ls.get(OWNK,null)===u&&!ls.get(DELK+u,null))); }
 function dataMine(u){ return C().mine?C().mine(u):true; }   /* τα δεδομένα του κινητού είναι δικά του (όχι όσο ρωτά «Δεδομένα άλλου λογαριασμού») */
 var CK=['wind','wdeg','gust','wave','wavePeriod','press','ptrend','cloud','temp','sst','tide']; /* 1.14.22: και ριπές, περίοδος κύματος, βαρόμετρο κινητού· ο server συμπληρώνει τα υπόλοιπα από το ιστορικό καιρού */
 function r1(x){ return typeof x==='number'&&isFinite(x)?Math.round(x*10)/10:null; }
@@ -46,7 +49,8 @@ function rowOf(kind,x){
   return {ref:'b:'+x.id,kind:x.miss?'miss':'catch',sp:sp,day:x.date,ms:msOf(x.date,x.time,x.tz),ms2:null,lat:la2,lon:lo2,cnt:x.miss?0:Math.min(999,x.cnt>1?x.cnt:1),tech:tech,prof:x.prof||null,cond:Object.keys(c).length?c:null}; }
 function sig(r){ return JSON.stringify(r); }
 var busy=false;
-function sync(){ var s=sess(); if(busy||!s) return Promise.resolve(); acct(); if(ls.get(DELK+s.uid,null)) return wipe(); if(!on()||!dataMine(s.uid)) return Promise.resolve(); busy=true;
+function revoked(u){ return !!ls.get(DELK+u,null)||!!off[u]||(ls.get(OWNK,null)===u&&ls.get(K,null)===null&&Object.keys(ls.get(SENT,{})||{}).length>0); }   /* και χωρίς DELK (δεν χώρεσε): η συγκατάθεση λείπει, ενώ έχουν σταλεί */
+function sync(){ var s=sess(); if(busy||!s) return Promise.resolve(); if(wiping) return wiping.then(sync); acct(); if(revoked(s.uid)) return wipe(); if(!on()||!dataMine(s.uid)) return Promise.resolve(); busy=true;
   var g0=gen, same=function(){ return gen===g0&&who()===s.uid&&on(); };
   var sent=ls.get(SENT,{})||{}, ups=[], dels=[], seen={};
   B.store.raw('bites').forEach(function(b){ if(!b||!b.id) return; var r=b.deleted?null:rowOf('b',b), k='b:'+b.id; if(r){ seen[k]=1; var g=sig(r); if(sent[k]!==g){ r._g=g; ups.push(r); } } });
@@ -54,12 +58,14 @@ function sync(){ var s=sess(); if(busy||!s) return Promise.resolve(); acct(); if
   Object.keys(sent).forEach(function(k){ if(!seen[k]) dels.push(k); });
   ups=ups.slice(0,300);
   var body=ups.map(function(r){ var o=Object.assign({},r); delete o._g; o.user_id=s.uid; o.updated_at=new Date().toISOString(); return o; });
+  if(body.length) fly[s.uid]=1;
   var p=body.length?C().rest('catch_obs?on_conflict=user_id,ref',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body),as:s.uid}).then(function(r){ if(!r.ok) throw new Error('catch_obs '+r.status); ups.forEach(function(x){ sent[x.ref]=x._g; }); }):Promise.resolve();
   return p.then(function(){ if(!same()) throw new Error('changed'); if(!dels.length) return; var q=dels.slice(0,100).map(function(k){ return '"'+k.replace(/"/g,'')+'"'; }).join(',');
       return C().rest('catch_obs?user_id=eq.'+encodeURIComponent(s.uid)+'&ref=in.('+encodeURIComponent(q)+')',{method:'DELETE',headers:{Prefer:'return=minimal'},as:s.uid}).then(function(r){ if(r.ok) dels.slice(0,100).forEach(function(k){ delete sent[k]; }); }); })
-    .then(function(){ if(same()) ls.set(SENT,sent); }).catch(function(){}).then(function(){ busy=false; if(who()===s.uid&&gen!==g0&&!on()){ ls.set(DELK+s.uid,1); return wipe(); } }); }   /* έκλεισε τον διακόπτη ενώ έφευγε αποστολή: σβήνεται και ό,τι γράφτηκε μετά τη διαγραφή */
-function wipe(){ var s=sess(); ls.set(SENT,{}); if(!s) return Promise.resolve(); return C().rest('catch_obs?user_id=eq.'+encodeURIComponent(s.uid),{method:'DELETE',headers:{Prefer:'return=minimal'},as:s.uid}).then(function(){ rm(DELK+s.uid); },function(){}); }   /* m14: το DELK μένει ώσπου να σβηστούν· ξαναδοκιμάζει σε κάθε sync() */
-function set(v){ acct(); gen++; var u=who(); ls.set(K,!!v); ls.set(ASKED,1); if(u){ if(v) rm(DELK+u); else ls.set(DELK+u,1); } if(v) sync(); else wipe(); }
+    .then(function(){ if(same()) ls.set(SENT,sent); }).catch(function(){}).then(function(){ busy=false; delete fly[s.uid]; if(who()===s.uid&&gen!==g0&&!on()){ ls.set(DELK+s.uid,1); return wiping?wiping.then(wipe):wipe(); } }); }   /* έκλεισε τον διακόπτη ενώ έφευγε αποστολή: σβήνεται και ό,τι γράφτηκε μετά τη διαγραφή */
+function wipe(){ var s=sess(); if(!s) return Promise.resolve(); if(wiping) return wiping; var g1=gen, p=C().rest('catch_obs?user_id=eq.'+encodeURIComponent(s.uid),{method:'DELETE',headers:{Prefer:'return=minimal'},as:s.uid}).then(function(r){ if((r&&r.ok===false)||who()!==s.uid) return; if(gen===g1||!on()) ls.set(SENT,{}); if(!fly[s.uid]&&gen===g1){ rm(DELK+s.uid); delete off[s.uid]; } },function(){}).then(function(){ wiping=null; }); wiping=p; return p; }   /* m14: το DELK μένει ώσπου να σβηστούν· ξαναδοκιμάζει σε κάθε sync() */
+/* «Όχι»: πρώτα κλείνει (με σβήσιμο του παλιού «Ναι», που δεν θέλει χώρο), μετά γράφεται. «Ναι»: ισχύει μόνο αν γράφτηκε */
+function set(v){ acct(); gen++; var u=who(); if(v){ if(ls.set(K,true)===false||ls.get(K,null)!==true){ off[u]=1; return; } delete off[u]; if(u) rm(DELK+u); } else { off[u]=1; rm(K); ls.set(K,false); if(u){ ls.set(DELK+u,1); if(!ls.get(DELK+u,null)) rm(K); } } ls.set(ASKED,1); if(v) sync(); else if(wiping) wiping.then(wipe); else wipe(); }
 function explain(){ return h('div',null,
   h('p',{text:T('Τα ψάρια σου (και οι έξοδοι χωρίς ψάρι) βοηθούν να μάθει η εφαρμογή πότε τσιμπάνε πραγματικά, ανά είδος και περιοχή. Όσο περισσότεροι συμμετέχουν, τόσο πιο σωστή γίνεται η πρόγνωση για όλους.','Your catches (and trips with no fish) help the app learn when fish really bite, by species and area. The more people take part, the better the forecast gets for everyone.')}),
   h('ul',{class:'sub',style:'margin:6px 0 0;padding-left:18px'},
