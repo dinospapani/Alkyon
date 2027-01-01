@@ -2577,3 +2577,5 @@ body.maptrip.tripcard:not(.fishl) :is(.trwrap,.rtwrap){bottom:calc(var(--nav-h,6
 body.tripcard.fishl .tcnav{left:88px;right:12px}
 body.gpslost .mk.me{filter:grayscale(1) opacity(.75)}
 .mobok.ask{flex-wrap:wrap}.mobok.ask .mobq{flex:1 1 40%;display:flex;align-items:center;font-size:18px}.mobok.ask .mobyes{order:9;flex:1 0 100%;background:transparent;color:#fff}.mobok [hidden]{display:none!important}
+/* μία μπάρα πλοήγησης: με τη δική μας πάνω από την κάρτα κρύβεται η παλιά· χωρίς πάνελ («η οθόνη αλλάζει μόνη της» κλειστό) η παλιά κατεβαίνει πάνω από την κάρτα, όχι κάτω από την πάνω γραμμή */
+body.mapclean.tripcard.tcnavon .dtbar{display:none!important}body.mapclean.maptrip.tripcard .dtbar{top:auto;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--wxcardh,70px) + 34px);left:12px;right:88px}

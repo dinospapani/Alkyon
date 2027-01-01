@@ -1769,7 +1769,7 @@ B.on&&B.on('anchor',function(a){ md.anc=a||null; modeTick(); });
 function modePaint(){ if(!root) return; var m=md.m;
   if(!md.chip){ md.chip=h('button',{class:'mcmode',type:'button',onclick:function(){ var seq=[null,'run','fish']; md.over=seq[(seq.indexOf(md.over)+1)%seq.length]; B.toast(md.over?T('Οθόνη: ','Screen: ')+(md.over==='run'?T('ΠΗΓΑΙΝΩ','UNDERWAY'):T('ΨΑΡΕΥΩ','FISHING'))+T(' (πάτα ξανά για αυτόματα)',' (tap again for auto)'):T('Οθόνη: αυτόματα','Screen: automatic')); md.m=''; modeTick(); }}); }
   if(!md.el) md.el=h('div',{class:'mcpanel',role:'status','aria-live':'polite'});
-  if(!m){ md.chip.remove(); md.el.remove(); if(md.nb){ md.nb.remove(); md.nb=null; } return; }
+  if(!m){ md.chip.remove(); md.el.remove(); if(md.nb){ md.nb.remove(); md.nb=null; } document.body.classList.remove('tcnavon'); return; }
   if(!md.chip.parentNode) root.append(md.chip); if(!md.el.parentNode) root.append(md.el);
   md.chip.textContent=(m==='run'?T('ΠΗΓΑΙΝΩ','UNDERWAY'):m==='anchor'?T('ΑΓΚΥΡΑ','ANCHORED'):(B.troll&&B.troll.on&&B.troll.on()?T('ΨΑΡΕΥΩ · ΣΥΡΤΗ','FISHING · TROLLING'):T('ΨΑΡΕΥΩ','FISHING')))+(md.over?' ✋':'');
   var TC=B.tripCard&&B.tripCard.on()?B.tripCard:null, lost=!!TC&&TC.lost(), U=window.AlkyonUnits, kn=lost?null:md.kn; md.el.replaceChildren(); md.el.append(h('button',{type:'button',class:'mph',text:md.chip.textContent,onclick:function(){ md.chip.click(); }}));
