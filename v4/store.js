@@ -271,21 +271,33 @@ function setOK(k,v){ if(!fSet){ if(!SETS||!COMMK||!LOCALK) return true; fSet={};
   if(!clrFinish()||!fMark(s)){ if(tap) setTimeout(function(){ try{ B.toast(T('Δεν αποθηκεύτηκε: ο χώρος της εφαρμογής στο κινητό γέμισε.','Not saved: the app storage on your phone is full.'),6000); }catch(e){} },60); return false; }
   f=fGet(); if(!f||f.u!==s.uid||k==='alkyon-limits') return true; try{ a=JSON.parse(f.set[k]===undefined?null:f.set[k]); }catch(e){} if(!loses(a,v)) return true; if(tap) ownTell(); return false; }
 var set0=ls.set; ls.set=function(k,v){ return setOK(k,v)?set0.call(ls,k,v):false; };
-/* m14 (DOT-M14-FINAL3, ⚠ ασφάλεια / απόρρητο): κάθε λογαριασμός έχει ΔΙΚΗ ΤΟΥ θέση για την έξοδο στο κινητό. Όσο τρέχει έξοδος του Α, με συνδεδεμένο τον Β τα κλειδιά της διαβάζονται και γράφονται ως «κλειδί~Β»:
-   ό,τι είναι του Α μένει στη θέση του, χωρίς αντιγραφή, μετακίνηση ή σβήσιμο, και καμία οθόνη, αντίγραφο ή αίτημα του Β δεν το βλέπει. Όποιος πήρε δική του θέση την κρατά.
-   Αποσυνδεδεμένος = ο τελευταίος που ήταν μέσα (TSW): συνεδρία που έληξε συνεχίζει τη δική του έξοδο, και μετά τον Β δεν ξαναφαίνεται η έξοδος του Α. MOB και συναγερμός άγκυρας μένουν κοινά (ασφάλεια) */
-var TSK={'alkyon-safe':1,'alkyon-track':1,'alkyon-trprof':1,'alkyon-tscore':1,'alkyon-limits-hold':1,'alkyon-v4-pos':1,'alkyon-direct':1}, TSW='alkyon-trip-who', tsU='', tsP={r:null,v:null};
+/* m14 (DOT-M14-FINAL3 / CLOSE3, ⚠ ασφάλεια / απόρρητο): κάθε λογαριασμός έχει ΔΙΚΗ ΤΟΥ θέση στο κινητό για την έξοδο και ό,τι δείχνει πού ήταν. Τα σκέτα κλειδιά ανήκουν σε ΕΝΑΝ (TSB), οι άλλοι έχουν «κλειδί~uid», είτε τρέχει έξοδος είτε έχει τελειώσει:
+   τίποτα του Α δεν αντιγράφεται, δεν μετακινείται και δεν το βλέπει οθόνη, αντίγραφο ή αίτημα του Β. MOB και συναγερμός άγκυρας μένουν κοινά (ασφάλεια).
+   Αποσυνδεδεμένος = ο τελευταίος που ήταν μέσα (TSW): συνεδρία που έληξε συνεχίζει τη δική του έξοδο. Αν δεν γράφτηκε ποιος ήταν, το παλιό όνομα σβήνεται: άγνωστος ('-'), βλέπει μόνο κενή θέση */
+var TSK={}, TSC=['alkyon-v4-pos','alkyon-v4-mapview','alkyon-fc7','alkyon-direct'] /* θέσεις χωρίς όνομα */, TSW='alkyon-trip-who', TSB='alkyon-trip-base', tsU='', tsP={r:null,v:null};
+['alkyon-safe','alkyon-track','alkyon-trprof','alkyon-tscore','alkyon-limits-hold','alkyon-trip-wend','alkyon-trip-live' /* ανεβαίνει στις ρυθμίσεις του λογαριασμού για το ρολόι */].concat(TSC).forEach(function(k){ TSK[k]=1; });
 function tsSes(){ return B.cloud&&B.cloud.session?B.cloud.session():S(); }   /* ίδια πηγή με το v4/trip.js */
-function tsMe(){ var u=(tsSes()||{}).uid||''; if(u){ if(u!==tsU||localStorage.getItem(TSW)!==u){ tsU=u; try{ localStorage.setItem(TSW,u); }catch(e){} } return u; } return tsU||localStorage.getItem(TSW)||(owner()||{}).uid||'-'; }
+function tsPut(k,v){ try{ localStorage.setItem(k,v); if(localStorage.getItem(k)===v) return true; }catch(e){} try{ localStorage.removeItem(k); }catch(e){} return false; }
+function tsSafe(){ var r=localStorage.getItem('alkyon-safe'); if(r!==tsP.r){ tsP.r=r; tsP.v=null; try{ tsP.v=JSON.parse(r); }catch(e){} } return tsP.v||{}; }
 /* ποιανού είναι η έξοδος s: '' = ξεκίνησε χωρίς λογαριασμό σε κινητό χωρίς ιδιοκτήτη · '?' = άγνωστου */
 function tsOwn(s){ if(s.tuid) return s.tuid; if(s.tuid==='') return s.gown||''; if(s.naU) return s.naU; var o=owner(); return o&&!o.at&&!o.del&&o.uid&&!ls.get('alkyon-trip-pendmig',0)?o.uid:'?'; }
-function tsParse(r){ if(r!==tsP.r){ tsP.r=r; tsP.v=null; try{ tsP.v=JSON.parse(r); }catch(e){} } return tsP.v; }
-function tsSlot(){ try{ var me=tsMe(), r, s, w; if(localStorage.getItem('alkyon-safe~'+me)!==null) return '~'+me; r=localStorage.getItem('alkyon-safe'); s=r&&tsParse(r); if(!s||!s.active) return ''; w=tsOwn(s); if(w==='?'){ w=(owner()||{}).uid||''; }   /* άγνωστη: φαίνεται μόνο στον ιδιοκτήτη του κινητού (ή όταν δεν είχε ποτέ κανέναν)· δεν στέλνεται ούτε δένεται με κανέναν (v4/trip.js) */ return !w||w===me||me==='-'?'':'~'+me; }catch(e){ return ''; } }
-function tsKey(k){ if(!TSK[k]) return k; var x=tsSlot(); if(x&&k==='alkyon-direct'){ var d=null; try{ d=JSON.parse(localStorage.getItem(k)); }catch(e){} if(d&&d.mob) return k; } return k+x; }   /* πλοήγηση προς MOB: κοινή */
-function tsDrop(u){ var s=ls.get('alkyon-safe~'+u,null); if(!s||!s.active) Object.keys(TSK).forEach(function(k){ rmk(k+'~'+u); }); }
+/* ονόματα που γράφει το ίδιο το περιεχόμενο των σκέτων κλειδιών, με σειρά βεβαιότητας (άγνωστη έξοδος → ο ιδιοκτήτης του κινητού· δεν στέλνεται ούτε δένεται με κανέναν, v4/trip.js) */
+function tsSeen(){ var s=tsSafe(), o=(owner()||{}).uid||'', w=s.id?tsOwn(s):''; return [w==='?'?'':w,s.cuid||'',o].filter(Boolean); }
+function tsMe(){ var u=(tsSes()||{}).uid||'', w; if(u){ tsU=u; if(localStorage.getItem(TSW)!==u) tsPut(TSW,u); return u; } if(tsU) return tsU; w=localStorage.getItem(TSW); if(w) return w;
+  if(localStorage.getItem(TSB)!==null) return '-'; w=tsSeen()[0]||''; return !w?'':tsPut(TSW,w)?w:'-'; }   /* χωρίς TSB: πρώτο άνοιγμα αυτής της έκδοσης χωρίς συνεδρία */
+function tsBase(me){ var b=localStorage.getItem(TSB), a; if(b) return b; a=tsSeen(); b=a[0]||(me==='-'?'':me); if(!b) return '';
+  if(tsPut(TSB,b)&&a.some(function(x){ return x!==b; })) tsClean();   /* παλιά έκδοση με δύο λογαριασμούς: δεν ξέρουμε ποιανού είναι οι σκέτες θέσεις */ return b; }
+function tsClean(){ TSC.forEach(function(k){ try{ if(k==='alkyon-direct'&&tsMob()) return; localStorage.removeItem(k); }catch(e){} }); }
+function tsMob(){ try{ return !!(JSON.parse(localStorage.getItem('alkyon-direct'))||{}).mob; }catch(e){ return false; } }
+function tsSlot(){ var me='-'; try{ me=tsMe(); return !me||tsBase(me)===me?'':'~'+me; }catch(e){ return '~'+me; } }
+function tsKey(k){ if(!TSK[k]) return k; var x=tsSlot(); return x&&k==='alkyon-direct'&&tsMob()?k:k+x; }   /* πλοήγηση προς MOB: κοινή */
+/* ο λογαριασμός u διαγράφηκε: φεύγει η θέση του, εκτός από έξοδο που τρέχει ή δεν έχει γραφτεί ακόμη */
+function tsDrop(u){ var b=localStorage.getItem(TSB)===u, x=b?'':'~'+u, s=null; try{ s=JSON.parse(localStorage.getItem('alkyon-safe'+x)); }catch(e){} if(s&&(s.active||s.recw)) return; if(b) tsClean(); Object.keys(TSK).forEach(function(k){ if(!b||TSC.indexOf(k)<0) rmk(k+x); }); if(b) rmk(TSB); }
+/* τα σκέτα κλειδιά αλλάζουν ιδιοκτήτη, μόνο αφού ο server έδειξε ότι η άγνωστη έξοδος που έχουν είναι του u (v4/trip.js claimLive) */
+function tsTake(u){ if(!tsPut(TSB,u)) return false; tsClean(); Object.keys(TSK).forEach(function(k){ rmk(k+'~'+u); }); return true; }
 function tsOthers(){ var cur='alkyon-safe'+tsSlot(), a=[], i, k, s; try{ for(i=0;i<localStorage.length;i++){ k=localStorage.key(i); if(k===cur||!/^alkyon-safe(~|$)/.test(k)) continue; s=null; try{ s=JSON.parse(localStorage.getItem(k)); }catch(e){} if(s&&s.id) a.push({k:k,s:s}); } }catch(e){} return a; }
 (function(){ var g=ls.get, r=ls.raw, w=ls.set; ls.get=function(k,d){ return g.call(ls,tsKey(k),d); }; if(r) ls.raw=function(k){ return r.call(ls,tsKey(k)); }; ls.key=tsKey;
-  ls.set=function(k,v){ if(k==='alkyon-safe'&&v&&v.active&&tsSes()){ var o=tsOwn(v); if(o&&o!=='?'&&o!==tsMe()) return false; } return w.call(ls,tsKey(k),v); }; })();   /* ενεργή έξοδος του Α δεν γράφεται ποτέ στη θέση του Β (αργή απάντηση μετά την αλλαγή λογαριασμού) */
+  ls.set=function(k,v){ if(k==='alkyon-safe'&&v&&v.id&&tsSes()){ var o=tsOwn(v); if(o&&o!=='?'&&o!==tsMe()) return false; } return w.call(ls,tsKey(k),v); }; })();   /* έξοδος του Α δεν γράφεται ποτέ στη θέση του Β (αργή απάντηση μετά την αλλαγή λογαριασμού) */
 /* τι πρόσθεσε ο b πάνω στο a (ποτέ στοιχεία που είχε ήδη ο ιδιοκτήτης) */
 function added(a,b){ if(Array.isArray(b)){ var A=Array.isArray(a)?a:[], r=b.filter(function(x){ return !A.some(function(y){ return canon(y)===canon(x)||(x&&y&&x.id!=null&&x.id===y.id); }); }); return r.length?r:undefined; }
   if(b&&typeof b==='object'){ var P=a&&typeof a==='object'&&!Array.isArray(a)?a:{}, o={}, n=0; Object.keys(b).forEach(function(k){ if(canon(b[k])===canon(P[k])) return; var v=added(P[k],b[k]); if(v!==undefined){ o[k]=v; n++; } }); return n?o:undefined; }
@@ -609,7 +621,7 @@ B.store={heal:heal,newId:newId,lk:lk,KINDS:KINDS.slice(),shrinkOld:function(){ r
 function recountTrip(sid){ if(!sid) return; var A=raw('trips'), W=A.filter(function(x){ return x.sid===sid; }), t=W.filter(function(x){ return x.src!=='watch'; })[0]||W[0]||A.filter(function(x){ return x.id===sid; })[0]; if(!t||(t.manual&&!t.gear)) return;
   /* τα ψάρια της από τον κοινό κανόνα (common.js), μαζί με τα παλιά χωρίς b.trip· αλλιώς θα χάνονταν τα δικά τους από πλήθος και κιλά */
   var bs=B.tripFish?B.tripFish.fish(t):raw('bites').filter(function(b){ return b.trip&&(b.trip===t.sid||b.trip===t.id)&&!b.miss&&!B.pest(b); }); save('trips',Object.assign({},t,{count:bs.reduce(function(s,b){ return s+Math.max(1,Math.floor(+b.cnt)||1); },0),kg:Math.round(bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0)*10)/10})); }
-B.store.tripSlot={slot:tsSlot,me:tsMe,own:tsOwn,others:tsOthers,drop:tsDrop};
+B.store.tripSlot={slot:tsSlot,me:tsMe,own:tsOwn,others:tsOthers,drop:tsDrop,take:tsTake};
 B.store.delUndo=function(k,rec,msg,onUndo){
   if(!rec||!rec.id) return; var undone=false, keys=k==='bites'?phKeys(rec):k==='tackle'&&rec.photo?['tk-'+rec.id]:[];
   /* nc262: ο χαμένος εξοπλισμός επιστρέφει στο απόθεμα · m-tk-fishloss: ακριβώς ό,τι αφαίρεσε αυτό το ψάρι, με μία γραμμή στο μήνυμα· αν η διαγραφή δεν γραφτεί, τίποτα δεν αλλάζει */

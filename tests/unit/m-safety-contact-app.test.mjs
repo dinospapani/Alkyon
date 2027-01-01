@@ -358,7 +358,7 @@ test('Αποσύνδεση με έξοδο και ΧΩΡΙΣ σήμα: η έξο
 test('οι δύο κλήσεις αποσύνδεσης περνούν από το B.tripSignOut· η αποσύνδεση με έξοδο δεν ανοίγει τις ερωτήσεις μετά την έξοδο', () => {
   assert.match(fs.readFileSync(path.join(ROOT, 'v4/account.js'), 'utf8'), /\(B\.tripSignOut\?B\.tripSignOut\(run\):run\(\)\)\.then\(function\(r\)\{ if\(r&&r\.cancel\) return; sh\.close\(\); remount\(\); \}\)/);
   assert.match(fs.readFileSync(path.join(ROOT, 'v4/profile-view.js'), 'utf8'), /\(B\.tripSignOut\?B\.tripSignOut\(run\):run\(\)\)\.then\(function\(r\)\{ r=r\|\|\{\}; if\(r\.cancel\)\{ lock\(false\); msg\.textContent=''; return; \}/);
-  assert.match(TR, /if\(quietEnd\) quietEnd=false;[^\n]*else if\(B\.speciesFill\) B\.speciesFill\(s\.id,next\); else next\(\);/); assert.match(TR, /if\(quietEnd\)\{ keep\(\); return; \}/);
+  assert.match(TR, /quiet=quietEnd; quietEnd=false;/); assert.match(TR, /if\(quiet\) return;[^\n]*if\(B\.speciesFill\) B\.speciesFill\(s\.id,next\); else next\(\);/); assert.match(TR, /if\(s\.recw\.k\|\|quiet\|\|!B\.ask\)\{ keep\(\); return; \}/);
 });
 test('Έναρξη χωρίς λογαριασμό: η γραμμή είναι κουμπί προς την κάρτα επαφής, και μετά την αποθήκευση η Έναρξη ξαναζωγραφίζεται', () => {
   assert.match(TR, /if\(!logged\)\{ lines\.push\(h\('button',\{type:'button',class:'linkbtn tsl warn tsnoacc',text:cl\.t,onclick:openContact\}\)\); \}/);

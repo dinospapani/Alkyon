@@ -48,7 +48,7 @@ test('gpsDiag carries the tail into gps.n when it gets the end time', () => {
   const t = { pts: [], m: 0, d: { n: { t0: S + 270, t1: S + 414, raw: 1, kept: 1, gaps60: 0, gapMax: 0 } } };
   const g = gpsDiag(t, null, null, 0, S + 22.8 * MIN, S);
   assert.equal(g.n.gaps60, 1); assert.ok(g.n.tail > 1300);
-  assert.match(TRIP, /tk=takeTrack\(NOW\)/, 'the trip end passes the real end time');
+  assert.match(TRIP, /function recBuild\(s\)\{ var NOW=s\.recw\.e,[^\n]*tk=takeTrack\(NOW,s\)/, 'the trip end passes the real end time');
   assert.match(TRIP, /out\.gps=gpsDiag\(t,dw,tr,eps,endMs,s\.start\)/);
 });
 

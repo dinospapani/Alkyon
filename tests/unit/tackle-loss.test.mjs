@@ -13,7 +13,7 @@ test('tackle-loss: kept in the trip (state while running, trip record at the end
   assert.match(TR, /if\(Array\.isArray\(s\.tkLoss\)&&s\.tkLoss\.length\) rec\.tkLoss=s\.tkLoss\.slice\(\);/);
   const sheet = BF.slice(BF.indexOf('B.tkLossSheet=function('), BF.indexOf("sh=B.sheet({title:T('Έχασα εξοπλισμό','Lost tackle'),body:body,onclose:done}); };"));
   assert.doesNotMatch(sheet, /save\('bites'/, 'no catch record is written');
-  assert.match(TR, /\|\|\(Array\.isArray\(s\.tkLoss\)&&s\.tkLoss\.length\)\)\{ keep\(\); return; \}/, 'a short trip with a declared loss is kept');
+  assert.match(TR, /\|\|\(Array\.isArray\(s\.tkLoss\)&&s\.tkLoss\.length\)\) s\.recw\.k=1;/, 'declared loss marks the trip as kept'); assert.match(TR, /if\(s\.recw\.k\|\|[^\n]*\{ keep\(\); return; \}/, 'a short trip with a declared loss is kept');
 });
 test('tackle-loss: −1 only where it makes sense (not metres of leader), +1 on undo/delete', () => {
   assert.match(BF, /var LOSST=\['lure','hook','acc','line','leader'\];/);
