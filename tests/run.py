@@ -13687,21 +13687,30 @@ with sync_playwright() as p:
     _tgS="""if(!sessionStorage.tg){sessionStorage.tg=1;const P=(k,v)=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));%s P('alkyon-trip-pendmig',1);const t0=Date.now()-72e5;P('alkyon-acct-seen',String(Date.now()));P('alkyon-safe',Object.assign({active:true,id:'trip-tg',hbk:'abcdefgh12',tuid:'uA',start:t0,due:Date.now()+36e5,prof:'boat',phone:'+35799000000',onSrv:1,synced:true,last:{lat:34.6,lon:33.1,t:Date.now()-6e5}},%s));}%s"""
     _tgU="P('alkyon-sess',{access_token:'uA',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'uA@x.com'});P('alkyon-owner',{uid:'uA',email:'uA@x.com',at:1});P('alkyon-trip-who','uA');P('alkyon-trip-base','uA');"
     _tgD="const _si=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(sessionStorage.tgD&&/^alkyon-(safe|trip|track)/.test(k)) throw new DOMException('full','QuotaExceededError'); return _si.call(this,k,v); }; sessionStorage.tgD=1;"
-    for _tn,_tst,_tgps,_tex,_tdeny,_tsess in (('τελειωμένη, GPS','done',True,'{}',False,True),('τελειωμένη, χωρίς GPS','done',False,'{}',False,True),('τελειωμένη, άρνηση εγγραφής','done',True,'{}',True,True),('χωρίς σήμα','off',True,'{}',False,True),('αληθινά ενεργή','active',True,'{}',False,True),('τελειωμένη, SOS','done',True,'{sosAt:Date.now()-6e4,sosU:"uA"}',False,True),('επισκέπτης, έξοδος του Α','done',True,'{}',False,False)):
-        c=ctx(b); c.add_init_script("window.__scRaw=1;"+_tgS%(_tgU if _tsess else '',_tex,_tgD if _tdeny else '')); _tw=[]
+    for _tn,_tst,_tgps,_tex,_tdeny,_tsess in (('τελειωμένη, GPS','done',True,'{}',False,True),('τελειωμένη, χωρίς GPS','done',False,'{}',False,True),('τελειωμένη, άρνηση εγγραφής','done',True,'{}',True,True),('τελειωμένη, πρώτα χωρίς σήμα και μετά με σήμα','offon',True,'{}',False,True),('τελειωμένη, χωρίς GPS, χωρίς σήμα και μετά με σήμα, άρνηση εγγραφής','offon',False,'{}',True,True),('χωρίς σήμα','off',True,'{}',False,True),('αληθινά ενεργή','active',True,'{}',False,True),('τελειώνει αλλού ανάμεσα στην ερώτηση και την αποστολή','race',True,'{}',False,True),('τελειωμένη, SOS','done',True,'{sosAt:Date.now()-6e4,sosU:"uA"}',False,True),('άλλη γενιά στον server','key',True,'{}',False,True),('επισκέπτης, έξοδος του Α','done',True,'{}',False,False)):
+        c=ctx(b); c.add_init_script("window.__scRaw=1;"+_tgS%(_tgU if _tsess else '',_tex,_tgD if _tdeny else '')); _tw=[]; o1=None; _tv={'net':_tst not in ('off','offon'),'st':'active' if _tst in ('active','race') else 'done','key':'ffffffff99' if _tst=='key' else 'abcdefgh12','get':0}
         if not _tgps: c.clear_permissions()
-        def _tgR(r,*_,st=_tst,w=_tw):
-            q=r.request; t='safety_trips' in q.url
-            if t and q.method!='GET': w.append((q.method,q.post_data or ''))
-            if st=='off': return r.abort()
-            r.fulfill(json=[{'status':st,'hb_key':'abcdefgh12'}] if t and q.method=='GET' and 'id=eq.trip-tg' in q.url else [])
+        def _tgR(r,*_,v=_tv,w=_tw,race=_tst=='race'):   # ψεύτικος server με μνήμη: PATCH με φίλτρο status όπως το PostgREST, POST = upsert
+            q=r.request; u=q.url
+            if not v['net']: return r.abort()
+            if 'safety_trips' not in u: return r.fulfill(json=[])
+            if q.method=='GET':
+                if 'id=eq.trip-tg' not in u: return r.fulfill(json=[])
+                out=[{'status':v['st'],'hb_key':v['key']}]; v['get']+=1
+                if race: v['st']='done'
+                return r.fulfill(json=out)
+            o=json.loads(q.post_data or '{}'); w.append((q.method,u.split('?')[-1][:120],o.get('status')))
+            if q.method=='PATCH' and 'status=in.(active,alerted)' in u.replace('%28','(').replace('%29',')').replace('%2C',',') and v['st']=='done': return r.fulfill(json=[])
+            if o.get('status'): v['st']=o['status']
+            r.fulfill(json=[{'id':'trip-tg'}])
         c.route('**/rest/v1/**',_tgR); c.route('**/functions/v1/**',lambda r:r.fulfill(json={})); c.route('**/auth/v1/**',lambda r:r.fulfill(json={})); pg=page(c)
         for _tk in (1,2):
             pg.goto(BASE+'/v4/#map') if _tk==1 else pg.reload(); pg.wait_for_timeout(6500)
-            pg.evaluate("()=>{ document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('online')); }"); pg.wait_for_timeout(1500)
-        o=pg.evaluate("()=>({act:AK.trip.active(),sh:[...document.querySelectorAll('.sheet.on')].map(x=>x.innerText).join('|').slice(0,160),raw:(JSON.parse(localStorage.getItem('alkyon-safe'))||{}).active})"); wa=[x for x in _tw if re.search(r'"status": ?"active"',x[1])]
-        ok={'done':not wa,'off':True,'active':bool(wa) and o['act']}[_tst] and (_tst!='off' or o['act']) and (_tex=='{}' or (o['act'] and 'ακόμη έξω' in o['sh'])) and (not(_tst=='done' and _tex=='{}') or not o['act'])
-        check('m-trip-gate: '+_tn, ok and not pg._errs, [o,[x[1][:200] for x in _tw][:4],pg._errs]); c.close()
+            if _tst=='offon' and _tk==1: o1=pg.evaluate("()=>AK.trip.active()"); _tv['net']=True
+            for _tj in (1,2): pg.evaluate("()=>{ document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('online')); }"); pg.wait_for_timeout(1500)
+        o=pg.evaluate("()=>({act:AK.trip.active(),sh:[...document.querySelectorAll('.sheet.on')].map(x=>x.innerText).join('|').slice(0,260)})"); ask='ακόμη έξω' in o['sh']
+        ok={'done':_tv['st']=='done','offon':_tv['st']=='done' and o1,'race':_tv['st']=='done','key':_tv['st']=='done' and ask and o['act'],'off':not _tw and o['act'],'active':_tv['st']=='active' and o['act'] and any(x[2]=='active' for x in _tw)}[_tst] and (_tex=='{}' or (o['act'] and ask)) and (_tst not in ('done','offon','race') or _tex!='{}' or not o['act']) and not any(x[0]=='POST' and x[2]=='active' for x in _tw)
+        check('m-trip-gate: '+_tn, ok and not pg._errs, [o,_tv,_tw[:5],pg._errs]); c.close()
     print('# m-wxcard-on (Dinos 1/1/2027 19:50): η νέα κάρτα καιρού μόνιμη κάτω για όλους, χωρίς διακόπτη, και σε όποιον την είχε κλείσει')
     import wbfix as _wfx; from wbfix import _wfClock,_wfI,_wfK,_wfON,_wfresp,_wfUtc,_wfd,_wfGO
     for _wog,_wow,_woh,_wos in (('el',390,844,None),('en',360,640,'false'),('el',320,640,'false'),('el',360,780,'130'),('el',844,390,None)):
@@ -13814,7 +13823,8 @@ with sync_playwright() as p:
     check('DOT MOB: 45′ μετά, χωρίς πλοήγηση και μετά από κλείσιμο της εφαρμογής → ακόμη ενεργό, με ώρα, «Πήγαινε», «Τέλος MOB»', 'MOB ·' in r and '45′' in r and 'Πήγαινε' in r and 'Τέλος MOB' in r and 'μετά το MOB' in q['line'] and '20:03' not in q['panel'] and q['hit'] and not q['cut'] and not q['over'] and not pg._errs, [r,q,pg._errs])
     r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), T=AK.trip, f=AK.tripCard.fix(), st=T.state, o={}; T.state=()=>Object.assign({},st(),{last:null}); T.fix=()=>null; AK.lastPos=()=>({lat:f.lat,lon:f.lon,t:Date.now()-180000}); AK.tripCard.drop(); await W(600); o.lost=AK.tripCard.mob(); T.fix=()=>({lat:f.lat,lon:f.lon,t:Date.now()}); AK.tripCard.drop(); await W(600); o.back=AK.tripCard.mob(); return o; }"); check('DOT MOB: χάνεται και γυρίζει το GPS → μένει ενεργό', r=={'lost':True,'back':True}, r)
     pg.locator('.tcmob button').last.click(); pg.wait_for_timeout(600); _ttShot(pg,'15ask'); pg.locator('.sheet.on .btn').first.click(); pg.wait_for_timeout(800); r=pg.evaluate('()=>AK.tripCard.mob()'); pg.locator('.tcmob button').last.click(); pg.wait_for_timeout(600); pg.locator('.sheet.on .btn.ghost').last.click(); pg.wait_for_timeout(5600); q=pg.evaluate(_ttQ)
-    check('DOT MOB: «Τέλος MOB» ρωτά· «Όχι» → μένει, «Ναι, είναι ασφαλής» → κλείνει, το σημάδι μένει στον χάρτη, γυρίζει η δική σου ώρα', r is True and not pg.evaluate('()=>AK.tripCard.mob()') and pg.evaluate("()=>AK.mobs().length===1&&!document.querySelector('.tcmob')") and 'MOB' not in q['line'] and '20:03' in q['panel'] and not pg._errs, [r,q,pg._errs]); pg.reload(); pg.wait_for_timeout(5000); check('DOT MOB: μετά το ρητό τέλος και επανεκκίνηση → κλειστό', not pg.evaluate('()=>AK.tripCard.mob()') and not pg._errs, pg._errs); c.close()
+    check('DOT MOB: «Τέλος MOB» ρωτά· «Όχι» → μένει, «Ναι, είναι ασφαλής» → κλείνει, το σημάδι μένει στον χάρτη, γυρίζει η δική σου ώρα', r is True and not pg.evaluate('()=>AK.tripCard.mob()') and pg.evaluate("()=>AK.mobs().length===1&&!document.querySelector('.tcmob')") and 'MOB' not in q['line'] and '20:03' in q['panel'] and not pg._errs, [r,q,pg._errs]); pg.reload(); pg.wait_for_timeout(5000); check('DOT MOB: μετά το ρητό τέλος και επανεκκίνηση → κλειστό', not pg.evaluate('()=>AK.tripCard.mob()') and not pg._errs, pg._errs);
+    r=pg.evaluate("()=>{ const o={}, L=AK.ls, t=Date.now(), f=AK.tripCard.fix()||{lat:34.6,lon:33.1}; AK._mobHold=0; AK.mob(); try{ AK.closeSheet(); }catch(e){} const s0=Storage.prototype.setItem; let no=/alkyon-mobend/; Storage.prototype.setItem=function(k,v){ if(no&&no.test(k)) throw new DOMException('full','QuotaExceededError'); return s0.call(this,k,v); }; o.ret=AK.mobOver(); o.stay=AK.tripCard.mob(); o.msg=document.body.innerText.includes('Το MOB μένει ενεργό'); L.set('alkyon-direct',{lat:f.lat,lon:f.lon,name:'MOB',mob:AK.mobs().slice(-1)[0].t}); no=/alkyon-direct/; o.ret2=AK.mobOver(); o.left=!!(L.get('alkyon-direct',{})||{}).mob; o.dead=AK.tripCard.mob(); no=null; Storage.prototype.setItem=s0; return o; }"); check('DOT MOB: το τέλος δεν γράφτηκε → μένει ενεργό και το λέει· γράφτηκε αλλά η πλοήγηση δεν καθάρισε → δεν ξαναζωντανεύει', r=={'ret':False,'stay':True,'msg':True,'ret2':True,'left':True,'dead':False}, r); c.close()
     _wfx._wfv=_ttB
     print('# m-map-declutter (Dinos 1/1/2027 10:16, 10:24): μία ετικέτα στον σταυρό που δεν κρύβει θέση, ζώνη ή πινέζα· εισαγωγή μία φορά· πάτημα, σύρσιμο')
     import wbfix as _wfx; from wbfix import _wfClock,_wfI,_wfK,_wfON,_wfresp,_wfUtc,_wfd,_wfGO
