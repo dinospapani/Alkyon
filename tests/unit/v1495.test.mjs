@@ -179,7 +179,7 @@ test('app: once given for a trip, the address is never taken back in that trip (
   assert.equal(hbWant({ noAlert: false, sosAt: 0, synced: false }, false), false); assert.equal(hbWant({ noAlert: true, sosAt: 0, synced: undefined }, true), false);
   const s = fn('nativeStart');
   assert.match(s, /var w=hbWant\(s\); NATW=s\.id\+'\|'\+\(w\?1:0\); if\(w&&!s\.hbu\)\{ var z=load\(\); if\(z\.id===s\.id\)\{ z\.hbu=1; save\(z\); \} \}/);
-  assert.match(s, /n\.start\(\{id:s\.id,key:s\.hbk,url:w\?QP:'',apikey:PUBK,interval:180,/, 'no address → the native code sends nothing at all');
+  assert.match(s, /n\.start\(\{id:sid\(s\),key:s\.hbk,url:w\?QP:'',apikey:PUBK,interval:180,/, 'no address → the native code sends nothing at all');
   assert.match(fn('start'), /pgStart:0,pgEnd:0,hbu:0,/, 'a new trip starts without it');
   /* τα κινητά δεν στέλνουν τίποτα με κενή διεύθυνση — ήδη από την 1.14.83 */
   assert.match(SVC, /private void sendHb\(boolean timer\) \{\s*if \(url\.isEmpty\(\) \|\| key\.isEmpty\(\)\) return;/);
