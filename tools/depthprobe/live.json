@@ -7,7 +7,7 @@
  "pack_medw": true,
  "pack_world": true,
  "gr": true,
- "uploaded": "2027-01-02T13:05:49Z",
+ "uploaded": "2027-01-02T15:09:51Z",
  "hr": true,
  "it": true,
  "mt": true,
@@ -38,5 +38,6 @@
  "wp20p50": true,
  "wm10p100": true,
  "wp0p100": true,
- "wp10p100": true
+ "wp10p100": true,
+ "wm10p130": true
 }
