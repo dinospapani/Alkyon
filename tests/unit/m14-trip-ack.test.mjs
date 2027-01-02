@@ -41,7 +41,7 @@ test('Α σε αναμονή → τέλος Α → Έναρξη Β, το POST τ
   st.s = trip('new'); const b = M.pushTrip(); posts()[1].no(); await b; assert.equal(st.s.synced, false);
   posts()[0].ok(); await settle();
   assert.equal(st.s.id, 'new'); assert.equal(st.s.synced, false); assert.equal(st.s.onSrv, 0); assert.deepEqual(st.calls, []);
-  assert.deepEqual(st.pend, ['old'], 'η παλιά γράφτηκε αργά ως ανοιχτή → μπαίνει στην ουρά για κλείσιμο'); assert.ok(st.reqs.some(r => /id=eq\.old&status=eq\.alerted/.test(r.kind)));
+  assert.deepEqual(st.pend, ['old'], 'η παλιά γράφτηκε αργά ως ανοιχτή → μπαίνει στην ουρά για κλείσιμο'); assert.ok(st.reqs.some(r => /id=eq\.old&hb_key=eq\.[^&]+&status=eq\.alerted/.test(r.kind) /* δηλωμένη αλλαγή DOT-398-FINAL-3: και η γενιά */));
   for (let i = 0; i < 4; i++) { st.reqs.forEach(r => r.ok()); await settle(); } await a; assert.deepEqual(st.pend, [], 'επιβεβαιώθηκε → βγήκε από την ουρά');
 });
 test('αργό ΟΚ του ΤΕΛΟΥΣ της παλιάς: τίποτα στη νέα, τίποτα στην ουρά', async () => {
@@ -89,7 +89,7 @@ test('παράταση που εκκρεμεί ή απέτυχε: οι υπεν�
 test('Ασφάλεια: το payload και η σειρά των αιτημάτων της pushTrip είναι ίδια με το main 963ba89 (άλλαξε μόνο τι σημαίνει η απάντηση)', () => {
   const p = TR.slice(TR.indexOf('function pushTrip(noExt){')), i = p.indexOf('var base={id:s.id'), seg0 = p.slice(i, p.indexOf('\n    .then(function(){', i)),
     /* δηλωμένη αλλαγή DOT-398-FINAL-2: μόνο για έξοδο που φορτώθηκε από το κινητό υπάρχει και PATCH υπό όρο· χωρίς αυτό το κομμάτι το payload και η σειρά είναι ακριβώς τα ίδια */
-    seg = seg0.replace(/  \/\* DOT-398-FINAL-2[\s\S]*?\*\/\n  var gk=.*\n/, '').replace(/return cond\?[\s\S]*?\n    :cl\.rest\(/, 'return cl.rest(');
+    seg = seg0.replace(/  \/\* DOT-398-FINAL-2[\s\S]*?\*\/\n  var gk=.*\n/, '').replace(/return gm!==1\?[\s\S]*?\n    :cl\.rest\(/, 'return cl.rest(');
   assert.ok(seg0.length > seg.length);
   assert.equal(seg.split(',as:who0').length, 2, 'η μόνη διαφορά: ποιος λογαριασμός επιτρέπεται να το στείλει'); assert.equal(crypto.createHash('sha256').update(seg.replace(',as:who0', '')).digest('hex').slice(0, 16), '6f392398106a53c0');
 });

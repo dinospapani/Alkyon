@@ -219,27 +219,44 @@ function tripAway(s){ var SL=B.store&&B.store.tripSlot, w=SL&&s.id?SL.own(s):'';
 function tripGen(s){ return String(s.hbk||'').slice(0,8); }   /* γενιά της Έναρξης, όχι ολόκληρο το κλειδί */
 var ackU='';   /* ποια κατάσταση επιβεβαιώθηκε τελευταία, και με ποιον λογαριασμό */
 /* DOT-398-FINAL-1 (⚠ ασφάλεια): αν το κινητό αρνήθηκε να γράψει το τέλος, στο επόμενο άνοιγμα η έξοδος φορτώνεται ξανά «ενεργή» ενώ ο server την έχει τελειωμένη. Πριν σταλεί ΠΡΩΤΗ φορά «ενεργή» σε αυτό το άνοιγμα,
-   ρωτάμε τον server για την ίδια έξοδο και την ίδια γενιά (hbk). Τελειωμένη → κλείνει εδώ, δεν ξανανοίγει ποτέ εκεί. Άγνωστο / χωρίς σήμα → δεν στέλνεται τίποτα, ξαναρωτά. SOS, MOB ή αβέβαιη γενιά → δεν κλείνει σιωπηλά, ρωτά.
-   Έξοδος που ξεκίνησε, παρατάθηκε ή πάτησε SOS σε αυτό το άνοιγμα είναι αληθινά ενεργή: GV, χωρίς ερώτηση. */
+   ρωτάμε τον server για την ίδια έξοδο και την ίδια γενιά (hbk). Τελειωμένη → κλείνει εδώ, δεν ξανανοίγει ποτέ εκεί. Άγνωστο / χωρίς σήμα → δεν στέλνεται τίποτα, ξαναρωτά. SOS, MOB, άλλη / αβέβαιη γενιά ή γραμμή που λείπει → δεν κλείνει σιωπηλά, ρωτά.
+   Έξοδος που ξεκίνησε σε αυτό το άνοιγμα είναι αληθινά ενεργή: GV, χωρίς ερώτηση. Το SOS δεν περιμένει ποτέ τον έλεγχο. */
 var GV={}, gQ=null, gQk='', gAsk='';
 function gKey(s){ return s.id+'|'+(s.hbk||'')+'|'+pushUid(); }   /* έξοδος + γενιά + λογαριασμός */
 function gLive(s){ if(s&&s.id) GV[gKey(s)]=1; }
+/* ρητή πράξη του ανθρώπου (SOS, «Αναίρεση», «Είμαι ακόμη έξω»): 'x' = μόνο πάνω στη ΔΙΚΗ ΤΗΣ γενιά, σε όποια κατάσταση κι αν είναι */
+function gExp(s){ var k=gKey(s); if(GV[k]!==1) GV[k]='x'; }
 function gGet(s,who){ var cl=Cl(), u='safety_trips?id=eq.'+encodeURIComponent(s.id)+'&select=', J=function(r){ return r.json(); }; return cl.rest(u+'status,hb_key',{as:who}).then(J,function(e){ if(!/42703|42501|PGRST204/.test(String(e&&e.message||e))) throw e; return cl.rest(u+'status',{as:who}).then(J); }); }
 function gEm(s){ var a=ls.get('alkyon-mobat',null), e=+ls.get('alkyon-mobend',0)||0; return !!s.sosAt||(Array.isArray(a)&&a.some(function(t){ return t>=(+s.start||0)&&t>e; })); }
-/* → true: στείλε· false: όχι τώρα */
+/* → true: στείλε· false: όχι τώρα. GV: 1 = ξεκίνησε εδώ · 's' = ο server την έχει ανοιχτή με την ίδια γενιά · 'n' = ο server δεν την έχει και τίποτα δεν λέει ότι είχε σταλεί · 'x' = ρητή πράξη */
 function gate(s,who){ var k=gKey(s); if(GV[k]) return Promise.resolve(true); if(gQ&&gQk===k) return gQ; gQk=k;
-  gQ=gGet(s,who).then(function(a){ if(!Array.isArray(a)) throw new Error('gate'); var q=load(), r=a[0], st; if(!q.active||gKey(q)!==k) return false;
-    if(!a.length){ GV[k]=1; return true; }   /* ο server δεν την έχει: έναρξη που δεν πρόλαβε να σταλεί. Τίποτα δεν λέει ότι τελείωσε, άρα η προστασία μένει */
-    st=r&&r.status; if(r.hb_key&&r.hb_key!==q.hbk&&(st==='active'||st==='alerted'||st==='done')||st==='superseded'){ gateAsk(q,st==='active'||st==='alerted'); return false; }   /* άλλη γενιά ή αντικαταστάθηκε: το τυχαίο κλειδί δεν λέει ποια είναι νεότερη → μόνο ο άνθρωπος */
-    if(st==='active'||st==='alerted'){ GV[k]='s'; return true; }   /* 's': στέλνεται μόνο αν ο server την έχει ΑΚΟΜΗ ανοιχτή (pushTrip) */
-    if(st!=='done') throw new Error('gate');   /* άγνωστη κατάσταση: δεν στέλνεται, ξαναρωτά */
-    if(gEm(q)||!(q.onSrv||r.hb_key)){ gateAsk(q); return false; } gateClose(q); return false; })
-    .catch(function(){ var q=load(); if(q.active&&gKey(q)===k&&q.synced!==false){ q.synced=false; save(q); } return false; }).then(function(v){ gQ=null; gQk=''; return v; }); return gQ; }
-function gateClose(q){ var at=q.last&&+q.last.t>q.start?+q.last.t:0; quietEnd=true; back(at||undefined); B.toast(T('Η έξοδος είχε ήδη τελειώσει. Έκλεισε και σε αυτό το κινητό.','The trip had already ended. It is now closed on this phone too.'),9000); }
-function gateAsk(q,open){ var k=gKey(q); if(gAsk===k||!B.sheet) return; gAsk=k; var same=function(){ var z=load(); return z.active&&gKey(z)===k?z:null; }, sh=B.sheet({stack:true,cls:'cosheet',title:T('Είσαι ακόμη έξω;','Are you still out?'),onClose:function(){ setTimeout(function(){ if(gAsk===k) gAsk=''; },60000); },body:h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}},
-    h('p',{class:'sub asksub',text:open?T('Ο server έχει άλλα στοιχεία για αυτή την έξοδο. Ώσπου να απαντήσεις, μη βασίζεσαι στην αυτόματη ειδοποίηση της επαφής σου. Σε κίνδυνο κάλεσε 112 ή VHF 16.','The server has different details for this trip. Until you answer, do not rely on your contact being alerted automatically. In danger, call 112 or VHF 16.'):T('Ο server έχει αυτή την έξοδο ως τελειωμένη, ενώ εδώ φαίνεται ανοιχτή. Ώσπου να απαντήσεις, η επαφή σου ΔΕΝ ειδοποιείται αυτόματα. Σε κίνδυνο κάλεσε 112 ή VHF 16.','The server has this trip as ended, but here it looks open. Until you answer, your contact is NOT alerted automatically. In danger, call 112 or VHF 16.')}),
-    h('button',{type:'button',class:'btn full',text:T('Ναι, είμαι ακόμη έξω','Yes, I am still out'),onclick:function(){ var z=same(); gAsk=''; if(sh&&sh.close) sh.close(); if(!z) return; gLive(z); z.synced=false; save(z); pushTrip(); }}),
-    h('button',{type:'button',class:'btn full ghost',text:T('Όχι, έχω γυρίσει','No, I am back'),onclick:function(){ var z=same(); if(sh&&sh.close) sh.close(); if(z) back(); gAsk=''; }}))}); }
+  gQ=gGet(s,who).then(function(a){ if(!Array.isArray(a)) throw new Error('gate'); var q=load(), r=a[0], st; if(!q.active||gKey(q)!==k) return false; if(GV[k]) return true;
+    if(!a.length){ if(q.onSrv||q.pgStart||q.synced===true){ gateAsk(q,'miss'); return false; } GV[k]='n'; return true; }   /* είχε σταλεί και τώρα λείπει: ίσως σβήστηκε, ίσως δεν φαίνεται → ρωτά */
+    st=r&&r.status; if(['active','alerted','done','superseded'].indexOf(st)<0) throw new Error('gate');   /* άγνωστη κατάσταση: δεν στέλνεται, ξαναρωτά */
+    if(!q.hbk||r.hb_key!==q.hbk){ gateAsk(q,!r.hb_key&&(st==='active'||st==='alerted')?'unk':'gen'); return false; }   /* άλλη ή άγνωστη γενιά: το τυχαίο κλειδί δεν λέει ποια είναι νεότερη → μόνο ο άνθρωπος */
+    if(st==='active'||st==='alerted'){ GV[k]='s'; return true; }
+    if(st==='superseded'){ gateAsk(q,'gen'); return false; }
+    if(gEm(q)){ gateAsk(q,'done'); return false; } gateClose(q); return false; })
+    .catch(function(){ gOff(k); return false; }).then(function(v){ gQ=null; gQk=''; return v; }); return gQ; }
+function gOff(k){ var q=load(); srv=''; if(q.active&&gKey(q)===k&&q.synced!==false){ q.synced=false; save(q); } }   /* ποτέ «✓ προστατευμένη» όσο δεν είναι βέβαιο */
+var locEnd='', locTx='';   /* τέλος ΜΟΝΟ στο κινητό: ο server δεν έχει δική της ανοιχτή γραμμή, άρα ούτε αποστολή ούτε ουρά (θα έκλεινε άλλη γενιά) */
+function gateLoc(q,at,tx){ locEnd=q.id+'|'+q.hbk; locTx=tx||''; back(at||undefined); }
+function gateClose(q){ quietEnd=true; gateLoc(q,q.last&&+q.last.t>q.start?+q.last.t:0,T('Η έξοδος είχε ήδη τελειώσει. Έκλεισε και σε αυτό το κινητό.','The trip had already ended. It is now closed on this phone too.')); }
+/* νέα δήλωση με νέο id και νέο κλειδί: η άλλη γραμμή του server δεν αγγίζεται. Διαδρομή, αναζήτηση MOB και ψάρια ακολουθούν. null = δεν γράφτηκε στο κινητό, τίποτα δεν άλλαξε */
+function reGen(s){ var o=s.id, n=Object.assign({},s,{id:'trip-'+Date.now().toString(36)+'r',hbk:hexKey(),onSrv:0,synced:undefined,pgStart:0,pgEnd:0,hbu:0,extN:null,o2:2}), t, m; delete n.closedOther; if(ls.set(KEY,n)===false||load().id!==n.id) return null; gLive(n);
+  try{ t=TMEM&&TMEM.id===o?TMEM:ls.get('alkyon-track',null); if(t&&t.id===o){ t.id=n.id; tset(t); } m=ls.get('alkyon-trmob',null); if(m&&m.trip===o){ m.trip=n.id; ls.set('alkyon-trmob',m); }
+    B.store.raw('bites').forEach(function(b){ if(b&&!b.deleted&&b.trip===o) B.store.save('bites',Object.assign({},b,{trip:n.id})); }); }catch(e){} B.emit('trip'); try{ nativeStart(n); }catch(e){} return n; }
+/* η αποστολή δεν βρήκε τη γραμμή που περίμενε (e.gate). SOS: δεν περιμένει κανέναν έλεγχο: ίδια γενιά → πρώτη εγγραφή → νέα δήλωση. Τέλος: κλειστό εκεί μόνο αν ο server δεν έχει δική της γραμμή */
+function gMiss(s,sig,who,m){ var k=gKey(s), q=load(), on=function(){ var z=load(); return pushSig(z)===sig&&pushUid()===who?z:null; }; if(!on()) return;
+  if(s.active){ if(s.sosAt&&GV[k]&&GV[k]!==m) return pushTrip(); /* άλλη αποστολή πρόλαβε */ if(s.sosAt&&m==='x'){ GV[k]='n'; return pushTrip(); } if(s.sosAt&&m==='n'&&reGen(q)) return pushTrip(); if(GV[k]===m) delete GV[k]; gOff(k); return; }
+  return gGet(s,who).then(function(a){ var z=on(), r=Array.isArray(a)?a[0]:null; if(!z) return; if(Array.isArray(a)&&(!a.length||(r&&r.hb_key&&r.hb_key!==s.hbk))){ z.synced=true; z.onSrv=0; } else z.synced=false; save(z); },function(){ var z=on(); if(z&&z.synced!==false){ z.synced=false; save(z); } }); }
+function gateAsk(q,why){ var k=gKey(q); gOff(k); if(gAsk===k||!B.sheet) return; gAsk=k; var same=function(){ var z=load(); return z.active&&gKey(z)===k?z:null; }, sos112=T(' Σε κίνδυνο κάλεσε 112 ή VHF 16.',' In danger, call 112 or VHF 16.'), sh=B.sheet({stack:true,cls:'cosheet',title:T('Είσαι ακόμη έξω;','Are you still out?'),onClose:function(){ setTimeout(function(){ if(gAsk===k) gAsk=''; },60000); },body:h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}},
+    h('p',{class:'sub asksub',text:(why==='done'?T('Ο server έχει αυτή την έξοδο ως τελειωμένη, ενώ εδώ φαίνεται ανοιχτή. Ώσπου να απαντήσεις, η επαφή σου ΔΕΝ ειδοποιείται αυτόματα.','The server has this trip as ended, but here it looks open. Until you answer, your contact is NOT alerted automatically.')
+      :why==='miss'?T('Δεν μπορώ να επιβεβαιώσω τη δήλωσή σου στον server. Ώσπου να απαντήσεις, μη βασίζεσαι στην αυτόματη ειδοποίηση της επαφής σου.','I cannot confirm your trip on the server. Until you answer, do not rely on your contact being alerted automatically.')
+      :T('Ο server έχει άλλα στοιχεία για αυτή την έξοδο. Ώσπου να απαντήσεις, μη βασίζεσαι στην αυτόματη ειδοποίηση της επαφής σου.','The server has different details for this trip. Until you answer, do not rely on your contact being alerted automatically.'))+sos112}),
+    h('button',{type:'button',class:'btn full',text:T('Ναι, είμαι ακόμη έξω','Yes, I am still out'),onclick:function(){ var z=same(); gAsk=''; if(sh&&sh.close) sh.close(); if(!z) return;
+      if(why==='done') gExp(z); else if(why==='miss') GV[k]='n'; else { Promise.resolve(NT()?mergeQ():0).catch(function(){}).then(function(){ var y=same(); if(!y) return; if(reGen(y)) return pushTrip(); B.toast('⚠ '+T('Δεν αποθηκεύτηκε στο κινητό. Ελευθέρωσε χώρο και δοκίμασε ξανά. Το SOS λειτουργεί.','Not saved on the phone. Free some space and try again. SOS still works.'),12000); }); return; } pushTrip(); }}),
+    h('button',{type:'button',class:'btn full ghost',text:T('Όχι, έχω γυρίσει','No, I am back'),onclick:function(){ var z=same(); if(sh&&sh.close) sh.close(); if(z){ if(why==='unk') back(); else gateLoc(z); } gAsk=''; }}))}); }   /* 'unk': ανοιχτή γραμμή χωρίς κλειδί, ίσως δική της → κανονικό τέλος: δεν την αγγίζει, αλλά μένει η ένδειξη ότι δεν επιβεβαιώθηκε */
 var hbkOK=true;
 /* r-sos (15/12/2026): γλώσσα, ζώνη ώρας, αριθμός έκτακτης ανάγκης της χώρας και τύπος εξόδου, για σωστά μηνύματα στην επαφή.
    Αν ο server δεν έχει ακόμα τις στήλες (sql/2026-12-15-safety-locale.sql), όπως πριν (ένα σφάλμα στήλης → χωρίς αυτά για τη συνεδρία). */
@@ -262,9 +279,10 @@ function pushTrip(noExt){
   var ext=Object.assign({},base,{battery:battPct(),hb_at:new Date().toISOString(),silence_min:s.noAlert?0:(s.sil||0)}), H={Prefer:'resolution=merge-duplicates,return=minimal'};
   /* 1.14.83 (P0.7): και το κλειδί του παλμού (native GPS)· αν ο server δεν έχει ακόμα τη στήλη, όπως πριν */
   var extK=s.hbk?Object.assign({},ext,{hb_key:s.hbk}):null;
-  /* DOT-398-FINAL-2: έξοδος που φορτώθηκε από το κινητό δεν ανασταίνει ποτέ γραμμή που τελείωσε ανάμεσα στην ερώτηση και την αποστολή: ο ίδιος ο server κρίνει αν είναι ακόμη ανοιχτή. Καμία γραμμή → ξαναρωτά */
-  var gk=gKey(s), cond=!!s.active&&GV[gk]==='s';
-  var post=function(o){ return cond?cl.rest('safety_trips?id=eq.'+encodeURIComponent(s.id)+'&status=in.(active,alerted)&select=id',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(o),as:who0}).then(function(r){ return r.json(); }).then(function(a){ if(!Array.isArray(a)||!a.length){ if(GV[gk]==='s') delete GV[gk]; throw new Error('gate'); } })
+  /* DOT-398-FINAL-2 / 3: έξοδος που φορτώθηκε από το κινητό γράφει ΜΟΝΟ πάνω στη γραμμή με το ίδιο id και το ίδιο κλειδί γενιάς, και η απάντηση πρέπει να είναι αυτή ακριβώς η γραμμή. Ποτέ upsert: ούτε άλλη γενιά ούτε γραμμή που τελείωσε στο μεταξύ πατιέται */
+  var gk=gKey(s), gm=s.active?GV[gk]||1:GV[gk]===1?1:'e', gf='&select=id,hb_key,status', gh={Prefer:'return=representation'};
+  var post=function(o){ return gm!==1?cl.rest(gm==='n'?'safety_trips?'+gf.slice(1):'safety_trips?id=eq.'+encodeURIComponent(s.id)+'&hb_key=eq.'+encodeURIComponent(s.hbk||'')+(gm==='s'?'&status=in.(active,alerted)':'')+gf,gm==='n'?{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=representation'},body:JSON.stringify(o),as:who0}:{method:'PATCH',headers:gh,body:JSON.stringify(o),as:who0})
+      .then(function(r){ return r.json(); }).then(function(a){ var w=Array.isArray(a)&&a.length===1&&a[0], e; if(!w||w.id!==s.id||w.hb_key!==s.hbk||w.status!==o.status){ e=new Error('gate'); e.gate=1; throw e; } if(s.active) GV[gk]='s'; })
     :cl.rest('safety_trips',{method:'POST',headers:H,body:JSON.stringify(o),as:who0}); };
   /* 21/11/2026: πιο απλή μορφή ΜΟΝΟ όταν ο server απαντά ότι λείπει στήλη (PGRST204 / 42703). Πριν, ένα σφάλμα δικτύου έστελνε την έξοδο ΧΩΡΙΣ το κλειδί
      του παλμού (ο server απέρριπτε μετά τον παλμό του κινητού → πιθανή ψεύτικη ειδοποίηση σιωπής, με κλειδωμένη οθόνη δεν ξαναστελνόταν) και
@@ -276,10 +294,10 @@ function pushTrip(noExt){
     .catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; if(/hb_key/.test(String(e&&e.message||e))) hbkOK=false; } return extOK?post(ext):Promise.reject(SKIP); })
     .catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; extOK=false; } return post(base); })
     .then(function(){ var c0=load();
-      if(pushUid()!==who0){ if(c0.id!==s.id&&s.active) pendAdd(s.id,who0); return; }   /* μπήκε άλλος λογαριασμός ή βγήκε: η απάντηση δεν αφορά αυτόν που είναι τώρα μέσα */
+      if(pushUid()!==who0){ if(c0.id!==s.id&&s.active) pendAdd(s.id,who0,s.hbk); return; }   /* μπήκε άλλος λογαριασμός ή βγήκε: η απάντηση δεν αφορά αυτόν που είναι τώρα μέσα */
       if(pushSig(c0)!==sig){
         /* άλλη έξοδος: τίποτα στη νέα. Αν η παλιά είχε σταλεί ανοιχτή, ίσως γράφτηκε στον server μετά το κλείσιμό της → κλείνει μέσα από την ουρά (αλλιώς ψεύτικη ειδοποίηση) */
-        if(c0.id!==s.id){ if(s.active){ pendAdd(s.id,who0); return pendFlush(); } return; }
+        if(c0.id!==s.id){ if(s.active){ pendAdd(s.id,who0,s.hbk); return pendFlush(); } return; }
         /* ίδια έξοδος, παλιότερη κατάσταση: ο server την ξέρει, αλλά μπορεί να κράτησε την παλιά → ξαναστέλνεται η τωρινή */
         if(c0.hbk===s.hbk) c0.onSrv=1; c0.synced=false; save(c0); return pushTrip(); }
       srv=s.active?T('Η δήλωση έφτασε στον server: η επαφή θα ειδοποιηθεί αυτόματα αν κάτι δεν πάει καλά.','The plan reached the server: your contact will be alerted automatically if something goes wrong.'):'';
@@ -289,7 +307,7 @@ function pushTrip(noExt){
       else if(!q.active&&q.pgStart&&!q.pgEnd){ q.pgEnd=1; save(q); fn('trip',q.id,'end').catch(function(){ z0('pgEnd'); }); }
       else save(q);
       nativeSync(); /* 1.14.95 */ })
-    .catch(function(){ var q=load(); if(pushSig(q)!==sig) return; /* η αποτυχία αφορά παλιά κατάσταση: την τωρινή την κρίνει η δική της αποστολή */ var u1=pushUid(); if(u1!==who0&&ackU===sig+'|'+u1) return; /* ο τωρινός λογαριασμός την έστειλε ήδη ο ίδιος (SOS) */ q.synced=false; save(q); srv=T('Δεν έφτασε στον server (έλεγξε τη σύνδεση). Η υπενθύμιση στο κινητό δουλεύει κανονικά.','It did not reach the server (check your internet). The reminder on your phone still works.'); });
+    .catch(function(e){ if(e&&e.gate) return gMiss(s,sig,who0,gm); var q=load(); if(pushSig(q)!==sig) return; /* η αποτυχία αφορά παλιά κατάσταση: την τωρινή την κρίνει η δική της αποστολή */ var u1=pushUid(); if(u1!==who0&&ackU===sig+'|'+u1) return; /* ο τωρινός λογαριασμός την έστειλε ήδη ο ίδιος (SOS) */ q.synced=false; save(q); srv=T('Δεν έφτασε στον server (έλεγξε τη σύνδεση). Η υπενθύμιση στο κινητό δουλεύει κανονικά.','It did not reach the server (check your internet). The reminder on your phone still works.'); });
 }
 /* άμεση ειδοποίηση επαφής μέσω του quick-processor (αλλιώς τη στέλνει ο server στην επόμενη επανάληψη) */
 function fn(action,id,phase){ var s=B.cloud.session(); if(!s) return Promise.reject();
@@ -494,15 +512,15 @@ var PEND='alkyon-trip-pend';
 var pendMem={};
 function pendMap(){ var m=ls.get('alkyon-trip-pendu',{}); return m&&typeof m==='object'&&!Array.isArray(m)?m:{}; }
 /* → false: δεν γράφτηκε (γεμάτο κινητό), άρα δεν επιτρέπεται να πατηθεί η έξοδος που θα ξεχνιόταν */
-function pendAdd(id,u){ if(!id) return true; var ok=true; if(u){ pendMem[id]=u; var m=pendMap(), L=ls.get(PEND,[])||[], n={}; L.forEach(function(x){ if(m[x]) n[x]=m[x]; }); n[id]=u; ok=ls.set('alkyon-trip-pendu',n)!==false; } var a=ls.get(PEND,[])||[]; if(a.indexOf(id)<0){ a.push(id); ok=ls.set(PEND,a.slice(-20))!==false&&ok; } return ok; }
+function pendAdd(id,u,k){ if(!id) return true; var ok=true; if(u){ pendMem[id]=u; if(k) pendMem['k:'+id]=k; var m=pendMap(), L=ls.get(PEND,[])||[], n={}; L.forEach(function(x){ if(m[x]) n[x]=m[x]; if(m['k:'+x]) n['k:'+x]=m['k:'+x]; }); n[id]=u; if(k) n['k:'+id]=k; /* γενιά: η ουρά κλείνει μόνο αυτήν */ ok=ls.set('alkyon-trip-pendu',n)!==false; } var a=ls.get(PEND,[])||[]; if(a.indexOf(id)<0){ a.push(id); ok=ls.set(PEND,a.slice(-20))!==false&&ok; } return ok; }
 /* m-safety-end2 (22/12/2026, Dinos 11:07 «Ναι»): πριν το PATCH είχε όρο status=eq.active και μετρούσε ως επιτυχία και τις 0 γραμμές· έξοδος που ο server είχε
    ήδη κάνει «alerted» δεν έκλεινε ποτέ και έβγαινε από την ουρά. Τώρα: (1) alerted → done ΜΕ μήνυμα «επέστρεψε» στην επαφή (είχε ειδοποιηθεί)·
    (2) active → done σιωπηλά, όπως πριν· (3) ΑΝΑΓΝΩΣΗ της γραμμής: βγαίνει από την ουρά μόνο αν δεν υπάρχει ή δεν είναι πια active / alerted. */
 function pendMine(cl,id){ var u=pendMem[id]||pendMap()[id]||'', me=(cl.session&&cl.session()||{}).uid||''; return !!u&&u===me; }   /* χωρίς σημάδι: μένει στην ουρά, κανένα αίτημα */
-function pendOne(cl,id,as,strict){ var q='safety_trips?id=eq.'+encodeURIComponent(id)+(strict?'&user_id=eq.'+encodeURIComponent(as):''), P=function(cond,body){ return cl.rest(q+cond,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(body),as:as}); };
+function pendOne(cl,id,as,strict){ var gk=pendMem['k:'+id]||pendMap()['k:'+id]||'', q='safety_trips?id=eq.'+encodeURIComponent(id)+(strict?'&user_id=eq.'+encodeURIComponent(as):''), P=function(cond,body){ return cl.rest(q+(gk?'&hb_key=eq.'+encodeURIComponent(gk):'')+cond,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(body),as:as}); };
   return P('&status=eq.alerted',{status:'done'}).then(function(){ return P('&status=eq.active',{status:'done',done_sent:true}); })
-    .then(function(){ return cl.rest(q+'&select=status',{as:as}); }).then(function(r){ return r&&r.json?r.json():null; })
-    .then(function(rows){ if(!Array.isArray(rows)) return null; if(!rows.length){ if(strict) return null; pendGone=true; }   /* καμία γραμμή: δεν είναι απόδειξη ότι κάποιος έμαθε την επιστροφή */ var st=rows[0]&&rows[0].status; return (!rows.length||(st!=='active'&&st!=='alerted'))?id:null; })
+    .then(function(){ return cl.rest(q+'&select=status'+(gk?',hb_key':''),{as:as}); }).then(function(r){ return r&&r.json?r.json():null; })
+    .then(function(rows){ if(!Array.isArray(rows)) return null; if(gk&&rows[0]&&rows[0].hb_key&&rows[0].hb_key!==gk) return id;   /* η γραμμή είναι πια άλλης γενιάς: δεν έχει τι να κλείσει */ if(!rows.length){ if(strict) return null; pendGone=true; }   /* καμία γραμμή: δεν είναι απόδειξη ότι κάποιος έμαθε την επιστροφή */ var st=rows[0]&&rows[0].status; return (!rows.length||(st!=='active'&&st!=='alerted'))?id:null; })
     .catch(function(){ return null; }); }
 function pendFlush(){ var cl=Cl(), a=ls.get(PEND,[])||[]; if(!cl||!a.length||navigator.onLine===false) return Promise.resolve();
   var as=cl.session?(cl.session()||{}).uid:undefined; a=a.filter(function(id){ return pendMine(cl,id); }); if(!a.length) return Promise.resolve();
@@ -547,7 +565,7 @@ function claim(){ var cl=Cl(), me=pushUid(), ids=claimIds(), same=function(){ re
       return Promise.all(open.map(function(r){ return pendOne(cl,r.id,me,true); })).then(function(ok){ if(!same()) return ''; ok.forEach(function(id){ if(id) claimEnd(id); }); endPaint(); var all=ok.every(Boolean); B.toast(all?T('✓ Ο server έμαθε ότι γύρισες.','✓ The server knows you are back.'):'⚠ '+T('Δεν επιβεβαιώθηκε. Δοκίμασε ξανά με σήμα.','Not confirmed. Try again with signal.'),6000); return all?'ok':'fail'; }); }); },fail); }
 function claimSlot(id){ return (B.store&&B.store.tripSlot?B.store.tripSlot.others():[]).filter(function(o){ return o.s.id===id&&o.s.tuid===undefined; })[0]; }
 /* δική του και τρέχει: γίνεται η έξοδός του. Η άδεια θέση που είχε πάρει φεύγει (η επαφή ξανάρχεται από τον server), αφού γραφτεί στην ουρά ό,τι δεν είχε κλείσει */
-function claimLive(id,me){ var o=claimSlot(id), c=load(); if(!o||!o.s.active||c.active||(c.id&&endOpen(c)&&!pendAdd(c.id,me))) return false; o.s.tuid=me; delete o.s.naU; if(o.s.cuid!==me) CLOC.forEach(function(k){ delete o.s[k]; }); try{ localStorage.setItem(o.k,JSON.stringify(o.s)); return o.k==='alkyon-safe'&&B.store.tripSlot.take(me); }catch(e){ return false; } }
+function claimLive(id,me){ var o=claimSlot(id), c=load(); if(!o||!o.s.active||c.active||(c.id&&endOpen(c)&&!pendAdd(c.id,me,c.hbk))) return false; o.s.tuid=me; delete o.s.naU; if(o.s.cuid!==me) CLOC.forEach(function(k){ delete o.s[k]; }); try{ localStorage.setItem(o.k,JSON.stringify(o.s)); return o.k==='alkyon-safe'&&B.store.tripSlot.take(me); }catch(e){ return false; } }
 function claimEnd(id){ ls.set(PEND,(ls.get(PEND,[])||[]).filter(function(x){ return x!==id; })); var o=claimSlot(id), s=load(); if(o&&!o.s.active){ o.s.synced=true; try{ localStorage.setItem(o.k,JSON.stringify(o.s)); }catch(e){} } if(s.id===id&&!s.active&&s.synced===false){ s.synced=true; save(s); } }
 /* άλλαξε η θέση εξόδου (μπήκε άλλος λογαριασμός ή γύρισε ο ίδιος): ό,τι έτρεχε για την προηγούμενη σταματά, χωρίς να αλλάξει τίποτα σε αυτήν. Τα σημεία που κράτησε η υπηρεσία μένουν με το id της και μπαίνουν όταν γυρίσει */
 var slotNow=null, slotMem={};
@@ -578,7 +596,7 @@ function start(o){
   if(!recResume(true)) return full();   /* η προηγούμενη δεν έχει γραφτεί ακόμη: η νέα θα πατούσε τη διαδρομή της */
   var d=load(), nid=o.id||'';
   /* έξοδος που ξεκίνησε χωρίς λογαριασμό και δεν έφτασε ποτέ στον server δεν έχει τι να κλείσει εκεί */
-  if(d.id&&d.id!==nid&&(d.active||d.synced!==true)&&!(d.noAlert&&!d.sosAt&&!d.naU)&&!(d.tuid===''&&!d.onSrv&&!d.sosU)&&!pendAdd(d.id,d.naU||tripU(d)||(d.tuid===undefined?'?':''))) return full();
+  if(d.id&&d.id!==nid&&(d.active||d.synced!==true)&&!(d.noAlert&&!d.sosAt&&!d.naU)&&!(d.tuid===''&&!d.onSrv&&!d.sosU)&&!pendAdd(d.id,d.naU||tripU(d)||(d.tuid===undefined?'?':''),d.hbk)) return full();
   var s=Object.assign({},d,{prof:(o.prof&&B.PROF[o.prof])?o.prof:(B.profBase?B.profBase():'boat'),active:true,id:o.id||'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,extN:null,dueAsk:0,onSrv:0,sosAt:0,sosU:'',naU:'',pgStart:0,pgEnd:0,hbu:0,last:null,start:(o.start>0&&o.start<=Date.now())?o.start:Date.now(),fromWatch:o.fromWatch?1:0,startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
   /* m-fishctx-start α (Dinos 20/12 20:30): η έξοδος κρατά από την Έναρξη το σκάφος της και στιγμιότυπο των ορίων του (vesselSnap). Όσο τρέχει, τα όρια αλλάζουν μόνο προς το αυστηρότερο
      (vessels.js: tripLimits)· αλλαγή ★ ή ορίων από άλλη συσκευή δεν τη χαλαρώνει. Το payload προς τον server δεν αλλάζει. */
@@ -676,9 +694,10 @@ function back(endAt,merged){
   var s=load(); if(!s.active) return; if(NOW<=s.start) NOW=Date.now(); var d=NOW-s.start, sm=summary(s);
   if(TMEM&&TMEM.id===s.id) tset(TMEM);   /* σημεία που ήταν μόνο στη μνήμη */
   s.active=false; s.recw={e:NOW}; if(d>=20*60000||sm.n>0||sm.miss>0||(Array.isArray(s.tkLoss)&&s.tkLoss.length)) s.recw.k=1;
-  if(!endSave(s)) endAsk();
+  var loc=locEnd===s.id+'|'+s.hbk, ltx=loc?locTx:''; locEnd=''; locTx=''; if(loc){ s.synced=true; s.onSrv=0; }
+  if(!endSave(s)) endAsk(); else if(ltx) B.toast(ltx,9000);
   /* m-safety-1 (ChatGPT P1): αν το τέλος της εξόδου δεν φτάσει στον server, ο server τη θεωρεί ακόμη ανοιχτή → πες το καθαρά (ξαναστέλνεται μόνο του με το σήμα) */
-  (function(q){ var warn=!!(q.onSrv&&alertOn(q)&&chanOk(q)); Promise.resolve(pushTrip()).then(function(){ var z=load(); if(warn&&z.id===q.id&&!z.active&&z.synced===false) B.toast('⚠ '+T('Το τέλος δεν έφτασε στον server. Ξαναδοκιμάζω. Η επαφή σου μπορεί να ειδοποιηθεί μετά τις ','The end did not reach the server. Retrying. Your contact may still be alerted after ')+hm(dueFor(q)+DUE_GRACE)+'.',12000); pendFlush().then(endPaint,endPaint); }); })(s);
+  if(loc) endPaint(); else (function(q){ var warn=!!(q.onSrv&&alertOn(q)&&chanOk(q)); Promise.resolve(pushTrip()).then(function(){ var z=load(); if(warn&&z.id===q.id&&!z.active&&z.synced===false) B.toast('⚠ '+T('Το τέλος δεν έφτασε στον server. Ξαναδοκιμάζω. Η επαφή σου μπορεί να ειδοποιηθεί μετά τις ','The end did not reach the server. Retrying. Your contact may still be alerted after ')+hm(dueFor(q)+DUE_GRACE)+'.',12000); pendFlush().then(endPaint,endPaint); }); })(s);
   clearInterval(timer); timer=null; watch(); nativeStop();
   /* 27/11/2026: έξοδος κάτω από 20′ χωρίς ψάρια → ερώτηση «Να κρατηθεί;» (πριν πεταγόταν σιωπηλά, μόνο με μήνυμα) */
   var pos=s.last||(s.cond0&&s.cond0.lat!=null?{lat:s.cond0.lat,lon:s.cond0.lon}:null), quiet=quietEnd; quietEnd=false;
@@ -810,7 +829,7 @@ function sendExt(){ if(extP) return extP; var s=load(), e=s.extN; if(!s.active||
       save(q); },function(){ var q=load(); if(q.id===s.id&&q.hbk===s.hbk&&q.extN&&q.extN.due===e.due){ q.extN.st='fail'; save(q); } })
     .then(function(){ extP=null; },function(){ extP=null; });
   return extP; }
-function extTo(min){ var s=load(); if(!s.active||wNoDue(s)) return Promise.resolve(null); gLive(s); var nd=extAt(s,min), keep=extOpen(s.extN)?s.extN.prev:null;
+function extTo(min){ var s=load(); if(!s.active||wNoDue(s)) return Promise.resolve(null); var nd=extAt(s,min), keep=extOpen(s.extN)?s.extN.prev:null;
   s.extN={due:nd,prev:keep||s.due,at:Date.now(),st:alertOn(s)?'pend':'local'}; s.due=nd; save(s);
   if(s.extN.st==='local'){ pushTrip(); B.toast(T('Η ώρα επιστροφής έγινε ','Return time is now ')+hm(nd)+'.'); return Promise.resolve('local'); }
   B.toast(extLine(s),3500);
@@ -877,7 +896,7 @@ B.tripDuePlan=function(s,on){ return duePlan(s,on); };
   else setTimeout(dueSheet,600); }); }catch(e){} })();
 B.on('trip',dueSync);
 function sos(){
-  var s=load(); s.due=Date.now()-60000; s.sosAt=Date.now(); s.sosU=pushUid(); gLive(s); save(s);
+  var s=load(); s.due=Date.now()-60000; s.sosAt=Date.now(); s.sosU=pushUid(); gExp(s); save(s);
   var manual=function(){ chooseSend(load(),'sos'); };
   /* 1.14.0: και στα κοντινά σκάφη (sosnear.js): η επαφή ασφαλείας ειδοποιείται όπως πριν */
   try{ if(B.sosNear) B.sosNear.start({quiet:true}); }catch(e){}
@@ -903,7 +922,7 @@ function staleCheck(){ var s=load(); if(!s.active||!s.start) return; var hrs=(Da
 setTimeout(staleCheck,4000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(staleCheck,1500); });
 B.tripStaleCheck=staleCheck;
 /* watch-sync (1/12/2026): «Αναίρεση» μετά τη λήξη από το ρολόι: ο server είχε κλείσει την ασφάλεια (status 'done'), εδώ ξαναστέλνεται ενεργή */
-function reopen(){ var s=load(); if(!s.active) return Promise.resolve(); gLive(s); s.synced=undefined; save(s); return pushTrip(); }
+function reopen(){ var s=load(); if(!s.active) return Promise.resolve(); gExp(s); s.synced=undefined; save(s); return pushTrip(); }
 /* tackle-loss (1.14.150, Dinos 6/12 10:15): «Έχασα εξοπλισμό» χωρίς ψάρι. Κρατιέται ΜΕΣΑ στην έξοδο (κατάσταση όσο τρέχει, εγγραφή εξόδου στο τέλος:
    tkLoss:[{t,lat,lon,tk:[id],why}]), ποτέ ως ψάρι: δεν αγγίζει μετρητές, «Πότε τσιμπάνε», μάθηση, Δείκτη, Best Spots, συμμετοχή. */
 /* m-tk-lossn (δηλωμένη αλλαγή του Εξοπλισμού, Dinos 25/12/2026 07:16): το lossAdd γυρίζει true μόνο αν η εγγραφή βρέθηκε γραμμένη (και όχι δεύτερη φορά το ίδιο lid)·

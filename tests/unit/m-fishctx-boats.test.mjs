@@ -23,7 +23,7 @@ const J = x => JSON.parse(JSON.stringify(x));
 test('Ασφάλεια (μπλοκάρει το release): το payload safety_trips, το safeLoc και τα args του ▶ είναι ίδια με το main· το branch δεν αγγίζει trip.js / boat-view.js', () => {
   const s = SRC('v4/trip.js'), h = x => crypto.createHash('sha256').update(x || '').digest('hex').slice(0, 16);
   const fn = name => { const i = s.indexOf('\nfunction ' + name + '('); const j = s.indexOf('\nfunction ', i + 5); return s.slice(i, j); };
-  assert.equal(h(fn('pushTrip')), '2ab75fd3b84ed581' /* δηλωμένη αλλαγή DOT-398-FINAL-1: μία γραμμή, έλεγχος πριν από την πρώτη «ενεργή» (gate)· πριν: δηλωμένη αλλαγή m14 (Μ1.57, DOT-M14-REVIEW-01): μόνο ο έλεγχος της απάντησης· το payload φυλάγεται στο m14-trip-ack */); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
+  assert.equal(h(fn('pushTrip')), 'c706c0fdf13bd18e' /* δηλωμένη αλλαγή DOT-398-FINAL-1: μία γραμμή, έλεγχος πριν από την πρώτη «ενεργή» (gate)· πριν: δηλωμένη αλλαγή m14 (Μ1.57, DOT-M14-REVIEW-01): μόνο ο έλεγχος της απάντησης· το payload φυλάγεται στο m14-trip-ack */); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
   assert.equal(h(s.match(/var args=\{prof:tProf[^\n]*?\};/)[0]), 'c26fbc46e9465769');
   const vv = SRC('v4/vessels-view.js');
   assert.ok(!/safety_trips|pushTrip|alkyon-safe|ls\.set\('alkyon-(limits|boat|smart)'/.test(vv), 'η οθόνη δεν γράφει έξοδο ούτε τα παλιά κλειδιά απευθείας (μόνο μέσω B.vessels)');

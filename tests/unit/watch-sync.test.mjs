@@ -109,7 +109,7 @@ test('phone: a different trip id is never ended by the watch', async () => {
 test('phone: settings sync and watch poll run with the screen locked during a trip', () => {
   assert.ok(!/a\.active&&B\.garmin\.code\(\)&&!document\.hidden/.test(SRC('v4/garmin.js')));
   assert.match(SRC('v4/trip-watch.js'), /document\.visibilityState==='visible'\|\|safe\(\)\.active\) B\.tripWatchPoll\(\)/);
-  assert.match(SRC('v4/trip.js'), /function reopen\(\)\{ var s=load\(\); if\(!s\.active\) return Promise\.resolve\(\); gLive\(s\); s\.synced=undefined; save\(s\); return pushTrip\(\); \}/);
+  assert.match(SRC('v4/trip.js'), /function reopen\(\)\{ var s=load\(\); if\(!s\.active\) return Promise\.resolve\(\); gExp\(s\); s\.synced=undefined; save\(s\); return pushTrip\(\); \}/);
 });
 
 test('watches: Wear OS and Apple Watch stop on pe (same id), vibrate, «Τέλος από το κινητό»; refresh also with the screen off in a trip', () => {
