@@ -40,7 +40,7 @@ B.lockAct=function(act,t){ try{ var s=safe(); if(!s.active) return null; t=+t||D
     B.lockSync(); return {change:nx}; }
   return null; }catch(e){ return null; } };
 var seen={};
-function drain(){ var t=trip(); if(!t||!t.actions) return; t.actions({clear:true}).then(function(r){ ((r&&r.acts)||[]).forEach(function(a){ var k=a[0]+'|'+a[1]; if(seen[k]) return; seen[k]=1; B.lockAct(a[0],a[1]); }); }).catch(function(){}); }
+function drain(){ var t=trip(); if(!t||!t.actions) return Promise.resolve(); return t.actions({clear:true}).then(function(r){ ((r&&r.acts)||[]).forEach(function(a){ var k=a[0]+'|'+a[1]; if(seen[k]) return; seen[k]=1; B.lockAct(a[0],a[1]); }); }).catch(function(){}); }
 function hook(){ var t=trip(); if(t&&t.addListener&&!hook.d){ hook.d=1; try{ t.addListener('tripAction',function(e){ var k=e.act+'|'+e.t; if(seen[k]) return; seen[k]=1; B.lockAct(e.act,e.t); t.actions&&t.actions({clear:true}).catch(function(){}); }); }catch(e){} }
   var ln=LN(); if(ln&&ios()&&!hook.i){ hook.i=1; try{ ln.addListener('localNotificationActionPerformed',function(a){ if(!a||!a.notification||!a.notification.extra||!a.notification.extra.alkLock) return; if(a.actionId==='fish'||a.actionId==='change') B.lockAct(a.actionId,Date.now()); }); }catch(e){} } }
 if(N()){ hook(); B.on&&B.on('trip',function(){ setTimeout(B.lockSync,300); }); document.addEventListener('visibilitychange',function(){ if(!document.hidden){ drain(); B.lockSync(); } }); setTimeout(function(){ drain(); B.lockSync(); },2500); }

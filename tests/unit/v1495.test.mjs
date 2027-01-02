@@ -201,7 +201,7 @@ test('app: opened without a running trip, it stops a recording service that may 
 test('diagnostic: the service reports whether the server knew the trip and how many own 404s it received', () => {
   assert.match(SVC, /d\.put\("ack", acked \? 1 : 0\); d\.put\("hb4", dHb4\);/); assert.match(SVC, /dHb4 = d\.optLong\("hb4"\);/);
   assert.ok(SW.includes('d["ack"] = acked ? 1 : 0') && SW.includes('d["hb4"] = (d["hb4"] ?? 0) + 1'));
-  assert.match(fn('mergeFixes'), /q\.d\.n=r\.diag;/, 'they travel with the trip, inside gps.n');
+  assert.match(fn('mergeOne'), /q\.d\.n=r\.diag;/, 'they travel with the trip, inside gps.n');
 });
 test('iPhone diagnostic (approved 21/11): permission kind, precise location and location errors are written into the trip diagnostic — without touching the recording', () => {
   const perm = /private func perm\(_ d: inout \[String: Double\]\) \{([\s\S]*?)\n    \}/.exec(SW); assert.ok(perm, 'perm()');
@@ -217,7 +217,7 @@ test('iPhone diagnostic (approved 21/11): permission kind, precise location and 
   /* καμία από τις τρεις προσθήκες δεν σταματά, ξεκινά ή αλλάζει την καταγραφή ή τον παλμό */
   for (const src of [perm[0], note, fail, /locationManagerDidChangeAuthorization[\s\S]*?\n    \}/.exec(SW)[0]]) assert.ok(!/halt\(|stopUpdating|startUpdating|sendHb|allowsBackground|lastHb/.test(src), src.slice(0, 60));
   /* ταξιδεύουν με την έξοδο όπως όλο το λεξικό (gps.n) */
-  assert.match(fn('mergeFixes'), /q\.d\.n=r\.diag;/);
+  assert.match(fn('mergeOne'), /q\.d\.n=r\.diag;/);
   assert.match(SW, /call\.resolve\(\["fixes": a\.filter \{ \$0\.count >= 3 && \$0\[2\] > since \}, "diag": d\]\)/);
 });
 

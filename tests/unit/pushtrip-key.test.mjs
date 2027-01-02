@@ -56,7 +56,7 @@ test('unchanged: an old server without the hb_key column → the row is sent wit
   const { M, sent, load } = make(['col:hb_key', 'ok', 'ok']);
   await M.pushTrip();
   assert.equal(sent.length, 2); assert.equal(sent[1].hb_key, undefined); assert.equal(sent[1].battery, 80);
-  assert.equal(load().synced, true); assert.equal(M.st().hbkOK, false);
+  assert.equal(load().synced, false, 'δηλωμένη αλλαγή DOT-398-FINAL-5: γραμμή χωρίς κλειδί γενιάς δεν επιβεβαιώνεται ποτέ ως «έφτασε»'); assert.equal(M.st().hbkOK, false);
   await M.pushTrip(); assert.equal(sent.at(-1).hb_key, undefined);
 });
 
@@ -64,7 +64,7 @@ test('unchanged: a server without battery/hb_at/silence_min columns → the basi
   const { M, sent, load } = make(['col:silence_min', 'col:silence_min', 'ok']);
   await M.pushTrip();
   assert.equal(sent.length, 3); assert.equal(sent[2].battery, undefined); assert.equal(sent[2].id, 'trip-1');
-  assert.equal(load().synced, true); assert.equal(M.st().extOK, false);
+  assert.equal(load().synced, false, 'χωρίς κλειδί γενιάς: όχι «έφτασε» (DOT-398-FINAL-5)'); assert.equal(M.st().extOK, false);
 });
 
 test('regression guard: the old chain resent without the key after a network error', async () => {
