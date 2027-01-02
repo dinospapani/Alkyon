@@ -214,11 +214,12 @@ function track(t){ var o=[]; if(timed(t)&&Array.isArray(t.track)&&Array.isArray(
 function km(a,b){ var y=(b[0]-a[0])*111.2, x=(b[1]-a[1])*111.2*Math.cos(a[0]*Math.PI/180); return Math.sqrt(x*x+y*y); }
 function near(P,ms){ var b=null,d=1e15; P.forEach(function(q){ var x=Math.abs(q[2]-ms); if(x<d){ d=x; b=q; } }); return b&&d<=15*M?b:null; }
 function around(L,c){ return L.every(function(q){ return km(c,q)<=0.5; }); }
-/* θέση στη διαδρομή. 'exact': σημείο ως 15′ μακριά. 'h': μόνο αν όλη εκείνη η μισή ώρα πριν και μετά ήταν μέσα σε 500 m, αλλιώς κατά προσέγγιση.
+/* θέση στη διαδρομή. 'exact': στίγμα ως 1′ από την ώρα, ή ως 15′ αν στεκόταν (στίγματα πριν και μετά, όλα μέσα σε 500 m)· αλλιώς κατά προσέγγιση (Dot 2/1/2027). 'h': μόνο αν όλη εκείνη η μισή ώρα πριν και μετά ήταν μέσα σε 500 m, αλλιώς κατά προσέγγιση.
    'none': κατά προσέγγιση, και μόνο αν όλη η διαδρομή χωρά σε 500 m. Χωρίς διαδρομή: το σημείο της εξόδου, κατά προσέγγιση. null = δεν ξέρουμε. */
 function posAt(t,ms,mode){ var P=track(t); if(P.length<2) return typeof t.lat==='number'&&typeof t.lon==='number'?{lat:t.lat,lon:t.lon,ap:true}:null;
   if(mode==='none'){ var c=P[P.length>>1]; return around(P,c)?{lat:c[0],lon:c[1],ap:true}:null; }
-  var b=near(P,ms); if(!b) return null; var L=P.filter(function(q){ return Math.abs(q[2]-ms)<=30*M; }); return {lat:b[0],lon:b[1],ap:mode==='h'&&!around(L,b)}; }
+  var b=near(P,ms); if(!b) return null; var h=mode==='h', w=(h?30:15)*M, L=P.filter(function(q){ return Math.abs(q[2]-ms)<=w; }), still=around(L,b)&&(h||L.some(function(q){ return q[2]<=ms; })&&L.some(function(q){ return q[2]>=ms; }));
+  return {lat:b[0],lon:b[1],ap:h?!still:Math.abs(b[2]-ms)>M&&!still}; }
 function timeTx(b){ return b.tq==='none'?T('άγνωστη ώρα','unknown time'):b.time?(b.tq==='h'?'~':'')+b.time:''; }
 /* εύρος συνθηκών στις ώρες της εξόδου, για ψάρι χωρίς ώρα. Μόνο όταν καλύπτεται ΚΑΘΕ ώρα και όλη η διαδρομή είναι ως 10 km από το σημείο· αλλιώς {ok:false, why}.
    S = {t:[ms], πεδίο:[τιμές]} από το B.biteWin.fetch */

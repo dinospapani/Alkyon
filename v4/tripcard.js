@@ -16,8 +16,16 @@ function fix(){ var s=trip(), now=Date.now(), best=null; [function(){ return B.t
 function medium(){ var s=trip(), M=window.AlkyonStorm; try{ return M?M.medium(s,s&&s.prof||B.prof(),s&&s.side||''):{k:'boat',sub:''}; }catch(e){ return {k:'boat',sub:''}; } }
 function kind(m){ m=m||medium(); return m.k==='spear'?T('Ψαροντούφεκο','Spearfishing'):m.k==='kayak'||m.sub==='kayak'?T('Καγιάκ','Kayak'):m.sub==='bank'||m.k==='bank'?T('Λίμνη','Lake'):m.k==='shore'?T('Ακτή','Shore'):T('Σκάφος','Boat'); }
 function foot(m){ m=m||medium(); return m.k==='shore'||m.sub==='shore'; } /* ακτή / όχθη: καμία ταχύτητα */
-/* ενεργό MOB: πλοήγηση προς το σημάδι, ή σημάδι αυτής της εξόδου ως 30′ χωρίς πλοήγηση (ψάχνεις με το μάτι), εκτός αν το έκλεισες ή το έσβησες */
-var mNav=0, mEnd={}; function mob(){ try{ var d=B.ls.get('alkyon-direct',null), now=Date.now(), s=trip(), a; if(d&&d.mob){ mNav=d.mob; return true; } if(mNav){ mEnd[mNav]=1; mNav=0; } if(document.querySelector('.mobok')) return true; a=B.ls.get('alkyon-mobat',null); return !!(s&&Array.isArray(a)&&a.some(function(t){ return !mEnd[t]&&t>=(+s.start||0)&&t<=now+60000&&now-t<30*MIN; })); }catch(e){ return false; } }
+/* ενεργό MOB (P0 Dot 2/1/2027): το σημάδι της εξόδου (alkyon-mobat, γράφεται στο κινητό και χωρίς GPS) ισχύει ώσπου να το κλείσεις ρητά («Τέλος MOB», ακύρωση, σβήσιμο, τέλος αναζήτησης). Ποτέ δεν λήγει με την ώρα, δεν χάνεται σε κλείσιμο
+   της εφαρμογής, και το τέλος της ΠΛΟΗΓΗΣΗΣ δεν είναι τέλος του MOB */
+function mobT(){ try{ var s=trip(), a=B.ls.get('alkyon-mobat',null), d=B.ls.get('alkyon-direct',null), e=+B.ls.get('alkyon-mobend',0)||0, t=0; if(s&&Array.isArray(a)) a.forEach(function(x){ if(+x>e&&+x>=(+s.start||0)&&+x<=Date.now()+60000&&(!t||+x<t)) t=+x; }); return t||(d&&+d.mob)||0; }catch(e){ return 0; } }
+function mob(){ return !!mobT(); }
+function mobNavOn(){ try{ var d=B.ls.get('alkyon-direct',null); return !!(d&&d.mob); }catch(e){ return false; } }
+/* χωρίς πλοήγηση: μικρή μπάρα με την ώρα του MOB, «Πήγαινε» και «Τέλος MOB» (δεύτερη ερώτηση) */
+function mobRow(){ var t=mobT(), h=B.h; if(!t||mobNavOn()) return null; var rec=(B.mobs?B.mobs():[]).filter(function(x){ return x.t===t; })[0]||null, m=Math.max(0,Math.round((Date.now()-t)/60000));
+  return h('div',{class:'tcmob'},h('b',{text:'MOB · '+hm(t)+' · '+(m<60?m+'′':Math.floor(m/60)+T(' ω ',' h ')+m%60+'′')}),h('span',{text:rec?(rec.age>60?T('⚠ Παλιό στίγμα, ίσως δεν είναι εκεί','⚠ Old fix, may not be there'):T('Το σημάδι δεν κινείται, ο άνθρωπος παρασύρεται','The mark does not move, the person drifts')):T('Θέση άγνωστη','Position unknown')}),
+    h('div',{class:'tcmb'},rec&&B.goTo?h('button',{type:'button',text:T('Πήγαινε','Go'),onclick:function(){ B.goTo(rec.lat,rec.lon,'MOB · '+hm(t),t); }}):null,h('button',{type:'button',text:T('Τέλος MOB','End MOB'),onclick:function(){ mobAsk(t); }}))); }
+function mobAsk(t){ var h=B.h, sh=B.sheet({stack:true,title:T('Τέλος MOB;','End MOB?'),body:h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}},h('p',{class:'sub',text:T('Μόνο αν ο άνθρωπος είναι ασφαλής. Το σημάδι μένει στον χάρτη.','Only if the person is safe. The mark stays on the map.')}),h('button',{type:'button',class:'btn full',text:T('Όχι, συνεχίζω','No, keep going'),onclick:function(){ sh.close(); }}),h('button',{type:'button',class:'btn full ghost',text:T('Ναι, είναι ασφαλής','Yes, they are safe'),onclick:function(){ sh.close(); if(B.mobOver) B.mobOver(); drop(); try{ B.mcPanelNow&&B.mcPanelNow(); }catch(e){} }}))}); }
 /* ---------- διάρκεια επιστροφής: μήκος ΘΑΛΑΣΣΙΑΣ διαδρομής (route.js), ποτέ ευθεία· ταχύτητα μόνο αυτή που έβαλε ο χρήστης ---------- */
 var R={k:'',len:null,at:0,busy:false};
 function cruise(s){ try{ var sn=s&&s.vesselSnap, V=B.vessels, v=sn&&V&&V.get?V.get(sn.id):null, mn=V&&V.main?V.main():null, sm=B.ls.get('alkyon-smart',null)||{}; return v&&+v.cruise>0?+v.cruise:(!sn||(mn&&sn.id===mn.id))&&+sm.cruise>0?+sm.cruise:0; }catch(e){ return 0; } }
@@ -25,7 +33,7 @@ function route(f){ var sm=B.ls.get('alkyon-smart',null)||{}, hm=sm.home, P=windo
   var k=[f.lat.toFixed(2),f.lon.toFixed(2),hm.lat.toFixed(4),hm.lon.toFixed(4)].join(','); if(R.k===k&&Date.now()-R.at<10*MIN) return R.len; if(R.busy) return null; R.busy=true;
   Promise.resolve().then(function(){ return P.plan({lat:f.lat,lon:f.lon},{lat:hm.lat,lon:hm.lon},150,1); }).then(function(r){ R.len=r&&!r.err&&!r.straight&&+r.len>0?+r.len:null; },function(){ R.len=null; }).then(function(){ R.k=k; R.at=Date.now(); R.busy=false; C.at=0; soon(); }); return null; }
 /* ---------- τι ισχύει τώρα ---------- */
-var C={at:0,r:null}, ldT=0, t0=0, t0K=null; /* ldT: από πότε περιμένουμε τις πρώτες ώρες */
+var C={at:0,r:null}, t0=0, t0K=null; function pending(f,S){ try{ if(S&&S.wst==='load') return true; var c=f&&B.crossFc?B.crossFc(f.lat,f.lon,2):null; if(c&&c.loading) return true; if(S) return false; var q=B.wxTop.quiet&&B.wxTop.quiet(); return !!(q&&q.wait)||!(window.AlkyonWindMap&&AlkyonWindMap.hours&&(AlkyonWindMap.hours()||[]).length)&&!window.AlkyonWindErr; }catch(e){ return false; } } 
 function state(){ var now=Date.now(); if(C.r&&now-C.at<1500) return C.r; var s=trip(), W=B.wxTop, f=fix(), m=medium(), o=null, S=null, J=B.wxCard&&B.wxCard.judge;
   try{ S=f&&W?W.seriesFor({lat:f.lat,lng:f.lon}):null; }catch(e){ S=null; } var hs=[], old=false; try{ old=!!(W&&W.stale&&W.stale()); }catch(e){}
   if(S&&J) S.ms.forEach(function(ms,i){ if(ms+HR<=now||ms>now+48*HR) return; var q=J(S,i); hs.push({ms:ms,lv:old&&q.lv<2?-1:q.lv,k:q.k,n:q.n,miss:!!(S.miss&&S.miss[i]),i:i}); });
@@ -33,7 +41,7 @@ function state(){ var now=Date.now(); if(C.r&&now-C.at<1500) return C.r; var s=t
   var sd={}; hs.forEach(function(q){ if(q.k==='storm') sd[new Date(q.ms).toDateString()]=1; }); hs.forEach(function(q){ if(q.lv===0&&sd[new Date(q.ms).toDateString()]){ q.lv=1; q.k='sday'; } });
   var D=due(s), st=null; try{ st=B.stormTrip?B.stormTrip.state():null; }catch(e){} var boat=X.isBoat(m), len=boat?route(f):null, wv=null; if(S&&len!=null){ wv=0; hs.forEach(function(q){ if(q.ms<=(D||now+3*HR)){ var v=S.h[q.i]; if(v==null) wv=NaN; else if(v>wv) wv=v; } }); if(!isFinite(wv)) wv=null; }
   var l=X.line({now:now,hours:hs,due:D,fix:f&&f.t,home:X.homeMin({len:len,kn:cruise(s),wave:wv}),m:m,storm:st});
-  l.S=S; l.hs=hs; l.fix=f; l.due=D; l.m=m; l.storm=st; l.mob=mob(); l.off=navigator.onLine===false; if(t0K!==(s&&s.id)){ t0K=s&&s.id; t0=now; } l.load=!l.off&&(now-t0<15000||!!(S&&S.wst==='load')||(!S&&(!ldT||now-ldT<15000))); if(!S&&!ldT) ldT=now; if(S) ldT=0; /* τα πρώτα 15″ ό,τι λείπει γράφεται «Φορτώνει», όχι «δεν μπορώ να ελέγξω»· «✓» δεν βγαίνει σε καμία περίπτωση */ C={at:now,r:l}; return l; }
+  l.S=S; l.hs=hs; l.fix=f; l.due=D; l.m=m; l.storm=st; l.mob=mob(); l.off=navigator.onLine===false; if(t0K!==(s&&s.id)){ t0K=s&&s.id; t0=now; } l.load=!l.off&&now-t0<15000&&pending(f,S); /* ως 15″ και ΜΟΝΟ όσο τρέχει πραγματικά αίτημα, ό,τι λείπει γράφεται «Φορτώνει»· μετά «δεν μπορώ να ελέγξω». Γνωστή υπέρβαση, καταιγίδα και χαμένο GPS δεν κρύβονται ποτέ από αυτό */ C={at:now,r:l}; return l; }
 function hm(ms){ var d=new Date(ms); return B.pad(d.getHours())+':'+B.pad(d.getMinutes()); }
 function hmD(ms){ return new Date(ms).getDate()!==new Date().getDate()?B.wxTop.fmt.hour(ms,true):hm(ms); }
 function why(l,ms){ var q=l.hs.filter(function(x){ return x.ms===ms; })[0]; if(!q||!l.S) return ''; try{ var v=B.wxCard.why1(q); return v; }catch(e){ return ''; } }
@@ -73,5 +81,5 @@ function drop(){ C.at=0; soon(); }
 ['online','offline','alkyon-pos'].forEach(function(n){ var t0=0; window.addEventListener(n,function(){ if(n==='alkyon-pos'&&Date.now()-t0<3000) return; t0=Date.now(); if(want()) drop(); }); });
 B.on('store',function(k){ if(want()&&/^alkyon-(direct|mob|mobat|limits|safe|smart|storm)$/.test(k)) drop(); }); B.on('trip',function(){ C.at=0; setTimeout(soon,50); });
 setInterval(function(){ if(want()&&!document.hidden) soon(); },5000);
-B.tripCard={flag:flag,want:want,on:on,state:state,text:text,line:paintLine,cell:cell,fab:fab,kind:kind,foot:foot,fix:fix,mob:mob,medium:medium,lost:function(){ var f=fix(); return X.gpsLost(f&&f.t,Date.now()); },drop:drop,_r:R};
+B.tripCard={flag:flag,want:want,on:on,state:state,text:text,line:paintLine,cell:cell,fab:fab,mobRow:mobRow,mobT:mobT,kind:kind,foot:foot,fix:fix,mob:mob,medium:medium,lost:function(){ var f=fix(); return X.gpsLost(f&&f.t,Date.now()); },drop:drop,_r:R};
 })();

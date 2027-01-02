@@ -284,7 +284,7 @@ function tsOwn(s){ if(s.tuid) return s.tuid; if(s.tuid==='') return s.gown||''; 
 /* ονόματα που γράφει το ίδιο το περιεχόμενο των σκέτων κλειδιών, με σειρά βεβαιότητας (άγνωστη έξοδος → ο ιδιοκτήτης του κινητού· δεν στέλνεται ούτε δένεται με κανέναν, v4/trip.js) */
 function tsSeen(){ var s=tsSafe(), o=(owner()||{}).uid||'', w=s.id?tsOwn(s):''; return [w==='?'?'':w,s.cuid||'',o].filter(Boolean); }
 function tsMe(){ var u=(tsSes()||{}).uid||'', w; if(u){ tsU=u; if(localStorage.getItem(TSW)!==u) tsPut(TSW,u); return u; } if(tsU) return tsU; w=localStorage.getItem(TSW); if(w) return w;
-  if(localStorage.getItem(TSB)!==null) return '-'; w=tsSeen()[0]||''; return !w?'':tsPut(TSW,w)?w:'-'; }   /* χωρίς TSB: πρώτο άνοιγμα αυτής της έκδοσης χωρίς συνεδρία */
+  if(localStorage.getItem(TSB)!==null) return '-'; return tsSeen()[0]?'-':''; }   /* DOT-398-FINAL-1: χωρίς συνεδρία και χωρίς γραμμένο «ποιος ήταν μέσα» δεν μαντεύουμε ποτέ από την έξοδο που έμεινε (ίσως το κινητό αρνήθηκε να γράψει τον Β): κενή θέση· ο ιδιοκτήτης τη βρίσκει με σύνδεση */
 function tsBase(me){ var b=localStorage.getItem(TSB), a; if(b) return b; a=tsSeen(); b=a[0]||(me==='-'?'':me); if(!b) return '';
   if(tsPut(TSB,b)&&a.some(function(x){ return x!==b; })) tsClean();   /* παλιά έκδοση με δύο λογαριασμούς: δεν ξέρουμε ποιανού είναι οι σκέτες θέσεις */ return b; }
 function tsClean(){ TSC.forEach(function(k){ try{ if(k==='alkyon-direct'&&tsMob()) return; localStorage.removeItem(k); }catch(e){} }); }
