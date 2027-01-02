@@ -105,7 +105,12 @@ C3JS=r"""window.__c3={W:ms=>new Promise(z=>setTimeout(z,ms)),
 SCJS=r"""(function(){ var iv=setInterval(function(){ try{ var A=window.AK; if(!A||!A.cloud||A.cloud.__sc) return; A.cloud.__sc=1; clearInterval(iv); var raw=A.cloud.rest;
   var mirror=function(){ var s={}; try{ s=JSON.parse(localStorage.getItem('alkyon-safe')||'{}')||{}; }catch(e){} if(!(s.name||s.phone||s.email||s.tgLinked||s.selfLinked)) return [];
     return [{name:s.name||null,phone:s.phone||null,email:s.email||null,tg_code:s.tgCode||null,self_code:s.selfCode||null,tg_chat_id:s.tgLinked?1:null,tg_name:s.tgName||null,self_chat_id:s.selfLinked?1:null,rev:1}]; };
-  Object.defineProperty(A.cloud,'rest',{configurable:true,set:function(f){ raw=f; },get:function(){ return function(p,o){ var r=raw.apply(A.cloud,arguments); if(window.__scRaw||!/^safety_contacts\?select=/.test(String(p))) return r;
+  Object.defineProperty(A.cloud,'rest',{configurable:true,set:function(f){ raw=f; },get:function(){ return function(p,o){ var r=raw.apply(A.cloud,arguments), P=String(p);
+    if(window.__scRaw) return r;
+    /* DOT-398-FINAL-4 (δηλωμένη αλλαγή στα κοινά): η εφαρμογή ζητά πια πίσω τη γραμμή που έγραψε (id, γενιά, κατάσταση). Ο ψεύτικος server των παλιών ενοτήτων απαντά [] σε όλα· εδώ απαντά όπως ο πραγματικός όταν η γραμμή υπάρχει. Οι ενότητες m-trip-gate έχουν δικό τους server με μνήμη (__scRaw) */
+    var W=/^safety_trips\?id=eq\.([^&]+)&hb_key=eq\.([^&]*)&.*select=id,hb_key,status$/.exec(P), G=/^safety_trips\?id=eq\.([^&]+)&select=status,hb_key$/.exec(P);
+    if(W||G) return Promise.resolve(r).then(function(x){ var s={}; try{ s=JSON.parse(localStorage.getItem('alkyon-safe')||'{}')||{}; }catch(e){} return x?Promise.resolve(x.json?x.json():[]).then(function(j){ if(Array.isArray(j)&&!j.length){ if(W) j=[{id:decodeURIComponent(W[1]),hb_key:decodeURIComponent(W[2]),status:JSON.parse(o.body).status}]; else if(s.onSrv||s.synced===true||s.pgStart) j=[{status:'active',hb_key:s.hbk}]; } return {ok:true,status:200,json:function(){ return Promise.resolve(j); }}; }):x; });
+    if(!/^safety_contacts\?select=/.test(P)) return r;
     var mk=function(out){ return {ok:true,status:200,json:function(){ return Promise.resolve(out); }}; };
     return Promise.resolve(r).then(function(x){ return x&&x.json?Promise.resolve(x.json()).then(function(j){ return mk(Array.isArray(j)&&!j.length?mirror():j); }):x; },function(){ return mk(mirror()); }); }; }}); }catch(e){} },20); setTimeout(function(){ clearInterval(iv); },20000); })();"""
 def ctx(b, sw=False, touch=False, tz=None, **kw):
@@ -3948,11 +3953,13 @@ with sync_playwright() as p:
     check('η διεύθυνση είχε ήδη δοθεί σε αυτή την έξοδο και μετά έληξε η σύνδεση του λογαριασμού: η υπηρεσία την ξαναπαίρνει, ο παλμός μιας εξόδου που ο server παρακολουθεί δεν σταματά (1.14.95)',
       len(st)==1 and st[0]['url']==QPURL and st[0]['interval']==180 and 'stop' not in ks(r) and not e, [r,sr,e])
     r,x,sr,e=nat95(TRIPJS % "", "async()=>{ "+W+ACC+" AK.trip.ext(); await W(1200); return 1; }")
-    st=starts(r); posted=[q for q in (r.get('rest') or []) if q[0]=='safety_trips']
+    st=starts(r); posted=[q for q in (r.get('rest') or []) if q[0].startswith('safety_trips') and q[1]] # DOT-398-FINAL-4: INSERT ή PATCH της ίδιας γενιάς
+
     check('σύνδεση σε λογαριασμό μέσα στην έξοδο (ειδοποίηση ανοιχτή): μόλις η έξοδος καταχωρηθεί στον server, η υπηρεσία που τρέχει παίρνει τη διεύθυνση του παλμού, μία φορά (1.14.95)',
       len(st)==2 and st[0]['url']=='' and st[1]['url']==QPURL and st[1]['id']=='trip-n5' and len(posted)>=1 and '"hb_key":"'+('ab'*24)+'"' in posted[0][1] and r.get('hbu')==1 and 'stop' not in ks(r) and not e, [r,sr,e])
     r,x,sr,e=nat95(TRIPJS % "noAlert:true,", "async()=>{ "+W+ACC+" AK.trip.ext(); await W(1200); const before={n:window.__nc.filter(c=>c.k==='start').length,rest:(window.__rest||[]).filter(q=>q[0]==='safety_trips').length}; AK.trip.sos(); await W(2500); return before; }")
-    st=starts(r); posted=[q for q in (r.get('rest') or []) if q[0]=='safety_trips']
+    st=starts(r); posted=[q for q in (r.get('rest') or []) if q[0].startswith('safety_trips') and q[1]] # DOT-398-FINAL-4: INSERT ή PATCH της ίδιας γενιάς
+
     check('λογαριασμός, ειδοποίηση κλειστή: τίποτα δεν στέλνεται και η υπηρεσία μένει χωρίς διεύθυνση· μετά το SOS η έξοδος καταχωρείται και η υπηρεσία παίρνει τη διεύθυνση του παλμού (1.14.95)',
       x=={'n':1,'rest':0} and len(st)==2 and st[0]['url']=='' and st[1]['url']==QPURL and len(posted)>=1 and '"start_sent":true' in posted[0][1] and r.get('hbu')==1 and not e, [r,x,sr,e])
     r,x,sr,e=nat95(None)
@@ -6538,7 +6545,7 @@ with sync_playwright() as p:
         check(_t+': μένει και μετά από επανεκκίνηση· «Δοκίμασε ξανά» χωρίς δίκτυο δεν τη σβήνει', r2['afterReload'] and r2['stillOff'], str([r2['afterReload'],r2['stillOff'],r2['txt'][:80]]))
         check(_t+': σε άλλη καρτέλα (Ημερολόγιο) η ένδειξη δεν σκεπάζει το πρώτο στοιχείο της σελίδας', r2.get('cover') and r2['cover'][1]>=r2['cover'][0], str(r2.get('cover')))
         check(_t+': νέα έξοδος με την προηγούμενη ανοιχτή στον server → η ένδειξη μένει μέσα στη νέα έξοδο και το λέει (ChatGPT P1)', r2['newActive'] and r2['inTrip'] and ('προηγούμενη' in r2['inTxt'] or 'previous' in r2['inTxt']) and r2['pendList']==[r2['oldId']], str([r2['newActive'],r2['inTrip'],r2['inTxt'][:70],r2['pendList'],r2['oldId']]))
-        check(_t+': η επανάληψη κλεισίματος αφορά μόνο το παλιό id (PATCH …id=eq.<παλιό>&status=eq.alerted και …active, m-safety-end2) και η νέα έξοδος μένει ενεργή', len(r2['patch'])>=2 and all(('id=eq.'+r2['oldId']+'&status=eq.') in x for x in r2['patch']) and any('status=eq.alerted' in x for x in r2['patch']) and any('status=eq.active' in x for x in r2['patch']) and r2['stillTrip'], str([r2['patch'],r2['stillTrip']]))
+        check(_t+': η επανάληψη κλεισίματος αφορά μόνο το παλιό id (PATCH …id=eq.<παλιό>&status=eq.alerted και …active, m-safety-end2) και η νέα έξοδος μένει ενεργή', len(r2['patch'])>=2 and all(('id=eq.'+r2['oldId']+'&hb_key=eq.') in x and '&status=eq.' in x for x in r2['patch']) and any('status=eq.alerted' in x for x in r2['patch']) and any('status=eq.active' in x for x in r2['patch']) and r2['stillTrip'], str([r2['patch'],r2['stillTrip']]))
         check(_t+': όταν ο server απαντήσει, η ένδειξη φεύγει και δεν ξαναβγαίνει σε άλλη καρτέλα', r2['gone'] and r2['pend']==0 and r2['goneOther'], str([r2['gone'],r2['pend'],r2['sent'],r2['goneOther']]))
         check(_t+': χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# m-start-c: Έναρξη — Ακτή με τα όρια της κάρτας «Ακτή», «Άλλο σκάφος» με όρια − / + μόνο για αυτή την έξοδο')
@@ -6880,23 +6887,23 @@ with sync_playwright() as p:
     check('trip-fish-loss: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# safety-end (1.14.158): λήξη που δεν έφτασε ξαναστέλνεται· νέα έξοδος κλείνει σιωπηλά την παλιά της συσκευής')
-    _sen="if(!sessionStorage.__se){sessionStorage.__se=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-owner',JSON.stringify({uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-safe',JSON.stringify({active:false,id:'trip-old1',start:Date.now()-3*3600000,due:Date.now()+3600000,route:'SE',synced:false,last:{lat:34.7,lon:32.4,t:Date.now()-3600000}}));}"
+    _sen="if(!sessionStorage.__se){sessionStorage.__se=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-owner',JSON.stringify({uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-safe',JSON.stringify({active:false,id:'trip-old1',hbk:'hk-old1',start:Date.now()-3*3600000,due:Date.now()+3600000,route:'SE',synced:false,last:{lat:34.7,lon:32.4,t:Date.now()-3600000}}));}"
     _se_req=[]; _se_fail=[True]
     def _se_rt(route):
         rq=route.request; u=rq.url
         if 'safety_trips' in u:
             _se_req.append((rq.method,u.split('/rest/v1/')[-1],rq.post_data or ''))
-            if _se_fail[0] and rq.method=='POST': return route.abort()
+            if _se_fail[0] and 'select=id,hb_key,status' in u: return route.abort()   # δηλωμένη αλλαγή DOT-398-FINAL-4: το τέλος φεύγει ως PATCH της ίδιας γενιάς
             if rq.method=='GET' and 'select=status' in u: return route.fulfill(json=[{'status':'done'}])   # m-safety-end2: επιβεβαίωση με ανάγνωση
             return route.fulfill(status=201 if rq.method=='POST' else 204, body='')
         return route.fulfill(json=[])
     c=ctx(b); c.add_init_script(_sen); c.route('**/*supabase.co/rest/**', _se_rt); c.route('**/*supabase.co/functions/**', lambda r: r.fulfill(json={'ok':True})); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(8000)
-    p1=[q for q in _se_req if q[0]=='POST']
+    p1=[q for q in _se_req if 'select=id,hb_key,status' in q[1]]
     check('safety-end: η λήξη που δεν έφτασε (synced:false) ξαναστέλνεται στο άνοιγμα, ως «done»', len(p1)>=1 and '"status":"done"' in p1[0][2] and 'trip-old1' in p1[0][2], _se_req)
     r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.tripJoin('trip-new2',Date.now()); await W(9500); return JSON.parse(localStorage.getItem('alkyon-trip-pend')||'[]'); }")
-    pt=[q for q in _se_req if q[0]=='PATCH']
+    pt=[q for q in _se_req if q[0]=='PATCH' and 'select=' not in q[1]]
     check('safety-end: νέα έξοδος → PATCH μόνο της παλιάς αυτής της συσκευής: alerted → done (με μήνυμα), active → done + done_sent (χωρίς μήνυμα), ανάγνωση για επιβεβαίωση· η λίστα αδειάζει (m-safety-end2)',
-          len(pt)==2 and pt[0][1].startswith('safety_trips?id=eq.trip-old1&status=eq.alerted') and 'done_sent' not in pt[0][2] and pt[1][1].startswith('safety_trips?id=eq.trip-old1&status=eq.active') and '"done_sent":true' in pt[1][2] and any(q[0]=='GET' and 'select=status' in q[1] for q in _se_req) and r==[], (pt,r))
+          len(pt)==2 and pt[0][1].startswith('safety_trips?id=eq.trip-old1&hb_key=eq.hk-old1&status=eq.alerted') and 'done_sent' not in pt[0][2] and pt[1][1].startswith('safety_trips?id=eq.trip-old1&hb_key=eq.hk-old1&status=eq.active') and '"done_sent":true' in pt[1][2] and any(q[0]=='GET' and 'select=status' in q[1] for q in _se_req) and r==[], (pt,r))
     check('safety-end: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# phone-baro-fix (1.14.159): διόρθωση βαρόμετρου κινητού μόνο κοντά εκεί που έγινε')
@@ -13707,8 +13714,9 @@ with sync_playwright() as p:
             if q.method=='PATCH':
                 for x in hit: x.update(o)
             elif q.method=='POST':
-                if o['id'] in R and 'ignore' in pf: hit=[]
-                else: R[o['id']]=dict(R.get(o['id'],{}),**o); hit=[R[o['id']]]
+                if 'merge' in pf or 'ignore' in pf: w.append(('UPSERT',o.get('id'),o.get('status'),1)); return r.fulfill(status=500,body='upsert')
+                if o['id'] in R: w.append(('POST',o['id'],o.get('status'),0)); return r.fulfill(status=409,json={'code':'23505'})
+                R[o['id']]=dict(o); hit=[R[o['id']]]
             w.append((q.method,o.get('id') or P.get('id'),o.get('status'),len(hit))); r.fulfill(json=hit)
         c.route('**/rest/v1/**',_tgR); c.route('**/functions/v1/**',lambda r:r.fulfill(json={})); c.route('**/auth/v1/**',lambda r:r.fulfill(json={})); pg=page(c); ask0=False
         for _tk in (1,2):
@@ -13721,14 +13729,25 @@ with sync_playwright() as p:
                 if _tact in ('yes','no'): pg.evaluate("i=>{ const s=[...document.querySelectorAll('.sheet.on')].find(x=>/ακόμη έξω/.test(x.innerText)); s&&s.querySelectorAll('.btn.full')[i].click(); }",0 if _tact=='yes' else 1)
                 else: pg.evaluate("a=>AK.trip[a]()",_tact)
                 pg.wait_for_timeout(3500)
-        o=pg.evaluate("()=>{ const z=AK.trip.state(); return {act:AK.trip.active(),id:z.id,key:z.hbk,sy:z.synced,sh:[...document.querySelectorAll('.sheet.on')].map(x=>x.innerText).join('|').slice(0,260)}; }"); ask='ακόμη έξω' in o['sh']; R=_tv['rows']; old=R.get('trip-tg'); mine=R.get(o['id']); new=o['id']!='trip-tg' and o['act'] and o['sy'] is True and bool(mine) and mine['status']=='active' and mine['hb_key']==o['key']
+        o=pg.evaluate("()=>{ const z=AK.trip.state(); return {act:AK.trip.active(),id:z.srvId||z.id,loc:z.id,tr:(JSON.parse(localStorage.getItem('alkyon-track')||'{}')||{}).id||'',key:z.hbk,sy:z.synced,sh:[...document.querySelectorAll('.sheet.on')].map(x=>x.innerText).join('|').slice(0,260)}; }"); ask='ακόμη έξω' in o['sh']; R=_tv['rows']; old=R.get('trip-tg'); mine=R.get(o['id']); new=o['id']!='trip-tg' and o['loc']=='trip-tg' and o['tr'] in ('','trip-tg') and o['act'] and o['sy'] is True and bool(mine) and mine['status']=='active' and mine['hb_key']==o['key']
         if _tact=='back': ok=old['status']=='done' and not o['act']
         elif _tst in ('key','keyrace'): ok=old==K2 and ask0 and (not o['act'] if _tact=='no' else new and (_tact!='sos' or 'ακόμη έξω' not in o['sh']))
         elif _tst=='miss': ok=ask0 and o['act'] and o['id']=='trip-tg' and old and old['status']=='active' and old['hb_key']==K1
         elif _tst=='off': ok=not _tw and o['act']
         elif _tst=='active': ok=old['status']=='active' and o['act'] and any(x[2]=='active' and x[3]==1 for x in _tw)
         else: ok=old['status']=='done' and ((o['act'] and ask) if _tex!='{}' else not o['act']) and (_tst!='offon' or o1)
-        check('m-trip-gate: '+_tn, ok and not pg._errs and (_tst=='miss' or not any(x[0]=='POST' and x[1]=='trip-tg' and x[3] for x in _tw)), [o,_tv,_tw[:6],ask0,pg._errs]); c.close()
+        check('m-trip-gate: '+_tn, ok and not pg._errs and not any(x[0]=='UPSERT' for x in _tw) and (_tst=='miss' or not any(x[0]=='POST' and x[1]=='trip-tg' and x[3] for x in _tw)), [o,_tv,_tw[:6],ask0,pg._errs]); c.close()
+    # DOT-398-FINAL-4: παλιά ουρά χωρίς κλειδί γενιάς: τίποτα δεν γράφεται μόνο του· «Δοκίμασε ξανά» → ερώτηση → «Ναι» κλείνει ακριβώς τη γραμμή που διαβάστηκε
+    c=ctx(b); c.add_init_script("window.__scRaw=1;if(!sessionStorage.tb){sessionStorage.tb=1;const P=(k,v)=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));"+_tgU+"P('alkyon-trip-pendmig',1);P('alkyon-acct-seen',String(Date.now()));P('alkyon-trip-pend',['trip-bare']);P('alkyon-trip-pendu',{'trip-bare':'uA'});}"); _tb={'id':'trip-bare','user_id':'uA','hb_key':'kk77','status':'active','due_at':'2027-01-01T12:00:00Z'}; _tbw=[]
+    def _tbR(r,*_):
+        q=r.request; u=q.url
+        if 'safety_trips' not in u: return r.fulfill(json=[])
+        if q.method!='GET':
+            hit='hb_key=eq.kk77' in u and ('status=eq.'+_tb['status']) in u; _tbw.append(u.split('?')[-1]); _tb.update(json.loads(q.post_data) if hit else {}); return r.fulfill(status=204,body='')
+        r.fulfill(json=[dict(_tb)] if 'trip-bare' in u else [])
+    c.route('**/rest/v1/**',_tbR); c.route('**/functions/v1/**',lambda r:r.fulfill(json={})); c.route('**/auth/v1/**',lambda r:r.fulfill(json={})); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(8000); pg.evaluate("()=>AK.tripRetryEnd()"); pg.wait_for_timeout(1000); w0=list(_tbw); e0=pg.evaluate("()=>(document.querySelector('.endpend')||{}).innerText||''")
+    pg.locator('.endpb').click(); pg.wait_for_timeout(1500); t0=pg.evaluate("()=>([...document.querySelectorAll('.sheet.on')].pop()||{}).innerText||''"); pg.locator('.sheet.on button',has_text='Ναι, γύρισα').last.click(); pg.wait_for_timeout(2500); e1=pg.evaluate("()=>!!document.querySelector('.endpend')")
+    check('m-trip-gate: παλιά έξοδος χωρίς κλειδί → καμία εγγραφή μόνη της, η ένδειξη μένει· ρητό «Ναι» → κλείνει μόνο με το κλειδί που διαβάστηκε', w0==[] and 'δεν επιβεβαιώθηκε' in e0 and 'ακόμη ανοιχτή' in t0 and 'επιστροφή' in t0 and _tb['status']=='done' and not e1 and all('hb_key=eq.kk77' in x for x in _tbw) and not pg._errs, [w0,e0,t0,_tb,e1,_tbw,pg._errs]); c.close()
     print('# m-wxcard-on (Dinos 1/1/2027 19:50): η νέα κάρτα καιρού μόνιμη κάτω για όλους, χωρίς διακόπτη, και σε όποιον την είχε κλείσει')
     import wbfix as _wfx; from wbfix import _wfClock,_wfI,_wfK,_wfON,_wfresp,_wfUtc,_wfd,_wfGO
     for _wog,_wow,_woh,_wos in (('el',390,844,None),('en',360,640,'false'),('el',320,640,'false'),('el',360,780,'130'),('el',844,390,None)):

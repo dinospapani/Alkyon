@@ -15,7 +15,7 @@ test('unsynced end is retried: tick after the end, online, return to the app, bo
   assert.match(TR, /if\(!document\.hidden&&!load\(\)\.active\) setTimeout\(retryEnd,2000\);/);
 });
 test('new start: earlier trip of THIS device not confirmed as ended → closed silently on the server, only if still active', () => {
-  assert.match(TR, /if\(d\.id&&d\.id!==nid&&\(d\.active\|\|d\.synced!==true\)&&!\(d\.noAlert&&!d\.sosAt&&!d\.naU\)&&!\(d\.tuid===''&&!d\.onSrv&&!d\.sosU\)&&!pendAdd\(d\.id,d\.naU\|\|tripU\(d\)\|\|\(d\.tuid===undefined\?'\?':''\),d\.hbk\)\) return full\(\);/ /* δηλωμένη αλλαγή DOT-M14-FINAL3: δεν γράφτηκε στην ουρά → η νέα έξοδος δεν ξεκινά */);
+  assert.match(TR, /if\(d\.id&&d\.id!==nid&&\(d\.active\|\|d\.synced!==true\)&&!\(d\.noAlert&&!d\.sosAt&&!d\.naU\)&&!\(d\.tuid===''&&!d\.onSrv&&!d\.sosU\)&&!pendAdd\(sid\(d\),d\.naU\|\|tripU\(d\)\|\|\(d\.tuid===undefined\?'\?':''\),d\.hbk\)\) return full\(\);/ /* δηλωμένη αλλαγή DOT-M14-FINAL3: δεν γράφτηκε στην ουρά → η νέα έξοδος δεν ξεκινά */);
   /* m-safety-end2 (δηλωμένη αλλαγή): το PATCH έγινε pendOne — active σιωπηλά, alerted με μήνυμα, και επιβεβαίωση με ανάγνωση */
   assert.match(TR, /P\('&status=eq\.active',\{status:'done',done_sent:true\}\)/);
   assert.match(TR, /P\('&status=eq\.alerted',\{status:'done'\}\)/);

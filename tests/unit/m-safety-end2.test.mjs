@@ -13,7 +13,7 @@ function world(rows, { failGet = false, failPatch = false } = {}) {
     const id = decodeURIComponent(p.match(/id=eq\.([^&]+)/)[1]), want = (p.match(/status=eq\.(\w+)/) || [])[1], row = st.rows.find(r => r.id === id);
     if (o.method === 'PATCH') { if (failPatch) throw new Error('HTTP 500'); if (row && row.status === want) Object.assign(row, JSON.parse(o.body)); return { ok: true }; }
     if (failGet) throw new Error('offline'); return { ok: true, json: async () => (row ? [{ status: row.status }] : []) }; } };
-  const ls = { get: (k, d) => (k === 'alkyon-trip-pendu' ? Object.fromEntries(st.pend.map(id => [id, 'u1'])) : st.pend), set: (k, v) => { if (k === 'alkyon-trip-pend') st.pend = v; } };
+  const ls = { get: (k, d) => (k === 'alkyon-trip-pendu' ? Object.fromEntries(st.pend.flatMap(id => [[id, 'u1'], ['k:' + id, 'K']])) /* δηλωμένη αλλαγή DOT-398-FINAL-4: με κλειδί γενιάς· χωρίς κλειδί δεν κλείνει μόνη της (m-trip-gate) */ : st.pend), set: (k, v) => { if (k === 'alkyon-trip-pend') st.pend = v; } };
   const pendFlush = new Function('Cl', 'ls', 'PEND', 'navigator', src + '; return pendFlush;')(() => cl, ls, 'alkyon-trip-pend', { onLine: true });
   return { st, pendFlush };
 }

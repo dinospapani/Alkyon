@@ -68,7 +68,7 @@ function phone(srv, { uid = 'u1', safe = {} } = {}) {
   const nav = { get onLine() { return st.online; } };
   const back = () => { st.backs++; const s = load(); st.syncedAtBack = s.synced; s.active = false; save(s); if (st.onBack) st.onBack(); };
   const api = new Function('Cl', 'load', 'save', 'ls', 'B', 'T', 'h', 'hm', 'navigator', 'PEND', 'vib', 'back', 'dueTxt',
-    'var quietEnd=false;' + HEAD + '\n' + BLOCK + '\n' + SIGN +
+    'var quietEnd=false; function sid(s){ return s.srvId||s.id||""; }' + HEAD + '\n' + BLOCK + '\n' + SIGN +
     '\nreturn {pull:pullContact,edit:cEdit,flush:cFlush,stat:function(){ return cStat(load()); },line:function(){ return contactLine(load()); },clear:cClear,guard:cGuard,legYes:cLegYes,legNo:cLegNo,otherOpen:otherOpen,closeOther:closeOther,o2Sheet:o2Sheet,o2After:o2After,coCheck:coCheck,hasContact:hasContact,chanOk:chanOk,signOut:B.tripSignOut,old:function(){ return cOld; }};')(
     Cl, load, save, ls, B, T, el, hm, nav, 'alkyon-trip-pend', () => {}, back, ms => 'ΜΕΡΑ · ' + hm(ms));
   return { st, api, sheet: () => st.sheets.filter(s => s.open).pop() };

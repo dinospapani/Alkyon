@@ -24,7 +24,7 @@ function make(plan) {
   /* r-sos (15/12/2026, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): η pushTrip στέλνει πρώτα και γλώσσα / ζώνη / αριθμό / τύπο εξόδου (safeLoc, locOK)· εδώ ο ψεύτικος
      server τα δέχεται (ίδια σειρά απαντήσεων), οπότε οι έλεγχοι για κλειδί / μπαταρία / βασική μορφή μένουν ίδιοι. */
   /* r-overdue Α2 (15/12, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): η pushTrip ρωτά αν υπάρχει παράταση που δεν έφτασε (extOpen/extWant/dueFor)· εδώ δεν υπάρχει, άρα όπως πριν */
-  const src = 'var extOK=true, srv=\'\', ackU=\'\'; var hbkOK=true; var locOK=true; var extSup=true; var GV=new Proxy({},{get:function(){ return 1; }}), gKey=String; function hasContact(d){ return !!(d.phone||d.email||d.tgLinked); }\n' + ['extOpen', 'alertOn', 'extWant', 'dueFor', 'pushUid', 'pushSig', 'tripU', 'tripMine' /* m14, δηλωμένη αλλαγή */].map(n => fn(TRIP, n)).join('\n') + '\n' + fn(TRIP, 'safeLoc') + '\n' + fn(TRIP, 'pushTrip') + '\nreturn {pushTrip, st:()=>({extOK, hbkOK}), loc:()=>locOK};';
+  const src = 'var extOK=true, srv=\'\', ackU=\'\'; var hbkOK=true; var locOK=true; var extSup=true; var GV=new Proxy({},{get:function(){ return \'n\'; }}), gKey=String, GN={}, GU={}, GS={}; function sid(s){ return s.srvId||s.id||\'\'; } function hasContact(d){ return !!(d.phone||d.email||d.tgLinked); }\n' + ['extOpen', 'alertOn', 'extWant', 'dueFor', 'pushUid', 'pushSig', 'tripU', 'tripMine' /* m14, δηλωμένη αλλαγή */].map(n => fn(TRIP, n)).join('\n') + '\n' + fn(TRIP, 'safeLoc') + '\n' + fn(TRIP, 'pushTrip') + '\nreturn {pushTrip, st:()=>({extOK, hbkOK}), loc:()=>locOK};';
   const M = new Function('load', 'save', 'Cl', 'T', 'battPct', 'fn', 'nativeSync', 'B', src)(load, save, () => cl, x => x, () => 80, async () => {}, () => {}, { EN: false });
   return { M, sent, load };
 }
