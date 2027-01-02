@@ -13683,6 +13683,25 @@ with sync_playwright() as p:
           AK.wxTop.to(AK.wxTop.nowMs()+80*3600000); await W(900); o.late=n(); AK.wxTop.to(AK.wxTop.nowMs()); await W(900); o.back=n(); document.body.classList.add('ontrip'); await W(900); o.trip=n(); document.body.classList.remove('ontrip'); await W(900); const f=AK.flag; AK.flag=k=>k==='ownzone'?false:f(k); AK.ownZone.sync(); await W(600); o.off=n(); AK.flag=f; AK.ownZone.sync(); await W(600); o.on=n(); return o; }""")
         check('m-own-zone (%s %d): εξήγηση· πέρα από 72 h, σε έξοδο ή με κλειστό διακόπτη φεύγουν οι τελείες'%(_og,_ow), ('ασφαλής ζώνη' if g else 'safe zone') in r['sheet'] and r['late']==[0,0] and r['trip']==[0,0] and r['off']==[0,0] and r['back'][0]>0 and r['on'][0]>0 and not pg._errs, [r,pg._errs])
         c.close()
+    print('# m-trip-gate (DOT-398-FINAL-1 §5): πραγματικό άνοιγμα με παλιά «ενεργή» έξοδο στο κινητό, εγγραφές που το κινητό αρνείται, ο server την έχει τελειωμένη')
+    _tgS="""if(!sessionStorage.tg){sessionStorage.tg=1;const P=(k,v)=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));%s P('alkyon-trip-pendmig',1);const t0=Date.now()-72e5;P('alkyon-acct-seen',String(Date.now()));P('alkyon-safe',Object.assign({active:true,id:'trip-tg',hbk:'abcdefgh12',tuid:'uA',start:t0,due:Date.now()+36e5,prof:'boat',phone:'+35799000000',onSrv:1,synced:true,last:{lat:34.6,lon:33.1,t:Date.now()-6e5}},%s));}%s"""
+    _tgU="P('alkyon-sess',{access_token:'uA',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'uA@x.com'});P('alkyon-owner',{uid:'uA',email:'uA@x.com',at:1});P('alkyon-trip-who','uA');P('alkyon-trip-base','uA');"
+    _tgD="const _si=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(sessionStorage.tgD&&/^alkyon-(safe|trip|track)/.test(k)) throw new DOMException('full','QuotaExceededError'); return _si.call(this,k,v); }; sessionStorage.tgD=1;"
+    for _tn,_tst,_tgps,_tex,_tdeny,_tsess in (('τελειωμένη, GPS','done',True,'{}',False,True),('τελειωμένη, χωρίς GPS','done',False,'{}',False,True),('τελειωμένη, άρνηση εγγραφής','done',True,'{}',True,True),('χωρίς σήμα','off',True,'{}',False,True),('αληθινά ενεργή','active',True,'{}',False,True),('τελειωμένη, SOS','done',True,'{sosAt:Date.now()-6e4,sosU:"uA"}',False,True),('επισκέπτης, έξοδος του Α','done',True,'{}',False,False)):
+        c=ctx(b); c.add_init_script("window.__scRaw=1;"+_tgS%(_tgU if _tsess else '',_tex,_tgD if _tdeny else '')); _tw=[]
+        if not _tgps: c.clear_permissions()
+        def _tgR(r,*_,st=_tst,w=_tw):
+            q=r.request; t='safety_trips' in q.url
+            if t and q.method!='GET': w.append((q.method,q.post_data or ''))
+            if st=='off': return r.abort()
+            r.fulfill(json=[{'status':st,'hb_key':'abcdefgh12'}] if t and q.method=='GET' and 'id=eq.trip-tg' in q.url else [])
+        c.route('**/rest/v1/**',_tgR); c.route('**/functions/v1/**',lambda r:r.fulfill(json={})); c.route('**/auth/v1/**',lambda r:r.fulfill(json={})); pg=page(c)
+        for _tk in (1,2):
+            pg.goto(BASE+'/v4/#map') if _tk==1 else pg.reload(); pg.wait_for_timeout(6500)
+            pg.evaluate("()=>{ document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('online')); }"); pg.wait_for_timeout(1500)
+        o=pg.evaluate("()=>({act:AK.trip.active(),sh:[...document.querySelectorAll('.sheet.on')].map(x=>x.innerText).join('|').slice(0,160),raw:(JSON.parse(localStorage.getItem('alkyon-safe'))||{}).active})"); wa=[x for x in _tw if re.search(r'"status": ?"active"',x[1])]
+        ok={'done':not wa,'off':True,'active':bool(wa) and o['act']}[_tst] and (_tst!='off' or o['act']) and (_tex=='{}' or (o['act'] and 'ακόμη έξω' in o['sh'])) and (not(_tst=='done' and _tex=='{}') or not o['act'])
+        check('m-trip-gate: '+_tn, ok and not pg._errs, [o,[x[1][:200] for x in _tw][:4],pg._errs]); c.close()
     print('# m-wxcard-on (Dinos 1/1/2027 19:50): η νέα κάρτα καιρού μόνιμη κάτω για όλους, χωρίς διακόπτη, και σε όποιον την είχε κλείσει')
     import wbfix as _wfx; from wbfix import _wfClock,_wfI,_wfK,_wfON,_wfresp,_wfUtc,_wfd,_wfGO
     for _wog,_wow,_woh,_wos in (('el',390,844,None),('en',360,640,'false'),('el',320,640,'false'),('el',360,780,'130'),('el',844,390,None)):
