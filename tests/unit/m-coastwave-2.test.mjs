@@ -15,6 +15,9 @@ function tileFetch(u) { const f = path.join(ROOT, path.basename(String(u))); if 
 function coreBox(extra) { const b = Object.assign({ console, Math, Date, JSON, Promise, Object, Uint8Array, Int32Array, Float64Array, Float32Array, isFinite, parseInt, setTimeout, atob: s => Buffer.from(s, 'base64').toString('binary'), location: { pathname: '/' }, fetch: tileFetch, navigator: { onLine: true } }, extra || {});
   b.window = b; b.globalThis = b; vm.createContext(b); vm.runInContext(SRC('seastate-core.js'), b); return b; }
 const box = coreBox(), S = box.AlkyonSeaCore;
+/* 2/1/2027: οι ακριβείς τιμές κρίνουν τον ΚΩΔΙΚΑ, άρα θέλουν σταθερή ακτή. Η αυτόματη ενημέρωση OSM (b1e65fe9) άλλαξε το κελί της Αγίας Νάπας: 0,5346 → 0,5326 και 1,07 → 1,03 m (κυματογράφος 1,01).
+   Εδώ η ακτή του main 8e2ed547· όλα τα άλλα tests διαβάζουν τη σημερινή */
+const S0 = coreBox({ fetch: u => { const f = path.join(ROOT, 'tests/fixtures/coast-napa-2026-12', path.basename(String(u))); return Promise.resolve(fs.existsSync(f) ? { ok: true, json: async () => JSON.parse(fs.readFileSync(f, 'utf8')) } : { ok: false, status: 404, json: async () => null }); } }).AlkyonSeaCore;
 const NAPA = [34.9762, 33.9396];
 const FULL = { windKn: 10, windDir: 230, dur: 4, open: 1.6, per: 6, wvDir: 225, wwH: 1.4, wwDir: 230, wwPer: 5, swH: 0.4, swDir: 200, swPer: 7 };
 const old = i => { const o = { ...i }; for (const k of ['wvDir', 'wwH', 'wwDir', 'wwPer', 'per']) delete o[k]; return o; };
@@ -35,15 +38,16 @@ test('ποτέ κάτω από πριν: spot, πάνω άκρο και συντ
   assert.ok(n > 1000 && up > 50, n + ' / ' + up);
 });
 
-test('χωρίς τα νέα πεδία (ή με ένα να λείπει): ακριβώς οι τιμές του main 69ce73e', async () => {
+test('χωρίς τα νέα πεδία (ή με ένα να λείπει): ακριβώς οι τιμές του main 69ce73e', async () => { const S = S0;
   const cl = await S.cellLoad(...NAPA), a = S.spot(cl, old(FULL)); assert.equal(a.near, null); assert.equal(a.byModel, false);
   GOLD.forEach(([i, spot, hi, cons]) => { const r = S.spot(cl, i); assert.equal(r.spot.toFixed(6), spot); assert.equal(r.hi.toFixed(6), hi); assert.equal(S.conservative(cl, i, r).toFixed(6), cons); });
   for (const k of ['open', 'wvDir', 'wwH', 'wwDir']) { assert.equal(S.modelNear(cl, { ...FULL, [k]: null }), null, k); assert.equal(S.modelNear(cl, { ...FULL, [k]: NaN }), null, k); }
   assert.equal(S.modelNear(cl, { ...FULL, wwH: null }), null); assert.ok(S.modelNear(cl, { ...FULL, wwH: 0, wwDir: null }) >= 0, 'μηδενικό κύμα ανέμου δεν χρειάζεται διεύθυνση');
 });
 
-test('Αγία Νάπα, 9/4/2025 13:00 UTC: 0,38 → ~1,07 m (κυματογράφος 1,01)', async () => {
+test('Αγία Νάπα, 9/4/2025 13:00 UTC: 0,38 → ~1,07 m (κυματογράφος 1,01)', async () => { const S = S0;
   const cl = await S.cellLoad(...NAPA), r = S.spot(cl, NAPA16); assert.ok(Math.abs(S.spot(cl, old(NAPA16)).spot - 0.38) < 0.01); assert.ok(Math.abs(r.spot - 1.07) < 0.02, r.spot); assert.equal(r.byModel, true);
+  const now = await box.AlkyonSeaCore.cellLoad(...NAPA), rn = box.AlkyonSeaCore.spot(now, NAPA16); assert.ok(Math.abs(rn.spot - 1.01) < 0.15, 'σημερινή ακτή, κοντά στον κυματογράφο: ' + rn.spot); assert.equal(rn.byModel, true);
 });
 
 test('κλειστός κόλπος μένει ήρεμος· ακτή απάνεμη στο κύμα δεν ανεβαίνει', async () => {

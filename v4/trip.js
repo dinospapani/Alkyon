@@ -460,11 +460,11 @@ function hexKey(){ var b=new Uint8Array(24); try{ crypto.getRandomValues(b); }ca
 function hbWant(s){ return !!s.hbu||s.synced===true||(!!Cl()&&!(s.noAlert&&!s.sosAt)); }
 var NATW='';
 /* DOT-398-FINAL-5: νέα δήλωση → η υπηρεσία πρέπει να πάρει νέο id για τον παλμό, αλλά το start με ΑΛΛΟ id σβήνει τα σημεία του προηγούμενου (AlkTripPlugin.java start, AlkTripPlugin.swift start). Το stop βγάζει μόνο το «τρέχον id», τα σημεία μένουν:
-   stop → start, και τα παλιά μένουν διαθέσιμα (nid) ώσπου να διαβαστούν ΚΑΙ να γραφτούν στη διαδρομή. Το stop στο Android σβήνει και τα πατήματα της οθόνης κλειδώματος → πρώτα τα παίρνουμε. Η δήλωση και το SOS δεν περιμένουν τίποτα από αυτά */
+   stop → start, και τα παλιά μένουν διαθέσιμα (nid) ώσπου να διαβαστούν ΚΑΙ να γραφτούν στη διαδρομή. Το stop στο Android σβήνει και τα πατήματα της οθόνης κλειδώματος που περιμένουν· με keep:true μένουν στην ουρά και γράφονται όπως πάντα, χωρίς να περιμένει ο παλμός. Η δήλωση και το SOS δεν περιμένουν τίποτα από αυτά */
 function nSince(){ var t=track(); return t&&t.nat||load().start||0; }
 var natH='';
-function natHand(s,up){ var n=NT(), k=s.id+'|'+s.hbk; if(natH===k) return; natH=k; var same=function(){ var z=load(); return z.active&&z.id===s.id&&z.hbk===s.hbk?z:null; }, D=B.lockActions&&B.lockActions.drain, lim=function(p){ return Promise.race([Promise.resolve(p).catch(function(){}),new Promise(function(r){ setTimeout(r,3000); })]); };
-  lim(D?D():0).then(function(){ if(!same()) return; return n.stop(); }).then(function(){ natH=''; var z=same(); if(!z) return; z.nho=0; save(z); nativeStart(z,up); try{ B.lockSync&&B.lockSync(); }catch(e){} mergeQ(); },function(){ natH=''; setTimeout(function(){ var z=same(); if(z&&z.nho) nativeStart(z,up); },30000); }); }   /* το stop απέτυχε: κανένα start (θα έσβηνε σημεία), ξανά σε 30″ */
+function natHand(s,up){ var n=NT(), k=s.id+'|'+s.hbk; if(natH===k) return; natH=k; var same=function(){ var z=load(); return z.active&&z.id===s.id&&z.hbk===s.hbk?z:null; };
+  n.stop({keep:true}).then(function(){ natH=''; var z=same(); if(!z) return; z.nho=0; save(z); nativeStart(z,up); try{ B.lockSync&&B.lockSync(); }catch(e){} mergeQ(); },function(){ natH=''; setTimeout(function(){ var z=same(); if(z&&z.nho) nativeStart(z,up); },30000); }); }   /* το stop απέτυχε: κανένα start (θα έσβηνε σημεία), ξανά σε 30″ */
 function nativeStart(s,up){ var n=NT(); if(!n||!s||!s.active||!s.hbk||!gpsOn()) return;
   if(s.nho){ natHand(s,up); return; }
   var w=hbWant(s); NATW=s.id+'|'+(w?1:0); if(w&&!s.hbu){ var z=load(); if(z.id===s.id){ z.hbu=1; save(z); } }
