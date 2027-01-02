@@ -13687,30 +13687,48 @@ with sync_playwright() as p:
     _tgS="""if(!sessionStorage.tg){sessionStorage.tg=1;const P=(k,v)=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));%s P('alkyon-trip-pendmig',1);const t0=Date.now()-72e5;P('alkyon-acct-seen',String(Date.now()));P('alkyon-safe',Object.assign({active:true,id:'trip-tg',hbk:'abcdefgh12',tuid:'uA',start:t0,due:Date.now()+36e5,prof:'boat',phone:'+35799000000',onSrv:1,synced:true,last:{lat:34.6,lon:33.1,t:Date.now()-6e5}},%s));}%s"""
     _tgU="P('alkyon-sess',{access_token:'uA',refresh_token:'RT',exp:Date.now()+9e6,uid:'uA',email:'uA@x.com'});P('alkyon-owner',{uid:'uA',email:'uA@x.com',at:1});P('alkyon-trip-who','uA');P('alkyon-trip-base','uA');"
     _tgD="const _si=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(sessionStorage.tgD&&/^alkyon-(safe|trip|track)/.test(k)) throw new DOMException('full','QuotaExceededError'); return _si.call(this,k,v); }; sessionStorage.tgD=1;"
-    for _tn,_tst,_tgps,_tex,_tdeny,_tsess in (('τελειωμένη, GPS','done',True,'{}',False,True),('τελειωμένη, χωρίς GPS','done',False,'{}',False,True),('τελειωμένη, άρνηση εγγραφής','done',True,'{}',True,True),('τελειωμένη, πρώτα χωρίς σήμα και μετά με σήμα','offon',True,'{}',False,True),('τελειωμένη, χωρίς GPS, χωρίς σήμα και μετά με σήμα, άρνηση εγγραφής','offon',False,'{}',True,True),('χωρίς σήμα','off',True,'{}',False,True),('αληθινά ενεργή','active',True,'{}',False,True),('τελειώνει αλλού ανάμεσα στην ερώτηση και την αποστολή','race',True,'{}',False,True),('τελειωμένη, SOS','done',True,'{sosAt:Date.now()-6e4,sosU:"uA"}',False,True),('άλλη γενιά στον server','key',True,'{}',False,True),('επισκέπτης, έξοδος του Α','done',True,'{}',False,False)):
-        c=ctx(b); c.add_init_script("window.__scRaw=1;"+_tgS%(_tgU if _tsess else '',_tex,_tgD if _tdeny else '')); _tw=[]; o1=None; _tv={'net':_tst not in ('off','offon'),'st':'active' if _tst in ('active','race') else 'done','key':'ffffffff99' if _tst=='key' else 'abcdefgh12','get':0}
+    # κατάσταση: done, offon (χωρίς σήμα → με σήμα), off, active, race (τελειώνει ανάμεσα), key (άλλη γενιά ανοιχτή), keyrace (η γενιά αλλάζει ανάμεσα σε GET και PATCH), miss (η γραμμή λείπει)· τελευταίο: τι πατά ο χρήστης
+    for _tn,_tst,_tgps,_tex,_tdeny,_tsess,_tact in (('τελειωμένη, GPS','done',True,'{}',False,True,''),('τελειωμένη, χωρίς GPS','done',False,'{}',False,True,''),('τελειωμένη, άρνηση εγγραφής','done',True,'{}',True,True,''),('τελειωμένη, πρώτα χωρίς σήμα και μετά με σήμα','offon',True,'{}',False,True,''),('τελειωμένη, χωρίς GPS, χωρίς σήμα και μετά με σήμα, άρνηση εγγραφής','offon',False,'{}',True,True,''),('χωρίς σήμα','off',True,'{}',False,True,''),('αληθινά ενεργή','active',True,'{}',False,True,''),('αληθινά ενεργή, «Γύρισα» μετά από επανεκκίνηση','active',True,'{}',False,True,'back'),('τελειώνει αλλού ανάμεσα στην ερώτηση και την αποστολή','race',True,'{}',False,True,''),('τελειωμένη, SOS','done',True,'{sosAt:Date.now()-6e4,sosU:"uA"}',False,True,''),('άλλη γενιά, «Όχι, έχω γυρίσει»','key',True,'{}',False,True,'no'),('άλλη γενιά, «Ναι, είμαι ακόμη έξω»','key',True,'{}',False,True,'yes'),('άλλη γενιά, SOS χωρίς απάντηση','key',True,'{}',False,True,'sos'),('η γενιά αλλάζει ανάμεσα σε GET και PATCH, «Όχι»','keyrace',True,'{}',False,True,'no'),('η γραμμή λείπει, «Ναι»','miss',True,'{}',False,True,'yes'),('επισκέπτης, έξοδος του Α','done',True,'{}',False,False,'')):
+        K1='abcdefgh12'; K2={'id':'trip-tg','hb_key':'ffffffff99','status':'active','due_at':'2099-01-01T00:00:00Z'}; c=ctx(b); c.add_init_script("window.__scRaw=1;"+_tgS%(_tgU if _tsess else '',_tex,_tgD if _tdeny else '')); _tw=[]; o1=None
+        _tv={'net':_tst not in ('off','offon'),'rows':{} if _tst=='miss' else {'trip-tg':dict(K2) if _tst=='key' else {'id':'trip-tg','hb_key':K1,'status':'active' if _tst in ('active','race','keyrace') else 'done'}}}
         if not _tgps: c.clear_permissions()
-        def _tgR(r,*_,v=_tv,w=_tw,race=_tst=='race'):   # ψεύτικος server με μνήμη: PATCH με φίλτρο status όπως το PostgREST, POST = upsert
-            q=r.request; u=q.url
+        def _tgR(r,*_,v=_tv,w=_tw,st=_tst,K2=K2):   # ψεύτικος server με μνήμη: φίλτρα id / hb_key / status όπως το PostgREST, POST = upsert ή «μόνο αν δεν υπάρχει»
+            import urllib.parse as _up
+            q=r.request; pu=_up.urlparse(q.url); P=dict(_up.parse_qsl(pu.query)); R=v['rows']
             if not v['net']: return r.abort()
-            if 'safety_trips' not in u: return r.fulfill(json=[])
+            if not pu.path.endswith('/safety_trips'): return r.fulfill(json=[])
+            hit=[x for x in R.values() if (not P.get('id') or P['id']=='eq.'+x['id']) and (not P.get('hb_key') or P['hb_key']=='eq.'+str(x['hb_key'])) and (not P.get('status') or (x['status'] in P['status'][4:-1].split(',') if P['status'].startswith('in.') else P['status']=='eq.'+x['status']))]
             if q.method=='GET':
-                if 'id=eq.trip-tg' not in u: return r.fulfill(json=[])
-                out=[{'status':v['st'],'hb_key':v['key']}]; v['get']+=1
-                if race: v['st']='done'
+                out=[dict(x) for x in hit]
+                if P.get('id')=='eq.trip-tg' and st=='race': R['trip-tg']['status']='done'
+                if P.get('id')=='eq.trip-tg' and st=='keyrace': R['trip-tg']=dict(K2)
                 return r.fulfill(json=out)
-            o=json.loads(q.post_data or '{}'); w.append((q.method,u.split('?')[-1][:120],o.get('status')))
-            if q.method=='PATCH' and 'status=in.(active,alerted)' in u.replace('%28','(').replace('%29',')').replace('%2C',',') and v['st']=='done': return r.fulfill(json=[])
-            if o.get('status'): v['st']=o['status']
-            r.fulfill(json=[{'id':'trip-tg'}])
-        c.route('**/rest/v1/**',_tgR); c.route('**/functions/v1/**',lambda r:r.fulfill(json={})); c.route('**/auth/v1/**',lambda r:r.fulfill(json={})); pg=page(c)
+            o=json.loads(q.post_data or '{}'); pf=q.headers.get('prefer','')
+            if q.method=='PATCH':
+                for x in hit: x.update(o)
+            elif q.method=='POST':
+                if o['id'] in R and 'ignore' in pf: hit=[]
+                else: R[o['id']]=dict(R.get(o['id'],{}),**o); hit=[R[o['id']]]
+            w.append((q.method,o.get('id') or P.get('id'),o.get('status'),len(hit))); r.fulfill(json=hit)
+        c.route('**/rest/v1/**',_tgR); c.route('**/functions/v1/**',lambda r:r.fulfill(json={})); c.route('**/auth/v1/**',lambda r:r.fulfill(json={})); pg=page(c); ask0=False
         for _tk in (1,2):
             pg.goto(BASE+'/v4/#map') if _tk==1 else pg.reload(); pg.wait_for_timeout(6500)
             if _tst=='offon' and _tk==1: o1=pg.evaluate("()=>AK.trip.active()"); _tv['net']=True
             for _tj in (1,2): pg.evaluate("()=>{ document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('online')); }"); pg.wait_for_timeout(1500)
-        o=pg.evaluate("()=>({act:AK.trip.active(),sh:[...document.querySelectorAll('.sheet.on')].map(x=>x.innerText).join('|').slice(0,260)})"); ask='ακόμη έξω' in o['sh']
-        ok={'done':_tv['st']=='done','offon':_tv['st']=='done' and o1,'race':_tv['st']=='done','key':_tv['st']=='done' and ask and o['act'],'off':not _tw and o['act'],'active':_tv['st']=='active' and o['act'] and any(x[2]=='active' for x in _tw)}[_tst] and (_tex=='{}' or (o['act'] and ask)) and (_tst not in ('done','offon','race') or _tex!='{}' or not o['act']) and not any(x[0]=='POST' and x[2]=='active' for x in _tw)
-        check('m-trip-gate: '+_tn, ok and not pg._errs, [o,_tv,_tw[:5],pg._errs]); c.close()
+            if _tk==1 and _tact:
+                ask0=pg.evaluate("()=>[...document.querySelectorAll('.sheet.on')].some(x=>/ακόμη έξω/.test(x.innerText))")
+                if os.environ.get('ALK_SHOTS') and ask0: pg.screenshot(path=os.path.join(os.environ['ALK_SHOTS'],'gate-%s-%s.png'%(_tst,_tact)))
+                if _tact in ('yes','no'): pg.evaluate("i=>{ const s=[...document.querySelectorAll('.sheet.on')].find(x=>/ακόμη έξω/.test(x.innerText)); s&&s.querySelectorAll('.btn.full')[i].click(); }",0 if _tact=='yes' else 1)
+                else: pg.evaluate("a=>AK.trip[a]()",_tact)
+                pg.wait_for_timeout(3500)
+        o=pg.evaluate("()=>{ const z=AK.trip.state(); return {act:AK.trip.active(),id:z.id,key:z.hbk,sy:z.synced,sh:[...document.querySelectorAll('.sheet.on')].map(x=>x.innerText).join('|').slice(0,260)}; }"); ask='ακόμη έξω' in o['sh']; R=_tv['rows']; old=R.get('trip-tg'); mine=R.get(o['id']); new=o['id']!='trip-tg' and o['act'] and o['sy'] is True and bool(mine) and mine['status']=='active' and mine['hb_key']==o['key']
+        if _tact=='back': ok=old['status']=='done' and not o['act']
+        elif _tst in ('key','keyrace'): ok=old==K2 and ask0 and (not o['act'] if _tact=='no' else new and (_tact!='sos' or 'ακόμη έξω' not in o['sh']))
+        elif _tst=='miss': ok=ask0 and o['act'] and o['id']=='trip-tg' and old and old['status']=='active' and old['hb_key']==K1
+        elif _tst=='off': ok=not _tw and o['act']
+        elif _tst=='active': ok=old['status']=='active' and o['act'] and any(x[2]=='active' and x[3]==1 for x in _tw)
+        else: ok=old['status']=='done' and ((o['act'] and ask) if _tex!='{}' else not o['act']) and (_tst!='offon' or o1)
+        check('m-trip-gate: '+_tn, ok and not pg._errs and (_tst=='miss' or not any(x[0]=='POST' and x[1]=='trip-tg' and x[3] for x in _tw)), [o,_tv,_tw[:6],ask0,pg._errs]); c.close()
     print('# m-wxcard-on (Dinos 1/1/2027 19:50): η νέα κάρτα καιρού μόνιμη κάτω για όλους, χωρίς διακόπτη, και σε όποιον την είχε κλείσει')
     import wbfix as _wfx; from wbfix import _wfClock,_wfI,_wfK,_wfON,_wfresp,_wfUtc,_wfd,_wfGO
     for _wog,_wow,_woh,_wos in (('el',390,844,None),('en',360,640,'false'),('el',320,640,'false'),('el',360,780,'130'),('el',844,390,None)):
