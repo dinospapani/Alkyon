@@ -20,6 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUN = os.path.join(HERE, 'run.py')
 TIMES = os.path.join(HERE, 'shard-times.json')
 DEFAULT_SEC = 15
+# νέες μεγάλες ενότητες ώσπου να μετρηθούν σε πράσινο run του main (αλλιώς μετρούν 15″ και πέφτουν μαζί στο ίδιο κομμάτι: run 53205935746, όριο 45′)
+NEW_SEC = {'m-trip-wxcard': 480, 'm-map-declutter': 300, 'm-wxcard-on': 120, 'm-past-fish': 90}
 
 
 def load():
@@ -149,7 +151,7 @@ def plan(n, only=None):
     tm = json.load(open(TIMES, encoding='utf-8')) if os.path.exists(TIMES) else {}
 
     def dur(s):
-        return tm.get(s['title'][:40], DEFAULT_SEC)
+        return tm.get(s['title'][:40]) or next((v for k, v in NEW_SEC.items() if s['title'].startswith(k + ' ')), DEFAULT_SEC)
 
     gs, pre = groups(lines, common, secs)
     if only is not None:   # m-ci-speed-c (σημείο 5): μόνο οι ομάδες με τουλάχιστον μία επιλεγμένη ενότητα (ολόκληρη η ομάδα, για τα κοινά ονόματα)

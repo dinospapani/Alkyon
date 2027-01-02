@@ -37,6 +37,7 @@ test('θέση: ακριβής από τη διαδρομή, «περίπου» 
   const g = trip({ manual: false, track: [], trackT: [] }); for (let i = 0; i <= 30; i++) { g.track.push([34.7 - (i < 12 ? 0 : (i - 12) * 0.005), 32.4]); g.trackT.push(i * 600); }
   const at = (h, m) => J(F.posAt(g, S0 + h * H, m));
   assert.deepEqual(at(0.5, 'h'), { lat: 34.7, lon: 32.4, ap: false }); assert.equal(at(3.5, 'h').ap, true); assert.equal(at(3.5, 'exact').ap, false); assert.equal(at(1, 'none'), null);
+  assert.equal(at(3.5 + 1 / 12, 'exact').ap, true, 'εν κινήσει, στίγμα 5′ μακριά: κατά προσέγγιση'); assert.equal(at(0.5 + 1 / 12, 'exact').ap, false, 'στεκόταν: ακριβής');
   assert.equal(at(9, 'exact'), null, 'έξω από τη διαδρομή'); const s = trip({ track: g.track.slice(0, 10), trackT: g.trackT.slice(0, 10) }); assert.equal(F.posAt(s, S0, 'none').ap, true);
   assert.deepEqual(J(F.posAt(trip({ lat: 34.7, lon: 32.4 }), S0, 'h')), { lat: 34.7, lon: 32.4, ap: true }); assert.equal(F.posAt(trip(), S0, 'h'), null);
   assert.equal(F.posAt(trip({ track: [[34.7, 32.4], [34.7, 32.4]], trackT: [0, 4 * 3600] }), S0 + 2 * H, 'exact'), null, 'κενό GPS: καμία θέση');
