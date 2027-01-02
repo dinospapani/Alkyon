@@ -98,7 +98,10 @@ public class AlkTripPlugin extends Plugin {
     public void stop(PluginCall call) {
         Context c = getContext();
         c.stopService(new Intent(c, AlkTripService.class));
-        c.getSharedPreferences(AlkTripService.PREFS, Context.MODE_PRIVATE).edit().remove("id").remove("key").remove("aFish").remove("aChange").remove("acts").apply();
+        // DOT-398-FINAL-6: keep = η ίδια έξοδος συνεχίζει με νέα δήλωση (stop → start)· τα πατήματα της οθόνης κλειδώματος που περιμένουν ΔΕΝ σβήνονται
+        SharedPreferences.Editor e = c.getSharedPreferences(AlkTripService.PREFS, Context.MODE_PRIVATE).edit().remove("id").remove("key").remove("aFish").remove("aChange");
+        if (!Boolean.TRUE.equals(call.getBoolean("keep", false))) e.remove("acts");
+        e.apply();
         JSObject r = new JSObject(); r.put("ok", true); call.resolve(r);
     }
 
