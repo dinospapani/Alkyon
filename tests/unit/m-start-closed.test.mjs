@@ -26,7 +26,7 @@ function mk({ day = '2027-01-10', prof = 'boat', country = 'cy', point = null, t
 test('Ασφάλεια (μπλοκάρει το release): τα δεδομένα της εξόδου δεν άλλαξαν (pushTrip / safeLoc / args του ▶ ίδια με το main)', () => {
   const h = x => crypto.createHash('sha256').update(x || '').digest('hex').slice(0, 16);
   const fn = name => { const i = TRIP.indexOf('\nfunction ' + name + '('); const j = TRIP.indexOf('\nfunction ', i + 5); return TRIP.slice(i, j); };
-  assert.equal(h(fn('pushTrip')), '7abc71b196f4f6ce' /* δηλωμένη αλλαγή DOT-398-FINAL-1: μία γραμμή, έλεγχος πριν από την πρώτη «ενεργή» (gate)· πριν: δηλωμένη αλλαγή m14 (Μ1.57, DOT-M14-REVIEW-01): μόνο ο έλεγχος της απάντησης· το payload φυλάγεται στο m14-trip-ack */); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
+  assert.equal(h(fn('pushTrip')), '2ab75fd3b84ed581' /* δηλωμένη αλλαγή DOT-398-FINAL-1: μία γραμμή, έλεγχος πριν από την πρώτη «ενεργή» (gate)· πριν: δηλωμένη αλλαγή m14 (Μ1.57, DOT-M14-REVIEW-01): μόνο ο έλεγχος της απάντησης· το payload φυλάγεται στο m14-trip-ack */); assert.equal(h(fn('safeLoc')), '81f02266162b91c1');
   assert.equal(h(TRIP.match(/var args=\{prof:tProf[^\n]*?\};/)[0]), 'c26fbc46e9465769');
   assert.ok(!/clGrey/.test(TRIP.match(/var args=\{prof:tProf[^\n]*?\};/)[0]), 'το γκρι είδος δεν φτάνει στα args');
 });

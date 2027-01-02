@@ -18,7 +18,7 @@ function kind(m){ m=m||medium(); return m.k==='spear'?T('Ψαροντούφεκ�
 function foot(m){ m=m||medium(); return m.k==='shore'||m.sub==='shore'; } /* ακτή / όχθη: καμία ταχύτητα */
 /* ενεργό MOB (P0 Dot 2/1/2027): το σημάδι της εξόδου (alkyon-mobat, γράφεται στο κινητό και χωρίς GPS) ισχύει ώσπου να το κλείσεις ρητά («Τέλος MOB», ακύρωση, σβήσιμο, τέλος αναζήτησης). Ποτέ δεν λήγει με την ώρα, δεν χάνεται σε κλείσιμο
    της εφαρμογής, και το τέλος της ΠΛΟΗΓΗΣΗΣ δεν είναι τέλος του MOB */
-function mobT(){ try{ var s=trip(), a=B.ls.get('alkyon-mobat',null), d=B.ls.get('alkyon-direct',null), e=+B.ls.get('alkyon-mobend',0)||0, t=0; if(s&&Array.isArray(a)) a.forEach(function(x){ if(+x>e&&+x>=(+s.start||0)&&+x<=Date.now()+60000&&(!t||+x<t)) t=+x; }); return t||(d&&+d.mob)||0; }catch(e){ return 0; } }
+function mobT(){ try{ var s=trip(), a=B.ls.get('alkyon-mobat',null), d=B.ls.get('alkyon-direct',null), e=+B.ls.get('alkyon-mobend',0)||0, t=0; if(s&&Array.isArray(a)) a.forEach(function(x){ if(+x>e&&+x>=(+s.start||0)&&+x<=Date.now()+60000&&(!t||+x<t)) t=+x; }); return t||(d&&+d.mob>e?+d.mob:0); /* πλοήγηση που δεν καθάρισε δεν ξαναζωντανεύει MOB που έκλεισε ρητά */ }catch(e){ return 0; } }
 function mob(){ return !!mobT(); }
 function mobNavOn(){ try{ var d=B.ls.get('alkyon-direct',null); return !!(d&&d.mob); }catch(e){ return false; } }
 /* χωρίς πλοήγηση: μικρή μπάρα με την ώρα του MOB, «Πήγαινε» και «Τέλος MOB» (δεύτερη ερώτηση) */

@@ -87,7 +87,10 @@ test('παράταση που εκκρεμεί ή απέτυχε: οι υπεν�
   const { st, M } = app(trip('t', { due: nd, onSrv: 1, extN: { due: nd, prev: DUE, st: 'pend' } })); M.dueSync(); await settle(); st.s.extN.st = 'sent'; M.dueSync(); await settle(); assert.equal(st.ln.length, 2, 'ξαναπρογραμματίζονται μόλις επιβεβαιωθεί'); assert.equal(st.ln[1][1].schedule.at.getTime(), nd);
 });
 test('Ασφάλεια: το payload και η σειρά των αιτημάτων της pushTrip είναι ίδια με το main 963ba89 (άλλαξε μόνο τι σημαίνει η απάντηση)', () => {
-  const p = TR.slice(TR.indexOf('function pushTrip(noExt){')), i = p.indexOf('var base={id:s.id'), seg = p.slice(i, p.indexOf('\n    .then(function(){', i));
+  const p = TR.slice(TR.indexOf('function pushTrip(noExt){')), i = p.indexOf('var base={id:s.id'), seg0 = p.slice(i, p.indexOf('\n    .then(function(){', i)),
+    /* δηλωμένη αλλαγή DOT-398-FINAL-2: μόνο για έξοδο που φορτώθηκε από το κινητό υπάρχει και PATCH υπό όρο· χωρίς αυτό το κομμάτι το payload και η σειρά είναι ακριβώς τα ίδια */
+    seg = seg0.replace(/  \/\* DOT-398-FINAL-2[\s\S]*?\*\/\n  var gk=.*\n/, '').replace(/return cond\?[\s\S]*?\n    :cl\.rest\(/, 'return cl.rest(');
+  assert.ok(seg0.length > seg.length);
   assert.equal(seg.split(',as:who0').length, 2, 'η μόνη διαφορά: ποιος λογαριασμός επιτρέπεται να το στείλει'); assert.equal(crypto.createHash('sha256').update(seg.replace(',as:who0', '')).digest('hex').slice(0, 16), '6f392398106a53c0');
 });
 
