@@ -13,7 +13,7 @@ var KEY='alkyon-v4-dlsnames', OKK='alkyon-dls-ok', on=ls.get(KEY,true)!==false, 
 var KIND={t:T('τοπωνύμιο','place name'),c:T('όρμος','cove'),p:T('άκρη','point'),r:T('βράχος','rock'),i:T('νησί / νησίδα','island / islet'),k:T('ακρωτήριο','cape'),b:T('κόλπος','bay'),s:T('ξέρα','shoal')};
 var DIST={Keryneia:T('Κερύνεια','Kyrenia'),Ammochostos:T('Αμμόχωστος','Famagusta'),Pafos:T('Πάφος','Paphos'),Larnaka:T('Λάρνακα','Larnaca'),Lemesos:T('Λεμεσός','Limassol'),Lefkosia:T('Λευκωσία','Nicosia')};
 /* ονόματα OSM της Κύπρου που ΜΕΝΟΥΝ όταν είναι ανοιχτά τα ονόματα ΤΚΧ (δεν έχουν αντίστοιχο στο ΤΚΧ· πρόταση Claude 9/12, απόφαση Dinos) */
-var KEEP=['Amphitheatre','Blue Lagoon','Camel Rock','White Rocks','Fig Tree Bay Islet','Νησίδα Παραλίας της Συκιάς','Cape Gata','Κάβο Γάτα','Cape Pyla','Cape Zephyros','Akrotiri Bay','Larnaca Bay','Morphou Bay','Kólpos Ammóchostou'];
+var KEEP=['Amphitheatre','Amphitheatre Bay','Blue Lagoon','Camel Rock','White Rocks','Fig Tree Bay Islet','Νησίδα Παραλίας της Συκιάς','Cape Gata','Κάβο Γάτα','Cape Pyla','Cape Zephyros','Akrotiri Bay','Larnaca Bay','Morphou Bay','Kólpos Ammóchostou'];
 function inCy(la,lo){ return la>34.4&&la<35.8&&lo>32.1&&lo<34.7; }
 /* πύλη: διαχειριστής ή λογαριασμός της λίστας testers (πρώτοι χαρακτήρες του κωδικού) */
 /* στους αυτόματους ελέγχους (webdriver): κλειστό, εκτός αν alkyon-dls-test = '1' (ώστε τα παλιά tests να βλέπουν ό,τι ο απλός χρήστης) */
