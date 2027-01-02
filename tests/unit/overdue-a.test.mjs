@@ -120,7 +120,7 @@ test('Α2 εφαρμογή: όσο η παράταση δεν έφτασε, ο s
   assert.match(s, /function dueFor\(s\)\{ return s\.active&&extOpen\(s\.extN\)&&extWant\(s\)&&s\.extN\.prev\?s\.extN\.prev:s\.due; \}/);
   assert.match(s, /due_at:new Date\(dueFor\(s\)\)\.toISOString\(\)/);
   assert.match(s, /if\(noExt!==1&&s\.active&&extOpen\(s\.extN\)&&extWant\(s\)\)\{ var again=function\(\)\{ return pushTrip\(1\); \}; return sendExt\(\)\.then\(again,again\); \}/);
-  assert.match(s, /action:'ext',id:s\.id,key:s\.hbk/);
+  assert.match(s, /action:'ext',id:sid\(s\),key:s\.hbk/);
   assert.match(s, /Η παράταση δεν στάλθηκε/); assert.match(s, /The extension was not sent/);
   assert.match(s, /x\.c===400\|\|x\.c===404/, 'server χωρίς «ext» (πριν το deploy): η νέα ώρα πάει όπως πριν');
   assert.match(s, /s\.extN&&s\.extN\.st==='fail'\)\) pushTrip\(\)/, 'ξαναδοκιμάζει στο tick');

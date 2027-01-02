@@ -15,7 +15,7 @@ const trip = (id, o = {}) => ({ id, hbk: 'k-' + id, active: true, due: DUE, onSr
 
 function app(s0) {
   const st = { s: J(s0), uid: 'A', pend: [], reqs: [], calls: [], gps: [], ln: [] };
-  const mk = (kind, body) => new Promise((ok, no) => st.reqs.push({ kind, body, uid: st.uid, ok: v => ok(v || { ok: true, json: async () => [] }), no: m => no(m ? new Error(m) : new TypeError('Failed to fetch')) }));
+  const mk = (kind, body) => new Promise((ok, no) => st.reqs.push({ kind, body, uid: st.uid, ok: v => ok(v || { ok: true, json: async () => (body && /select=id,hb_key,status/.test(kind) ? [{ id: body.id, hb_key: body.hb_key, status: body.status }] : []) }), no: m => no(m ? new Error(m) : new TypeError('Failed to fetch')) }));
   const cl = { session: () => (st.uid ? { uid: st.uid, name: 'D' } : null), owner: () => (st.own ? { uid: st.own, ...(st.at ? { at: st.at } : {}) } : null), rest: (p, o = {}) => (o.as !== undefined && o.as !== st.uid ? Promise.reject(new Error('account changed')) : mk(p, o.body ? JSON.parse(o.body) : null)) };
   const load = () => J(st.s), save = s => { st.s = J(s); };
   const ls = { get: (k, d) => (k === 'alkyon-trip-pend' ? st.pend : k === 'alkyon-trip-pendu' ? J(st.pendu || d) : k === 'alkyon-safe' ? J(st.s) : k === 'alkyon-trip-pendmig' ? st.mig || d : d), set: (k, v) => { if (st.deny && st.deny.includes(k)) return false; if (k === 'alkyon-trip-pendmig') st.mig = v; if (k === 'alkyon-trip-pend') st.pend = v; if (k === 'alkyon-trip-pendu') st.pendu = J(v); if (k === 'alkyon-safe') st.s = J(v); } };
@@ -23,16 +23,16 @@ function app(s0) {
   B.toast = () => {}; B.tripSheet = () => {};
   const LN = { addListener: (e, f) => { st.tap = f; }, cancel: async () => {}, schedule: async x => { st.ln.push(x.notifications); } };
   const src = `var extOK=true, srv='', hbkOK=true, locOK=true, extSup=true, extP=null, EN=false, KEY='alkyon-safe', PEND='alkyon-trip-pend', QP='', PUBK='', lastTrack=0, dueKey=null, DUE_ID=1, DUE_LEAD=15*60000;
-    function hasContact(d){ return !!(d.email||d.tgLinked); } function chanOk(d){ return hasContact(d); } function wNoDue(s){ return !!(s&&s.fromWatch&&s.noAlert); } function LNp(){ return LN; } function hm(ms){ return String(ms); }
+    function sid(s){ return s.srvId||s.id||''; } function dueTxt(x){ return String(x); } function coCheck(){} function hasContact(d){ return !!(d.email||d.tgLinked); } function chanOk(d){ return hasContact(d); } function wNoDue(s){ return !!(s&&s.fromWatch&&s.noAlert); } function LNp(){ return LN; } function hm(ms){ return String(ms); }
     ${cut('function cName(s)', 'function extAt(')} ${cut('function who(s)', 'function extLine(')} ${cut('function sendExt()', 'function extTo(')}
-    ${cut('function pushUid()', 'var hbkOK=true;')} GV=new Proxy({},{get:function(){ return 1; }});
+    ${cut('function pushUid()', 'var hbkOK=true;')} GV=new Proxy({},{get:function(){ return 'n'; }});
     /* DOT-398-FINAL-1: εδώ οι έξοδοι θεωρούνται ξεκινημένες σε αυτό το άνοιγμα· ο έλεγχος όσων φορτώθηκαν από το κινητό έχει δικά του tests (m-trip-gate) */ ${cut('function safeLoc(s)', '/* άμεση ειδοποίηση επαφής')} ${cut('var pendMem={};', 'function retryEnd(')} function cUid(){ return pushUid(); } ${cut("var PMIG=", "try{ tripBind(true); }")} ${cut('function endPending()', 'var endEl')} ${cut('function trackPos()', '/* m-watch-return α')} ${cut('function cond0Fill()', 'function bms(')}
     ${cut('function dueSync()', 'B.tripDuePlan=')}
     ${cut("(function(){ var ln=LNp(); if(!ln||!ln.addListener)", "B.on('trip',dueSync);")}
     return {pushTrip,trackPos,cond0Fill,dueSync,pendFlush,pendAdd,tripOwner,tripBind,endPending,tripGen};`;
   const M = new Function('load', 'save', 'ls', 'Cl', 'T', 'battPct', 'fn', 'nativeSync', 'B', 'getPos', 'navigator', 'LN', 'fetch', 'setTimeout', 'back', 'dueSheet', 'extTo', src)(load, save, ls, () => (st.uid ? cl : null), a => a, () => 80,
     (...a) => { st.calls.push(a); return Promise.resolve(); }, () => {}, B, () => new Promise(r => st.gps.push(r)), { onLine: true }, LN, () => mk('ext', null).then(() => ({ status: 200, json: async () => ({ ok: true, sent: 1 }) })), (fn, ms) => { st.tm = { fn, ms }; }, () => { st.back = (st.back || 0) + 1; }, () => { st.sheet = (st.sheet || 0) + 1; }, async () => { st.ext = (st.ext || 0) + 1; });
-  const posts = () => st.reqs.filter(r => r.kind === 'safety_trips');
+  const posts = () => st.reqs.filter(r => r.kind === 'safety_trips' || /^safety_trips\?id=eq\.[^&]+&hb_key=.*select=id,hb_key,status$/.test(r.kind)) /* δηλωμένη αλλαγή DOT-398-FINAL-4: INSERT και μετά PATCH της ίδιας γενιάς */;
   return { st, M, posts };
 }
 
@@ -87,10 +87,10 @@ test('παράταση που εκκρεμεί ή απέτυχε: οι υπεν�
   const { st, M } = app(trip('t', { due: nd, onSrv: 1, extN: { due: nd, prev: DUE, st: 'pend' } })); M.dueSync(); await settle(); st.s.extN.st = 'sent'; M.dueSync(); await settle(); assert.equal(st.ln.length, 2, 'ξαναπρογραμματίζονται μόλις επιβεβαιωθεί'); assert.equal(st.ln[1][1].schedule.at.getTime(), nd);
 });
 test('Ασφάλεια: το payload και η σειρά των αιτημάτων της pushTrip είναι ίδια με το main 963ba89 (άλλαξε μόνο τι σημαίνει η απάντηση)', () => {
-  const p = TR.slice(TR.indexOf('function pushTrip(noExt){')), i = p.indexOf('var base={id:s.id'), seg0 = p.slice(i, p.indexOf('\n    .then(function(){', i)),
-    /* δηλωμένη αλλαγή DOT-398-FINAL-2: μόνο για έξοδο που φορτώθηκε από το κινητό υπάρχει και PATCH υπό όρο· χωρίς αυτό το κομμάτι το payload και η σειρά είναι ακριβώς τα ίδια */
-    seg = seg0.replace(/  \/\* DOT-398-FINAL-2[\s\S]*?\*\/\n  var gk=.*\n/, '').replace(/return gm!==1\?[\s\S]*?\n    :cl\.rest\(/, 'return cl.rest(');
-  assert.ok(seg0.length > seg.length);
+  const p = TR.slice(TR.indexOf('function pushTrip(noExt){')), i = p.indexOf('var base={id:'), seg0 = p.slice(i, p.indexOf('\n    .then(function(){', i)),
+    /* δηλωμένη αλλαγή DOT-398-FINAL-2 / 4: άλλαξε μόνο ΠΩΣ γράφεται (INSERT, μετά PATCH της ίδιας γενιάς, αντί για upsert) και το id της δήλωσης (sid). Με τα δύο αυτά στη θέση τους το payload και η σειρά είναι ακριβώς τα ίδια */
+    seg = seg0.replace('var base={id:sid(s),', 'var base={id:s.id,').replace(/(silence_min:s\.noAlert\?0:\(s\.sil\|\|0\)\}\));/, "$1, H={Prefer:'resolution=merge-duplicates,return=minimal'};").replace(/  \/\* DOT-398-FINAL-2[\s\S]*?\*\/\n  var gk=[\s\S]*?GN\[gk\]=0; \} \}\); \};\n/, "  var post=function(o){ return cl.rest('safety_trips',{method:'POST',headers:H,body:JSON.stringify(o),as:who0}); };\n");
+  assert.notEqual(seg0, seg);
   assert.equal(seg.split(',as:who0').length, 2, 'η μόνη διαφορά: ποιος λογαριασμός επιτρέπεται να το στείλει'); assert.equal(crypto.createHash('sha256').update(seg.replace(',as:who0', '')).digest('hex').slice(0, 16), '6f392398106a53c0');
 });
 
@@ -111,7 +111,7 @@ test('⚠ SOS: το στέλνει όποιος το πάτησε, και πάν
   x = app(trip('t', { noAlert: true })); await x.M.pushTrip(); assert.equal(x.st.reqs.length, 0, 'χωρίς ειδοποίηση και χωρίς SOS: τίποτα, όπως πριν');
 });
 test('⚠ ουρά: έξοδος του Α δεν κλείνει με τον Β ούτε περνά για κλεισμένη· κλείνει όταν γυρίσει ο Α· αλλαγή λογαριασμού στη μέση την κρατά στην ουρά', async () => {
-  const { st, M } = app(trip('n', { active: false, synced: true })); M.pendAdd('old', 'A'); st.uid = 'B'; await M.pendFlush(); assert.equal(st.reqs.length, 0); assert.deepEqual(st.pend, ['old']); assert.equal(M.endPending(), 0);
+  const { st, M } = app(trip('n', { active: false, synced: true })); M.pendAdd('old', 'A', 'k-old'); st.uid = 'B'; await M.pendFlush(); assert.equal(st.reqs.length, 0); assert.deepEqual(st.pend, ['old']); assert.equal(M.endPending(), 0);
   st.uid = 'A'; assert.equal(M.endPending(), 1); let p = M.pendFlush(); await settle(); st.uid = 'B'; st.reqs.forEach(r => r.ok()); await p; assert.deepEqual(st.pend, ['old']); assert.ok(st.reqs.every(r => r.uid === 'A'));
   st.uid = 'A'; p = M.pendFlush(); for (let i = 0; i < 4; i++) { st.reqs.forEach(r => r.ok()); await settle(); } await p; assert.deepEqual(st.pend, []);
   const y = app(trip('n', { active: false })); y.st.pend = ['παλιά']; y.st.own = 'A'; y.M.tripBind(true); y.st.own = 'B'; y.st.uid = 'B'; await y.M.pendFlush(); assert.equal(y.st.reqs.length, 0, 'παλιά εγγραφή χωρίς σημάδι δένεται με τον τότε ιδιοκτήτη, όχι με τον νέο');
